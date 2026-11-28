@@ -14,6 +14,8 @@ import (
 	"grovehub/launcher/internal/src/bootstrap"
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
+	"grovehub/launcher/internal/src/services/gateway/operations/owned"
+	"grovehub/services/registry"
 )
 
 type builder struct {
@@ -86,6 +88,17 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	}
 
 	mux := http.NewServeMux()
+	ownedRoutes := http.NewServeMux()
+	if b.config.RegistryAudience != "" {
+		registryRuntime, buildErr := registry.Bootstrap().Build(registry.Dependencies{
+			DB: db, Audience: b.config.RegistryAudience,
+		})
+		if buildErr != nil {
+			return nil, fmt.Errorf("initialize Registry: %w", buildErr)
+		}
+		registryRuntime.RegisterHTTP(mux)
+		registryRuntime.RegisterHTTP(ownedRoutes)
+	}
 	draining := &atomic.Bool{}
 	if err := registerRoutes(mux, db, sqlDB, modules, draining); err != nil {
 		return nil, err
@@ -97,6 +110,6 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		return nil, err
 	}
 
-	handler := newEdgeHandler(b.logger, mux, gateway.External())
+	handler := newEdgeHandler(b.logger, mux, owned.New(mux, ownedRoutes, gateway.External()))
 	return &runtime{ctx: ctx, server: b.dependencies.NewServer(b.config.Address, handler, b.logger, draining), cleanup: cleanup}, nil
 }
