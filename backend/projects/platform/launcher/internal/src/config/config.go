@@ -11,6 +11,8 @@ type Config struct {
 	// @Env
 	AllowedOrigin string `env:"IDENTITY_ALLOWED_ORIGIN"`
 	// @Env
+	RegistryAudience string `env:"PLATFORM_REGISTRY_AUDIENCE"`
+	// @Env
 	Workload string `env:"PLATFORM_WORKLOAD_CONFIG"`
 	// @Env
 	TenantOrigin string `env:"PLATFORM_TENANT_ACCESS_ORIGIN"`
