@@ -14,8 +14,9 @@ Project and tenant read services require exact verified scope and capability;
 they do not authenticate credentials themselves. Repositories are internal.
 
 Provisioning writes, key/grant lifecycle, live credential verification and
-annotation-owned restricted route composition are implemented. Launcher and
-gateway cutover are separate integration steps.
+annotation-owned restricted route composition are implemented. Registry can
+now be explicitly mounted by the launcher; migration of other services to
+Registry-backed authorization remains separate.
 
 Project creation requires a platform capability; tenant creation requires a
 project capability. Both start disabled. Lifecycle writes require an explicit
@@ -31,8 +32,8 @@ accepted, with bounded validity. Rotation is add-new then revoke-old, allowing
 a controlled overlap; revoked key identifiers and public keys cannot be reused.
 Grant creation requires a provider-owned capability and an exact target scope.
 Grant revocation deletes the grant. Lifecycle writes require expected versions.
-The runtime can register restricted HTTP routes explicitly. The launcher must
-not mount them until its gateway integration is ready.
+The launcher mounts the Registry runtime only when its deployment audience
+is configured.
 
 Live verification is available through Bootstrap().Build(Dependencies) and
 Runtime.Authorization(). The route provider must supply an exact target,
@@ -76,5 +77,13 @@ registrations. Run the repository annotation generation script before building.
 
 The thirteen operations are restricted to the Registry prefix. Each controller
 verifies the route-owned capability and exact target before decoding request
-data. The launcher is not yet wired to mount this runtime. Public/protected
-aliases are not permitted.
+data. Public/protected aliases are not permitted.
+
+Set PLATFORM_REGISTRY_AUDIENCE to a nonempty, deployment-specific value after
+applying Registry migrations and provisioning the initial administrator.
+Clients must sign credentials for that exact audience. With no audience,
+Registry HTTP routes remain unmounted. The launcher dispatches only matching
+registered restricted routes to the service-owned authorization handlers;
+requests carrying browser cookies or identity proofs are rejected. Other
+services still use their existing gateway policies. The full build and
+PostgreSQL-backed integration suite must pass before enabling these routes.
