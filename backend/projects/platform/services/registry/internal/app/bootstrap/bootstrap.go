@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"net/http"
+
 	"gorm.io/gorm"
 
 	platformbootstrap "grovehub/libs/platform/bootstrap"
@@ -14,6 +16,7 @@ type Dependencies struct {
 
 type Runtime interface {
 	Authorization() authorization.Client
+	RegisterHTTP(mux *http.ServeMux)
 }
 
 type Service = platformbootstrap.RuntimeService[*gorm.DB, Dependencies, Runtime]
