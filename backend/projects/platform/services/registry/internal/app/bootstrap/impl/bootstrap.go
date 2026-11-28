@@ -2,25 +2,66 @@ package impl
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 
 	"grovehub/services/registry/client/authorization"
 	"grovehub/services/registry/internal/app/bootstrap"
-	repository "grovehub/services/registry/internal/app/repository/authorization/impl"
-	service "grovehub/services/registry/internal/app/services/authorization/impl"
+	projectcontroller "grovehub/services/registry/internal/app/controller/project/restricted"
+	projectcontrollerimpl "grovehub/services/registry/internal/app/controller/project/restricted/impl"
+	tenantcontroller "grovehub/services/registry/internal/app/controller/tenant/restricted"
+	tenantcontrollerimpl "grovehub/services/registry/internal/app/controller/tenant/restricted/impl"
+	workloadcontroller "grovehub/services/registry/internal/app/controller/workload/restricted"
+	workloadcontrollerimpl "grovehub/services/registry/internal/app/controller/workload/restricted/impl"
+	authorizationrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
+	grantrepo "grovehub/services/registry/internal/app/repository/grant/impl"
+	keyrepo "grovehub/services/registry/internal/app/repository/key/impl"
+	projectrepo "grovehub/services/registry/internal/app/repository/project/impl"
+	tenantrepo "grovehub/services/registry/internal/app/repository/tenant/impl"
+	workloadrepo "grovehub/services/registry/internal/app/repository/workload/impl"
+	"grovehub/services/registry/internal/app/routes"
+	authorizationservice "grovehub/services/registry/internal/app/services/authorization/impl"
+	projectservice "grovehub/services/registry/internal/app/services/project/impl"
+	tenantservice "grovehub/services/registry/internal/app/services/tenant/impl"
+	workloadservice "grovehub/services/registry/internal/app/services/workload/impl"
 )
 
 type runtime struct {
 	authorization authorization.Client
+	projects      projectcontroller.ProjectController
+	tenants       tenantcontroller.TenantController
+	workloads     workloadcontroller.WorkloadController
 }
 
 func (r *runtime) Authorization() authorization.Client {
 	return r.authorization
 }
 
+func (r *runtime) RegisterHTTP(mux *http.ServeMux) {
+	routes.RegisterHTTP(mux, r.projects, r.tenants, r.workloads)
+}
+
 func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 	if input.DB == nil || strings.TrimSpace(input.Audience) == "" || strings.TrimSpace(input.Audience) != input.Audience {
 		return nil, errors.New("registry database and deployment audience required")
 	}
-	return &runtime{authorization: service.NewAuthorizationService(repository.NewAuthorizationRepository(input.DB), input.Audience)}, nil
+
+	verifier := authorizationservice.NewAuthorizationService(
+		authorizationrepo.NewAuthorizationRepository(input.DB),
+		input.Audience,
+	)
+	projects := projectservice.NewProjectService(projectrepo.NewProjectRepository(input.DB))
+	tenants := tenantservice.NewTenantService(tenantrepo.NewTenantRepository(input.DB))
+	workloads := workloadservice.NewWorkloadService(
+		workloadrepo.NewWorkloadRepository(input.DB),
+		keyrepo.NewKeyRepository(input.DB),
+		grantrepo.NewGrantRepository(input.DB),
+	)
+
+	return &runtime{
+		authorization: verifier,
+		projects: projectcontrollerimpl.New(projects, verifier),
+		tenants: tenantcontrollerimpl.New(tenants, verifier),
+		workloads: workloadcontrollerimpl.New(workloads, verifier),
+	}, nil
 }
