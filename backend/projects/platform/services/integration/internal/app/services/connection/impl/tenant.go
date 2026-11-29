@@ -4,7 +4,7 @@ import (
  "context"
  "encoding/json"
 
- schoolgateway "grovehub/libs/platform/session"
+ "grovehub/libs/platform/session"
  dto "grovehub/services/integration/internal/app/dto/connection"
  "grovehub/services/integration/internal/app/externalService/mail/gmail"
  providerdto "grovehub/services/integration/internal/app/providers/dto"
@@ -16,11 +16,11 @@ import (
 // callbacks and scheduled workers. Every operation is explicitly forwarded.
 type tenantService struct{
  base service.ConnectionService
- lookup schoolgateway.TenantStateLookup
+ lookup session.TenantStateLookup
 }
 var _ service.ConnectionService=(*tenantService)(nil)
 
-func WithTenantState(base service.ConnectionService, lookup schoolgateway.TenantStateLookup) service.ConnectionService{
+func WithTenantState(base service.ConnectionService, lookup session.TenantStateLookup) service.ConnectionService{
  if lookup==nil{return base}
  return &tenantService{base:base,lookup:lookup}
 }

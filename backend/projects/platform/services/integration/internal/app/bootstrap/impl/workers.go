@@ -16,7 +16,7 @@ func (b *builder) newWatchRenewal(service connections.ConnectionService, enabled
     go func(){
         defer close(done)
         // Run immediately after restart, then make bounded progress every
-        // five minutes. The cursor advances past disabled/failing schools.
+        // five minutes. The cursor advances past disabled/failing tenants.
         for ctx.Err()==nil {
             renewalCtx,stopRenewal:=context.WithTimeout(ctx,4*time.Minute)
             if err:=service.RenewExpiring(renewalCtx);err!=nil&&ctx.Err()==nil {b.logger.Warn("integration watch renewal incomplete")}

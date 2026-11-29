@@ -1,5 +1,5 @@
 -- +goose Up
--- School-local approval data. No workflow is seeded or enabled by this migration.
+-- Tenant-scoped approval data. No workflow is seeded or enabled by this migration.
 CREATE TABLE identity.approval_policies (
     policy_id uuid PRIMARY KEY,
     tenant_id text NOT NULL CHECK (length(btrim(tenant_id)) > 0),

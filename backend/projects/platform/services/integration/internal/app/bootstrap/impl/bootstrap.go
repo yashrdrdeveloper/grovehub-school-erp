@@ -4,7 +4,7 @@ package impl
 import (
 	"context"
 	"errors"
-	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/libs/platform/session"
 	"log/slog"
 	"net/http"
 
@@ -29,12 +29,12 @@ type builder struct {
 	db          *gorm.DB
 	messaging   messaging.MessagingClient
 	devAuth     integrationconfig.DevAuth
-	tenantState schoolgateway.TenantStateLookup
+	tenantState session.TenantStateLookup
 }
 
 var _ bootstrap.Bootstrap = (*builder)(nil)
 
-func New(logger *slog.Logger, db *gorm.DB, events messaging.MessagingClient, auth integrationconfig.DevAuth, lookups ...schoolgateway.TenantStateLookup) bootstrap.Bootstrap {
+func New(logger *slog.Logger, db *gorm.DB, events messaging.MessagingClient, auth integrationconfig.DevAuth, lookups ...session.TenantStateLookup) bootstrap.Bootstrap {
 	b := &builder{logger: logger, db: db, messaging: events, devAuth: auth}
 	if len(lookups) == 1 {
 		b.tenantState = lookups[0]

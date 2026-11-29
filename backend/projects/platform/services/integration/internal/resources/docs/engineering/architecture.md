@@ -36,8 +36,7 @@ services/integration/
     │   │   └── mailprovider/              # mail-specific factory, OAuth, actions
     │   ├── externalService/mail/{gmail,outlook}/
     │   └── events/producers/connection/operations/mailbox/
-    ├── resources/{resources.go,migrations/,api/openapi/v1/}
-    └── tests/unit-test/
+    └── resources/{resources.go,migrations/,api/openapi/v1/,docs/,tests/unit-test/}
 ```
 
 Only real folders are included; a public `config/` is not permitted. Public consumers use `client/connection` or module entrypoint, not another module's `internal/app`.
@@ -50,7 +49,7 @@ Only real folders are included; a public `config/` is not permitted. Public cons
 
 **Controller**: provider discovery, protected connection operations, public OAuth callbacks, and restricted Gmail push each own a tier-specific implementation. There is no shared `controller/connection/impl` package. `controller/helpers/errors.go` normalizes errors for HTTP, not business policy.
 
-**Operations**: `services/connection/impl/connection.go` composes eight typed operations, while `services/provider/impl/provider.go` composes list/get. Complex provider calls are in operation strategies. Service code must not switch across Gmail/Outlook implementations.
+**Operations**: `services/connection/impl/connection.go` composes eight typed operations, while `services/provider/impl/provider.go` composes list/get. Connection operations and provider detail discovery use typed flow states and the shared service pipeline. Provider catalog listing remains a direct, infallible registry read. Complex provider calls are in operation strategies. Service code must not switch across Gmail/Outlook implementations.
 
 **DTOs/mappers/validators**: typed input, output, canonicalization, null rules and representation changes; no GORM or provider SDK calls inside validators/mappers.
 
@@ -64,7 +63,7 @@ The module has its own embedded SQL migrations and `integration_schema_state` Go
 
 ## 5. Bootstrap and shutdown
 
-Bootstrap loads validated private config, constructs provider adapters/registries, repositories, validators, mappers, Connection and Provider services, HTTP handlers, client proxy and ChangedProducer. A cancelable six-hour Gmail watch renewal worker starts only if configured; shutdown cancels work, joins the goroutine and closes dependencies.
+Bootstrap loads validated private config, constructs provider adapters/registries, repositories, validators, mappers, Connection and Provider services, HTTP handlers, client proxy and ChangedProducer. A cancelable five-minute Gmail watch renewal worker starts only if configured; shutdown cancels work, joins the goroutine and closes dependencies.
 
 ## 6. Verification
 

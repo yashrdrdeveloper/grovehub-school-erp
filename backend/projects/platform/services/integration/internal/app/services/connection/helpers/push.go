@@ -5,7 +5,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
-	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/libs/platform/session"
 	eventconstants "grovehub/services/integration/internal/app/constants/events"
 )
 
@@ -28,7 +28,7 @@ func MailboxExecution(ctx context.Context, tenantID string) (context.Context, bo
 	if err := RequireVerifiedPush(ctx); err != nil {
 		return nil, false, err
 	}
-	lookup, ok := ctx.Value(tenantStateKey{}).(schoolgateway.TenantStateLookup)
+	lookup, ok := ctx.Value(tenantStateKey{}).(session.TenantStateLookup)
 	if !ok || lookup == nil || tenantID == "" {
 		return nil, false, scope.ErrDenied
 	}
