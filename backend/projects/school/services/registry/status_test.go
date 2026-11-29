@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	sdk "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/internal/generated/audit"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry/internal/app/services/delivery"
 	"net/http"
 	"net/http/httptest"
@@ -111,7 +110,7 @@ func TestSchoolStatus(t *testing.T) {
 	}
 	calls := 0
 	var first string
-	worker := delivery.NewStatus(db, school, func(_ context.Context, a sdk.SchoolStatusReceipt) (int, error) {
+	worker := delivery.NewStatus(db, school, func(_ context.Context, a delivery.StatusReceipt) (int, error) {
 		calls++
 		if a.SchoolId != school || a.CorrelationId == nil || *a.CorrelationId != correlationID {
 			t.Error("receipt identity mismatch")

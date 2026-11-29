@@ -40,6 +40,8 @@ func run[Q request.Contract, R any](w http.ResponseWriter, r *http.Request, veri
 	policy := authorization.RoutePolicy{
 		Level: scope.Tenant, ProjectParam: "projectId", TenantParam: "tenantId",
 		Capability: permission,
+		// Evidence remains writable/readable after tenant disablement; live exact grants are still mandatory.
+		AllowInactiveTarget: true,
 	}
 	config.Decode = func(r *http.Request, destination any) error {
 		r.Body = http.MaxBytesReader(w, r.Body, 64*1024)

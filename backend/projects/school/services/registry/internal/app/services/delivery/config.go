@@ -17,10 +17,10 @@ type ReaderGrant struct {
 
 // Configure validates all credentials before any worker starts. The relay
 // must never reuse an ingress credential or another school's publisher key.
-func Configure(raw string, legacy Config, workloadID, workloadPrivate, readRaw, renameRaw string, statusRaw ...string) ([]Config, error) {
+func Configure(raw string, workloadID, workloadPrivate, readRaw, renameRaw string, statusRaw ...string) ([]Config, error) {
 	configs := []Config{}
 	if strings.TrimSpace(raw) != "" {
-		if legacy != (Config{}) || len(raw) > 256*1024 {
+		if len(raw) > 256*1024 {
 			return nil, errors.New("conflicting receipt configuration")
 		}
 		d := json.NewDecoder(strings.NewReader(raw))
@@ -29,8 +29,6 @@ func Configure(raw string, legacy Config, workloadID, workloadPrivate, readRaw, 
 		if d.Decode(&configs) != nil || configs == nil || len(configs) > 100 || d.Decode(&extra) != io.EOF {
 			return nil, errors.New("invalid receipt publisher configuration")
 		}
-	} else if legacy != (Config{}) {
-		configs = append(configs, legacy)
 	}
 	if len(configs) == 0 {
 		return configs, nil
@@ -77,14 +75,11 @@ func Configure(raw string, legacy Config, workloadID, workloadPrivate, readRaw, 
 	}
 	for _, c := range configs {
 		operation := c.Operation
-		if operation == "" {
-			operation = "rename"
-		}
 		if operation != "rename" && operation != "status" {
 			return nil, errors.New("invalid receipt operation")
 		}
 		private, err := base64.RawURLEncoding.DecodeString(c.PrivateKey)
-		if err != nil || len(private) != ed25519.PrivateKeySize || schools[c.SchoolID+":"+operation] {
+		if err != nil || len(private) != ed25519.PrivateKeySize || schools[c.ProjectID+":"+c.SchoolID+":"+operation] {
 			return nil, errors.New("invalid or duplicate receipt publisher")
 		}
 		pub := base64.RawURLEncoding.EncodeToString(private[32:])
@@ -99,7 +94,7 @@ func Configure(raw string, legacy Config, workloadID, workloadPrivate, readRaw, 
 			return nil, errors.New("invalid rename receipt publisher")
 		}
 		reserve(c.KeyID, pub)
-		schools[c.SchoolID+":"+operation] = true
+		schools[c.ProjectID+":"+c.SchoolID+":"+operation] = true
 	}
 	return configs, nil
 }

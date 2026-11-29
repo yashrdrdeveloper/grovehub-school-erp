@@ -4,28 +4,31 @@ package delivery
 
 import (
 	"context"
-	"crypto/ed25519"
 	"database/sql"
-	"encoding/base64"
 	"errors"
 	"io"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
 	sdk "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/internal/generated/audit"
-	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry/internal/app/services"
-	core "grovehub/libs/core/gateway"
 )
 
-const path = "/audit/restricted/school-rename-receipts"
-const scope = "internal.audit.school.rename-receipt.write"
-const issuer = "school-registry-audit"
+type Config struct {
+	Origin, ProjectID, SchoolID, KeyID, PrivateKey, Operation string
+	Audience, Issuer, Subject string
+}
 
-type Config struct{ Origin, SchoolID, KeyID, PrivateKey, Operation string }
-type Publisher func(context.Context, sdk.SchoolRenameReceipt) (int, error)
+type RenameReceipt struct {
+	ExecutionId, SchoolId string
+	PreviousVersion int64
+	CorrelationId *string
+	OccurredAt time.Time
+}
+
+type Publisher func(context.Context, RenameReceipt) (int, error)
+
 type Worker struct {
 	db       *sql.DB
 	schoolID string
@@ -36,52 +39,21 @@ func New(db *sql.DB, school string, publish Publisher) *Worker {
 	return &Worker{db: db, schoolID: school, publish: publish}
 }
 func Client(c Config) (Publisher, error) {
-	if c == (Config{}) {
-		return nil, nil
-	}
-	if c.Operation != "" && c.Operation != "rename" {
+	if c.Operation != "rename" {
 		return nil, errors.New("invalid rename publisher operation")
 	}
-	origin, err := url.Parse(c.Origin)
-	if err != nil || origin.Hostname() == "" || origin.User != nil || origin.RawQuery != "" || origin.ForceQuery || origin.Fragment != "" || origin.RawPath != "" || (origin.Path != "" && origin.Path != "/") || (origin.Scheme != "https" && !(origin.Scheme == "http" && (origin.Hostname() == "127.0.0.1" || origin.Hostname() == "::1"))) {
-		return nil, errors.New("invalid receipt origin")
-	}
-	key, err := base64.RawURLEncoding.DecodeString(c.PrivateKey)
-	if err != nil || len(key) != ed25519.PrivateKeySize || !services.ValidID(c.SchoolID) || c.KeyID == "" {
-		return nil, errors.New("invalid receipt credential")
-	}
-	base := http.DefaultTransport.(*http.Transport).Clone()
-	base.Proxy = nil
-	t := &core.WorkloadTransport{Origin: origin, KeyID: c.KeyID, Issuer: issuer, Subject: issuer + ":" + c.SchoolID, Audience: "platform", PrivateKey: ed25519.PrivateKey(key), Base: base, Policy: func(r *http.Request) (core.WorkloadClaims, error) {
-		if r == nil || r.URL == nil || r.Method != "POST" || r.URL.Path != path || r.URL.RawPath != "" || r.URL.RawQuery != "" || r.URL.ForceQuery || len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("X-GH-Identity-Proof")) != 0 {
-			return core.WorkloadClaims{}, core.ErrWorkloadDenied
-		}
-		return core.WorkloadClaims{Scopes: []string{scope}}, nil
-	}}
-	client, err := core.NewWorkloadHTTPClient(t)
+	publish, err := newPublisher(c)
 	if err != nil {
 		return nil, err
 	}
-	client.Transport = bounded{client.Transport}
-	cfg := sdk.NewConfiguration()
-	cfg.Servers = sdk.ServerConfigurations{{URL: strings.TrimRight(origin.String(), "/")}}
-	cfg.HTTPClient = client
-	api := sdk.NewAPIClient(cfg)
-	return func(ctx context.Context, a sdk.SchoolRenameReceipt) (int, error) {
+	return func(ctx context.Context, a RenameReceipt) (int, error) {
 		if a.SchoolId != c.SchoolID {
-			return 0, core.ErrWorkloadDenied
+			return 0, errors.New("receipt tenant mismatch")
 		}
-		resp, err := api.DefaultAPI.RecordSchoolRenameReceipt(ctx).SchoolRenameReceipt(a).Execute()
-		if resp == nil {
-			return 0, errors.New("receipt unavailable")
-		}
-		if resp.Body != nil {
-			defer resp.Body.Close()
-		}
-		if resp.StatusCode == 204 && err != nil {
-			return 0, errors.New("invalid receipt acknowledgment")
-		}
-		return resp.StatusCode, nil
+		return publish(ctx, sdk.MutationReceiptInput{
+			ExecutionId: a.ExecutionId, ResourceType: "school", ResourceId: a.SchoolId,
+			Operation: "RENAME", PreviousVersion: a.PreviousVersion, CorrelationId: a.CorrelationId, OccurredAt: a.OccurredAt,
+		})
 	}, nil
 }
 
@@ -111,7 +83,7 @@ func (w *Worker) Step(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	defer tx.Rollback()
-	var a sdk.SchoolRenameReceipt
+	var a RenameReceipt
 	err = tx.QueryRowContext(ctx, "SELECT e.execution_id,e.school_id,e.previous_version,e.correlation_id,e.occurred_at FROM school_registry.rename_outbox o JOIN school_registry.rename_events e ON e.execution_id=o.execution_id WHERE e.school_id=$1 AND o.delivered_at IS NULL AND o.blocked_at IS NULL AND o.next_attempt_at<=now() ORDER BY o.next_attempt_at,o.execution_id LIMIT 1 FOR UPDATE OF o SKIP LOCKED", w.schoolID).Scan(&a.ExecutionId, &a.SchoolId, &a.PreviousVersion, &a.CorrelationId, &a.OccurredAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil

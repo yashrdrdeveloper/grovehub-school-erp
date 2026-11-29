@@ -33,8 +33,8 @@ func RegisterHTTP(mux *http.ServeMux,db *sql.DB,grants string,renameGrants ...st
 }
 
 type DeliveryConfig=delivery.Config
-func ConfigureDelivery(raw string,legacy DeliveryConfig,workloadID,workloadPrivate,readRaw,renameRaw string,statusRaw ...string)([]DeliveryConfig,error){
- return delivery.Configure(raw,legacy,workloadID,workloadPrivate,readRaw,renameRaw,statusRaw...)
+func ConfigureDelivery(raw string,workloadID,workloadPrivate,readRaw,renameRaw string,statusRaw ...string)([]DeliveryConfig,error){
+ return delivery.Configure(raw,workloadID,workloadPrivate,readRaw,renameRaw,statusRaw...)
 }
 func DeliveryHealth(db *sql.DB,configs []DeliveryConfig)http.HandlerFunc{return delivery.Health(db,configs)}
 

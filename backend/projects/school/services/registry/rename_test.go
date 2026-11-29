@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	sdk "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/internal/generated/audit"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry/internal/app/services/delivery"
 	"net/http"
 	"net/http/httptest"
@@ -133,7 +132,7 @@ func TestSchoolRename(t *testing.T) {
 	}
 	calls := 0
 	var first string
-	worker := delivery.New(db, school, func(_ context.Context, a sdk.SchoolRenameReceipt) (int, error) {
+	worker := delivery.New(db, school, func(_ context.Context, a delivery.RenameReceipt) (int, error) {
 		calls++
 		if a.SchoolId != school || a.CorrelationId == nil || *a.CorrelationId != correlationID || a.PreviousVersion < 1 {
 			t.Error("incorrect receipt")

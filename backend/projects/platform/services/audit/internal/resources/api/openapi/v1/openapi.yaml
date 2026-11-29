@@ -7,73 +7,67 @@ security:
   - workloadBearer: []
     identityProof: []
 paths:
-  /audit/restricted/school-status-receipts:
+  /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts:
+    parameters:
+      - {in: path, name: projectId, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: tenantId, required: true, schema: {type: string, format: uuid}}
     post:
-      operationId: recordSchoolStatusReceipt
-      summary: Persist a committed school activation or disabling receipt
+      operationId: recordMutationReceipt
+      summary: Persist an immutable scoped mutation receipt
       security: [{workloadBearer: []}]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SchoolStatusReceipt'
+              $ref: '#/components/schemas/MutationReceiptInput'
       responses:
         '204': {description: Persisted or identical replay}
         '400': {description: Invalid receipt}
         '403': {description: Denied}
         '409': {description: Conflicting receipt}
         '503': {description: Audit unavailable}
-  /audit/restricted/school-mutation-receipts/search:
-    post:
-      operationId: searchSchoolMutationReceipts
-      description: Global receipt metadata with optional school and operation filters for the dedicated Internal Tool receipt reader only.
+  /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts/{executionId}:
+    parameters:
+      - {in: path, name: projectId, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: tenantId, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: executionId, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getMutationReceipt
       security: [{workloadBearer: []}]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SchoolReceiptSearchInput'
       responses:
         '200':
-          description: Receipt metadata page
+          description: Receipt
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SchoolReceiptPage'
-        '400': {description: Invalid pagination or filter}
+                $ref: '#/components/schemas/MutationReceiptResponse'
         '403': {description: Denied}
+        '404': {description: Not found}
         '503': {description: Audit unavailable}
-  /audit/restricted/school-rename-receipts:
+  /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts/search:
+    parameters:
+      - {in: path, name: projectId, required: true, schema: {type: string, format: uuid}}
+      - {in: path, name: tenantId, required: true, schema: {type: string, format: uuid}}
     post:
-      operationId: recordSchoolRenameReceipt
-      description: Persist a committed School rename receipt from its dedicated school-bound publisher.
+      operationId: searchMutationReceipts
+      summary: Search receipts within one authorized tenant
       security: [{workloadBearer: []}]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SchoolRenameReceipt'
+              $ref: '#/components/schemas/MutationReceiptSearchInput'
       responses:
-        '204': {description: Persisted or identical duplicate}
-        '400': {description: Invalid receipt}
-        '403': {description: School or credential denied}
-        '409': {description: Conflicting receipt}
-        '503': {description: Audit unavailable}
-  /audit/restricted/schools/{schoolId}/activity-check:
-    get:
-      operationId: checkSchoolAuditActivity
-      summary: Check if a single authorized school has recorded audit activity
-      description: Requires a school-bound Internal Tool workload. 404 means no recorded activity, not necessarily a nonexistent school.
-      security: [{workloadBearer: []}]
-      parameters:
-        - {in: path, name: schoolId, required: true, schema: {type: string, format: uuid}}
-      responses:
-        '204': {description: Activity exists}
-        '403': {description: Access denied}
-        '404': {description: No recorded activity}
+        '200':
+          description: Scoped receipt page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MutationReceiptSearchResponse'
+        '400': {description: Invalid request}
+        '403': {description: Denied}
         '503': {description: Audit unavailable}
   /audit/restricted/operator-activities/search:
     post:
@@ -159,57 +153,67 @@ components:
       in: header
       name: X-GH-Identity-Proof
   schemas:
-    SchoolStatusReceipt:
+    MutationReceiptInput:
       type: object
       additionalProperties: false
-      required: [executionId, schoolId, previousVersion, occurredAt, operation]
+      required: [executionId, resourceType, resourceId, operation, previousVersion, occurredAt]
       properties:
         executionId: {type: string, format: uuid}
-        schoolId: {type: string, format: uuid}
-        previousVersion: {type: integer, format: int64, minimum: 1}
+        resourceType: {type: string, maxLength: 128}
+        resourceId: {type: string, maxLength: 256}
+        operation: {type: string, maxLength: 128}
+        previousVersion: {type: integer, format: int64, minimum: 0}
         correlationId: {type: string, format: uuid}
         occurredAt: {type: string, format: date-time}
+    MutationReceipt:
+      type: object
+      required: [projectId, tenantId, workloadId, executionId, resourceType, resourceId, operation, previousVersion, occurredAt]
+      properties:
+        projectId: {type: string, format: uuid}
+        tenantId: {type: string, format: uuid}
+        workloadId: {type: string, format: uuid}
+        executionId: {type: string, format: uuid}
+        resourceType: {type: string}
+        resourceId: {type: string}
         operation: {type: string}
-    SchoolReceiptView:
-      type: object
-      required: [executionId, schoolId, previousVersion, occurredAt, operation]
-      properties:
-        operation: {type: string}
-        executionId: {type: string, format: uuid}
-        schoolId: {type: string, format: uuid}
-        previousVersion: {type: string, pattern: '^[1-9][0-9]*$'}
+        previousVersion: {type: integer, format: int64}
         correlationId: {type: string, format: uuid}
         occurredAt: {type: string, format: date-time}
-    SchoolReceiptPage:
+    MutationReceiptResponse:
       type: object
-      required: [records, pageNumber, rowSize, hasMore]
+      required: [success, data]
       properties:
-        records:
-          type: array
-          items:
-            $ref: '#/components/schemas/SchoolReceiptView'
-        pageNumber: {type: integer, format: int32}
-        rowSize: {type: integer, format: int32}
-        hasMore: {type: boolean}
-    SchoolRenameReceipt:
-      type: object
-      additionalProperties: false
-      required: [executionId, schoolId, previousVersion, occurredAt]
-      properties:
-        executionId: {type: string, format: uuid}
-        schoolId: {type: string, format: uuid}
-        previousVersion: {type: integer, format: int64, minimum: 1}
-        correlationId: {type: string, format: uuid}
-        occurredAt: {type: string, format: date-time}
-    SchoolReceiptSearchInput:
+        success: {type: boolean, const: true}
+        data:
+          $ref: '#/components/schemas/MutationReceipt'
+    MutationReceiptSearchInput:
       type: object
       additionalProperties: false
       required: [pageNumber, rowSize]
       properties:
         pageNumber: {type: integer, format: int32, minimum: 1, maximum: 10000}
         rowSize: {type: integer, format: int32, minimum: 1, maximum: 100}
-        schoolId: {type: string, format: uuid}
-        operation: {type: string, description: RENAME or ACTIVATE or DISABLE}
+        resourceType: {type: string, maxLength: 128}
+        resourceId: {type: string, maxLength: 256}
+        operation: {type: string, maxLength: 128}
+    MutationReceiptPage:
+      type: object
+      required: [records, pageNumber, rowSize, hasMore]
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/MutationReceipt'
+        pageNumber: {type: integer, format: int32}
+        rowSize: {type: integer, format: int32}
+        hasMore: {type: boolean}
+    MutationReceiptSearchResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          $ref: '#/components/schemas/MutationReceiptPage'
     OperatorSearchInput:
       type: object
       additionalProperties: false
