@@ -67,7 +67,7 @@ func Run[Q request.Contract, R any](w http.ResponseWriter, r *http.Request, veri
 
 	verified, err := Authorize(ctx, r, verifier, policy)
 	if err != nil {
-		w.WriteHeader(http.StatusForbidden)
+		_ = corehttp.WriteErrorContext(r.Context(), w, http.StatusForbidden, definitions.Forbidden)
 		return
 	}
 
@@ -78,6 +78,5 @@ func Run[Q request.Contract, R any](w http.ResponseWriter, r *http.Request, veri
 	config.InvalidRequestBody = definitions.Invalid
 	config.InvalidParams = definitions.Invalid
 	config.Fallback = definitions.Unavailable
-	config.Writer = pipeline.RawWriter[R]()
 	pipeline.RunStruct(w, r.WithContext(verified), config)
 }
