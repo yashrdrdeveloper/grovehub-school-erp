@@ -4,16 +4,19 @@ import (
 	"net/http"
 
 	protected "grovehub/services/audit/internal/app/controller/activity/protected"
-	restricted "grovehub/services/audit/internal/app/controller/operator/restricted"
+	projectactivity "grovehub/services/audit/internal/app/controller/projectactivity/restricted"
 	receipt "grovehub/services/audit/internal/app/controller/receipt/restricted"
 )
 
 // @Routes /audit
-func RegisterHTTP(mux *http.ServeMux, activityController protected.ActivityController, operatorController restricted.OperatorController) {
+func RegisterHTTP(mux *http.ServeMux, activityController protected.ActivityController) {
 	registerProtectedActivityRoutes(mux, activityController)
-	registerRestrictedOperatorRoutes(mux, operatorController)
 }
 
 func RegisterScopedReceiptHTTP(mux *http.ServeMux, controller receipt.ReceiptController) {
 	registerRestrictedReceiptRoutes(mux, controller)
+}
+
+func RegisterProjectActivityHTTP(mux *http.ServeMux, controller projectactivity.ProjectActivityController) {
+	registerRestrictedProjectactivityRoutes(mux, controller)
 }

@@ -13,7 +13,6 @@ type (
 	Event               = dto.Event
 	Activity            = dto.Activity
 	InvitationEvent     = dto.InvitationEvent
-	OperatorActivity    = dto.OperatorActivity
 )
 
 const (

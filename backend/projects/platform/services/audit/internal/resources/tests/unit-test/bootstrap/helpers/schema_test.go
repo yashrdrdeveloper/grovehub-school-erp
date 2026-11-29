@@ -26,7 +26,7 @@ func (r *schemaRepository) check() error {
 func (r *schemaRepository) CheckActivity() error      { return r.check() }
 func (r *schemaRepository) CheckRejection() error     { return r.check() }
 func (r *schemaRepository) CheckReceipt() error       { return r.check() }
-func (r *schemaRepository) CheckOperator() error      { return r.check() }
+func (r *schemaRepository) CheckProjectActivity() error      { return r.check() }
 func (r *schemaRepository) CheckMutationReceipt() error { return r.check() }
 
 func TestCheckSchema(t *testing.T) {
@@ -35,7 +35,7 @@ func TestCheckSchema(t *testing.T) {
 		constants.ActivityMigrationRequired,
 		constants.RejectionMigrationRequired,
 		constants.ReceiptMigrationRequired,
-		constants.OperatorMigrationRequired,
+		constants.ProjectActivityMigrationRequired,
 		constants.MutationReceiptMigrationRequired,
 	}
 

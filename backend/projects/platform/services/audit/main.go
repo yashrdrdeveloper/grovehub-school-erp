@@ -12,6 +12,11 @@ import (
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
 	receiptcontroller "grovehub/services/audit/internal/app/controller/receipt/restricted/impl"
 	"grovehub/services/audit/internal/app/routes"
+	projectclient "grovehub/services/audit/client/projectactivity"
+	projectclientimpl "grovehub/services/audit/internal/app/client/projectactivity/impl"
+	projectcontroller "grovehub/services/audit/internal/app/controller/projectactivity/restricted/impl"
+	projectrepo "grovehub/services/audit/internal/app/repository/projectactivity/impl"
+	projectservice "grovehub/services/audit/internal/app/services/projectactivity/impl"
 	receiptclient "grovehub/services/audit/client/receipt"
 	receiptclientimpl "grovehub/services/audit/internal/app/client/receipt/impl"
 	receiptqueries "grovehub/services/audit/internal/app/repository/receipt/constants"
@@ -54,9 +59,9 @@ func Replay(ctx context.Context, db *gorm.DB, source messaging.ReplaySource, inp
 	return bootstrapimpl.Replay(ctx, db, source, input)
 }
 
-// RegisterScopedReceipts mounts only independently authorized receipt routes.
+// RegisterScopedHTTP mounts only independently authorized receipt routes.
 // The audit database must already be migrated; runtime never creates tables.
-func RegisterScopedReceipts(mux *http.ServeMux, db *gorm.DB, verifier authorization.Verifier) error {
+func RegisterScopedHTTP(mux *http.ServeMux, db *gorm.DB, verifier authorization.Verifier) error {
 	if mux == nil || db == nil || verifier == nil {
 		return errors.New("scoped receipt dependencies required")
 	}
@@ -64,9 +69,14 @@ func RegisterScopedReceipts(mux *http.ServeMux, db *gorm.DB, verifier authorizat
 		return err
 	}
 	routes.RegisterScopedReceiptHTTP(mux, receiptcontroller.New(receiptservice.New(receiptrepo.New(db)), verifier))
+	routes.RegisterProjectActivityHTTP(mux,projectcontroller.New(projectservice.New(projectrepo.New(db)),verifier))
 	return nil
 }
 
 func NewReceiptClient(handler http.Handler) receiptclient.Client {
 	return receiptclientimpl.New(handler)
+}
+
+func NewProjectActivityClient(handler http.Handler) projectclient.Client {
+	return projectclientimpl.New(handler)
 }

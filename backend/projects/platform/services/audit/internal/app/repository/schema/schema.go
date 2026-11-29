@@ -4,6 +4,6 @@ type Repository interface {
 	CheckActivity() error
 	CheckRejection() error
 	CheckReceipt() error
-	CheckOperator() error
+	CheckProjectActivity() error
 	CheckMutationReceipt() error
 }

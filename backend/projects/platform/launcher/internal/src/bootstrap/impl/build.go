@@ -125,8 +125,8 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		registryRuntime.RegisterHTTP(mux)
 		registryRuntime.RegisterHTTP(ownedRoutes)
 		for _, targetMux := range []*http.ServeMux{mux, ownedRoutes} {
-			if err := audit.RegisterScopedReceipts(targetMux, modules.auditDB, registryRuntime.Authorization()); err != nil {
-				return nil, fmt.Errorf("initialize scoped Audit receipts: %w", err)
+			if err := audit.RegisterScopedHTTP(targetMux, modules.auditDB, registryRuntime.Authorization()); err != nil {
+				return nil, fmt.Errorf("initialize scoped Audit routes: %w", err)
 			}
 		}
 	}

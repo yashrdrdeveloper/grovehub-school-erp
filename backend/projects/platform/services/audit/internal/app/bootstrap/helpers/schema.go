@@ -16,8 +16,8 @@ func CheckSchema(repository schema.Repository) error {
 	if err := repository.CheckReceipt(); err != nil {
 		return coreerrors.Wrap(constants.ReceiptMigrationRequired, err)
 	}
-	if err := repository.CheckOperator(); err != nil {
-		return coreerrors.Wrap(constants.OperatorMigrationRequired, err)
+	if err := repository.CheckProjectActivity(); err != nil {
+		return coreerrors.Wrap(constants.ProjectActivityMigrationRequired, err)
 	}
 	if err := repository.CheckMutationReceipt(); err != nil {
 		return coreerrors.Wrap(constants.MutationReceiptMigrationRequired, err)

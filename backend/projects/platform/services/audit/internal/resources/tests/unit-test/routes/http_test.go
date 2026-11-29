@@ -7,20 +7,20 @@ import (
 	"testing"
 
 	activitycontroller "grovehub/services/audit/internal/app/controller/activity/protected/impl"
-	"grovehub/services/audit/internal/app/controller/operator/constants"
-	operatorcontroller "grovehub/services/audit/internal/app/controller/operator/restricted/impl"
+	projectcontroller "grovehub/services/audit/internal/app/controller/projectactivity/restricted/impl"
 	receiptcontroller "grovehub/services/audit/internal/app/controller/receipt/restricted/impl"
 	"grovehub/services/audit/internal/app/routes"
 )
 
 func TestGeneratedRestrictedRoutes(t *testing.T) {
 	mux := http.NewServeMux()
-	routes.RegisterHTTP(mux, activitycontroller.New(nil), operatorcontroller.New(nil))
+	routes.RegisterHTTP(mux, activitycontroller.New(nil))
+	routes.RegisterProjectActivityHTTP(mux,projectcontroller.New(nil,nil))
 	routes.RegisterScopedReceiptHTTP(mux, receiptcontroller.New(nil, nil))
 
 	for _, pattern := range []string{
-		constants.Pattern,
-		constants.SearchPattern,
+		"POST /audit/restricted/projects/{projectId}/activities",
+		"POST /audit/restricted/projects/{projectId}/activities/search",
 		"POST /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts",
 		"GET /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts/{executionId}",
 		"POST /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts/search",

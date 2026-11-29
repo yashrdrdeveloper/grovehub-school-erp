@@ -253,7 +253,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	integrationModule.RegisterHTTP(mux)
 	auditModule.RegisterHTTP(mux)
 	scopedMux := http.NewServeMux()
-	must(t, audit.RegisterScopedReceipts(scopedMux, db, registryRuntime.Authorization()))
+	must(t, audit.RegisterScopedHTTP(scopedMux, db, registryRuntime.Authorization()))
 	receiptPath := "/audit/restricted/projects/"+projectID+"/tenants/"+school+"/mutation-receipts"
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
 	configJSON := jsonText(t, map[string]any{"Keys": []core.WorkloadKeyConfig{schoolKey.config}, "Routes": routes})

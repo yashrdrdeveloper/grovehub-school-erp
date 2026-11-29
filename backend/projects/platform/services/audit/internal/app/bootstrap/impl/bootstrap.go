@@ -17,17 +17,13 @@ import (
 	"grovehub/services/audit/internal/app/constants/events"
 	protected "grovehub/services/audit/internal/app/controller/activity/protected"
 	controllerimpl "grovehub/services/audit/internal/app/controller/activity/protected/impl"
-	restricted "grovehub/services/audit/internal/app/controller/operator/restricted"
-	operatorcontroller "grovehub/services/audit/internal/app/controller/operator/restricted/impl"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
 	repository "grovehub/services/audit/internal/app/repository/activity/impl"
-	operatorrepo "grovehub/services/audit/internal/app/repository/operator/impl"
 	rejection "grovehub/services/audit/internal/app/repository/rejection/impl"
 	schemarepo "grovehub/services/audit/internal/app/repository/schema/impl"
 	"grovehub/services/audit/internal/app/routes"
 	service "grovehub/services/audit/internal/app/services/activity/impl"
 	"grovehub/services/audit/internal/app/services/monitoring"
-	operatorservice "grovehub/services/audit/internal/app/services/operator/impl"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
@@ -44,7 +40,6 @@ func New(logger *slog.Logger, db *gorm.DB, client messaging.MessagingClient, acc
 
 type runtime struct {
 	controller protected.ActivityController
-	operator   restricted.OperatorController
 	stop       context.CancelFunc
 	wait       sync.WaitGroup
 	once       sync.Once
@@ -75,7 +70,6 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	ctx, stop := context.WithCancel(context.Background())
 	module := &runtime{
 		controller: controllerimpl.New(service.New(repo, b.access)),
-		operator:   operatorcontroller.New(operatorservice.New(operatorrepo.New(b.db))),
 		stop:       stop,
 		monitor:    monitor,
 	}
@@ -130,7 +124,7 @@ func (module *runtime) consume(ctx context.Context, logger *slog.Logger, client 
 }
 
 func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
-	routes.RegisterHTTP(mux, module.controller, module.operator)
+	routes.RegisterHTTP(mux, module.controller)
 }
 
 func (module *runtime) Close() {
