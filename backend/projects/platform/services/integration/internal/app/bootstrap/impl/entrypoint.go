@@ -12,7 +12,8 @@ import (
 	"grovehub/services/identity/client/invitation"
 	"grovehub/services/integration/client/mail"
 	clientimpl "grovehub/services/integration/internal/app/client/mail/impl"
-	controller "grovehub/services/integration/internal/app/controller/mail/restricted"
+	controller "grovehub/services/integration/internal/app/controller/mail/restricted/impl"
+	"grovehub/services/integration/internal/app/routes"
 	service "grovehub/services/integration/internal/app/services/mail/impl"
 )
 
@@ -42,5 +43,5 @@ func NewMailReconciliationClient(db *gorm.DB, jobs invitation.DeliveryReader) ma
 }
 
 func RegisterMailReconciliationHTTP(mux *http.ServeMux, client mail.Client) {
-	mux.HandleFunc("POST "+mail.ReconciliationPath, controller.SearchHandler(client))
+	routes.RegisterMailReconciliationHTTP(mux, controller.New(client))
 }
