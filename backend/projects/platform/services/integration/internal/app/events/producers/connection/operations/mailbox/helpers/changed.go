@@ -22,8 +22,11 @@ func BuildChanged(ctx context.Context, payload mailboxevents.Payload) mailboxeve
 
 func ChangedMetadata(event mailboxevents.Changed) map[string]string {
 	return map[string]string{
-		"eventId":   event.EventID,
-		"eventType": event.EventType,
-		"source":    "integration",
+		"event-id":    event.EventID,
+		"event-type":  event.EventType,
+		"source":      "integration",
+		"scope-level": "TENANT",
+		"project-id":  event.ProjectID,
+		"tenant-id":   event.Data.TenantID,
 	}
 }

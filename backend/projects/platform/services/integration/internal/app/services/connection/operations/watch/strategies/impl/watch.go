@@ -66,6 +66,7 @@ func (s *watchStrategy) Watch(ctx context.Context, tenantID, id string) (connect
 }
 
 func (s *watchStrategy) ProcessPush(ctx context.Context, notification gmail.PushNotification) error {
+	if err := connectionhelpers.RequireVerifiedPush(ctx); err != nil { return err }
 	if s.gmail == nil || s.pushTopic == "" {
 		return connectionhelpers.ErrPushUnavailable
 	}
@@ -79,7 +80,7 @@ func (s *watchStrategy) ProcessPush(ctx context.Context, notification gmail.Push
 	// another school sharing a provider mailbox from receiving its event.
 	var failures error
 	for _, connection := range matches {
-		active, err := connectionhelpers.TenantActive(ctx, connection.TenantID)
+		publishCtx, active, err := connectionhelpers.MailboxExecution(ctx, connection.TenantID)
 		if err != nil { failures=errors.Join(failures,err); continue }
 		if !active { continue }
 		if s.events == nil {
@@ -93,7 +94,7 @@ func (s *watchStrategy) ProcessPush(ctx context.Context, notification gmail.Push
 			Mailbox:      notification.EmailAddress,
 			HistoryHint:  notification.HistoryID,
 		}
-		if err := s.events.PublishChanged(ctx, notificationData); err != nil {
+		if err := s.events.PublishChanged(publishCtx, notificationData); err != nil {
 			failures=errors.Join(failures,err)
 		}
 	}

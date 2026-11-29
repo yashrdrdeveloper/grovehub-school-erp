@@ -27,6 +27,7 @@ func NewRegistryTenantState(projectID string, client authorization.Client) (sess
 		}
 
 		return session.TenantState{
+			ProjectID: projectID,
 			Generation: value.SessionGeneration,
 			Active: value.Active,
 		}, nil

@@ -6,6 +6,8 @@ import (
     oauth "grovehub/services/integration/internal/app/providers/mailprovider/operations/oauth"
 	"context"
     schoolgateway "grovehub/libs/platform/session"
+    "grovehub/libs/platform/scope"
+    eventconstants "grovehub/services/integration/internal/app/constants/events"
 	"encoding/json"
     "errors"
 	"time"
@@ -119,6 +121,21 @@ func (*messagingFake) Consume(context.Context, string, messagingclient.MessageHa
 
 func (*messagingFake) Health(context.Context) error { return nil }
 
+const pushProject = "11111111-1111-4111-8111-111111111111"
+
+func verifiedPush() context.Context {
+    ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
+        Target: scope.Target{Level: scope.Platform}, Capability: eventconstants.GmailPushCapability,
+        PrincipalType: scope.System, PrincipalID: eventconstants.GmailPushPrincipal,
+    })
+    Expect(err).NotTo(HaveOccurred())
+    return ctx
+}
+
+func activePushTenant(context.Context, string) (schoolgateway.TenantState, error) {
+    return schoolgateway.TenantState{ProjectID: pushProject, Generation: 1, Active: true}, nil
+}
+
 var _ = Describe("Provider push event ownership", func() {
 	It("publishes one normalized event per connection without storing or syncing messages", func() {
 		registry, err := register.NewRegistry(gmail.New())
@@ -130,7 +147,10 @@ var _ = Describe("Provider push event ownership", func() {
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), nil, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", producer,validatorimpl.NewConnectionValidator(),mapperimpl.NewConnectionMapper(),
 		)
 		Expect(err).NotTo(HaveOccurred())
-		err = service.ProcessPush(context.Background(), gmail.PushNotification{
+		Expect(service.ProcessPush(context.Background(), gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"})).To(MatchError(scope.ErrDenied))
+        Expect(service.ProcessPush(verifiedPush(), gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"})).To(MatchError(scope.ErrDenied))
+        Expect(messaging.published).To(BeEmpty())
+        err = integrationimpl.WithTenantState(service, activePushTenant).ProcessPush(verifiedPush(), gmail.PushNotification{
 			EmailAddress: "one@gmail.com", HistoryID: "10001",
 		})
 		Expect(err).NotTo(HaveOccurred())
@@ -141,6 +161,7 @@ var _ = Describe("Provider push event ownership", func() {
 			var envelope mailboxevents.Changed
 			Expect(json.Unmarshal(published.data, &envelope)).To(Succeed())
 			Expect(envelope.EventType).To(Equal(mailboxevents.ChangedEventType))
+            Expect(envelope.ProjectID).To(Equal(pushProject))
 			Expect(envelope.Data.HistoryHint).To(Equal("10001"))
 			ids[envelope.Data.ConnectionID] = true
 		}
@@ -162,7 +183,7 @@ var _ = Describe("Provider push event ownership", func() {
             validatorimpl.NewConnectionValidator(),mapperimpl.NewConnectionMapper(),
         )
         Expect(err).NotTo(HaveOccurred())
-        err=service.ProcessPush(context.Background(),gmail.PushNotification{
+        err=integrationimpl.WithTenantState(service, activePushTenant).ProcessPush(verifiedPush(),gmail.PushNotification{
             EmailAddress:"one@gmail.com",HistoryID:"10001",
         })
         Expect(err).To(MatchError(sentinel))
@@ -191,18 +212,18 @@ var _ = Describe("School lifecycle for provider push",func(){
   guarded:=integrationimpl.WithTenantState(service,func(_ context.Context,id string)(schoolgateway.TenantState,error){
    if id=="tenant-1"{
     if unavailable{return schoolgateway.TenantState{},sentinel}
-    return schoolgateway.TenantState{Generation:2,Active:false},nil
+    return schoolgateway.TenantState{ProjectID: pushProject, Generation:2,Active:false},nil
    }
-   return schoolgateway.TenantState{Generation:1,Active:true},nil
+   return schoolgateway.TenantState{ProjectID: pushProject, Generation:1,Active:true},nil
   })
   push:=gmail.PushNotification{EmailAddress:"one@gmail.com",HistoryID:"10001"}
-  Expect(guarded.ProcessPush(context.Background(),push)).To(Succeed())
+  Expect(guarded.ProcessPush(verifiedPush(),push)).To(Succeed())
   Expect(transport.published).To(HaveLen(1))
   var envelope mailboxevents.Changed
   Expect(json.Unmarshal(transport.published[0].data,&envelope)).To(Succeed())
   Expect(envelope.Data.ConnectionID).To(Equal("connection-2"))
   unavailable=true
-  Expect(guarded.ProcessPush(context.Background(),push)).To(MatchError(ContainSubstring("registry unavailable")))
+  Expect(guarded.ProcessPush(verifiedPush(),push)).To(MatchError(ContainSubstring("registry unavailable")))
   Expect(transport.published).To(HaveLen(2))
   Expect(json.Unmarshal(transport.published[1].data,&envelope)).To(Succeed())
   Expect(envelope.Data.ConnectionID).To(Equal("connection-2"))

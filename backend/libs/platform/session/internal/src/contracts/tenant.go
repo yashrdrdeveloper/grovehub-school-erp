@@ -9,6 +9,7 @@ type TenantCheck func(context.Context, string) (int64, error)
 
 // TenantStateLookup returns authoritative state for a known school.
 type TenantState struct {
+	ProjectID  string
 	Generation int64
 	Active     bool
 }

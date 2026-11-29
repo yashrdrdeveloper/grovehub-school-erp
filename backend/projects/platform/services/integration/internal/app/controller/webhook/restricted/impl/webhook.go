@@ -3,6 +3,9 @@ package impl
 import (
 	"net/http"
 
+	"grovehub/libs/platform/scope"
+	eventconstants "grovehub/services/integration/internal/app/constants/events"
+
 	coreerrors "grovehub/libs/core/errors"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
@@ -46,7 +49,17 @@ func (c *Controller) GmailPush(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
 		return
 	}
-	if err = c.service.ProcessPush(r.Context(), data); err != nil {
+	ctx, err := scope.WithVerifiedExecution(r.Context(), scope.Execution{
+		Target: scope.Target{Level: scope.Platform},
+		Capability: eventconstants.GmailPushCapability,
+		PrincipalType: scope.System,
+		PrincipalID: eventconstants.GmailPushPrincipal,
+	})
+	if err != nil {
+		writeError(w, r, http.StatusUnauthorized, integrationerrors.Forbidden)
+		return
+	}
+	if err = c.service.ProcessPush(ctx, data); err != nil {
 		// Pub/Sub retries on publish failure; Communication will ingest later.
 		writeError(w, r, http.StatusServiceUnavailable, integrationerrors.Failed)
 		return

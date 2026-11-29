@@ -38,7 +38,7 @@ func TestRegistryTenantState(t *testing.T) {
 	}
 	ctx := context.Background()
 	state, err := lookup(ctx, tenantID)
-	if err != nil || state.Generation != 4 || !state.Active || client.projectID != projectID || client.tenantID != tenantID {
+	if err != nil || state.ProjectID != projectID || state.Generation != 4 || !state.Active || client.projectID != projectID || client.tenantID != tenantID {
 		t.Fatalf("unexpected lookup state %+v, %v", state, err)
 	}
 	check := session.ActiveTenantCheck(lookup)

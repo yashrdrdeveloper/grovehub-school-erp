@@ -23,15 +23,7 @@ func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
 		return dto.Event{}, err
 	}
 	execution, verified := scope.From(ctx)
-	if !verified {
-		for _, key := range []string{projectKey, tenantKey, levelKey} {
-			if _, exists := event.Metadata[key]; exists {
-				return dto.Event{}, scope.ErrDenied
-			}
-		}
-		return event, nil
-	}
-	if scope.ValidateExecution(execution) != nil {
+	if !verified || scope.ValidateExecution(execution) != nil {
 		return dto.Event{}, scope.ErrDenied
 	}
 

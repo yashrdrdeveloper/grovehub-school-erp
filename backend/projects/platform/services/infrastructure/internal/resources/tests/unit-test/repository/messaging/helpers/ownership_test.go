@@ -25,7 +25,7 @@ func TestBindExecution(t *testing.T) {
 	if _, err := helpers.BindExecution(cancelled, dto.Event{}); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
-	if _, err := helpers.BindExecution(ctx, dto.Event{}); err != nil {
+	if _, err := helpers.BindExecution(ctx, dto.Event{}); !errors.Is(err, scope.ErrDenied) {
 		t.Fatal(err)
 	}
 	for _, target := range []scope.Target{
