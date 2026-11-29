@@ -8,17 +8,13 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/session"
-	authorizationrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
-
+	
 	"grovehub/services/registry/client/project"
 	"grovehub/services/registry/client/tenant"
 	"grovehub/services/registry/client/workload"
 	"grovehub/services/registry/internal/app/bootstrap"
 	"grovehub/services/registry/internal/app/bootstrap/administrator"
 	bootstrapimpl "grovehub/services/registry/internal/app/bootstrap/impl"
-	projectimpl "grovehub/services/registry/internal/app/client/project/impl"
-	tenantimpl "grovehub/services/registry/internal/app/client/tenant/impl"
-	workloadimpl "grovehub/services/registry/internal/app/client/workload/impl"
 )
 
 type Service = bootstrap.Service
@@ -43,19 +39,19 @@ func InitializeAdministrator(ctx context.Context, db *gorm.DB, input Administrat
 // Client constructors require an explicitly supplied authenticated handler.
 // They never grant access simply because a call originates in-process.
 func NewProjectClient(handler http.Handler) project.Client {
-	return projectimpl.NewProjectClient(handler)
+	return bootstrapimpl.NewProjectClient(handler)
 }
 
 func NewTenantClient(handler http.Handler) tenant.Client {
-	return tenantimpl.NewTenantClient(handler)
+	return bootstrapimpl.NewTenantClient(handler)
 }
 
 func NewWorkloadClient(handler http.Handler) workload.Client {
-	return workloadimpl.NewWorkloadClient(handler)
+	return bootstrapimpl.NewWorkloadClient(handler)
 }
 
 // NewTenantStateLookup exposes the local authoritative ownership resolver.
 // Only trusted runtime composition should receive the database dependency.
 func NewTenantStateLookup(db *gorm.DB) session.TenantStateLookup {
-	return authorizationrepo.NewTenantStateLookup(db)
+	return bootstrapimpl.NewTenantStateLookup(db)
 }
