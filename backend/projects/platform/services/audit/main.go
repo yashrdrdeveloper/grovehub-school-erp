@@ -11,6 +11,9 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
 	receiptcontroller "grovehub/services/audit/internal/app/controller/receipt/restricted/impl"
+	"grovehub/services/audit/internal/app/routes"
+	receiptclient "grovehub/services/audit/client/receipt"
+	receiptclientimpl "grovehub/services/audit/internal/app/client/receipt/impl"
 	receiptqueries "grovehub/services/audit/internal/app/repository/receipt/constants"
 	receiptrepo "grovehub/services/audit/internal/app/repository/receipt/impl"
 	receiptservice "grovehub/services/audit/internal/app/services/receipt/impl"
@@ -60,6 +63,10 @@ func RegisterScopedReceipts(mux *http.ServeMux, db *gorm.DB, verifier authorizat
 	if err := db.Exec(receiptqueries.Check).Error; err != nil {
 		return err
 	}
-	receiptcontroller.Register(mux, receiptservice.New(receiptrepo.New(db)), verifier)
+	routes.RegisterScopedReceiptHTTP(mux, receiptcontroller.New(receiptservice.New(receiptrepo.New(db)), verifier))
 	return nil
+}
+
+func NewReceiptClient(handler http.Handler) receiptclient.Client {
+	return receiptclientimpl.New(handler)
 }

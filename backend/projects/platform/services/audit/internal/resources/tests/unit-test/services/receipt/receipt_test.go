@@ -40,6 +40,11 @@ func (r *repo) Get(_ context.Context, target scope.Target, id string) (entity.Mu
 	return r.value, r.err
 }
 
+func (r *repo) Search(_ context.Context, _ scope.Target, _ dto.SearchInput) ([]entity.MutationReceipt, error) {
+	r.calls++
+	return []entity.MutationReceipt{r.value}, r.err
+}
+
 func verified(t *testing.T, target scope.Target, capability string) context.Context {
 	t.Helper()
 	ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
@@ -96,4 +101,21 @@ func TestScopedReceiptWriteAndRead(t *testing.T) {
 	expectStatus(t, service.Write(verified(t, target, capability.WriteCapability), target, input), http.StatusServiceUnavailable)
 	input.PreviousVersion = -1
 	expectStatus(t, service.Write(verified(t, target, capability.WriteCapability), target, input), http.StatusBadRequest)
+}
+
+func TestScopedReceiptSearch(t *testing.T) {
+	target := scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID}
+	r := &repo{value: entity.MutationReceipt{ProjectID: projectID, TenantID: tenantID, ExecutionID: executionID}}
+	service := impl.New(r)
+	ctx := verified(t, target, capability.ReadCapability)
+	input := dto.SearchInput{PageNumber: 1, RowSize: 10}
+	page, err := service.Search(ctx, target, input)
+	if err != nil || len(page.Records) != 1 || page.HasMore {
+		t.Fatalf("unexpected receipt page %+v, %v", page, err)
+	}
+	_, err = service.Search(ctx, target, dto.SearchInput{PageNumber: 1, RowSize: 101})
+	expectStatus(t, err, http.StatusBadRequest)
+	r.value.TenantID = "wrong"
+	_, err = service.Search(ctx, target, input)
+	expectStatus(t, err, http.StatusForbidden)
 }

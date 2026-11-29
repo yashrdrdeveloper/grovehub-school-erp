@@ -13,3 +13,10 @@ const Get = `SELECT project_id,tenant_id,execution_id,workload_id,resource_type,
 	FROM audit.mutation_receipts WHERE project_id=? AND tenant_id=? AND execution_id=?`
 
 const Check = `SELECT project_id,tenant_id,execution_id,workload_id,resource_type,resource_id,operation,previous_version,correlation_id,occurred_at FROM audit.mutation_receipts LIMIT 0`
+
+const Search = `SELECT project_id,tenant_id,execution_id,workload_id,resource_type,resource_id,operation,previous_version,correlation_id,occurred_at
+	FROM audit.mutation_receipts WHERE project_id=? AND tenant_id=?`
+const ResourceTypeFilter = " AND resource_type=?"
+const ResourceIDFilter = " AND resource_id=?"
+const OperationFilter = " AND operation=?"
+const SearchOrder = " ORDER BY occurred_at DESC,execution_id DESC LIMIT ? OFFSET ?"

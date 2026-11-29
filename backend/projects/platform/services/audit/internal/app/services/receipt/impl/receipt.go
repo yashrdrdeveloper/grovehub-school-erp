@@ -94,6 +94,10 @@ func (s *service) Get(ctx context.Context, target scope.Target, executionID stri
 	if value.ProjectID != target.ProjectID || value.TenantID != target.TenantID || value.ExecutionID != executionID {
 		return dto.Response{}, coreerrors.NewError(denied)
 	}
+	return response(value), nil
+}
+
+func response(value entity.MutationReceipt) dto.Response {
 	return dto.Response{
 		ProjectID: value.ProjectID, TenantID: value.TenantID, WorkloadID: value.WorkloadID,
 		Input: dto.Input{
@@ -101,5 +105,39 @@ func (s *service) Get(ctx context.Context, target scope.Target, executionID stri
 			ResourceID: value.ResourceID, Operation: value.Operation, PreviousVersion: value.PreviousVersion,
 			CorrelationID: value.CorrelationID, OccurredAt: value.OccurredAt,
 		},
-	}, nil
+	}
+}
+
+func (s *service) Search(ctx context.Context, target scope.Target, input dto.SearchInput) (dto.SearchPage, error) {
+	if _, err := authorize(ctx, target, capability.ReadCapability); err != nil {
+		return dto.SearchPage{}, err
+	}
+	if input.PageNumber < 1 || input.PageNumber > 10000 || input.RowSize < 1 || input.RowSize > 100 ||
+		(input.ResourceType != "" && !validText(input.ResourceType, 128)) ||
+		(input.ResourceID != "" && !validText(input.ResourceID, 256)) ||
+		(input.Operation != "" && !validText(input.Operation, 128)) {
+		return dto.SearchPage{}, coreerrors.NewError(invalid)
+	}
+
+	values, err := s.repo.Search(ctx, target, input)
+	if err != nil {
+		return dto.SearchPage{}, coreerrors.Wrap(unavailable, err)
+	}
+	// Reject an ownership mismatch even on the lookahead row.
+	for _, value := range values {
+		if value.ProjectID != target.ProjectID || value.TenantID != target.TenantID {
+			return dto.SearchPage{}, coreerrors.NewError(denied)
+		}
+	}
+	page := dto.SearchPage{
+		Records: make([]dto.Response, 0), PageNumber: input.PageNumber, RowSize: input.RowSize,
+		HasMore: len(values) > input.RowSize,
+	}
+	if page.HasMore {
+		values = values[:input.RowSize]
+	}
+	for _, value := range values {
+		page.Records = append(page.Records, response(value))
+	}
+	return page, nil
 }

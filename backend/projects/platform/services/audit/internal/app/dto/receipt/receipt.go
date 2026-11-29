@@ -44,3 +44,24 @@ type GetRequest struct {
 	request.Request
 	Params GetParams
 }
+
+type SearchInput struct {
+	PageNumber   int    `json:"pageNumber"`
+	RowSize      int    `json:"rowSize"`
+	ResourceType string `json:"resourceType,omitempty"`
+	ResourceID   string `json:"resourceId,omitempty"`
+	Operation    string `json:"operation,omitempty"`
+}
+
+type SearchRequest struct {
+	request.Request
+	Params Params
+	RequestBody SearchInput
+}
+
+type SearchPage struct {
+	Records    []Response `json:"records"`
+	PageNumber int        `json:"pageNumber"`
+	RowSize    int        `json:"rowSize"`
+	HasMore    bool       `json:"hasMore"`
+}
