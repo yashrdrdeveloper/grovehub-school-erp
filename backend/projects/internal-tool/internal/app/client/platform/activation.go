@@ -33,7 +33,10 @@ func ActivationBindings(c SchoolConfig, config platformregistry.Config, deps Act
 	}
 	adapter:=func(ctx context.Context,call workflow.Invocation)(int,error){
 		if !validate(call)||!canonicalID(call.ExecutionID){return http.StatusBadRequest,nil}
-		err:=service.Activate(ctx,registry,c.SchoolID,call.ExecutionID)
+		err:=service.Activate(ctx, registry, c.SchoolID, provisioning.ActivationApproval{
+			ExecutionID: call.ExecutionID, RequestID: call.RequestID, TemplateID: c.TemplateID,
+			EnvironmentCode: c.EnvironmentCode, OperatorIDs: c.OperatorIDs,
+		})
 		if errors.Is(err,provisioning.ErrConflict){return http.StatusConflict,nil}
 		if err!=nil{return 0,err}
 		return http.StatusNoContent,nil
