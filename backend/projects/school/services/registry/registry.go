@@ -17,18 +17,16 @@ import (
 func Migrate(ctx context.Context,db *sql.DB)error{return migrations.Apply(ctx,db)}
 func Check(ctx context.Context,db *sql.DB)error{return migrations.Check(ctx,db)}
 func RegisterSchool(ctx context.Context,db *sql.DB,id,code,name string)error{return services.Register(ctx,db,id,code,name)}
-func RegisterHTTP(mux *http.ServeMux,db *sql.DB,grants string,renameGrants ...string)error{
- handler,err:=restricted.New(db,grants);if err!=nil{return err}
- raw:="";if len(renameGrants)>0{raw=renameGrants[0]}
- rename,err:=restricted.NewRename(db,raw,grants);if err!=nil{return err}
- statusRaw:="";if len(renameGrants)>1{statusRaw=renameGrants[1]}
- status,err:=restricted.NewStatus(db,statusRaw,grants,raw);if err!=nil{return err}
- accessRaw:="";if len(renameGrants)>2{accessRaw=renameGrants[2]}
- access,err:=restricted.NewAccess(db,accessRaw,grants,raw,statusRaw);if err!=nil{return err}
- mux.HandleFunc(restricted.AccessPattern,access)
- mux.HandleFunc(restricted.StatusPattern,status)
- mux.HandleFunc(restricted.Pattern,handler)
- mux.HandleFunc(restricted.RenamePattern,rename)
+func RegisterHTTP(mux *http.ServeMux, db *sql.DB, grants, renameGrants, statusGrants string) error {
+ handler, err := restricted.New(db, grants)
+ if err != nil { return err }
+ rename, err := restricted.NewRename(db, renameGrants, grants)
+ if err != nil { return err }
+ status, err := restricted.NewStatus(db, statusGrants, grants, renameGrants)
+ if err != nil { return err }
+ mux.HandleFunc(restricted.StatusPattern, status)
+ mux.HandleFunc(restricted.Pattern, handler)
+ mux.HandleFunc(restricted.RenamePattern, rename)
  return nil
 }
 

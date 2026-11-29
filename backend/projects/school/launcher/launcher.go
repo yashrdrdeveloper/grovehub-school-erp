@@ -36,10 +36,10 @@ func Run() error {
 	if err := registerIdentity(mux); err != nil {
 		return err
 	}
-	if err := registry.RegisterHTTP(mux, db, os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS"), os.Getenv("SCHOOL_REGISTRY_ACCESS_KEYS")); err != nil {
+	if err := registry.RegisterHTTP(mux, db, os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS")); err != nil {
 		return err
 	}
-	configs, err := registry.ConfigureDelivery(os.Getenv("SCHOOL_RECEIPT_PUBLISHERS"), os.Getenv("SCHOOL_WORKLOAD_KEY_ID"), os.Getenv("SCHOOL_WORKLOAD_PRIVATE_KEY"), os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS"), os.Getenv("SCHOOL_REGISTRY_ACCESS_KEYS"))
+	configs, err := registry.ConfigureDelivery(os.Getenv("SCHOOL_RECEIPT_PUBLISHERS"), os.Getenv("SCHOOL_WORKLOAD_KEY_ID"), os.Getenv("SCHOOL_WORKLOAD_PRIVATE_KEY"), os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS"))
 	if err != nil {
 		return err
 	}

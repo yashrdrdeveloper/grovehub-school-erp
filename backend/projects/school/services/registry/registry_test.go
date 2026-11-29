@@ -64,7 +64,7 @@ func TestRegistry(t *testing.T) {
 	key := core.WorkloadKeyConfig{KeyID: "directory-test", PublicKey: base64.RawURLEncoding.EncodeToString(pub), Issuer: "internal-tool-school-directory", Subject: "internal-tool-school-directory:" + uuid.NewString(), Scopes: []string{"internal.school.registry.read"}}
 	raw, _ := json.Marshal([]map[string]any{{"key": key, "schoolIds": []string{id, missing}}})
 	mux := http.NewServeMux()
-	if err = registry.RegisterHTTP(mux, db, string(raw)); err != nil {
+	if err = registry.RegisterHTTP(mux, db, string(raw), "", ""); err != nil {
 		t.Fatal(err)
 	}
 	token, err := core.SignWorkload(key.KeyID, key.Issuer, priv, core.WorkloadClaims{Subject: key.Subject, Audience: "school", Scopes: key.Scopes, ExpiresAt: time.Now().Add(time.Minute)})

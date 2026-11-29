@@ -52,7 +52,7 @@ func TestSchoolRename(t *testing.T) {
 	key := core.WorkloadKeyConfig{KeyID: "rename-test", PublicKey: base64.RawURLEncoding.EncodeToString(pub), Issuer: "internal-tool-school-rename", Subject: "internal-tool-school-rename:" + school, Scopes: []string{"internal.school.registry.rename"}}
 	raw, _ := json.Marshal([]core.WorkloadKeyConfig{key})
 	mux := http.NewServeMux()
-	if err = registry.RegisterHTTP(mux, db, "", string(raw)); err != nil {
+	if err = registry.RegisterHTTP(mux, db, "", string(raw), ""); err != nil {
 		t.Fatal(err)
 	}
 	token, err := core.SignWorkload(key.KeyID, key.Issuer, priv, core.WorkloadClaims{Subject: key.Subject, Audience: "school", Scopes: key.Scopes, ExpiresAt: time.Now().Add(time.Minute)})
