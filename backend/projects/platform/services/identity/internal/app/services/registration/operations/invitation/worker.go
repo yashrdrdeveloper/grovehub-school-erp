@@ -43,6 +43,7 @@ func NewWorker(repository invitationrepo.Repository, accounts accountrepo.Reader
 }
 
 func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
+	ctx = schoolgateway.WithTenantStateLookup(ctx, worker.tenantState)
 	invitation, claimed, err := worker.repository.Claim(ctx, time.Now().UTC())
 	if err != nil || !claimed {
 		return claimed, err

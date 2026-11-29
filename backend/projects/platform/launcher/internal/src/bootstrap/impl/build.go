@@ -17,8 +17,8 @@ import (
 	"grovehub/launcher/internal/src/services/gateway/operations/owned"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
-	"grovehub/services/registry"
 	"grovehub/services/audit"
+	"grovehub/services/registry"
 )
 
 type builder struct {

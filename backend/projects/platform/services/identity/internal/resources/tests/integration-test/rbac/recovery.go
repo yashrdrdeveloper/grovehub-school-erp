@@ -32,6 +32,7 @@ import (
 )
 
 func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accountID string) {
+	ctx = scopedSystem(ctx, tenant)
 	accounts := accountrepo.New(db)
 	tokens := tokenimpl.New(db)
 	sessions := sessionimpl.New(db)

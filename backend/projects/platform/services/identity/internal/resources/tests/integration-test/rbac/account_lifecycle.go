@@ -54,8 +54,8 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code IN ?", tenant, managementRole, codes).Error).NotTo(HaveOccurred())
 
 	now := time.Now().UTC()
-	requesterCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
-	reviewerCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
+	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
+	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := policyimpl.NewReadiness(db)

@@ -65,6 +65,7 @@ import (
 )
 
 func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, requesterCtx context.Context, reviewerCtx context.Context, roleID string, accountID string, store messaging.EventStore) {
+	ctx = scopedSystem(ctx, tenant)
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := policyimpl.NewReadiness(db)

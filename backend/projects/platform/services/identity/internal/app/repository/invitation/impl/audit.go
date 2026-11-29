@@ -12,18 +12,20 @@ import (
 	coreevents "grovehub/libs/core/events"
 	auditclient "grovehub/services/audit/client/producer"
 	"grovehub/services/identity/internal/app/entity"
+	"grovehub/libs/platform/scope"
+	"grovehub/services/identity/internal/app/services/security/execution"
 )
 
 var deliveryNamespace = uuid.MustParse("60b74248-62f8-4de1-928a-dca56dc32dab")
 
 func (repository *Repository) record(ctx context.Context, entry entity.Invitation, operation string, reason string, next *time.Time, at time.Time) error {
-	var scope struct{ TenantID *string }
-	if err := coredatabase.TransactionDB(ctx, repository.db).Raw("SELECT tenant_id FROM identity.accounts WHERE account_id = ?", entry.AccountID).Scan(&scope).Error; err != nil {
+	var owner struct{ TenantID *string }
+	if err := coredatabase.TransactionDB(ctx, repository.db).Raw("SELECT tenant_id FROM identity.accounts WHERE account_id = ?", entry.AccountID).Scan(&owner).Error; err != nil {
 		return err
 	}
 	// A legacy orphan or tenantless record has no safe tenant visibility.
 	// Do not block suppression of an obsolete job or assign a fabricated tenant.
-	if scope.TenantID == nil || *scope.TenantID == "" {
+	if owner.TenantID == nil || *owner.TenantID == "" {
 		if operation == "QUEUED" {
 			return errors.New("invitation audit requires tenant scope")
 		}
@@ -32,13 +34,21 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 	if repository.audit == nil {
 		return errors.New("invitation audit producer unavailable")
 	}
+	ctx, err := execution.AccountOperation(ctx, owner.TenantID, "identity.invitation.audit")
+	if err != nil {
+		return err
+	}
+	verified, ok := scope.From(ctx)
+	if !ok {
+		return scope.ErrDenied
+	}
 	purpose := entry.Purpose
 	if purpose != "ACCOUNT_SETUP" && purpose != "PASSWORD_RESET" {
 		purpose = "UNKNOWN"
 	}
 	eventID := uuid.NewSHA1(deliveryNamespace, []byte(entry.ID+"/"+strconv.Itoa(entry.Attempts)+"/"+operation)).String()
-	data := auditclient.InvitationEvent{TenantID: *scope.TenantID, AccountID: entry.AccountID, Purpose: purpose, Operation: operation, Attempt: entry.Attempts, Reason: reason, NextAttemptAt: next}
-	event := coreevents.NewEnvelope(ctx, coreevents.Metadata{EventID: eventID, EventType: auditclient.InvitationDelivery, Version: 1, AggregateID: entry.ID, OccurredAt: at}, data)
+	data := auditclient.InvitationEvent{TenantID: *owner.TenantID, AccountID: entry.AccountID, Purpose: purpose, Operation: operation, Attempt: entry.Attempts, Reason: reason, NextAttemptAt: next}
+	event := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: verified.Target.ProjectID, EventID: eventID, EventType: auditclient.InvitationDelivery, Version: 1, AggregateID: entry.ID, OccurredAt: at}, data)
 	payload, err := json.Marshal(event)
 	if err != nil {
 		return err

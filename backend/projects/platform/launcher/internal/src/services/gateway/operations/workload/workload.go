@@ -12,8 +12,8 @@ import (
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/internalcatalog"
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
-	school "grovehub/libs/platform/session"
 	"grovehub/libs/platform/scope"
+	school "grovehub/libs/platform/session"
 	mail "grovehub/services/integration/client/mail"
 	integration "grovehub/services/integration/client/principal"
 )
@@ -74,12 +74,6 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 
 		v.internalCatalog = catalog
 	}
-
-
-
-
-
-
 
 	if len(cfg.Keys) == 0 &&
 		len(cfg.Routes) == 0 &&
@@ -143,12 +137,6 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 		}
 		return v.webhook.VerifyWorkload(ctx, r)
 	}
-
-
-
-
-
-
 
 	if r.Pattern == internalcatalog.InternalCatalogRoute {
 		if verified, err := verifyStrategy(v.internalCatalog, ctx, r); err == nil {

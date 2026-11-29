@@ -17,18 +17,22 @@ func AccountOperation(ctx context.Context, tenantID *string, capability string) 
 		return nil, scope.ErrDenied
 	}
 	target := scope.Target{Level: scope.Platform}
+	// Preserve an already authenticated exact tenant execution. Never
+	// exchange a verified project or tenant grant for a broader one.
+	if current, ok := scope.From(ctx); ok && current.Target.Level != scope.Platform {
+		if scope.ValidateExecution(current) != nil || tenantID == nil ||
+			current.Target.Level != scope.Tenant || current.Target.TenantID != *tenantID ||
+			utils.ValidateUUID(current.Target.ProjectID) != nil {
+			return nil, scope.ErrDenied
+		}
+		return ctx, nil
+	}
 	if tenantID != nil {
 		state, err := session.ResolveTenantState(ctx, *tenantID)
 		if err != nil || utils.ValidateUUID(state.ProjectID) != nil {
 			return nil, scope.ErrDenied
 		}
 		target = scope.Target{Level: scope.Tenant, ProjectID: state.ProjectID, TenantID: *tenantID}
-	}
-	if current, ok := scope.From(ctx); ok && current.Target.Level != scope.Platform {
-		if current.Target != target {
-			return nil, scope.ErrDenied
-		}
-		return ctx, nil
 	}
 	return scope.WithVerifiedExecution(ctx, scope.Execution{
 		Target: target, Capability: capability,

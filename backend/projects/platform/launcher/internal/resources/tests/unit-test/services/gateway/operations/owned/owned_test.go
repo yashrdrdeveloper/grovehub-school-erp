@@ -34,7 +34,7 @@ func TestOwnedRestrictedDispatch(t *testing.T) {
 
 	for _, test := range []struct {
 		name, method, path, header, value string
-		status int
+		status                            int
 	}{
 		{"owned route", "GET", "/registry/restricted/projects/example", "Authorization", "Bearer test-token", 204},
 		{"owner still authenticates", "GET", "/registry/restricted/projects/example", "", "", 403},

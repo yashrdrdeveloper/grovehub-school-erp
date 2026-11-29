@@ -1,4 +1,4 @@
-package session_test
+package tenant_test
 
 import (
 	"context"

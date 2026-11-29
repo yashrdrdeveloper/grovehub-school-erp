@@ -41,7 +41,11 @@ jobs:
           printf 'package consumer\nimport (\n _ "%s/gateway"\n _ "%s/database"\n)\n' "$CORE_MODULE" "$CORE_MODULE" > consumer.go
           go test -mod=mod ./...
           go list -m -json "$CORE_MODULE" > "$RUNNER_TEMP/core-candidate/consumer-module.json"
+          # Verify downloaded modules; the local source candidate is already
+          # checked by its archive SHA-256 and the isolated consumer build.
+          go mod edit -droprequire="$CORE_MODULE"
           go mod verify
+          go mod edit -require="$CORE_MODULE@v0.0.0"
       - name: Export provider-owned contract bundle
         run: bash scripts/release/pack-platform-contracts.sh "$RUNNER_TEMP/platform-contracts" "$GITHUB_SHA"
       - name: Build actual Go consumer projects using the packaged Core source
