@@ -72,3 +72,18 @@ func TestOwnedRestrictedDispatchRejectsUnsharedRegistration(t *testing.T) {
 		t.Fatalf("expected forbidden, got %d", w.Code)
 	}
 }
+
+func TestMissingDispatchDependencies(t *testing.T) {
+	mux := http.NewServeMux()
+	for _, handler := range []http.Handler{
+		owned.New(nil, mux, nil),
+		owned.New(mux, nil, nil),
+		owned.New(mux, mux, nil),
+	} {
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/unknown", nil))
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("missing dependency allowed request: %d", w.Code)
+		}
+	}
+}

@@ -270,6 +270,46 @@ func CompositionSpecs() {
 			runtime.Close()
 			Expect(fixture.closed).To(Equal([]string{"audit", "audit database", "identity", "integration", "foundation", "infrastructure"}))
 		})
+		It("rejects conflicting Registry configuration before opening resources", func() {
+			fixture := newCompositionFixture("")
+			cfg := config.Config{RegistryAudience: "platform", TenantOrigin: "https://school.example"}
+			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
+			Expect(runtime).To(BeNil())
+			Expect(err).To(MatchError(ContainSubstring("conflicting Registry session configuration")))
+			Expect(fixture.started).To(BeEmpty())
+		})
+		It("rejects invalid Registry audience and closes the database", func() {
+			fixture := newCompositionFixture("")
+			cfg := config.Config{RegistryAudience: " "}
+			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
+			Expect(runtime).To(BeNil())
+			Expect(err).To(MatchError(ContainSubstring("initialize Registry")))
+			Expect(fixture.started).To(Equal([]string{"database"}))
+		})
+		It("rolls back when scoped Audit schema verification fails", func() {
+			fixture := newCompositionFixture("")
+			fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.mutation_receipts LIMIT 0`).WillReturnError(errors.New("schema unavailable"))
+			cfg := config.Config{RegistryAudience: "platform"}
+			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
+			Expect(runtime).To(BeNil())
+			Expect(err).To(MatchError(ContainSubstring("initialize scoped Audit routes")))
+			Expect(fixture.closed).To(Equal([]string{"audit", "audit database", "identity", "integration", "foundation", "infrastructure"}))
+			Expect(fixture.auditMock.ExpectationsWereMet()).To(Succeed())
+		})
+		It("registers scoped Registry and Audit routes and starts the Registry-backed worker", func() {
+			fixture := newCompositionFixture("")
+			for range 2 {
+				fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.mutation_receipts LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
+				fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.project_activities LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
+			}
+			cfg := config.Config{RegistryAudience: "platform"}
+			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(fixture.started).To(ContainElement("tenant worker"))
+			Expect(fixture.auditMock.ExpectationsWereMet()).To(Succeed())
+			runtime.Close()
+			Expect(fixture.closed).To(Equal([]string{"tenant worker", "audit", "audit database", "identity", "integration", "foundation", "infrastructure"}))
+		})
 		It("rejects malformed required-tenant configuration before opening resources", func() {
 			GinkgoT().Setenv("PLATFORM_TENANT_ACCESS_REQUIRED", "invalid")
 			runtime, err := impl.New(nil).Build()

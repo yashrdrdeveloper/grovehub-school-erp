@@ -218,8 +218,10 @@ func GenericWorkloadSpecs() {
 				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-account").Return(session.Principal{SessionID: "session"}, nil),
 				delegated.EXPECT().VerifyAccess(gomock.Any(), "denied").Return(actor, nil),
 				delegated.EXPECT().AuthorizeProtectedRoute(gomock.Any(), "GET /identity/protected/auth/me").Return(errors.New("denied")),
+				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-project").Return(session.Principal{AccountID: "account", SessionID: "session", TenantID: "tenant"}, nil),
+				delegated.EXPECT().AuthorizeProtectedRoute(gomock.Any(), "GET /identity/protected/auth/me").Return(nil),
 			)
-			for _, proof := range []string{"bad", "missing-session", "missing-account", "denied"} {
+			for _, proof := range []string{"bad", "missing-session", "missing-account", "denied", "missing-project"} {
 				_, err := signedCall(v, pattern, path, key, private, core.WorkloadClaims{Scopes: []string{scope}}, map[string][]string{"X-GH-Identity-Proof": {proof}})
 				Expect(err).To(MatchError(core.ErrWorkloadDenied))
 			}
