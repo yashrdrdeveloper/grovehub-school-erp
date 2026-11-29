@@ -18,8 +18,8 @@ func RestrictedOnly(mux *http.ServeMux, downstream http.Handler) http.Handler {
 			return
 		}
 		_, pattern := mux.Handler(request)
-		route := strings.TrimPrefix(pattern, request.Method+" ")
-		if !restrictedPattern.MatchString(route) {
+		method, route, explicit := strings.Cut(pattern, " ")
+		if !explicit || method != request.Method || !restrictedPattern.MatchString(route) {
 			denyRestricted(writer)
 			return
 		}

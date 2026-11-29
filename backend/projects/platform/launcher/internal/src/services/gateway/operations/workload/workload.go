@@ -13,7 +13,7 @@ import (
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
-	school "grovehub/libs/platform/session"
+	"grovehub/libs/platform/session"
 	mail "grovehub/services/integration/client/mail"
 	integration "grovehub/services/integration/client/principal"
 )
@@ -21,9 +21,9 @@ import (
 const gmailWebhook = "POST /integrations/restricted/webhooks/gmail"
 
 type delegatedIdentity interface {
-	VerifyDelegatedSession(context.Context, string) (school.Principal, error)
-	school.ProtectedRouteAuthorizer
-	school.AccessVerifier
+	VerifyDelegatedSession(context.Context, string) (session.Principal, error)
+	session.ProtectedRouteAuthorizer
+	session.AccessVerifier
 }
 
 // @Service
@@ -33,7 +33,7 @@ type platformWorkloads struct {
 	policies        map[string]core.RoutePolicy
 	identity        delegatedIdentity
 	webhook         core.WorkloadVerifier
-	tenantCheck     school.TenantCheck
+	tenantCheck     session.TenantCheck
 }
 
 type WorkloadConfig struct {
@@ -44,7 +44,7 @@ type WorkloadConfig struct {
 
 // NewPlatformWorkloads uses explicit route grants. Empty config grants no
 // service-to-service access. The existing Gmail webhook verifier stays isolated.
-func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.WorkloadVerifier, checks ...school.TenantCheck) (core.WorkloadVerifier, error) {
+func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.WorkloadVerifier, checks ...session.TenantCheck) (core.WorkloadVerifier, error) {
 	v := &platformWorkloads{identity: identity, webhook: webhook}
 	if len(checks) > 0 {
 		v.tenantCheck = checks[0]
@@ -114,7 +114,7 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 			return nil, errors.New("delegated route has no supported identity authorization boundary")
 		}
 	}
-	// The proof-based School boundary independently enforces actor presence.
+	// The proof-based consumer boundary independently enforces actor presence.
 	// The generic verifier must not require an unverified actor assertion.
 	routes := make(map[string]core.RoutePolicy, len(cfg.Routes))
 	for pattern, policy := range cfg.Routes {
@@ -144,7 +144,7 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 		}
 	}
 
-	ctx = school.WithTenantCheck(ctx, v.tenantCheck)
+	ctx = session.WithTenantCheck(ctx, v.tenantCheck)
 	verified, err := v.scoped.VerifyWorkload(ctx, r)
 	if err != nil {
 		return nil, err
@@ -175,14 +175,14 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 	}
 
 	if !policy.RequireActor {
-		if (foundationRoute(r.Pattern) && claims.Subject != "school-foundation") ||
-			(!foundationRoute(r.Pattern) && claims.Subject != "school") ||
+		if (policies.IsFoundationRoute(r.Pattern) && claims.Subject != "school-foundation") ||
+			(!policies.IsFoundationRoute(r.Pattern) && claims.Subject != "school") ||
 			claims.ActorGID != "" ||
 			claims.TenantID != "" ||
 			claims.SessionID != "" {
 			return nil, core.ErrWorkloadDenied
 		}
-		if foundationRoute(r.Pattern) {
+		if policies.IsFoundationRoute(r.Pattern) {
 			return scope.WithVerifiedExecution(verified, scope.Execution{
 				Target: scope.Target{Level: scope.Platform}, Capability: policy.Scope,
 				PrincipalType: scope.Workload, PrincipalID: claims.Subject, WorkloadID: claims.Subject,
@@ -194,7 +194,7 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 	if v.identity == nil || claims.Subject != "school" {
 		return nil, core.ErrWorkloadDenied
 	}
-	// School must prove possession of the actual access secret. A session ID
+	// The consuming workload must prove possession of the actual access secret. A session ID
 	// or a signed assertion alone cannot authenticate a browser user.
 	values := r.Header.Values("X-GH-Identity-Proof")
 	if len(values) != 1 || len(values[0]) == 0 || len(values[0]) > 2048 || strings.ContainsAny(values[0], " \t\r\n,;") {
@@ -213,16 +213,16 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 	switch r.Pattern {
 	case "POST /identity/restricted/auth/logout", "POST /identity/restricted/auth/logout-all", "DELETE /identity/restricted/auth/sessions/{sessionId}":
 	default:
-		if school.CheckTenantSession(verified, actor.TenantID, actor.SessionGeneration) != nil {
+		if session.CheckTenantSession(verified, actor.TenantID, actor.SessionGeneration) != nil {
 			return nil, core.ErrWorkloadDenied
 		}
 	}
 
 	r.Header.Del("X-GH-Identity-Proof")
-	verified = school.WithPrincipal(verified, actor)
+	verified = session.WithPrincipal(verified, actor)
 	// Reuse existing route policy during migration; unknown routes deny.
 	oldPattern := strings.Replace(r.Pattern, "/restricted/", "/protected/", 1)
-	if integrationRoute(r.Pattern) {
+	if policies.IsIntegrationActorRoute(r.Pattern) {
 		// Integration controllers enforce tenant + owner on each resource and
 		// independently require admin for system-mail configuration.
 		if actor.TenantID == "" || actor.PersonGID == "" {
@@ -242,46 +242,6 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 		PrincipalType: scope.User, PrincipalID: actor.AccountID,
 		WorkloadID: claims.Subject, SessionID: actor.SessionID,
 	})
-}
-
-func integrationRoute(pattern string) bool {
-	switch pattern {
-	case "POST /integrations/restricted/connections":
-		return true
-	case "GET /integrations/restricted/connections/{id}":
-		return true
-	case "GET /integrations/restricted/connections":
-		return true
-	case "DELETE /integrations/restricted/connections/{id}":
-		return true
-	case "POST /integrations/restricted/connections/{id}/oauth/start":
-		return true
-	case "POST /integrations/restricted/connections/{id}/test":
-		return true
-	case "GET /integrations/restricted/connections/{id}/tests":
-		return true
-	case "POST /integrations/restricted/connections/{id}/watch":
-		return true
-	case "POST /integrations/restricted/connections/system-mail/sender":
-		return true
-	case "POST /integrations/restricted/connections/{id}/actions/{action}":
-		return true
-	case "GET /integrations/restricted/providers":
-		return true
-	case "GET /integrations/restricted/providers/{provider}":
-		return true
-	default:
-		return false
-	}
-}
-
-func foundationRoute(pattern string) bool {
-	switch pattern {
-	case "POST /foundation/restricted/persons", "GET /foundation/restricted/persons/{gid}", "PATCH /foundation/restricted/persons/{gid}", "POST /foundation/restricted/persons/search", "PATCH /foundation/restricted/persons/{gid}/deactivate":
-		return true
-	default:
-		return false
-	}
 }
 
 func verifyStrategy(verifier core.WorkloadVerifier, ctx context.Context, r *http.Request) (context.Context, error) {

@@ -31,4 +31,32 @@ var _ = Describe("RestrictedOnly", func() {
 			Expect(w.Code).To(Equal(http.StatusForbidden))
 		}
 	})
+	It("rejects methodless registrations and implicit HEAD dispatch", func() {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/example/restricted/any", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+		})
+		mux.HandleFunc("GET /example/restricted/read", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+		})
+		mux.HandleFunc("HEAD /example/restricted/explicit", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+		})
+		handler := restricted.RestrictedOnly(mux, mux)
+		for _, tc := range []struct {
+			method string
+			path string
+			want int
+		}{
+			{http.MethodGet, "/example/restricted/any", http.StatusForbidden},
+			{http.MethodPost, "/example/restricted/any", http.StatusForbidden},
+			{http.MethodHead, "/example/restricted/read", http.StatusForbidden},
+			{http.MethodGet, "/example/restricted/read", http.StatusNoContent},
+			{http.MethodHead, "/example/restricted/explicit", http.StatusNoContent},
+		} {
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+			Expect(w.Code).To(Equal(tc.want))
+		}
+	})
 })
