@@ -4,6 +4,8 @@ package session
 
 import (
 	"context"
+
+	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session/internal/src/constants"
 	"grovehub/libs/platform/session/internal/src/contracts"
 	"grovehub/libs/platform/session/internal/src/operations/principal"
@@ -16,6 +18,7 @@ type ProtectedRouteAuthorizer = contracts.ProtectedRouteAuthorizer
 type TenantCheck = contracts.TenantCheck
 type TenantState = contracts.TenantState
 type TenantStateLookup = contracts.TenantStateLookup
+type ProjectTenantStateLookup = tenant.ProjectTenantStateLookup
 
 const (
 	AccessCookie  = constants.AccessCookie
@@ -61,4 +64,16 @@ func CheckAccountTenant(ctx context.Context, id *string) error {
 
 func CheckAccountGeneration(ctx context.Context, id *string, issued int64) error {
 	return tenant.CheckAccountGeneration(ctx, id, issued)
+}
+
+func LookupScopedTenant(ctx context.Context, lookup ProjectTenantStateLookup, target scope.Target) (TenantState, error) {
+	return tenant.LookupScopedTenant(ctx, lookup, target)
+}
+
+func BindProjectTenantState(projectID string, lookup ProjectTenantStateLookup) (TenantStateLookup, error) {
+	return tenant.BindProjectTenantState(projectID, lookup)
+}
+
+func CheckScopedTenantSession(ctx context.Context, lookup ProjectTenantStateLookup, target scope.Target, issued int64) error {
+	return tenant.CheckScopedTenantSession(ctx, lookup, target, issued)
 }
