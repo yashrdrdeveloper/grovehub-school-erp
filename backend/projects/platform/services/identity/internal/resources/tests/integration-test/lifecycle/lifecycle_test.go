@@ -269,6 +269,8 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	var receiptAttempts atomic.Int32
 	var lostAcknowledgment atomic.Bool
 	platform := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Match production launcher composition: install live Registry ownership.
+		r = r.WithContext(schoolgateway.WithTenantStateLookup(r.Context(), lookup))
 		if strings.HasPrefix(r.URL.Path, "/registry/restricted/") {
 			scopedMux.ServeHTTP(w, r)
 			return
