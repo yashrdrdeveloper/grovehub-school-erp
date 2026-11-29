@@ -7,12 +7,19 @@ SCRIPT_DIR="$(
 )"
 
 source "${SCRIPT_DIR}/common.sh"
+source "${SCRIPT_DIR}/../../lib/paths.sh"
+source "${SCRIPT_DIR}/../../lib/nats_credentials.sh"
+
+load_local_nats_password
 
 ensure_nats_runtime
 
 if nats_container_running; then
-  log_info "NATS JetStream is already running: ${NATS_CONTAINER_NAME}"
-  exit 0
+  if [[ "$(docker inspect --format '{{ index .Config.Labels "grovehub.nats.auth" }}' "${NATS_CONTAINER_NAME}")" == "v1" ]]; then
+    log_info "Authenticated NATS JetStream is already running: ${NATS_CONTAINER_NAME}"
+    exit 0
+  fi
+  log_info "Replacing unauthenticated local NATS container (retaining data volume)"
 fi
 
 if nats_container_exists; then
@@ -27,10 +34,11 @@ docker run --detach \
   --publish "127.0.0.1:${NATS_CLIENT_PORT}:4222" \
   --publish "127.0.0.1:${NATS_MONITOR_PORT}:8222" \
   --volume "${NATS_DATA_VOLUME}:/data" \
+  --volume "${SCRIPT_DIR}/nats.conf:/etc/nats/grovehub.conf:ro" \
+  --label "grovehub.nats.auth=v1" \
+  --env GROVEHUB_LOCAL_NATS_PASSWORD \
   "${NATS_IMAGE}" \
-  --jetstream \
-  --store_dir=/data \
-  --http_port=8222 >/dev/null
+  --config /etc/nats/grovehub.conf >/dev/null
 
 if ! wait_for_http "${NATS_HEALTH_URL}" "NATS JetStream" 30; then
   docker logs "${NATS_CONTAINER_NAME}" >&2 || true

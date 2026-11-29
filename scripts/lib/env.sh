@@ -54,7 +54,13 @@ load_backend_runtime_env() {
 
   # Developer defaults belong to launcher scripts, not Go configuration.
   export GROVEHUB_MESSAGING_PROVIDER="${GROVEHUB_MESSAGING_PROVIDER:-nats}"
-  export GROVEHUB_NATS_URL="${GROVEHUB_NATS_URL:-nats://127.0.0.1:${NATS_CLIENT_PORT:-4222}}"
+  if [[ -z "${GROVEHUB_NATS_URL:-}" ]]; then
+    source "${REPO_ROOT}/scripts/lib/nats_credentials.sh"
+    load_local_nats_password
+    export GROVEHUB_NATS_URL="nats://grovehub:${GROVEHUB_LOCAL_NATS_PASSWORD}@127.0.0.1:${NATS_CLIENT_PORT:-4222}"
+    unset GROVEHUB_LOCAL_NATS_PASSWORD
+  fi
+  export GROVEHUB_NATS_URL
   export GROVEHUB_NATS_QUEUE_GROUP_PREFIX="${GROVEHUB_NATS_QUEUE_GROUP_PREFIX:-grovehub}"
   export GROVEHUB_NATS_DURABLE_PREFIX="${GROVEHUB_NATS_DURABLE_PREFIX:-grovehub}"
 }

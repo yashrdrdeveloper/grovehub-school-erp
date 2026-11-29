@@ -35,8 +35,11 @@ There is no unscoped enqueue fallback. Public direct publication requires a
 verified system or workload execution with the exact `messaging.publish.<topic>`
 capability; wildcard subjects are rejected. The internal dispatcher alone uses
 the raw transport, after reading scoped durable rows. JetStream message IDs
-are derived from the full event identity. Broker-server ACL configuration is
-still a separate deployment responsibility.
+are derived from the full event identity. The local broker now requires a generated service-account password and a
+configured subject allowlist. Production must provision an equivalent private
+broker and credential. The shared broker account deliberately grants
+Infrastructure JetStream control-plane access; it is not per-tenant broker
+credential isolation. No project or tenant may receive that credential.
 
 Infrastructure owns the only outbox migration; Foundation does not create or
 copy an earlier outbox. Recreate development databases for the clean schema.

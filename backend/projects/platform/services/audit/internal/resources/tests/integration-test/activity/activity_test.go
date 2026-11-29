@@ -225,6 +225,30 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := store.Enqueue(publishCtx, event); err != nil {
 		t.Fatal(err)
 	}
+	// The same event ID in another scope must not conflict or become SENT
+	// when this project's copy is completed.
+	duplicateProject := uuid.NewString()
+	otherCtx, err := scope.WithVerifiedExecution(ctx, scope.Execution{
+		Target: scope.Target{Level: scope.Tenant, ProjectID: duplicateProject, TenantID: tenant},
+		Capability: "audit.record", PrincipalType: scope.System, PrincipalID: "audit-test",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherEvent := event
+	var otherPayload map[string]any
+	if err := json.Unmarshal(event.Payload, &otherPayload); err != nil {
+		t.Fatal(err)
+	}
+	otherPayload["projectId"] = duplicateProject
+	otherEvent.Payload, err = json.Marshal(otherPayload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherEvent.Metadata = map[string]string{"project-id": duplicateProject, "tenant-id": tenant}
+	if err := store.Enqueue(otherCtx, otherEvent); err != nil {
+		t.Fatal("same ID in another project conflicts", err)
+	}
 	source := infrastructure.NewReplaySource(db)
 	request := audit.ReplayRequest{ProjectID: projectID, TenantID: tenant, EventID: replayEvent}
 	if _, err := audit.Replay(ctx, db, source, request); err == nil {
@@ -232,6 +256,9 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	if err := db.Exec("UPDATE infrastructure.messaging SET status = 'SENT',published_at=now() WHERE scope_level = 'TENANT' AND project_id = ? AND tenant_id = ? AND event_id = ?", projectID, tenant, replayEvent).Error; err != nil {
 		t.Fatal(err)
+	}
+	if _, err := source.Published(ctx, duplicateProject, tenant, replayEvent); err == nil {
+		t.Fatal("other scoped event was incorrectly marked sent")
 	}
 	if _, err := source.Published(ctx, uuid.NewString(), tenant, replayEvent); err == nil {
 		t.Fatal("replay source exposed another project")

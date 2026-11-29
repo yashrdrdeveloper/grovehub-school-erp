@@ -172,7 +172,7 @@ func GenericWorkloadSpecs() {
 			routes := workloadRoutes(patterns...)
 			key, private, err := fixture.Key("school", "school", "school", workloadScopes(routes))
 			Expect(err).NotTo(HaveOccurred())
-			actor := session.Principal{AccountID: "account", SessionID: "session", TenantID: "tenant", PersonGID: "person", SessionGeneration: 1}
+			actor := session.Principal{ProjectID: "11111111-1111-4111-8111-111111111111", AccountID: "account", SessionID: "session", TenantID: "tenant", PersonGID: "person", SessionGeneration: 1}
 			delegated.EXPECT().VerifyAccess(gomock.Any(), "proof").Return(actor, nil).Times(len(patterns))
 			v, err := workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{key}, Routes: routes}), delegated, nil)
 			Expect(err).NotTo(HaveOccurred())
@@ -211,7 +211,7 @@ func GenericWorkloadSpecs() {
 			Expect(err).To(MatchError(core.ErrWorkloadDenied))
 			_, err = signedCall(v, pattern, path, key, private, core.WorkloadClaims{Scopes: []string{scope}, SessionID: "forged"}, map[string][]string{"X-GH-Identity-Proof": {"proof"}})
 			Expect(err).To(MatchError(core.ErrWorkloadDenied))
-			actor := session.Principal{AccountID: "account", SessionID: "session", TenantID: "tenant", PersonGID: "person"}
+			actor := session.Principal{ProjectID: "11111111-1111-4111-8111-111111111111", AccountID: "account", SessionID: "session", TenantID: "tenant", PersonGID: "person"}
 			gomock.InOrder(
 				delegated.EXPECT().VerifyAccess(gomock.Any(), "bad").Return(session.Principal{}, errors.New("bad proof")),
 				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-session").Return(session.Principal{AccountID: "account"}, nil),

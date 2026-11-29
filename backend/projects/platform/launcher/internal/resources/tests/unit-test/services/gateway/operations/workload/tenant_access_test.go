@@ -103,7 +103,7 @@ func verifyTenantAccessClient() {
 type tenantIdentity struct{ tenant string }
 
 func (i tenantIdentity) VerifyAccess(context.Context, string) (school.Principal, error) {
-	return school.Principal{TenantID: i.tenant, AccountID: "account", PersonGID: "person", SessionID: "session", SessionGeneration: 1}, nil
+	return school.Principal{ProjectID: "11111111-1111-4111-8111-111111111111", TenantID: i.tenant, AccountID: "account", PersonGID: "person", SessionID: "session", SessionGeneration: 1}, nil
 }
 
 func (i tenantIdentity) VerifyDelegatedSession(context.Context, string) (school.Principal, error) {
