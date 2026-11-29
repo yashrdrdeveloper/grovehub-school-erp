@@ -165,11 +165,35 @@ func TestApprovalLifecycle(t *testing.T) {
 	if _, err = s.Reconcile(ctx, l1, uncertain.ID, evidence); !errors.Is(err, ErrForbidden) {
 		t.Fatal("L1 reconciled execution")
 	}
-	review, err := s.Reconcile(ctx, l2, uncertain.ID, evidence)
+	if _, err = s.Reconcile(ctx, l2, uncertain.ID, evidence); !errors.Is(err, ErrForbidden) {
+		t.Fatal("unbound school reconciliation accepted", err)
+	}
+	caps, err = s.Capabilities(ctx, l2, uncertain.ID)
+	if err != nil || caps.CanReconcile {
+		t.Fatal("unbound school reconciliation advertised", caps, err)
+	}
+	denied := NewWithSchoolBindings(db, nil, map[SchoolBindingKey]SchoolBinding{
+		{EnvironmentCode: env.Code, TemplateID: v1.ID, SchoolID: school}: {
+			Operators: []string{l1.ID, l2.ID}, Requesters: []string{l2.ID}, Reviewers: []string{l1.ID}, Executors: []string{l2.ID},
+			Validate: func(Invocation) bool { return true }, Adapter: func(context.Context, Invocation) (int, error) { return 204, nil },
+		},
+	})
+	if _, err = denied.Reconcile(ctx, l2, uncertain.ID, evidence); !errors.Is(err, ErrForbidden) {
+		t.Fatal("unassigned L2 reconciled execution", err)
+	}
+	caps, err = denied.Capabilities(ctx, l2, uncertain.ID)
+	if err != nil || caps.CanReconcile {
+		t.Fatal("unassigned reviewer capability advertised", caps, err)
+	}
+	caps, err = unknown.Capabilities(ctx, l2, uncertain.ID)
+	if err != nil || !caps.CanReconcile {
+		t.Fatal("assigned reviewer capability missing", caps, err)
+	}
+	review, err := unknown.Reconcile(ctx, l2, uncertain.ID, evidence)
 	if err != nil || review.ExecutionID != ex.ID {
 		t.Fatal("reconciliation failed", review, err)
 	}
-	if _, err = s.Reconcile(ctx, l2, uncertain.ID, evidence); !errors.Is(err, ErrConflict) {
+	if _, err = unknown.Reconcile(ctx, l2, uncertain.ID, evidence); !errors.Is(err, ErrConflict) {
 		t.Fatal("duplicate reconciliation", err)
 	}
 	if _, err = unknown.Execute(ctx, l2, uncertain.ID, ExecutionInput{Version: uncertain.Version}); !errors.Is(err, ErrConflict) {
@@ -194,6 +218,17 @@ func TestApprovalLifecycle(t *testing.T) {
 		t.Fatal("event history", ev, err)
 	}
 	restricted := NewWithSchoolBindings(db, nil, map[SchoolBindingKey]SchoolBinding{{EnvironmentCode: env.Code, TemplateID: v1.ID, SchoolID: school}: {Operators: []string{l1.ID, l2.ID}, Requesters: []string{l2.ID}, Reviewers: []string{l1.ID}, Executors: []string{l2.ID}, Validate: func(Invocation) bool { return true }, Adapter: func(context.Context, Invocation) (int, error) { return 204, nil }}})
+	otherSchool := uuid.NewString()
+	unboundRequest := req
+	unboundRequest.SchoolID = &otherSchool
+	if _, err = restricted.Submit(ctx, l2, unboundRequest); !errors.Is(err, ErrForbidden) {
+		t.Fatal("unbound school submission accepted", err)
+	}
+	unboundRequest.SchoolID = &school
+	unboundRequest.TemplateID = v2.ID
+	if _, err = restricted.Submit(ctx, l2, unboundRequest); !errors.Is(err, ErrForbidden) {
+		t.Fatal("unbound template revision accepted", err)
+	}
 	if _, err = restricted.Submit(ctx, l1, req); !errors.Is(err, ErrForbidden) {
 		t.Fatal("unauthorized requester accepted", err)
 	}

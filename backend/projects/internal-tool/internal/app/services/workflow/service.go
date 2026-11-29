@@ -77,7 +77,9 @@ func(s *Service) Submit(ctx context.Context,actor entity.Operator,in SubmitInput
  auto:=actor.Persona==entity.L2&&!(t.Scope=="SCHOOL"&&t.Method!="GET")
  if a.SchoolID!=nil&&len(s.schoolBindings)>0{
   env,err:=s.repo.Environment(ctx,a.EnvironmentID);if err!=nil{return entity.Approval{},err}
-  if binding,ok:=s.schoolBindings[SchoolBindingKey{env.Code,t.ID,*a.SchoolID}];ok{
+  binding,ok:=s.schoolBindings[SchoolBindingKey{env.Code,t.ID,*a.SchoolID}]
+  if !ok{return entity.Approval{},ErrForbidden}
+  {
    if !allowedOperator(binding.Requesters,actor.ID)||!binding.Validate(call){return entity.Approval{},ErrForbidden}
    if err:=s.checkDirectoryForBinding(ctx,*a.SchoolID,binding);err!=nil{return entity.Approval{},err}
    auto=auto&&allowedOperator(binding.Reviewers,actor.ID)

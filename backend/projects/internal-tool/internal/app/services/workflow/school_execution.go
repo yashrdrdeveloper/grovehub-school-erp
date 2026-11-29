@@ -91,7 +91,7 @@ func(s *Service) checkSchoolReview(ctx context.Context,actor entity.Operator,id 
  if a.SchoolID==nil{return nil}
  env,err:=s.repo.Environment(ctx,a.EnvironmentID);if err!=nil{return err}
  binding,ok:=s.schoolBindings[SchoolBindingKey{env.Code,a.TemplateID,*a.SchoolID}]
- if !ok{return nil}
+ if !ok{return ErrForbidden}
  if !allowedOperator(binding.Reviewers,actor.ID)||!allowedOperator(binding.Requesters,a.RequesterID){return ErrForbidden}
  return s.checkDirectoryForBinding(ctx,*a.SchoolID,binding)
 }

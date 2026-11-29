@@ -41,6 +41,10 @@ func(s *Service) Capabilities(ctx context.Context,actor entity.Operator,id strin
  e,err:=s.repo.Execution(ctx,actor,id)
  if err==nil{
   if actor.Persona==entity.L2&&(e.Status=="RUNNING"||e.Status=="UNKNOWN"){
+   if err=s.checkReconciliationScope(ctx,actor,a);err!=nil{
+    if errors.Is(err,ErrForbidden){return result,nil}
+    return RequestCapabilities{},err
+   }
    _,err=s.Reconciliation(ctx,actor,id)
    if err!=nil&&!errors.Is(err,sql.ErrNoRows){return RequestCapabilities{},err}
    // The actual reconciliation transaction enforces the stale RUNNING cutoff.

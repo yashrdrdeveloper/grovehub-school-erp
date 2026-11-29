@@ -25,7 +25,7 @@ func(s *Service) ResolvedSchoolGrants(ctx context.Context,actor entity.Operator)
  result:=[]SchoolGrantView{}
  for _,grant:=range grants{
   row,ok:=records[grant.SchoolID]
-  if !ok||(row.Status!="ACTIVE"&&!(grant.Lifecycle&&row.Status=="DISABLED")){continue}
+  if !ok||row.ID!=grant.SchoolID||(row.Status!="ACTIVE"&&!(grant.Lifecycle&&row.Status=="DISABLED")){continue}
   grant.SchoolStatus=row.Status;grant.SchoolName=row.Name;grant.SchoolCode=row.Code;grant.SchoolVersion=strconv.FormatInt(row.Version,10);result=append(result,grant)
  }
  return result,nil
