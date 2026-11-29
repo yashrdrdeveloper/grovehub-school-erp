@@ -28,18 +28,18 @@ type delegatedIdentity interface {
 
 // @Service
 type platformWorkloads struct {
-	scoped              core.ScopedWorkloadVerifier
-	internalCatalog     core.WorkloadVerifier
-	policies            map[string]core.RoutePolicy
-	identity            delegatedIdentity
-	webhook             core.WorkloadVerifier
-	tenantCheck         school.TenantCheck
+	scoped          core.ScopedWorkloadVerifier
+	internalCatalog core.WorkloadVerifier
+	policies        map[string]core.RoutePolicy
+	identity        delegatedIdentity
+	webhook         core.WorkloadVerifier
+	tenantCheck     school.TenantCheck
 }
 
 type WorkloadConfig struct {
-	Keys                    []core.WorkloadKeyConfig
-	InternalToolKeys        []core.WorkloadKeyConfig
-	Routes                  map[string]core.RoutePolicy
+	Keys             []core.WorkloadKeyConfig
+	InternalToolKeys []core.WorkloadKeyConfig
+	Routes           map[string]core.RoutePolicy
 }
 
 // NewPlatformWorkloads uses explicit route grants. Empty config grants no

@@ -226,14 +226,41 @@ components:
         rowSize: {type: integer, format: int32, minimum: 1, maximum: 100}
     ProjectActivityInput:
       type: object
-      additionalProperties: false
       required: [eventId, actorId, resourceId, operation, occurredAt]
       properties:
         correlationId: {type: string, format: uuid}
         eventId: {type: string, format: uuid}
         actorId: {type: string, format: uuid, description: Actor asserted by the publishing workload}
         resourceId: {type: string, format: uuid}
-        operation: {type: string, pattern: '^[A-Z][A-Z0-9_.-]{0,127}    Filter:
+        operation: {type: string, pattern: '^[A-Z][A-Z0-9_.-]{0,127}$'}
+        occurredAt: {type: string, format: date-time}
+    ProjectActivity:
+      allOf:
+        - $ref: '#/components/schemas/ProjectActivityInput'
+        - type: object
+          required: [projectId, workloadId]
+          properties:
+            projectId: {type: string, format: uuid}
+            workloadId: {type: string, format: uuid}
+    ProjectActivitySearchPage:
+      type: object
+      required: [records, pageNumber, rowSize, hasMore]
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectActivity'
+        pageNumber: {type: integer, format: int32}
+        rowSize: {type: integer, format: int32}
+        hasMore: {type: boolean}
+    ProjectActivitySearchResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          $ref: '#/components/schemas/ProjectActivitySearchPage'
+    Filter:
       type: object
       required: [field, operator]
       properties:
