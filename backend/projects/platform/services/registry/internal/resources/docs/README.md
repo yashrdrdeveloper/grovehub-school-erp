@@ -123,3 +123,25 @@ There are no application-level automatic retries. The calling workload must
 handle uncertain mutation outcomes and key rotation. The remote policies must
 remain synchronized with annotated controller routes; tests exercise all
 thirteen current operations.
+
+## Registry-backed session ownership
+
+Set PLATFORM_SESSION_PROJECT_ID to the UUID of an existing Registry project
+and PLATFORM_REGISTRY_AUDIENCE to the deployment audience. This opts the
+launcher into live Registry tenant state for existing Identity and Integration
+session consumers. Registry must be migrated and the project and tenant records
+provisioned before their sessions can be accepted.
+
+The legacy session contract supplies only a tenant ID. The launcher binds it
+to the explicitly configured project, never to a header or a guessed project.
+Requests are denied on missing ownership, inactive targets, database errors
+or invalid session generation. Do not combine this mode with the old
+PLATFORM_TENANT_ACCESS_ORIGIN, PLATFORM_TENANT_ACCESS_KEY_ID or
+PLATFORM_TENANT_ACCESS_PRIVATE_KEY settings; startup rejects that combination.
+
+New code can use session.ProjectTenantStateLookup, LookupScopedTenant and
+CheckScopedTenantSession with the complete scope.Target. These APIs do not
+authorize resource actions; the action still requires verified execution
+scope and capability. The current bound-project adapter is a migration step,
+not a multi-project account or session schema. Legacy school-specific gateway
+workload strategies are unchanged until their consumers are migrated.
