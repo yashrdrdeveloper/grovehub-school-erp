@@ -118,8 +118,12 @@ func (p RoutePolicy) Resolve(r *http.Request) (HTTPPolicy, error) {
 func Protect(verifier Verifier, policy RoutePolicy, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
+		if !registeredRestrictedRoute(r) || next == nil {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
 		resolved, err := policy.Resolve(r)
-		if err != nil || next == nil {
+		if err != nil {
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
@@ -130,4 +134,16 @@ func Protect(verifier Verifier, policy RoutePolicy, next http.Handler) http.Hand
 		}
 		next.ServeHTTP(w, r.WithContext(verified))
 	})
+}
+
+func registeredRestrictedRoute(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	method, path, ok := strings.Cut(r.Pattern, " ")
+	if !ok || method != r.Method || !strings.HasPrefix(path, "/") {
+		return false
+	}
+	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	return len(parts) >= 3 && parts[0] != "" && parts[1] == "restricted"
 }
