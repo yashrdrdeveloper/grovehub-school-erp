@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"os"
 	"strings"
 
 	"grovehub/libs/core/annotation"
@@ -26,7 +27,8 @@ type Config struct {
 
 func FromEnv() (Config, error) {
 	value, err := annotation.ConfigurationFromEnv[Config]()
-	if err == nil && (strings.TrimSpace(value.RegistryAudience) != value.RegistryAudience || value.RegistryAudience == "") {
+	rawAudience := os.Getenv("PLATFORM_REGISTRY_AUDIENCE")
+	if err == nil && (strings.TrimSpace(rawAudience) != rawAudience || value.RegistryAudience == "") {
 		err = errors.New("invalid Registry audience")
 	}
 	return value, err
