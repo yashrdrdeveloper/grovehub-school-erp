@@ -15,6 +15,9 @@ import (
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
 	"grovehub/launcher/internal/src/services/gateway/operations/owned"
+	tenantaccess "grovehub/launcher/internal/src/services/gateway/operations/tenant/access"
+	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/session"
 	"grovehub/services/registry"
 )
 
@@ -61,9 +64,20 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		}
 	}()
 
-	tenantState, tenantCheck, err := b.newTenantState()
-	if err != nil {
-		return nil, err
+	var tenantState session.TenantStateLookup
+	var tenantCheck session.TenantCheck
+	if b.config.SessionProjectID == "" {
+		tenantState, tenantCheck, err = b.newTenantState()
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		// A Registry-bound deployment must not fall back to a legacy
+		// project-specific endpoint when Registry is unavailable.
+		if b.config.RegistryAudience == "" || utils.ValidateUUID(b.config.SessionProjectID) != nil ||
+			b.config.TenantOrigin != "" || b.config.TenantKeyID != "" || b.config.TenantPrivateKey != "" {
+			return nil, fmt.Errorf("invalid or conflicting Registry session configuration")
+		}
 	}
 
 	databaseCtx, cancelDatabase := context.WithTimeout(ctx, 5*time.Second)
@@ -82,6 +96,23 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		_ = sqlDB.Close()
 	})
 
+	var registryRuntime registry.Module
+	if b.config.RegistryAudience != "" {
+		registryRuntime, err = registry.Bootstrap().Build(registry.Dependencies{
+			DB: db, Audience: b.config.RegistryAudience,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("initialize Registry: %w", err)
+		}
+	}
+	if b.config.SessionProjectID != "" {
+		tenantState, err = tenantaccess.NewRegistryTenantState(b.config.SessionProjectID, registryRuntime.Authorization())
+		if err != nil {
+			return nil, fmt.Errorf("initialize Registry tenant state: %w", err)
+		}
+		tenantCheck = session.ActiveTenantCheck(tenantState)
+	}
+
 	modules, err := b.newServices(ctx, db, tenantState, cleanup)
 	if err != nil {
 		return nil, err
@@ -89,13 +120,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 
 	mux := http.NewServeMux()
 	ownedRoutes := http.NewServeMux()
-	if b.config.RegistryAudience != "" {
-		registryRuntime, buildErr := registry.Bootstrap().Build(registry.Dependencies{
-			DB: db, Audience: b.config.RegistryAudience,
-		})
-		if buildErr != nil {
-			return nil, fmt.Errorf("initialize Registry: %w", buildErr)
-		}
+	if registryRuntime != nil {
 		registryRuntime.RegisterHTTP(mux)
 		registryRuntime.RegisterHTTP(ownedRoutes)
 	}
