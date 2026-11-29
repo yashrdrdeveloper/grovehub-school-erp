@@ -50,6 +50,11 @@ func NewWorkloadHTTPClient(value *WorkloadTransport) (*http.Client, error) {
 	return transport.NewWorkloadHTTPClient(value)
 }
 
+// NewRemoteHandler connects handler-based typed clients to a fixed remote origin.
+func NewRemoteHandler(value *WorkloadTransport) (http.Handler, error) {
+	return transport.NewRemoteHandler(value)
+}
+
 func WorkloadFrom(ctx context.Context) (WorkloadClaims, bool) {
 	return workload.WorkloadFrom(ctx)
 }
