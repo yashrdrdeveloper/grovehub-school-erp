@@ -1,6 +1,10 @@
 package mail
 
-import "time"
+import (
+	"time"
+
+	"grovehub/libs/core/request"
+)
 
 type SearchRequest struct {
 	TenantID string `json:"tenantId"`
@@ -26,4 +30,10 @@ type Report struct {
 	TenantID string `json:"tenantId"`
 	Rows []Row `json:"rows"`
 	NextCursor string `json:"nextCursor,omitempty"`
+}
+
+// SearchHTTPRequest binds the existing diagnostic body to the generated HTTP transport.
+type SearchHTTPRequest struct {
+	request.Request
+	RequestBody SearchRequest
 }

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"grovehub/services/identity/client/invitation"
 	"grovehub/services/integration/client/mail"
+	"grovehub/services/integration/client/mailreconciliation"
 )
 
 type Module = bootstrap.Runtime
@@ -27,4 +28,9 @@ func NewMailReconciliationClient(db *gorm.DB, jobs invitation.DeliveryReader) ma
 
 func RegisterMailReconciliationHTTP(mux *http.ServeMux, client mail.Client) {
 	bootstrapimpl.RegisterMailReconciliationHTTP(mux, client)
+}
+
+// NewMailReconciliationHTTPClient requires an authenticated workload handler.
+func NewMailReconciliationHTTPClient(handler http.Handler) mailreconciliation.Client {
+	return bootstrapimpl.NewMailReconciliationHTTPClient(handler)
 }
