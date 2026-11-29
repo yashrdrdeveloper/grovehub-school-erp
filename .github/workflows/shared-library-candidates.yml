@@ -66,7 +66,12 @@ jobs:
               make generate-clients
               go mod tidy
               go list -m -json "$CORE_MODULE" > "$RUNNER_TEMP/core-candidate/locks/$project.module.json"
+              # Local replacement is verified by its immutable archive checksum.
+              # Verify all downloaded modules without treating local Core as a zip.
+              cp go.mod "$RUNNER_TEMP/$project.original.go.mod"
+              go mod edit -droprequire="$CORE_MODULE"
               go mod verify
+              cp "$RUNNER_TEMP/$project.original.go.mod" go.mod
               cp go.mod "$RUNNER_TEMP/core-candidate/locks/$project.go.mod"
               cp go.sum "$RUNNER_TEMP/core-candidate/locks/$project.go.sum"
               go test -mod=readonly ./...

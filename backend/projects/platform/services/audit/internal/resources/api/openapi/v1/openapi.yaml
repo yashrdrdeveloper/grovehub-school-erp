@@ -242,7 +242,7 @@ components:
           properties:
             projectId: {type: string, format: uuid}
             workloadId: {type: string, format: uuid}
-    ProjectActivitySearchPage:
+    ProjectActivityPage:
       type: object
       required: [records, pageNumber, rowSize, hasMore]
       properties:
@@ -259,7 +259,7 @@ components:
       properties:
         success: {type: boolean, const: true}
         data:
-          $ref: '#/components/schemas/ProjectActivitySearchPage'
+          $ref: '#/components/schemas/ProjectActivityPage'
     Filter:
       type: object
       required: [field, operator]

@@ -237,7 +237,7 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 		return nil, core.ErrWorkloadDenied
 	}
 	return scope.WithVerifiedExecution(verified, scope.Execution{
-		Target: scope.Target{Level: scope.Tenant, ProjectID: actor.ProjectID, TenantID: actor.TenantID},
+		Target:     scope.Target{Level: scope.Tenant, ProjectID: actor.ProjectID, TenantID: actor.TenantID},
 		Capability: policy.Scope, CallerProjectID: actor.ProjectID,
 		PrincipalType: scope.User, PrincipalID: actor.AccountID,
 		WorkloadID: claims.Subject, SessionID: actor.SessionID,

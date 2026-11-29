@@ -85,7 +85,7 @@ func Configure(raw string, workloadID, workloadPrivate, readRaw, renameRaw strin
 			return nil, errors.New("invalid receipt operation")
 		}
 		private, err := base64.RawURLEncoding.DecodeString(c.PrivateKey)
-		if err != nil || len(private) != ed25519.PrivateKeySize || schools[c.SchoolID+":"+operation] {
+		if err != nil || len(private) != ed25519.PrivateKeySize || schools[c.ProjectID+":"+c.SchoolID+":"+operation] {
 			return nil, errors.New("invalid or duplicate receipt publisher")
 		}
 		pub := base64.RawURLEncoding.EncodeToString(private[32:])
