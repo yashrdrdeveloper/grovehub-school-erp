@@ -6,6 +6,8 @@ import (
     providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
     mapper "grovehub/services/integration/internal/app/mappers/connection"
     "context"
+    corepipeline "grovehub/libs/core/pipeline"
+    "grovehub/services/integration/internal/app/services/connection/operations/test/flows"
     "encoding/json"
     "errors"
     "strings"
@@ -22,6 +24,7 @@ import (
     teststrategies "grovehub/services/integration/internal/app/services/connection/operations/test/strategies"
 )
 
+// @Strategy
 type testStrategy struct {
     mapper mapper.ConnectionMapper
     repository connectionrepo.ConnectionRepository
@@ -103,17 +106,33 @@ func (s *testStrategy) RunTest(ctx context.Context, tenantID, id, direction stri
 	return s.mapper.TestToResponse(test), nil
 }
 
+// @ChainOfResponsibility
 func (s *testStrategy) ListTests(ctx context.Context, tenantID, id string) ([]connectiondto.ConnectionTest, error) {
-	if _, err := s.repository.Get(ctx, tenantID, id); err != nil {
-		return nil, err
+	state := flows.ListTests{TenantID: tenantID, ID: id}
+	result, _, err := corepipeline.RunService(ctx, &state, s.authorizeList, s.loadTests, s.respondTests)
+	return result, err
+}
+
+func (s *testStrategy) authorizeList(ctx context.Context, state *flows.ListTests) corepipeline.Outcome[[]connectiondto.ConnectionTest] {
+	if _, err := s.repository.Get(ctx, state.TenantID, state.ID); err != nil {
+		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
 	}
-	rows, err := s.repository.ListTests(ctx, id)
+	return corepipeline.Next[[]connectiondto.ConnectionTest]()
+}
+
+func (s *testStrategy) loadTests(ctx context.Context, state *flows.ListTests) corepipeline.Outcome[[]connectiondto.ConnectionTest] {
+	rows, err := s.repository.ListTests(ctx, state.ID)
 	if err != nil {
-		return nil, err
+		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
 	}
-	result := make([]connectiondto.ConnectionTest, 0, len(rows))
-	for _, test := range rows {
+	state.Tests = rows
+	return corepipeline.Next[[]connectiondto.ConnectionTest]()
+}
+
+func (s *testStrategy) respondTests(_ context.Context, state *flows.ListTests) corepipeline.Outcome[[]connectiondto.ConnectionTest] {
+	result := make([]connectiondto.ConnectionTest, 0, len(state.Tests))
+	for _, test := range state.Tests {
 		result = append(result, s.mapper.TestToResponse(test))
 	}
-	return result, nil
+	return corepipeline.Return(result, false)
 }
