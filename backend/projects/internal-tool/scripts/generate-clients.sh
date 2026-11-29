@@ -11,9 +11,11 @@ stage="$(mktemp -d "$parent/.generate.XXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 
 # Providers own contracts. Do not maintain consumer-local copies of the specs.
-for service in integration audit registry; do
+for service in integration audit registry platformregistry; do
   spec="$providers/$service/internal/resources/api/openapi/v1/openapi.yaml"
-  if [[ "$service" == registry ]]; then
+  if [[ "$service" == platformregistry ]]; then
+    spec="$providers/registry/internal/resources/api/openapi/v1/openapi.yaml"
+  elif [[ "$service" == registry ]]; then
     spec="${GROOVEHUB_SCHOOL_CONTRACT:-$project/../school/services/registry/internal/resources/api/openapi/v1/openapi.yaml}"
   fi
   output="$parent/$service"
@@ -28,7 +30,7 @@ for service in integration audit registry; do
 done
 
 # Generation of every changed SDK must succeed before replacing any existing SDK.
-for service in integration audit registry; do
+for service in integration audit registry platformregistry; do
   if [[ -d "$stage/$service" ]]; then
     rm -rf -- "$parent/$service"
     mv -- "$stage/$service" "$parent/$service"

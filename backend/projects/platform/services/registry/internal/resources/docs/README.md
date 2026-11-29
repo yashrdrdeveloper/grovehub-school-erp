@@ -166,3 +166,7 @@ session ownership, and must not be migrated by treating a workload as a user.
 The existing school-specific Audit receipts, Identity delegation and gateway
 strategies remain until their provider contracts and project callers are
 replaced. No legacy route has been switched to the new middleware in this step.
+
+## Independent consumer contract
+
+The service-owned OpenAPI specification at `internal/resources/api/openapi/v1/openapi.yaml` defines all thirteen restricted operations, including standard success envelopes and explicit scope requirements. The contract bundle exports this specification; School generates `internal/generated/registry` and Internal Tool generates `internal/generated/platformregistry`, distinct from its School business-directory SDK. Generating a client does not grant authorization. Callers must sign the exact request URI, method, audience, capability and target; the generated bearer configuration alone does not implement signing. No runtime provisioning or lifecycle orchestration is implied by SDK generation.

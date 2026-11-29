@@ -13,7 +13,7 @@ actual="$(git -C "$root" rev-parse HEAD)"
 mkdir -p "$destination"
 stage="$(mktemp -d)"
 trap 'rm -rf -- "$stage"' EXIT
-for service in audit foundation identity integration; do
+for service in audit foundation identity integration registry; do
   relative="$service/internal/resources/api/openapi/v1/openapi.yaml"
   mkdir -p "$stage/services/$(dirname "$relative")"
   git -C "$root" show "$revision:backend/projects/platform/services/$relative" > "$stage/services/$relative"
