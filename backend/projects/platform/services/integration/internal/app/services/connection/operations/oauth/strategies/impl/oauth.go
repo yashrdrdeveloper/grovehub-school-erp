@@ -4,7 +4,6 @@ import (
     maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
     mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
     "context"
-    schoolgateway "grovehub/libs/platform/session"
     "crypto/rand"
     "crypto/sha256"
     "encoding/base64"
@@ -39,9 +38,11 @@ func (s *oauthStrategy) BeginOAuth(ctx context.Context, tenantID, id string) (co
 	if c.Status != entity.StatusPendingSetup {
 		return connectiondto.OAuthStart{}, connectionhelpers.ErrInvalidConnection
 	}
-	generation, err := schoolgateway.TenantGeneration(ctx, c.TenantID)
-	if err != nil { return connectiondto.OAuthStart{}, connectionhelpers.ErrOAuthInvalid }
-	if actor, ok := schoolgateway.PrincipalFrom(ctx); ok && (actor.TenantID != c.TenantID || (generation != 0 && actor.SessionGeneration != generation)) {
+	if c.TenantID != tenantID {
+		return connectiondto.OAuthStart{}, connectionhelpers.ErrOAuthInvalid
+	}
+	generation, err := connectionhelpers.RequireTenantGeneration(ctx, c.TenantID)
+	if err != nil {
 		return connectiondto.OAuthStart{}, connectionhelpers.ErrOAuthInvalid
 	}
 	strategy, err := s.oauth.Find(c.Provider)
@@ -81,7 +82,7 @@ func (s *oauthStrategy) FinishOAuth(ctx context.Context, provider, code, state s
 	if connection.Provider != provider || connection.Status != entity.StatusPendingSetup {
 		return connectiondto.OAuthCompletion{}, connectionhelpers.ErrOAuthInvalid
 	}
-	if schoolgateway.CheckTenantSession(ctx, connection.TenantID, oauthState.SessionGeneration) != nil {
+	if connectionhelpers.RequireSameGeneration(ctx, connection.TenantID, oauthState.SessionGeneration) != nil {
 		return connectiondto.OAuthCompletion{}, connectionhelpers.ErrOAuthInvalid
 	}
 	strategy, err := s.oauth.Find(provider)
@@ -108,7 +109,7 @@ func (s *oauthStrategy) FinishOAuth(ctx context.Context, provider, code, state s
 	}
 	// The provider round trip can outlive a school disable/reactivate cycle.
 	// Recheck the original generation immediately before storing credentials.
-	if schoolgateway.CheckTenantSession(ctx, connection.TenantID, oauthState.SessionGeneration) != nil {
+	if connectionhelpers.RequireSameGeneration(ctx, connection.TenantID, oauthState.SessionGeneration) != nil {
 		return connectiondto.OAuthCompletion{}, connectionhelpers.ErrOAuthInvalid
 	}
 	if err = s.repository.Activate(ctx, connection.ID, provider, mailbox, encrypted); err != nil {
