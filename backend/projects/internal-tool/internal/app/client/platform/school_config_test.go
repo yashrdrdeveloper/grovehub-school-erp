@@ -34,6 +34,7 @@ func TestSchoolGrantConfiguration(t *testing.T){
   func()SchoolGrant{v:=b;v.KeyID=a.KeyID;return v}(),
   func()SchoolGrant{v:=b;v.PrivateKey=a.PrivateKey;return v}(),
   func()SchoolGrant{v:=b;v.Operation="identity.mutate";return v}(),
+  func()SchoolGrant{v:=b;v.Operation="registry.status";return v}(),
   func()SchoolGrant{v:=b;v.Requesters=nil;return v}(),
   func()SchoolGrant{v:=b;v.Origin="http://127.0.0.1:9999";return v}(),
  }{if _,err:=parse(a,bad);err==nil{t.Fatal("invalid grant accepted")}}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/internal-tool/internal/app/entity"
+	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/internal-tool/internal/app/client/platformregistry"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/internal-tool/internal/app/services/workflow"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/internal-tool/internal/resources/migrations"
 	coredatabase "grovehub/libs/core/database"
@@ -62,16 +63,21 @@ func TestLiveSchoolLifecycleExecution(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tpl, err := base.CreateTemplate(ctx, l2, workflow.TemplateInput{Code: "lifecycle-" + uuid.NewString(), Module: "school", Method: "PATCH", Endpoint: "/school/restricted/registry/schools/${schoolId}/status", Scope: "SCHOOL", BodySchema: map[string]entity.Field{"schoolId": {Type: "string", Required: true}, "expectedStatus": {Type: "string", Required: true}, "status": {Type: "string", Required: true}, "expectedVersion": {Type: "integer", Required: true}}})
+	tpl, err := base.CreateTemplate(ctx, l2, workflow.TemplateInput{Code: "lifecycle-" + uuid.NewString(), Module: "school", Method: "PATCH", Endpoint: "/school/restricted/registry/schools/${schoolId}/status", Scope: "SCHOOL", BodySchema: map[string]entity.Field{"schoolId": {Type: "string", Required: true}, "expectedStatus": {Type: "string", Required: true}, "status": {Type: "string", Required: true}, "expectedVersion": {Type: "integer", Required: true}, "expectedRegistryVersion": {Type: "integer", Required: true}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	bindings, err := StatusBindings(SchoolConfig{EnvironmentCode: env.Code, TemplateID: tpl.ID, SchoolID: school, Origin: origin, KeyID: "lifecycle-status", PrivateKey: os.Getenv("LIFECYCLE_STATUS_PRIVATE"), OperatorIDs: l1.ID + "," + l2.ID})
+	registryConfig := platformregistry.Config{Origin: os.Getenv("LIFECYCLE_PLATFORM_ORIGIN"), ProjectID: os.Getenv("LIFECYCLE_PROJECT_ID"), Audience: "platform", Issuer: "fixture-operator", Subject: "fixture-operator", KeyID: "lifecycle-tenant-status", PrivateKey: os.Getenv("LIFECYCLE_REGISTRY_PRIVATE")}
+	registryClient, err := platformregistry.New(registryConfig)
+	if err != nil { t.Fatal(err) }
+	registryState, err := registryClient.Get(ctx, school)
+	if err != nil || string(registryState.Status) != expected { t.Fatal("unexpected Platform state", registryState, err) }
+	bindings, err := CoordinatedStatusBindings(SchoolConfig{EnvironmentCode: env.Code, TemplateID: tpl.ID, SchoolID: school, Origin: origin, KeyID: "lifecycle-status", PrivateKey: os.Getenv("LIFECYCLE_STATUS_PRIVATE"), OperatorIDs: l1.ID + "," + l2.ID}, registryConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
 	svc := workflow.NewWithSchoolBindings(db, nil, bindings).WithDirectory(dir)
-	raw, err := json.Marshal(map[string]any{"schoolId": school, "expectedStatus": expected, "status": target, "expectedVersion": current.Version})
+	raw, err := json.Marshal(map[string]any{"schoolId": school, "expectedStatus": expected, "status": target, "expectedVersion": current.Version, "expectedRegistryVersion": registryState.Version})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,6 +9,7 @@ import (
  "strings"
 
  "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/internal-tool/internal/app/services/workflow"
+ "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/internal-tool/internal/app/client/platformregistry"
 )
 
 // SchoolGrant is deployment-owned configuration, not a registry entry that an
@@ -21,6 +22,7 @@ type SchoolGrant struct {
  Origin string `json:"origin"`
  KeyID string `json:"keyId"`
  PrivateKey string `json:"privateKey"`
+ Registry *platformregistry.Config `json:"registry,omitempty"`
  Requesters []string `json:"requesters"`
  Reviewers []string `json:"reviewers"`
  Executors []string `json:"executors"`
@@ -55,9 +57,20 @@ func ParseSchoolGrants(raw string,reserved []ReservedCredential,directoryOrigin 
    for _,id:=range role{if !canonicalID(id)||seen[id]{return nil,errors.New("invalid school operator role")};seen[id]=true;union[id]=true}
   }
   ids:=make([]string,0,len(union));for id:=range union{ids=append(ids,id)};sort.Strings(ids)
-  factory:=RenameBindings
-  if g.Operation=="registry.status"{factory=StatusBindings}
-  one,err:=factory(SchoolConfig{EnvironmentCode:g.EnvironmentCode,TemplateID:g.TemplateID,SchoolID:g.SchoolID,Origin:g.Origin,KeyID:g.KeyID,PrivateKey:g.PrivateKey,OperatorIDs:strings.Join(ids,",")})
+  config:=SchoolConfig{EnvironmentCode:g.EnvironmentCode,TemplateID:g.TemplateID,SchoolID:g.SchoolID,Origin:g.Origin,KeyID:g.KeyID,PrivateKey:g.PrivateKey,OperatorIDs:strings.Join(ids,",")}
+  var one map[workflow.SchoolBindingKey]workflow.SchoolBinding
+  if g.Operation=="registry.status"{
+   if g.Registry==nil{return nil,errors.New("status requires a Platform Registry credential")}
+   registryKey,err:=base64.RawURLEncoding.Strict().DecodeString(g.Registry.PrivateKey)
+   if err!=nil||len(registryKey)!=64||usedIDs[g.Registry.KeyID]||usedKeys[string(registryKey[32:])]{return nil,errors.New("Registry lifecycle credential must be independent")}
+   usedIDs[g.Registry.KeyID]=true;usedKeys[string(registryKey[32:])]=true
+   one,err=CoordinatedStatusBindings(config,*g.Registry)
+   if err!=nil{return nil,err}
+  }else{
+   if g.Registry!=nil{return nil,errors.New("rename cannot use Registry lifecycle credentials")}
+   one,err=RenameBindings(config)
+   if err!=nil{return nil,err}
+  }
   if err!=nil{return nil,err}
   for k,b:=range one{
    if _,ok:=bindings[k];ok{return nil,errors.New("duplicate school execution binding")}

@@ -192,6 +192,9 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		for _, target := range targets {
 			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability) VALUES(?,?,?,?,'TENANT',?)",uuid.NewString(),workloadID,projectID,target,credential.config.Scopes[0]).Error)
 		}
+		if credential.config.KeyID == tenantKey.config.KeyID {
+			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability) VALUES(?,?,?,?,'TENANT','registry.tenant.read')",uuid.NewString(),workloadID,projectID,school).Error)
+		}
 	}
 	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{DB: db, Audience: "platform"})
 	must(t, err)
@@ -422,37 +425,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	}
 	oldProof := issue(entity.PasswordReset, 1)
 	call("GET", "/identity/public/auth/reset-password/status", "", "", grantJar, 200)
-	// School business status and Platform access status are distinct until
-	// the administrative workflow is unified. Exercise both signed boundaries
-	// explicitly rather than treating the local mutation as access revocation.
-	registryVersion := int64(1)
+	// One approved Internal Tool execution now changes both owning services.
 	transition := func(expected, target string) {
 		t.Helper()
-		runChild(t, ctx, toolBin, []string{"LIFECYCLE_EXECUTE=true", "LIFECYCLE_SCHOOL_ID=" + school, "LIFECYCLE_SCHOOL_ORIGIN=" + schoolOrigin, "LIFECYCLE_DIRECTORY_ID=" + readerID, "LIFECYCLE_DIRECTORY_PRIVATE=" + directoryKey.secret(), "LIFECYCLE_STATUS_PRIVATE=" + statusKey.secret(), "LIFECYCLE_EXPECTED=" + expected, "LIFECYCLE_TARGET=" + target}, "-test.run=^TestLiveSchoolLifecycleExecution$", "-test.v", "-test.timeout=45s")
-		before, err := lookup(ctx, school)
-		must(t, err)
-		if before.Active != (expected == "ACTIVE") {
-			t.Fatal("School business mutation unexpectedly changed Platform access")
-		}
-		path := "/registry/restricted/projects/" + projectID + "/tenants/" + school + "/status"
-		token, err := core.SignWorkload(tenantKey.config.KeyID, tenantKey.config.Issuer, tenantKey.private, core.WorkloadClaims{
-			Subject: tenantKey.config.Subject, Audience: "platform", Scopes: tenantKey.config.Scopes,
-			TargetScope: "TENANT", TargetProjectID: projectID, TargetTenantID: school,
-			RequestMethod: http.MethodPatch, RequestURI: path, ExpiresAt: time.Now().Add(time.Minute),
-		})
-		must(t, err)
-		request, err := http.NewRequestWithContext(ctx, http.MethodPatch, platform.URL+path, strings.NewReader(jsonText(t, map[string]any{"expectedVersion": registryVersion, "status": target})))
-		must(t, err)
-		request.Header.Set("Authorization", "Bearer "+token)
-		request.Header.Set("Content-Type", "application/json")
-		response, err := client.Do(request)
-		must(t, err)
-		defer response.Body.Close()
-		if response.StatusCode != http.StatusOK {
-			body, _ := io.ReadAll(response.Body)
-			t.Fatalf("Platform tenant transition failed: %d %s", response.StatusCode, body)
-		}
-		registryVersion++
+		runChild(t, ctx, toolBin, []string{"LIFECYCLE_EXECUTE=true", "LIFECYCLE_SCHOOL_ID=" + school, "LIFECYCLE_SCHOOL_ORIGIN=" + schoolOrigin, "LIFECYCLE_DIRECTORY_ID=" + readerID, "LIFECYCLE_DIRECTORY_PRIVATE=" + directoryKey.secret(), "LIFECYCLE_STATUS_PRIVATE=" + statusKey.secret(), "LIFECYCLE_EXPECTED=" + expected, "LIFECYCLE_TARGET=" + target, "LIFECYCLE_PLATFORM_ORIGIN=" + platform.URL, "LIFECYCLE_PROJECT_ID=" + projectID, "LIFECYCLE_REGISTRY_PRIVATE=" + tenantKey.secret()}, "-test.run=^TestLiveSchoolLifecycleExecution$", "-test.v", "-test.timeout=45s")
 	}
 	transition("ACTIVE", "DISABLED")
 	state, err := lookup(ctx, school)
