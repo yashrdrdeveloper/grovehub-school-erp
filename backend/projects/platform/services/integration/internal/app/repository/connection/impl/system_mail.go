@@ -1,0 +1,45 @@
+package impl
+
+import (
+	"context"
+	"errors"
+	"time"
+	"gorm.io/gorm"
+	coredatabase "grovehub/libs/core/database"
+	"grovehub/services/integration/internal/app/entity"
+	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
+	"grovehub/services/integration/internal/app/repository/connection/constants"
+)
+
+func (r *ConnectionRepository) SystemMailSender(ctx context.Context, tenantID string) (entity.Connection, error) {
+	var sender entity.Connection
+	err := coredatabase.TransactionDB(ctx, r.db).
+		Table(constants.SenderTable).
+		Joins(constants.SenderJoin).
+		Where(constants.ActiveSender, tenantID, entity.StatusActive).
+		Take(&sender).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return entity.Connection{}, integrationrepository.ErrConnectionNotFound
+	}
+	return sender, err
+}
+
+func (r *ConnectionRepository) ConfigureSystemMailSender(ctx context.Context, tenantID string, connectionID string) error {
+	return coredatabase.RunTransaction(ctx, r.db, func(tx context.Context) error {
+		result := coredatabase.TransactionDB(tx, r.db).Exec(
+			constants.ConfigureSender,
+			tenantID, connectionID, entity.StatusActive,
+		)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != 1 {
+			return integrationrepository.ErrConnectionNotFound
+		}
+		entry, err := r.Get(tx, tenantID, connectionID)
+		if err != nil {
+			return err
+		}
+		return r.recordActivity(tx, entry, "SYSTEM_MAIL_SENDER_CONFIGURED", time.Now().UTC())
+	})
+}

@@ -1,0 +1,51 @@
+package impl
+
+import (
+	"context"
+	"errors"
+	"time"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+	"grovehub/services/integration/internal/app/entity"
+	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
+	"grovehub/services/integration/internal/app/repository/connection/constants"
+)
+
+func (r *ConnectionRepository) SaveOAuthState(ctx context.Context, state entity.OAuthState) error {
+	return r.db.WithContext(ctx).Create(&state).Error
+}
+
+func (r *ConnectionRepository) ConsumeOAuthState(ctx context.Context, hash string, now time.Time) (entity.OAuthState, error) {
+	var state entity.OAuthState
+	err := r.db.WithContext(ctx).Clauses(clause.Returning{}).
+		Where(constants.ValidOAuthState, hash, now).
+		Delete(&state).Error
+	if err != nil {
+		return entity.OAuthState{}, err
+	}
+	if state.Hash == "" {
+		return entity.OAuthState{}, integrationrepository.ErrOAuthStateInvalid
+	}
+	return state, nil
+}
+
+func (r *ConnectionRepository) Credential(ctx context.Context, connectionID string) ([]byte, error) {
+	var credential entity.OAuthCredential
+	err := r.db.WithContext(ctx).Where(constants.RelatedConnection, connectionID).Take(&credential).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, integrationrepository.ErrConnectionNotFound
+	}
+	return credential.Ciphertext, err
+}
+
+func (r *ConnectionRepository) UpdateCredential(ctx context.Context, connectionID string, ciphertext []byte) error {
+	result := r.db.WithContext(ctx).Model(&entity.OAuthCredential{}).Where(constants.RelatedConnection, connectionID).
+		Updates(map[string]any{"ciphertext": ciphertext, "updated_at": time.Now().UTC()})
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return integrationrepository.ErrConnectionNotFound
+	}
+	return nil
+}
