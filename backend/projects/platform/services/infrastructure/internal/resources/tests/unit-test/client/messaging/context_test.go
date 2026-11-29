@@ -37,7 +37,7 @@ func TestSubscriptionObserver(t *testing.T) {
 
 func TestPublicConfig(t *testing.T) {
 	t.Setenv("GROVEHUB_MESSAGING_PROVIDER", "")
-	t.Setenv("GROVEHUB_NATS_URL", "nats://broker:4222")
+	t.Setenv("GROVEHUB_NATS_URL", "tls://test-user:test-password@broker:4222")
 	t.Setenv("GROVEHUB_NATS_QUEUE_GROUP_PREFIX", "school")
 	t.Setenv("GROVEHUB_NATS_DURABLE_PREFIX", "school")
 	config := messaging.DefaultMessaging()
@@ -46,5 +46,21 @@ func TestPublicConfig(t *testing.T) {
 	}
 	if err := config.Validate(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestPublicConfigRejectsInsecureBroker(t *testing.T) {
+	t.Setenv("GROVEHUB_MESSAGING_PROVIDER", "nats")
+	t.Setenv("GROVEHUB_NATS_QUEUE_GROUP_PREFIX", "school")
+	t.Setenv("GROVEHUB_NATS_DURABLE_PREFIX", "school")
+	for _, endpoint := range []string{
+		"nats://broker:4222",
+		"nats://test-user:test-password@broker:4222",
+		"tls://broker:4222",
+	} {
+		t.Setenv("GROVEHUB_NATS_URL", endpoint)
+		if err := messaging.FromEnv().Validate(); err == nil {
+			t.Fatal("insecure broker configuration accepted")
+		}
 	}
 }

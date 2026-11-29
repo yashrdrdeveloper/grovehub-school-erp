@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/internal-tool/internal/app/client/platformregistry"
@@ -15,17 +17,38 @@ import (
 )
 
 type activationRegistry struct {
-	tenant platformregistry.Tenant
+	mu             sync.Mutex
+	tenant         platformregistry.Tenant
 	reads, changes int
-	loseResponse bool
+	loseResponse   bool
+	arrivals       chan struct{}
+	release        chan struct{}
 }
 
-func (r *activationRegistry) Get(_ context.Context, _ string) (platformregistry.Tenant, error) {
+func (r *activationRegistry) Get(ctx context.Context, _ string) (platformregistry.Tenant, error) {
+	r.mu.Lock()
 	r.reads++
-	return r.tenant, nil
+	tenant := r.tenant
+	arrivals, release := r.arrivals, r.release
+	r.mu.Unlock()
+	if arrivals != nil {
+		select {
+		case arrivals <- struct{}{}:
+		case <-ctx.Done():
+			return platformregistry.Tenant{}, ctx.Err()
+		}
+		select {
+		case <-release:
+		case <-ctx.Done():
+			return platformregistry.Tenant{}, ctx.Err()
+		}
+	}
+	return tenant, nil
 }
 
 func (r *activationRegistry) ChangeStatus(_ context.Context, _ string, _ int64, _ string) (platformregistry.Tenant, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.changes++
 	r.tenant.Status = "ACTIVE"
 	r.tenant.Version = 2
@@ -40,7 +63,8 @@ func TestActivationApprovalAndRecovery(t *testing.T) {
 	if dsn == "" {
 		t.Skip("disposable database required")
 	}
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 	db, err := coredatabase.OpenProjectPool(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -107,8 +131,49 @@ VALUES($1,$2,$3,$4,jsonb_build_object('schoolId',$4::uuid::text,'status','ACTIVE
 	if err = service.Activate(ctx, registry, tenant, mismatch); !errors.Is(err, provisioning.ErrConflict) || registry.reads != 0 {
 		t.Fatal("mismatched execution contacted Registry", err)
 	}
-	if err = service.Activate(ctx, registry, tenant, first); !errors.Is(err, provisioning.ErrUnavailable) || registry.changes != 1 {
-		t.Fatal("lost acknowledgement", err, registry.changes)
+	// Both approvals observe the same disabled Registry state before either
+	// can claim provisioning. Only one may dispatch the mutation.
+	competing := approval(tenant, 1)
+	registry.arrivals = make(chan struct{}, 2)
+	registry.release = make(chan struct{})
+	type outcome struct {
+		approval provisioning.ActivationApproval
+		err      error
+	}
+	results := make(chan outcome, 2)
+	for _, candidate := range []provisioning.ActivationApproval{first, competing} {
+		go func(a provisioning.ActivationApproval) {
+			results <- outcome{a, service.Activate(ctx, registry, tenant, a)}
+		}(candidate)
+	}
+	for i := 0; i < 2; i++ {
+		select {
+		case <-registry.arrivals:
+		case <-ctx.Done():
+			t.Fatal("concurrent activation did not reach the barrier", ctx.Err())
+		}
+	}
+	close(registry.release)
+	successfulClaims, conflicts := 0, 0
+	for i := 0; i < 2; i++ {
+		select {
+		case result := <-results:
+			switch {
+			case errors.Is(result.err, provisioning.ErrUnavailable):
+				successfulClaims++
+				first = result.approval
+			case errors.Is(result.err, provisioning.ErrConflict):
+				conflicts++
+			default:
+				t.Fatal("unexpected concurrent activation outcome", result.err)
+			}
+		case <-ctx.Done():
+			t.Fatal("concurrent activation did not finish", ctx.Err())
+		}
+	}
+	registry.arrivals, registry.release = nil, nil
+	if successfulClaims != 1 || conflicts != 1 || registry.changes != 1 {
+		t.Fatal("multiple activation claims", successfulClaims, conflicts, registry.changes)
 	}
 	second := approval(tenant, 1)
 	if err = service.Activate(ctx, registry, tenant, second); !errors.Is(err, provisioning.ErrConflict) || registry.changes != 1 {

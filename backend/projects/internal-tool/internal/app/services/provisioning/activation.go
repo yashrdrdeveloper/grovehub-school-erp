@@ -67,9 +67,9 @@ func (s *Service) Activate(ctx context.Context, registry ActivationRegistry, ten
 		return err
 	}
 
-	var reference string
-	err := s.db.QueryRowContext(ctx, `SELECT external_reference FROM internal_tool.tenant_provisioning
-WHERE project_id=$1 AND tenant_id=$2`, s.projectID, tenantID).Scan(&reference)
+	var reference, previousOwner string
+	err := s.db.QueryRowContext(ctx, `SELECT external_reference,COALESCE(activation_execution_id::text,'') FROM internal_tool.tenant_provisioning
+WHERE project_id=$1 AND tenant_id=$2`, s.projectID, tenantID).Scan(&reference, &previousOwner)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrConflict
 	}
@@ -111,13 +111,14 @@ WHERE project_id=$1 AND tenant_id=$2`, s.projectID, tenantID).Scan(&reference)
 	result, err := s.db.ExecContext(ctx, `UPDATE internal_tool.tenant_provisioning p
 SET stage='ACTIVATING',activation_execution_id=$3,updated_at=now()
 WHERE project_id=$1 AND tenant_id=$2 AND stage=$4
+AND COALESCE(activation_execution_id::text,'')=$5
 AND EXISTS (SELECT 1 FROM internal_tool.executions WHERE id=$3 AND status='RUNNING')
 AND (stage='METADATA_VERIFIED' OR (
 	activation_execution_id<>$3 AND EXISTS (
 		SELECT 1 FROM internal_tool.executions previous
 		WHERE previous.id=p.activation_execution_id AND previous.status IN ('FAILED','UNKNOWN')
 	)
-))`, s.projectID, tenantID, approval.ExecutionID, r.Stage)
+))`, s.projectID, tenantID, approval.ExecutionID, r.Stage, previousOwner)
 	if err != nil {
 		return err
 	}
