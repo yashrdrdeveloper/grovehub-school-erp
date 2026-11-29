@@ -161,7 +161,7 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	}
 	if worker.tenantState != nil {
 		state, err := worker.tenantState(ctx, tenant)
-		reason, err := tenantDeliveryDecision(state, err, proof.SessionGeneration)
+		reason, err := TenantDeliveryDecision(state, err, proof.SessionGeneration)
 		if err != nil || reason != "" { return reason, err }
 	}
 	if purpose == entity.PasswordReset {

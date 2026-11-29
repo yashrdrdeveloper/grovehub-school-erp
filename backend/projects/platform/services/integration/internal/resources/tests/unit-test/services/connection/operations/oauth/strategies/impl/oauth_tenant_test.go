@@ -1,6 +1,7 @@
-package impl
+package impl_test
 
 import (
+	"grovehub/services/integration/internal/app/services/connection/operations/oauth/strategies/impl"
  "context"
  "errors"
  "testing"
@@ -81,7 +82,7 @@ func TestTenantOAuthGeneration(t *testing.T){
    repo:=&tenantOAuthRepository{connection:entity.Connection{ID:"connection",TenantID:"school",Provider:"GMAIL",Status:entity.StatusPendingSetup}}
    provider:=&tenantOAuthProvider{}
    cipher,err:=helpers.NewTokenCipher(make([]byte,32));if err!=nil{t.Fatal(err)}
-   operation:=New(repo,tenantOAuthRegistry{provider:provider},cipher)
+   operation:=impl.New(repo,tenantOAuthRegistry{provider:provider},cipher)
    generation:=int64(1)
    active,available:=true,true
    ctx:=schoolgateway.WithTenantCheck(context.Background(),func(_ context.Context,tenant string)(int64,error){
@@ -110,7 +111,7 @@ func TestTenantOAuthGeneration(t *testing.T){
 func TestTenantOAuthBeginDeniesStaleActor(t *testing.T){
  repo:=&tenantOAuthRepository{connection:entity.Connection{ID:"connection",TenantID:"school",Provider:"GMAIL",Status:entity.StatusPendingSetup}}
  cipher,err:=helpers.NewTokenCipher(make([]byte,32));if err!=nil{t.Fatal(err)}
- operation:=New(repo,tenantOAuthRegistry{provider:&tenantOAuthProvider{}},cipher)
+ operation:=impl.New(repo,tenantOAuthRegistry{provider:&tenantOAuthProvider{}},cipher)
  ctx:=schoolgateway.WithTenantCheck(context.Background(),func(context.Context,string)(int64,error){return 2,nil})
  ctx=schoolgateway.WithPrincipal(ctx,schoolgateway.Principal{AccountID:"account",SessionID:"session",TenantID:"school",SessionGeneration:1})
  if _,err:=operation.BeginOAuth(ctx,"school","connection");!errors.Is(err,helpers.ErrOAuthInvalid){t.Fatal("stale actor accepted",err)}
@@ -143,7 +144,7 @@ func TestProviderTokenTenantLifecycle(t *testing.T){
    generation:=int64(2)
    provider:=&tenantOAuthProvider{}
    if tc.changeDuringRefresh{provider.onRefresh=func(){generation++}}
-   operation:=New(repo,tenantOAuthRegistry{provider:provider},cipher)
+   operation:=impl.New(repo,tenantOAuthRegistry{provider:provider},cipher)
    ctx:=helpers.WithTenantState(context.Background(),func(_ context.Context,tenant string)(schoolgateway.TenantState,error){
     if tenant!="school"{t.Fatal("untrusted tenant",tenant)}
     return schoolgateway.TenantState{Generation:generation,Active:!tc.disabled},nil

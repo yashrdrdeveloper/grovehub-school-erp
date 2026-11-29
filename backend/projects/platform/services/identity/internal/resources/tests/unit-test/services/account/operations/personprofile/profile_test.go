@@ -1,6 +1,7 @@
-package personprofile
+package personprofile_test
 
 import (
+	"grovehub/services/identity/internal/app/services/account/operations/personprofile"
  "context"
  "encoding/json"
  "errors"
@@ -46,8 +47,8 @@ func TestMembershipProjection(t *testing.T){
   persons:=&globalPersons{wrong:tc.wrong}
   active:=!tc.disabled
   if tc.disableDuringRead{persons.after=func(){active=false}}
-  policy:=policyFunc(func(_ context.Context,pattern string)error{if pattern!=route||!active{return authorization.ErrForbidden};return nil})
-  operation:=New(accounts,persons,policy)
+  policy:=policyFunc(func(_ context.Context,pattern string)error{if pattern!="GET /identity/protected/accounts/{accountId}/person"||!active{return authorization.ErrForbidden};return nil})
+  operation:=personprofile.New(accounts,persons,policy)
   ctx:=schoolgateway.WithPrincipal(context.Background(),schoolgateway.Principal{AccountID:"actor",SessionID:"session",TenantID:"school"})
   got,err:=operation.Execute(ctx,accountID)
   if !errors.Is(err,tc.want){t.Fatal("unexpected error",err)}

@@ -17,7 +17,8 @@ var personCursorExtractors = map[string]cursorValueExtractor{
 	"updatedAt": func(person entity.Person) string { return person.UpdatedAt.UTC().Format(time.RFC3339Nano) },
 }
 
-func personCursorValue(person entity.Person, field string) string {
+// PersonCursorValue returns the normalized value for an approved cursor field.
+func PersonCursorValue(person entity.Person, field string) string {
 	extract, ok := personCursorExtractors[field]
 	if !ok {
 		return ""

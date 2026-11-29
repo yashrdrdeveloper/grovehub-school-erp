@@ -12,7 +12,7 @@ func BuildNextCursor(result coresearch.QueryResult[entity.Person], query coresea
 		return "", nil
 	}
 	last := result.Items[len(result.Items)-1]
-	cursor.Value = personCursorValue(last, query.Sort.Field)
+	cursor.Value = PersonCursorValue(last, query.Sort.Field)
 	cursor.CursorId = last.GID
 	if query.PageNumber > 0 {
 		cursor.PageNumber = query.PageNumber + 1

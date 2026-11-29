@@ -1,6 +1,7 @@
-package impl
+package impl_test
 
 import (
+	"grovehub/services/integration/internal/app/services/connection/impl"
  "context"
  "encoding/json"
  "errors"
@@ -27,7 +28,7 @@ func(f *boundaryFake) Get(context.Context,string,string)(dto.Connection,error){f
 func TestDirectIntegrationBoundary(t *testing.T){
  base:=&boundaryFake{}
  active,available:=false,true
- guarded:=WithTenantState(base,func(_ context.Context,tenant string)(schoolgateway.TenantState,error){
+ guarded:=impl.WithTenantState(base,func(_ context.Context,tenant string)(schoolgateway.TenantState,error){
   if !available{return schoolgateway.TenantState{},errors.New("registry unavailable")}
   return schoolgateway.TenantState{Generation:2,Active:active},nil
  })
@@ -47,7 +48,7 @@ func TestDirectIntegrationBoundary(t *testing.T){
 
 func TestDirectIntegrationScopeIsolation(t *testing.T) {
  base := &boundaryFake{}
- guarded := WithTenantState(base, func(_ context.Context, tenant string) (schoolgateway.TenantState,error) {
+ guarded := impl.WithTenantState(base, func(_ context.Context, tenant string) (schoolgateway.TenantState,error) {
   return schoolgateway.TenantState{ProjectID:"project",Generation:2,Active:true},nil
  })
  ctx := context.Background()

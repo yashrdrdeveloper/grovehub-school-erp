@@ -89,6 +89,20 @@ jobs:
             echo "Use annotated route registration."
             exit 1
           fi
+      - name: Enforce Platform service resource layout
+        shell: bash
+        run: |
+          for service in audit foundation identity infrastructure integration registry; do
+            root="backend/projects/platform/services/$service"
+            test -f "$root/main.go"
+            test -d "$root/internal/resources/docs"
+            test -d "$root/internal/resources/tests"
+            misplaced="$(git ls-files "$root/" | awk '/_test[.]go$/ && !index($0,"/internal/resources/tests/") || /[.]md$/ && !index($0,"/internal/resources/docs/")')"
+            if [[ -n "$misplaced" ]]; then
+              printf 'Misplaced service resources:\n%s\n' "$misplaced"
+              exit 1
+            fi
+          done
       - name: Reject legacy annotation imports and adjacent unit tests
         shell: bash
         run: |
@@ -257,10 +271,10 @@ jobs:
       - name: Test Infrastructure messaging persistence options
         working-directory: backend/projects/platform
         run: go test -vet=off -overlay=.generated/overlay.json ./services/infrastructure/internal/app/services/messaging/...
-      - name: Run package-local tenant lifecycle regression tests
+      - name: Run mirrored tenant lifecycle regression tests
         working-directory: backend/projects/platform
         run: |
-          go test -vet=off -overlay=.generated/overlay.json ./launcher/internal/resources/tests/unit-test/bootstrap/... ./services/identity/internal/app/services/authentication/operations/reconciletenant ./services/identity/internal/app/services/registration/operations/invitation ./services/identity/internal/app/services/account/operations/personprofile ./services/integration/internal/app/services/connection/impl ./services/integration/internal/app/services/connection/operations/oauth/strategies/impl ./services/audit/internal/resources/tests/unit-test/validators/projectactivity/...
+          go test -vet=off -overlay=.generated/overlay.json ./launcher/internal/resources/tests/unit-test/bootstrap/... ./services/identity/internal/resources/tests/unit-test/services/authentication/operations/reconciletenant ./services/identity/internal/resources/tests/unit-test/services/registration/operations/invitation ./services/identity/internal/resources/tests/unit-test/services/account/operations/personprofile ./services/integration/internal/resources/tests/unit-test/services/connection/impl ./services/integration/internal/resources/tests/unit-test/services/connection/operations/oauth/strategies/impl ./services/audit/internal/resources/tests/unit-test/validators/projectactivity/...
       - name: Verify Integration resource packages compile with generated overlays
         working-directory: backend/projects/platform
         run: go test -vet=off -overlay=.generated/overlay.json ./services/integration/internal/resources/tests/unit-test/...

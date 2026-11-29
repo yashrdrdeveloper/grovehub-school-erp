@@ -1,4 +1,4 @@
-package helpers
+package helpers_test
 
 import (
 	"strings"
@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"grovehub/services/foundation/internal/app/entity"
+	"grovehub/services/foundation/internal/app/services/person/operations/search/helpers"
 )
 
 func TestPersonCursorValue(t *testing.T) {
@@ -20,11 +21,11 @@ func TestPersonCursorValue(t *testing.T) {
 		"unsupported": "",
 	}
 	for field, expected := range cases {
-		if got := personCursorValue(person, field); got != expected {
+		if got := helpers.PersonCursorValue(person, field); got != expected {
 			t.Errorf("%s: got %q want %q", field, got, expected)
 		}
 	}
-	if strings.Contains(personCursorValue(person, "firstName"), "Anu") {
+	if strings.Contains(helpers.PersonCursorValue(person, "firstName"), "Anu") {
 		t.Fatal("name cursor must be normalized")
 	}
 }

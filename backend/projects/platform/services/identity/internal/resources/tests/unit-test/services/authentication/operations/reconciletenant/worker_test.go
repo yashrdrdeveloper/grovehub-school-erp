@@ -1,6 +1,7 @@
-package reconciletenant
+package reconciletenant_test
 
 import (
+	"grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
  "context"
  "errors"
  "testing"
@@ -15,7 +16,7 @@ type testStore struct {
 
 func (s *testStore) ListTenants(_ context.Context, after string, limit int) ([]string,error) {
  s.calls = append(s.calls, after)
- if limit != batchSize { return nil,errors.New("unbounded scan") }
+ if limit != 20 { return nil,errors.New("unbounded scan") }
  return []string{"a","b","c"},nil
 }
 func (s *testStore) RevokeBefore(_ context.Context, tenant string, generation int64)(int64,error) {
@@ -27,7 +28,7 @@ func (s *testStore) RevokeBefore(_ context.Context, tenant string, generation in
 func TestReconciliationRetriesWithoutBlockingOtherTenants(t *testing.T) {
  store:=&testStore{cutoffs:map[string]int64{},failWrite:true}
  failLookup:=true
- worker:=New(store,func(_ context.Context, tenant string)(schoolgateway.TenantState,error){
+ worker:=reconciletenant.New(store,func(_ context.Context, tenant string)(schoolgateway.TenantState,error){
   if tenant=="a"&&failLookup{return schoolgateway.TenantState{},errors.New("registry unavailable")}
   return schoolgateway.TenantState{Generation:2,Active:tenant!="c"},nil
  },nil)
