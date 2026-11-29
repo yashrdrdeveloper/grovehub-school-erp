@@ -87,3 +87,25 @@ registered restricted routes to the service-owned authorization handlers;
 requests carrying browser cookies or identity proofs are rejected. Other
 services still use their existing gateway policies. The full build and
 PostgreSQL-backed integration suite must pass before enabling these routes.
+
+## Typed clients
+
+The provider owns the public contracts under client/project, client/tenant
+and client/workload. Their thirteen methods use @Client and @RequestLine.
+The generated implementations live in the service-local annotation overlay;
+the handwritten receiver and constructor remain under internal/app/client.
+Registry returns the standard GrooveHub success/error envelope (204 has no
+body), not raw JSON, so the generated clients can decode it.
+
+Construct clients with registry.NewProjectClient, NewTenantClient or
+NewWorkloadClient, providing an explicit authenticated HTTP handler.
+For in-process calls, authorization.AuthenticatedHandler wraps the trusted
+destination and calls a caller-owned TokenSource for the exact outgoing method
+and URI. The caller must sign with its own workload key, deployment audience,
+capability and exact project/tenant target. Browser credentials are not
+forwarded. Registry still verifies every request against live database state.
+Do not manufacture a trusted execution context or bypass controllers.
+
+The generated client calls are in-process HTTP dispatch, not network clients.
+Independent projects must provide a separate authenticated network transport;
+the route contracts do not imply that remote transport is already implemented.
