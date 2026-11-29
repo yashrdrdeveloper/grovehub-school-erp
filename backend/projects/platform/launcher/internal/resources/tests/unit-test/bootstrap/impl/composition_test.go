@@ -24,12 +24,9 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/audit"
 	"grovehub/services/foundation"
-	person "grovehub/services/foundation/client/person"
 	"grovehub/services/identity"
 	"grovehub/services/infrastructure"
-	"grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/integration"
-	connection "grovehub/services/integration/client/connection"
 )
 
 type compositionFixture struct {
@@ -90,33 +87,38 @@ func newCompositionFixture(failure string) *compositionFixture {
 
 		return db, nil
 	}
-	f.dependencies.NewInfrastructure = func(_ messaging.Config, got *gorm.DB, _ *slog.Logger) (infrastructure.Module, error) {
-		Expect(got).To(BeIdenticalTo(db))
+	f.dependencies.BuildInfrastructure = func(input infrastructure.Dependencies) (infrastructure.Module, error) {
+		Expect(input.DB).To(BeIdenticalTo(db))
+		Expect(input.Logger).NotTo(BeNil())
 		if err := record("infrastructure"); err != nil {
 			return nil, err
 		}
 
 		return infra, nil
 	}
-	f.dependencies.NewFoundation = func(_ *slog.Logger, got *gorm.DB, _ messaging.EventStore) (foundation.Module, error) {
-		Expect(got).To(BeIdenticalTo(db))
+	f.dependencies.BuildFoundation = func(input foundation.Dependencies) (foundation.Module, error) {
+		Expect(input.DB).To(BeIdenticalTo(db))
 		if err := record("foundation"); err != nil {
 			return nil, err
 		}
 
 		return foundationModule, nil
 	}
-	f.dependencies.NewIntegration = func(_ *slog.Logger, got *gorm.DB, events messaging.MessagingClient, _ session.TenantStateLookup) (integration.Module, error) {
-		Expect(got).To(BeIdenticalTo(db))
-		Expect(events).To(BeIdenticalTo(f.messaging))
+	f.dependencies.BuildIntegration = func(input integration.Dependencies) (integration.Module, error) {
+		Expect(input.DB).To(BeIdenticalTo(db))
+		Expect(input.Events).To(BeIdenticalTo(f.messaging))
+		Expect(input.TenantState).To(HaveLen(1))
+		Expect(input.TenantState[0]).NotTo(BeNil())
 		if err := record("integration"); err != nil {
 			return nil, err
 		}
 
 		return integrationModule, nil
 	}
-	f.dependencies.NewIdentity = func(_ *slog.Logger, got *gorm.DB, _ person.Client, _ connection.Client, _ messaging.EventStore, _ ...session.TenantStateLookup) (identity.Module, error) {
-		Expect(got).To(BeIdenticalTo(db))
+	f.dependencies.BuildIdentity = func(input identity.Dependencies) (identity.Module, error) {
+		Expect(input.DB).To(BeIdenticalTo(db))
+		Expect(input.TenantState).To(HaveLen(1))
+		Expect(input.TenantState[0]).NotTo(BeNil())
 		if err := record("identity"); err != nil {
 			return nil, err
 		}
@@ -139,9 +141,9 @@ func newCompositionFixture(failure string) *compositionFixture {
 			closeModule("audit database")
 		}, nil
 	}
-	f.dependencies.NewAudit = func(_ *slog.Logger, _ *gorm.DB, events messaging.MessagingClient, access session.ProtectedRouteAuthorizer) (audit.Module, error) {
-		Expect(events).To(BeIdenticalTo(f.messaging))
-		Expect(access).To(BeIdenticalTo(identityModule))
+	f.dependencies.BuildAudit = func(input audit.Dependencies) (audit.Module, error) {
+		Expect(input.Events).To(BeIdenticalTo(f.messaging))
+		Expect(input.Access).To(BeIdenticalTo(identityModule))
 		if err := record("audit"); err != nil {
 			return nil, err
 		}

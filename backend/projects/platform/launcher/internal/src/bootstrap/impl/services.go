@@ -29,7 +29,11 @@ type serviceModules struct {
 func (b *builder) newServices(ctx context.Context, db *gorm.DB, tenantState session.TenantStateLookup, cleanup *helpers.Cleanup) (serviceModules, error) {
 	var modules serviceModules
 	var err error
-	modules.infrastructure, err = b.dependencies.NewInfrastructure(messaging.DefaultMessaging(), db, b.logger)
+	modules.infrastructure, err = b.dependencies.BuildInfrastructure(infrastructure.Dependencies{
+		Config: messaging.DefaultMessaging(),
+		DB:     db,
+		Logger: b.logger,
+	})
 	if err != nil {
 		return serviceModules{}, fmt.Errorf("initialize Infrastructure: %w", err)
 	}
@@ -38,21 +42,37 @@ func (b *builder) newServices(ctx context.Context, db *gorm.DB, tenantState sess
 		_ = modules.infrastructure.Close()
 	})
 
-	modules.foundation, err = b.dependencies.NewFoundation(b.logger, db, modules.infrastructure.EventStore())
+	modules.foundation, err = b.dependencies.BuildFoundation(foundation.Dependencies{
+		Logger: b.logger,
+		DB:     db,
+		Events: modules.infrastructure.EventStore(),
+	})
 	if err != nil {
 		return serviceModules{}, fmt.Errorf("initialize Foundation: %w", err)
 	}
 
 	cleanup.Add(modules.foundation.Close)
 
-	modules.integration, err = b.dependencies.NewIntegration(b.logger, db, modules.infrastructure.MessagingClient(), tenantState)
+	modules.integration, err = b.dependencies.BuildIntegration(integration.Dependencies{
+		Logger:      b.logger,
+		DB:          db,
+		Events:      modules.infrastructure.MessagingClient(),
+		TenantState: []session.TenantStateLookup{tenantState},
+	})
 	if err != nil {
 		return serviceModules{}, fmt.Errorf("initialize Integration: %w", err)
 	}
 
 	cleanup.Add(modules.integration.Close)
 
-	modules.identity, err = b.dependencies.NewIdentity(b.logger, db, modules.foundation.Client(), modules.integration.Client(), modules.infrastructure.EventStore(), tenantState)
+	modules.identity, err = b.dependencies.BuildIdentity(identity.Dependencies{
+		Logger:      b.logger,
+		DB:          db,
+		Foundation:  modules.foundation.Client(),
+		Integration: modules.integration.Client(),
+		Events:      modules.infrastructure.EventStore(),
+		TenantState: []session.TenantStateLookup{tenantState},
+	})
 	if err != nil {
 		return serviceModules{}, fmt.Errorf("initialize Identity: %w", err)
 	}
@@ -68,7 +88,12 @@ func (b *builder) newServices(ctx context.Context, db *gorm.DB, tenantState sess
 
 	cleanup.Add(closeAuditDB)
 	modules.auditDB = auditDB
-	modules.audit, err = b.dependencies.NewAudit(b.logger, auditDB, modules.infrastructure.MessagingClient(), modules.identity)
+	modules.audit, err = b.dependencies.BuildAudit(audit.Dependencies{
+		Logger: b.logger,
+		DB:     auditDB,
+		Events: modules.infrastructure.MessagingClient(),
+		Access: modules.identity,
+	})
 	if err != nil {
 		return serviceModules{}, fmt.Errorf("initialize Audit: %w", err)
 	}
