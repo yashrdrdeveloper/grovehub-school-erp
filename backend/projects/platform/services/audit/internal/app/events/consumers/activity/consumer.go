@@ -35,6 +35,12 @@ func (consumer *Consumer) Process(ctx context.Context, eventType string, message
 		return constants.Retry, err
 	}
 
+	// Broker ownership is derived from the verified producer execution.
+	// A valid payload is not sufficient to establish its own tenant scope.
+	if !helpers.MatchesDelivery(entry, message.Metadata) {
+		return constants.InvalidEvent, consumer.reject(ctx, eventType, message.Payload, constants.InvalidEventReason, helpers.ErrInvalidEvent)
+	}
+
 	err = consumer.repository.Insert(ctx, entry)
 	if errors.Is(err, activity.ErrConflict) {
 		return constants.IdentityConflict, consumer.reject(ctx, eventType, message.Payload, constants.IdentityConflictReason, err)

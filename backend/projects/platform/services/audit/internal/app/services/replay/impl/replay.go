@@ -41,7 +41,8 @@ func (service *Service) Replay(ctx context.Context, input replay.Request) (repla
 		return replay.Result{}, errInvalid
 	}
 	entry, err := helpers.Project(ctx, eventType, event.Payload)
-	if err != nil || entry.ProjectID != input.ProjectID || entry.TenantID != input.TenantID || entry.SourceEventID != input.EventID {
+	if err != nil || entry.ProjectID != input.ProjectID || entry.TenantID != input.TenantID || entry.SourceEventID != input.EventID ||
+		!helpers.MatchesDelivery(entry, event.Metadata) {
 		return replay.Result{}, errInvalid
 	}
 	result := replay.Result{EventID: input.EventID, AuditID: entry.AuditID, Operation: entry.Operation}

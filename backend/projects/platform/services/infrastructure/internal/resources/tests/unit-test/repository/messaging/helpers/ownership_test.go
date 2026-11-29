@@ -51,7 +51,7 @@ func TestBindExecution(t *testing.T) {
 		if _, err := helpers.BindExecution(verified, bound); err != nil {
 			t.Fatal(err)
 		}
-		for _, key := range []string{"project-id", "tenant-id", "scope-level"} {
+		for _, key := range []string{"project-id", "tenant-id", "scope-level", "Project-Id", "Tenant-ID", "Scope-Level", "Event-ID"} {
 			if _, err := helpers.BindExecution(verified, dto.Event{Metadata: map[string]string{key: "forged"}}); !errors.Is(err, scope.ErrDenied) {
 				t.Fatalf("mismatched %s accepted: %v", key, err)
 			}

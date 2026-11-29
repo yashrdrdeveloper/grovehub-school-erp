@@ -171,7 +171,11 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := handler.Handle(ctx, eventType, messaging.Message{Payload: raw(uuid.NewString(), tenant, "changed", 2)}); err != nil {
+	conflictID := uuid.NewString()
+	delivery := func(id string) map[string]string {
+		return map[string]string{"scope-level": "TENANT", "project-id": projectID, "tenant-id": tenant, "event-id": id}
+	}
+	if err := handler.Handle(ctx, eventType, messaging.Message{Payload: raw(conflictID, tenant, "changed", 2), Metadata: delivery(conflictID)}); err != nil {
 		t.Fatal(err)
 	}
 	var rejected int64
@@ -196,7 +200,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		t.Fatalf("failed login projection: %v", err)
 	}
 	for range 2 {
-		if err := handler.Handle(ctx, client.ActivityOccurred, messaging.Message{Payload: envelope(failed)}); err != nil {
+		if err := handler.Handle(ctx, client.ActivityOccurred, messaging.Message{Payload: envelope(failed), Metadata: delivery(failed.OccurrenceID)}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -207,6 +211,29 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	self, err := reader.Search(authCtx, dto.Search{Scope: "ME", Request: coresearch.Request{Filters: []coresearch.Filter{{Field: "operation", Operator: coresearch.OperatorEquals, Values: []string{"LOGIN_FAILED"}}}}})
 	if err != nil || len(self.Items) != 1 || self.Items[0].AuditID != entry.AuditID {
 		t.Fatalf("failed login self visibility: %v", err)
+	}
+	// A forged but otherwise valid payload must not create an audit row.
+	forgedID := uuid.NewString()
+	forgedPayload := raw(forgedID, tenant, "forged", 88)
+	forgedEntry, err := helpers.Project(ctx, eventType, forgedPayload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, metadata := range []map[string]string{
+		nil,
+		{"scope-level": "TENANT", "project-id": uuid.NewString(), "tenant-id": tenant, "event-id": forgedID},
+		{"scope-level": "TENANT", "project-id": projectID, "tenant-id": uuid.NewString(), "event-id": forgedID},
+		{"scope-level": "TENANT", "project-id": projectID, "tenant-id": tenant, "event-id": uuid.NewString()},
+		{"scope-level": "PROJECT", "project-id": projectID, "tenant-id": tenant, "event-id": forgedID},
+	} {
+		outcome, err := handler.Process(ctx, eventType, messaging.Message{Payload: forgedPayload, Metadata: metadata})
+		if err != nil || outcome != "invalid_event" {
+			t.Fatal("forged broker ownership accepted", outcome, err)
+		}
+	}
+	var forgedCount int64
+	if err := db.Raw("SELECT count(*) FROM audit.activities WHERE audit_id=?", forgedEntry.AuditID).Scan(&forgedCount).Error; err != nil || forgedCount != 0 {
+		t.Fatal("forged activity persisted", forgedCount, err)
 	}
 	replayEvent := uuid.NewString()
 	replayPayload := raw(replayEvent, tenant, "replay", 4)

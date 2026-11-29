@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"context"
+	"strings"
 
 	"grovehub/libs/platform/scope"
 	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
@@ -40,6 +41,14 @@ func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
 	}
 	metadata := make(map[string]string, len(event.Metadata)+len(expected))
 	for key, value := range event.Metadata {
+		// Scope headers have one canonical spelling. Reject case aliases,
+		// rather than relying on a broker's header normalization.
+		switch strings.ToLower(key) {
+		case projectKey, tenantKey, levelKey, "event-id":
+			if key != strings.ToLower(key) {
+				return dto.Event{}, scope.ErrDenied
+			}
+		}
 		metadata[key] = value
 	}
 	for key, value := range expected {
