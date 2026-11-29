@@ -6,6 +6,7 @@ import (
     providerstrategies "grovehub/services/infrastructure/internal/app/services/messaging/strategies"
 )
 
+// @Strategy
 type healthStrategy struct { provider providerstrategies.Strategy }
 var _ healthstrategies.Strategy = (*healthStrategy)(nil)
 func New(provider providerstrategies.Strategy) healthstrategies.Strategy { return &healthStrategy{provider:provider} }

@@ -10,6 +10,7 @@ import (
     strategies "grovehub/services/integration/internal/app/services/connection/operations/get/strategies"
 )
 
+// @Strategy
 type getStrategy struct{
     mapper mapper.ConnectionMapper
     validator connectionvalidator.ConnectionValidator

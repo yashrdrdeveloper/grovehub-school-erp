@@ -9,6 +9,7 @@ import (
 	providerstrategies "grovehub/services/infrastructure/internal/app/services/messaging/strategies"
 )
 
+// @Strategy
 type consumeStrategy struct{ provider providerstrategies.Strategy }
 
 var _ consumestrategies.Strategy = (*consumeStrategy)(nil)

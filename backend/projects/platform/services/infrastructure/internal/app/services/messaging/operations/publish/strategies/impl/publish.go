@@ -11,6 +11,7 @@ import (
 	providerstrategies "grovehub/services/infrastructure/internal/app/services/messaging/strategies"
 )
 
+// @Strategy
 type publishStrategy struct {
 	provider providerstrategies.Strategy
 	store    client.EventStore

@@ -2,17 +2,21 @@ package impl
 
 import (
 	"context"
+	"time"
+
 	coreid "grovehub/libs/core/id"
+	corepipeline "grovehub/libs/core/pipeline"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
 	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
-	strategies "grovehub/services/integration/internal/app/services/connection/operations/create/strategies"
+	"grovehub/services/integration/internal/app/services/connection/operations/create/flows"
+	"grovehub/services/integration/internal/app/services/connection/operations/create/strategies"
 	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
-	"time"
 )
 
+// @Strategy
 type createStrategy struct {
 	mapper     mapper.ConnectionMapper
 	validator  connectionvalidator.ConnectionValidator
@@ -26,39 +30,47 @@ func New(repository connectionrepo.ConnectionRepository, registry providercontra
 	return &createStrategy{repository: repository, registry: registry, validator: validator, mapper: eventMapper}
 }
 
-func (s *createStrategy) Execute(
-	ctx context.Context,
-	tenantID string,
-	input connectiondto.CreateConnection,
-) (connectiondto.Connection, error) {
-	if err := s.validator.ValidateCreate(tenantID, input); err != nil {
-		return connectiondto.Connection{}, err
-	}
+// @ChainOfResponsibility
+func (s *createStrategy) Execute(ctx context.Context, tenantID string, input connectiondto.CreateConnection) (connectiondto.Connection, error) {
+	state := flows.Create{TenantID: tenantID, Input: input}
+	result, _, err := corepipeline.RunService(ctx, &state, s.validate, s.prepare, s.persist)
+	return result, err
+}
 
-	provider, err := s.registry.Find(input.Provider)
+func (s *createStrategy) validate(_ context.Context, state *flows.Create) corepipeline.Outcome[connectiondto.Connection] {
+	if err := s.validator.ValidateCreate(state.TenantID, state.Input); err != nil {
+		return corepipeline.Fail[connectiondto.Connection](err)
+	}
+	return corepipeline.Next[connectiondto.Connection]()
+}
+
+func (s *createStrategy) prepare(_ context.Context, state *flows.Create) corepipeline.Outcome[connectiondto.Connection] {
+	provider, err := s.registry.Find(state.Input.Provider)
 	if err != nil {
-		return connectiondto.Connection{}, err
+		return corepipeline.Fail[connectiondto.Connection](err)
 	}
 
 	id, err := coreid.NewUUIDv7()
 	if err != nil {
-		return connectiondto.Connection{}, err
+		return corepipeline.Fail[connectiondto.Connection](err)
 	}
 
 	now := time.Now().UTC()
-	connection := entity.Connection{
+	state.Connection = entity.Connection{
 		ID:        id,
-		TenantID:  tenantID,
-		OwnerGID:  input.OwnerGID,
+		TenantID:  state.TenantID,
+		OwnerGID:  state.Input.OwnerGID,
 		Provider:  provider.Descriptor().ID,
 		Status:    entity.StatusPendingSetup,
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
+	return corepipeline.Next[connectiondto.Connection]()
+}
 
-	if err := s.repository.Create(ctx, connection); err != nil {
-		return connectiondto.Connection{}, err
+func (s *createStrategy) persist(ctx context.Context, state *flows.Create) corepipeline.Outcome[connectiondto.Connection] {
+	if err := s.repository.Create(ctx, state.Connection); err != nil {
+		return corepipeline.Fail[connectiondto.Connection](err)
 	}
-
-	return s.mapper.ToResponse(connection), nil
+	return corepipeline.Return(s.mapper.ToResponse(state.Connection), true)
 }
