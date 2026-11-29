@@ -4,7 +4,7 @@
 
 ```text
 services/integration/
-├── main.go                                  # typed Bootstrap + compatibility adapters
+├── main.go                                  # typed Bootstrap
 ├── client/connection/connection.go          # @Client and stable DTO aliases
 └── internal/
     ├── app/

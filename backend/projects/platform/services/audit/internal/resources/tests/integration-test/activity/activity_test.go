@@ -58,7 +58,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := db.Raw("SELECT current_database()").Scan(&database).Error; err != nil || database != "groovehub_rbac_test" {
 		t.Fatal("disposable database required")
 	}
-	if err := audit.Migrate(ctx, db); err != nil {
+	if err := audit.Bootstrap().Migration().Run(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	tenant, account, actor := uuid.NewString(), uuid.NewString(), uuid.NewString()

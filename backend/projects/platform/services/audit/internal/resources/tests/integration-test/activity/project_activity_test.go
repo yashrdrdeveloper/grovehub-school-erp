@@ -29,7 +29,7 @@ func TestProjectActivityImmutableDelivery(t *testing.T) {
 	pool,err:=db.DB();if err!=nil { t.Fatal(err) };defer pool.Close()
 	var name string
 	if err=db.Raw("SELECT current_database()").Scan(&name).Error;err!=nil || name!="groovehub_rbac_test" { t.Fatal("disposable database required") }
-	if err=audit.Migrate(ctx,db);err!=nil { t.Fatal(err) }
+	if err=audit.Bootstrap().Migration().Run(ctx,db);err!=nil { t.Fatal(err) }
 	project,other,workload:=uuid.NewString(),uuid.NewString(),uuid.NewString()
 	auth:=func(project,workload,permission string)context.Context{
 		value,err:=scope.WithVerifiedExecution(ctx,scope.Execution{Target:scope.Target{Level:scope.Project,ProjectID:project},Capability:permission,PrincipalType:scope.Workload,PrincipalID:workload,WorkloadID:workload})

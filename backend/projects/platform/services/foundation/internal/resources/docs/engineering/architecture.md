@@ -6,7 +6,7 @@
 
 ```text
 services/foundation/
-├── main.go                                 # typed Bootstrap + compatibility adapters
+├── main.go                                 # typed Bootstrap
 ├── client/person/person.go                 # @Client, typed public DTO aliases
 ├── client/person/constants/error.go        # client-visible error aliases
 └── internal/
@@ -25,7 +25,7 @@ services/foundation/
     └── tests/{unit-test/,mocks/,fixtures/}
 ```
 
-`foundation.New(logger, db, eventStore)` composes the typed public client, request validation, Person and Contact repositories, the Person service operations and the event producer. `foundation.Migrate(ctx, db)` applies only the embedded Foundation schema migrations. Generated annotated methods and routes live under an ignored service `.generated/` overlay rather than the maintained source tree.
+`foundation.Bootstrap().Build(foundation.Dependencies{Logger: logger, DB: db, Events: eventStore})` composes the typed public client, request validation, Person and Contact repositories, the Person service operations and the event producer. `foundation.Bootstrap().Migration().Run(ctx, db)` applies only the embedded Foundation schema migrations. Generated annotated methods and routes live under an ignored service `.generated/` overlay rather than the maintained source tree.
 
 ## Person aggregate and SRP
 

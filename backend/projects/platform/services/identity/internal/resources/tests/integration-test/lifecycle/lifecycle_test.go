@@ -153,10 +153,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	if existing != 0 {
 		t.Fatal("Platform lifecycle database must be fresh")
 	}
-	must(t, identity.Migrate(ctx, db))
-	must(t, infrastructure.Migrate(ctx, db))
-	must(t, integration.Migrate(ctx, db))
-	must(t, audit.Migrate(ctx, db))
+	must(t, identity.Bootstrap().Migration().Run(ctx, db))
+	must(t, infrastructure.Bootstrap().Migration().Run(ctx, db))
+	must(t, integration.Bootstrap().Migration().Run(ctx, db))
+	must(t, audit.Bootstrap().Migration().Run(ctx, db))
 	must(t, registry.Bootstrap().Migration().Run(ctx, db))
 
 	school, other, readerID := uuid.NewString(), uuid.NewString(), uuid.NewString()
@@ -247,10 +247,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	for _, v := range []string{"GROVEHUB_GMAIL_CLIENT_ID", "GROVEHUB_OUTLOOK_CLIENT_ID", "GROVEHUB_GMAIL_PUBSUB_TOPIC", "GROVEHUB_GMAIL_PUBSUB_AUDIENCE", "GROVEHUB_GMAIL_PUBSUB_SERVICE_ACCOUNT"} {
 		t.Setenv(v, "")
 	}
-	integrationModule, err := integration.NewWithTenantState(nil, db, idleBroker{}, lookup)
+	integrationModule, err := integration.Bootstrap().Build(integration.Dependencies{DB: db, Events: idleBroker{}, TenantState: []schoolgateway.TenantStateLookup{lookup}})
 	must(t, err)
 	defer integrationModule.Close()
-	auditModule, err := audit.New(nil, db, idleBroker{}, actor)
+	auditModule, err := audit.Bootstrap().Build(audit.Dependencies{DB: db, Events: idleBroker{}, Access: actor})
 	must(t, err)
 	defer auditModule.Close()
 	mux := http.NewServeMux()

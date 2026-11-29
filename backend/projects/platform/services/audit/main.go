@@ -1,11 +1,10 @@
-// Package audit exposes the service bootstrap and compatibility entry points.
+// Package audit exposes the service bootstrap and explicit client capabilities.
 package audit
 
 import (
 	"context"
 	"net/http"
 	"gorm.io/gorm"
-	"grovehub/libs/platform/session"
 	producer "grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
@@ -14,7 +13,6 @@ import (
 	"grovehub/services/registry/client/authorization"
 	"grovehub/services/audit/internal/app/services/replay"
 	"grovehub/services/infrastructure/client/messaging"
-	"log/slog"
 )
 
 type Module = bootstrap.Runtime
@@ -24,16 +22,6 @@ type Service = bootstrap.Service
 // Bootstrap is the common typed service entry point.
 func Bootstrap() Service {
 	return bootstrapimpl.NewServiceBootstrap()
-}
-
-// New is a compatibility adapter for callers migrating to Bootstrap().Build.
-func New(logger *slog.Logger, db *gorm.DB, events messaging.MessagingClient, access session.ProtectedRouteAuthorizer) (Module, error) {
-	return Bootstrap().Build(Dependencies{Logger: logger, DB: db, Events: events, Access: access})
-}
-
-// Migrate is a compatibility adapter for callers migrating to Bootstrap().Migration.
-func Migrate(ctx context.Context, db *gorm.DB) error {
-	return Bootstrap().Migration().Run(ctx, db)
 }
 
 // NewProducer constructs the Audit producer without starting its runtime.

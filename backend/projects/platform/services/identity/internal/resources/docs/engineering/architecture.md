@@ -1,6 +1,6 @@
 # Identity — Clean architecture (resource-first)
 
-Identity is rebuilt to the same module topology as Foundation, Integration and Infrastructure. The exported root `main.go` exposes the common typed Bootstrap contract and transitional compatibility functions; dependency composition, routing, DTOs, entities and repositories are inside `internal/app`. All applied identity migration versions remain immutable and are embedded from `internal/resources/migrations`.
+Identity is rebuilt to the same module topology as Foundation, Integration and Infrastructure. The exported root `main.go` exposes the common typed Bootstrap contract and explicit service client capabilities; dependency composition, routing, DTOs, entities and repositories are inside `internal/app`. All applied identity migration versions remain immutable and are embedded from `internal/resources/migrations`.
 
 ## Ownership
 

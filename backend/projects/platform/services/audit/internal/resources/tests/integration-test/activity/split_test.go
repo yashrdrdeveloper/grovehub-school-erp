@@ -53,7 +53,7 @@ func TestSeparateAuditDatabase(t *testing.T) {
 	if target == business {
 		t.Fatal("Audit did not open independent pool")
 	}
-	if err := audit.Migrate(ctx, target); err != nil {
+	if err := audit.Bootstrap().Migration().Run(ctx, target); err != nil {
 		t.Fatal(err)
 	}
 	var hasOutbox bool

@@ -89,6 +89,15 @@ jobs:
             echo "Use annotated route registration."
             exit 1
           fi
+      - name: Reject obsolete Platform bootstrap adapters
+        shell: bash
+        run: |
+          for service in audit foundation identity infrastructure integration registry; do
+            if grep -nE '^func (New|Migrate|NewWithTenantState)[(]' "backend/projects/platform/services/$service/main.go"; then
+              echo "Use the typed Bootstrap service contract."
+              exit 1
+            fi
+          done
       - name: Enforce Platform service resource layout
         shell: bash
         run: |

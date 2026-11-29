@@ -2,7 +2,7 @@
 
 Audit event ingestion, storage diagnostics and controlled replay.
 
-`main.go` exposes the typed bootstrap and transitional compatibility functions. Public client contracts live under `client/`; implementation is under `internal/app`.
+`main.go` exposes the typed bootstrap and explicit service client capabilities. Public client contracts live under `client/`; implementation is under `internal/app`.
 
 ## Documentation
 
