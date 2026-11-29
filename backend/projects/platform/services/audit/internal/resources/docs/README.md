@@ -50,3 +50,33 @@ activity-existence operation must wait until event storage has project ownership
 The previousVersion read field is a decimal string to avoid JavaScript
 precision loss. Rebuild the Registry and Audit development databases, then
 run make generate-clients in School and Internal Tool before building.
+
+## Generic project activity ledger
+
+The old operator activity routes, schema, project-specific operation allowlist
+and static gateway strategies are removed. Project activities are immutable
+workload assertions, distinct from tenant event ingestion. Use:
+
+- POST /audit/restricted/projects/{projectId}/activities
+- POST /audit/restricted/projects/{projectId}/activities/search
+
+Registry requires an exact PROJECT grant of audit.project-activity.write
+or audit.project-activity.read. The storage identity is (project_id,event_id).
+The workload ID comes only from verified execution context; actor ID is an
+assertion by the publishing workload, not an independently authenticated user.
+A conflicting retry is rejected, including an attempt by a different workload.
+Search results are bound to the exact project; tenant grants cannot be used
+to access this ledger. Operations are bounded uppercase identifiers, not an
+Internal Tool-specific enumeration.
+
+The Internal Tool stores its own workflow events in its independent database.
+Its central relay and reader require INTERNAL_TOOL_PROJECT_ID and independent
+INTERNAL_TOOL_AUDIT and INTERNAL_TOOL_AUDIT_READ credentials (each prefix
+has ORIGIN, KEY_ID, PRIVATE_KEY, AUDIENCE, ISSUER and SUBJECT). Register their
+public keys and exact project grants in Registry. A reader's project is fixed
+by deployment configuration, not a browser parameter. The user-facing search
+is POST /internal/protected/project-activities/search, restricted to L2.
+
+The existing tenant event ingestion pipeline is a separate refactor target.
+Regenerate consumer SDKs and annotation overlays and rebuild development
+databases before running the new tests.

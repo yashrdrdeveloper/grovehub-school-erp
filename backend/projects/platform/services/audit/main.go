@@ -20,6 +20,7 @@ import (
 	receiptclient "grovehub/services/audit/client/receipt"
 	receiptclientimpl "grovehub/services/audit/internal/app/client/receipt/impl"
 	receiptqueries "grovehub/services/audit/internal/app/repository/receipt/constants"
+	schemaqueries "grovehub/services/audit/internal/app/repository/schema/constants"
 	receiptrepo "grovehub/services/audit/internal/app/repository/receipt/impl"
 	receiptservice "grovehub/services/audit/internal/app/services/receipt/impl"
 	"grovehub/services/registry/client/authorization"
@@ -59,13 +60,16 @@ func Replay(ctx context.Context, db *gorm.DB, source messaging.ReplaySource, inp
 	return bootstrapimpl.Replay(ctx, db, source, input)
 }
 
-// RegisterScopedHTTP mounts only independently authorized receipt routes.
+// RegisterScopedHTTP mounts independently authorized project activity and receipt routes.
 // The audit database must already be migrated; runtime never creates tables.
 func RegisterScopedHTTP(mux *http.ServeMux, db *gorm.DB, verifier authorization.Verifier) error {
 	if mux == nil || db == nil || verifier == nil {
-		return errors.New("scoped receipt dependencies required")
+		return errors.New("scoped audit dependencies required")
 	}
 	if err := db.Exec(receiptqueries.Check).Error; err != nil {
+		return err
+	}
+	if err := db.Exec(schemaqueries.ProjectActivityQuery).Error; err != nil {
 		return err
 	}
 	routes.RegisterScopedReceiptHTTP(mux, receiptcontroller.New(receiptservice.New(receiptrepo.New(db)), verifier))

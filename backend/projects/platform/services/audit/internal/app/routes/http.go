@@ -18,5 +18,5 @@ func RegisterScopedReceiptHTTP(mux *http.ServeMux, controller receipt.ReceiptCon
 }
 
 func RegisterProjectActivityHTTP(mux *http.ServeMux, controller projectactivity.ProjectActivityController) {
-	registerRestrictedProjectactivityRoutes(mux, controller)
+	registerRestrictedProjectActivityRoutes(mux, controller)
 }
