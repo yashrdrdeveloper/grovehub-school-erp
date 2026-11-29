@@ -2,7 +2,7 @@ package messaging
 
 import (
     "errors"
-    "fmt"
+    "net"
     "net/url"
     "os"
     "strings"
@@ -41,12 +41,37 @@ func (config Messaging) Validate() error {
     if strings.TrimSpace(config.Provider)=="" { return errors.New("GROVEHUB_MESSAGING_PROVIDER is required") }
     if config.Provider != ProviderNATS { return nil } // Registry validates supported providers.
     if config.NATSURL=="" { return errors.New("GROVEHUB_NATS_URL is required") }
-    parsed,err:=url.Parse(config.NATSURL)
-    if err!=nil || parsed.Host=="" || parsed.Scheme=="" {
-        return fmt.Errorf("invalid GROVEHUB_NATS_URL: must be an absolute broker URL")
+    if err := validateBrokerURL(config.NATSURL); err != nil {
+        return err
     }
     if config.QueueGroupPrefix=="" { return errors.New("GROVEHUB_NATS_QUEUE_GROUP_PREFIX is required") }
     if config.DurablePrefix=="" { return errors.New("GROVEHUB_NATS_DURABLE_PREFIX is required") }
+    return nil
+}
+
+// The Infrastructure service is the only broker client. Anonymous endpoints
+// are never valid, and credentials may use plaintext only on loopback.
+func validateBrokerURL(raw string) error {
+    parsed, err := url.Parse(raw)
+    if err != nil || parsed.Hostname() == "" ||
+        (parsed.Scheme != "nats" && parsed.Scheme != "tls") ||
+        parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" ||
+        parsed.ForceQuery {
+        return errors.New("invalid GROVEHUB_NATS_URL: expected a single NATS or TLS broker URL")
+    }
+    if parsed.User == nil || parsed.User.Username() == "" {
+        return errors.New("GROVEHUB_NATS_URL requires broker credentials")
+    }
+    password, present := parsed.User.Password()
+    if !present || password == "" {
+        return errors.New("GROVEHUB_NATS_URL requires a broker password")
+    }
+    host := parsed.Hostname()
+    ip := net.ParseIP(host)
+    if parsed.Scheme != "tls" && !strings.EqualFold(host, "localhost") &&
+        (ip == nil || !ip.IsLoopback()) {
+        return errors.New("GROVEHUB_NATS_URL requires TLS for non-loopback brokers")
+    }
     return nil
 }
 

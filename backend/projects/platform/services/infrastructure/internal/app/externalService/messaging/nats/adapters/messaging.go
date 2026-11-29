@@ -6,15 +6,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"net"
-	"net/url"
-	"strings"
 	"regexp"
+	"time"
 	inframessaging "grovehub/services/infrastructure/client/messaging"
 
 	"github.com/ThreeDotsLabs/watermill"
 	watermillnats "github.com/ThreeDotsLabs/watermill-nats/v2/pkg/nats"
 	"github.com/ThreeDotsLabs/watermill/message"
+	"github.com/nats-io/nats.go"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
@@ -164,18 +163,30 @@ func (adapter *Adapter) Consume(
 	return ctx.Err()
 }
 
+// Health verifies authenticated JetStream access rather than a TCP listener.
 func (adapter *Adapter) Health(ctx context.Context) error {
-	address, err := natsAddress(adapter.url)
-	if err != nil {
+	if ctx == nil {
+		return errors.New("missing broker health context")
+	}
+	probe, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if err := probe.Err(); err != nil {
 		return err
 	}
-
-	connection, err := (&net.Dialer{}).DialContext(ctx, "tcp", address)
+	deadline, _ := probe.Deadline()
+	connection, err := nats.Connect(adapter.url, nats.Timeout(time.Until(deadline)), nats.NoReconnect())
 	if err != nil {
-		return err
+		return errors.New("NATS authentication or connection unavailable")
 	}
-
-	return connection.Close()
+	defer connection.Close()
+	stream, err := connection.JetStream()
+	if err != nil {
+		return errors.New("JetStream unavailable")
+	}
+	if _, err := stream.AccountInfo(nats.Context(probe)); err != nil {
+		return errors.New("JetStream account unavailable")
+	}
+	return probe.Err()
 }
 
 func (adapter *Adapter) Close() error {
@@ -190,19 +201,3 @@ func cloneMetadata(metadata message.Metadata) map[string]string {
 	return result
 }
 
-func natsAddress(rawURL string) (string, error) {
-	parsed, err := url.Parse(rawURL)
-	if err != nil {
-		return "", err
-	}
-
-	if parsed.Host == "" {
-		return "", errors.New("NATS URL must include a host")
-	}
-
-	if strings.Contains(parsed.Host, ":") {
-		return parsed.Host, nil
-	}
-
-	return net.JoinHostPort(parsed.Host, "4222"), nil
-}

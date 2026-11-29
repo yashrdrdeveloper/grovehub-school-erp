@@ -46,7 +46,7 @@ copy an earlier outbox. Recreate development databases for the clean schema.
 
 ## Configuration
 
-`FromEnv` reads `GROVEHUB_MESSAGING_PROVIDER`, `GROVEHUB_NATS_URL`, `GROVEHUB_NATS_QUEUE_GROUP_PREFIX` and `GROVEHUB_NATS_DURABLE_PREFIX`. No fixed production endpoint is embedded in the library. Validate before building runtime dependencies; local development may set explicit values in its startup script.
+`FromEnv` reads `GROVEHUB_MESSAGING_PROVIDER`, `GROVEHUB_NATS_URL`, `GROVEHUB_NATS_QUEUE_GROUP_PREFIX` and `GROVEHUB_NATS_DURABLE_PREFIX`. No fixed production endpoint is embedded in the library. Validate before building runtime dependencies. Anonymous URLs are rejected. The Infrastructure credential must be supplied as URL-encoded username/password; remote brokers require `tls://` with a trusted server certificate. Plain `nats://` is allowed only for loopback. Local startup scripts supply generated credentials automatically. Readiness now checks authenticated JetStream account access, not merely whether a TCP port is open.
 
 ## SRP restrictions
 
