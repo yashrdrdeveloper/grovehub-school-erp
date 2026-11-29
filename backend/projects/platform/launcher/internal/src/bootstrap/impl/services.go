@@ -57,6 +57,7 @@ func (b *builder) newServices(ctx context.Context, db *gorm.DB, tenantState sess
 		Logger:      b.logger,
 		DB:          db,
 		Events:      modules.infrastructure.MessagingClient(),
+		Audit:       audit.NewProducer(modules.infrastructure.EventStore()),
 		TenantState: []session.TenantStateLookup{tenantState},
 	})
 	if err != nil {

@@ -107,6 +107,7 @@ func newCompositionFixture(failure string) *compositionFixture {
 	f.dependencies.BuildIntegration = func(input integration.Dependencies) (integration.Module, error) {
 		Expect(input.DB).To(BeIdenticalTo(db))
 		Expect(input.Events).To(BeIdenticalTo(f.messaging))
+		Expect(input.Audit).NotTo(BeNil())
 		Expect(input.TenantState).To(HaveLen(1))
 		Expect(input.TenantState[0]).NotTo(BeNil())
 		if err := record("integration"); err != nil {

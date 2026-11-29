@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"grovehub/services/identity"
+	"grovehub/services/identity/client/invitation"
 	"grovehub/services/integration"
 	"grovehub/services/integration/client/mail"
 	"os"
@@ -86,7 +87,7 @@ func TestDurableDispatch(t *testing.T) {
 	}
 
 	// No matching Identity jobs exist for these synthetic Integration receipts.
-	reader := integration.NewMailReconciliationClient(db, identity.NewInvitationDeliveryReader(db))
+	reader := integration.NewMailReconciliationClient(db, invitation.AsMailJobReader(identity.NewInvitationDeliveryReader(db)))
 	report, err := reader.Search(ctx, mail.SearchRequest{TenantID: tenant, Limit: 1})
 	if err != nil {
 		t.Fatal(err)

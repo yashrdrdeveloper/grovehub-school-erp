@@ -63,7 +63,7 @@ The module has its own embedded SQL migrations and `integration_schema_state` Go
 
 ## 5. Bootstrap and shutdown
 
-Bootstrap loads validated private config, constructs provider adapters/registries, repositories, validators, mappers, Connection and Provider services, HTTP handlers, client proxy and ChangedProducer. A cancelable five-minute Gmail watch renewal worker starts only if configured; shutdown cancels work, joins the goroutine and closes dependencies.
+The launcher injects the Audit producer backed by Infrastructure's transaction-bound event store; Integration does not construct an additional event store. Missing audit wiring and ambiguous tenant lookup configuration are rejected during bootstrap. Bootstrap loads validated private config, constructs provider adapters/registries, repositories, validators, mappers, Connection and Provider services, HTTP handlers, client proxy and ChangedProducer. A cancelable five-minute Gmail watch renewal worker starts only if configured; shutdown cancels work, joins the goroutine and closes dependencies.
 
 ## 6. Verification
 
