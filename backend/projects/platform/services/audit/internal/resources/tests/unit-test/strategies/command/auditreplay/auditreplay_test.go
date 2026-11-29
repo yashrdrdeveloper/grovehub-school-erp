@@ -15,7 +15,7 @@ import (
 )
 
 func TestAuditReplay(t *testing.T) {
-	required := []string{"--tenant-id", "school", "--event-id", "event", "--database", "business"}
+	required := []string{"--project-id", "e93696cc-15f0-4e06-9577-0d5cfc2a83c8", "--tenant-id", "school", "--event-id", "event", "--database", "business"}
 	for _, tc := range []struct {
 		name, stage, auditURL, diagnostic string
 		args                              []string
@@ -47,7 +47,7 @@ func TestAuditReplay(t *testing.T) {
 			}
 
 			strategy := auditreplay.NewWithReplay(f.Mock, func(_ context.Context, auditDB, businessDB *gorm.DB, request audit.ReplayRequest) (audit.ReplayResult, error) {
-				if auditDB != f.AuditDB || businessDB != f.BusinessDB || request.TenantID != "school" || request.EventID != "event" {
+				if auditDB != f.AuditDB || businessDB != f.BusinessDB || request.ProjectID != "e93696cc-15f0-4e06-9577-0d5cfc2a83c8" || request.TenantID != "school" || request.EventID != "event" {
 					t.Fatal("request or database scope not forwarded")
 				}
 				if request.Apply != (tc.stage == "apply") || (request.Apply && request.OperatorLabel != "operator") {

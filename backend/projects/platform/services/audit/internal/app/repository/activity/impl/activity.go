@@ -36,7 +36,7 @@ func (repository *Repository) Insert(ctx context.Context, entry entity.Activity)
 			if err := db.Where("project_id = ? AND (audit_id = ? OR source_event_id = ?)", entry.ProjectID, entry.AuditID, entry.SourceEventID).Limit(2).Find(&matches).Error; err != nil {
 				return err
 			}
-			if len(matches) != 1 || matches[0].AuditID != entry.AuditID || matches[0].SemanticHash != entry.SemanticHash {
+			if len(matches) != 1 || matches[0].TenantID != entry.TenantID || matches[0].AuditID != entry.AuditID || matches[0].SemanticHash != entry.SemanticHash {
 				return activity.ErrConflict
 			}
 		}
@@ -45,11 +45,14 @@ func (repository *Repository) Insert(ctx context.Context, entry entity.Activity)
 		if err := db.Exec("INSERT INTO audit.event_receipts(project_id,tenant_id,source_event_id,audit_id) VALUES (?,?,?,?) ON CONFLICT (project_id,source_event_id) DO NOTHING", entry.ProjectID, entry.TenantID, entry.SourceEventID, entry.AuditID).Error; err != nil {
 			return err
 		}
-		var receipt struct{ AuditID string }
-		if err := db.Table("audit.event_receipts").Select("audit_id").Where("project_id = ? AND tenant_id = ? AND source_event_id = ?", entry.ProjectID, entry.TenantID, entry.SourceEventID).Take(&receipt).Error; err != nil {
+		var receipt struct {
+			AuditID string
+			TenantID string
+		}
+		if err := db.Table("audit.event_receipts").Select("audit_id, tenant_id").Where("project_id = ? AND source_event_id = ?", entry.ProjectID, entry.SourceEventID).Take(&receipt).Error; err != nil {
 			return err
 		}
-		if receipt.AuditID != entry.AuditID {
+		if receipt.AuditID != entry.AuditID || receipt.TenantID != entry.TenantID {
 			return activity.ErrConflict
 		}
 		return nil

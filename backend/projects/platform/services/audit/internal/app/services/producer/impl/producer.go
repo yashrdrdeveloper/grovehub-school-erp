@@ -24,7 +24,7 @@ func New(store messaging.EventStore) producer.Service {
 }
 
 func (service *Service) Produce(ctx context.Context, event client.Event) error {
-	if service.store == nil || !coredatabase.TransactionActive(ctx) {
+	if ctx == nil || ctx.Err() != nil || service.store == nil || !coredatabase.TransactionActive(ctx) {
 		return errors.New("audit producer requires a transactional outbox")
 	}
 	topic, known := helpers.Catalog().Topic(event.Type)
@@ -36,7 +36,7 @@ func (service *Service) Produce(ctx context.Context, event client.Event) error {
 		return err
 	}
 	execution, ok := scope.From(ctx)
-	if !ok || execution.Target.Level != scope.Tenant || execution.Target.ProjectID != entry.ProjectID || execution.Target.TenantID != entry.TenantID {
+	if !ok || scope.ValidateExecution(execution) != nil || execution.Target.Level != scope.Tenant || execution.Target.ProjectID != entry.ProjectID || execution.Target.TenantID != entry.TenantID {
 		return helpers.ErrInvalidEvent
 	}
 	var envelope coreevents.Envelope[json.RawMessage]
@@ -49,6 +49,9 @@ func (service *Service) Produce(ctx context.Context, event client.Event) error {
 }
 
 func (service *Service) Record(ctx context.Context, activity client.Activity) error {
+	if ctx == nil || ctx.Err() != nil {
+		return helpers.ErrInvalidEvent
+	}
 	execution, ok := scope.From(ctx)
 	if !ok || execution.Target.Level != scope.Tenant || execution.Target.TenantID != activity.TenantID || utils.ValidateUUID(execution.Target.ProjectID) != nil {
 		return helpers.ErrInvalidEvent

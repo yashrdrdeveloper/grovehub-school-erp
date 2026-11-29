@@ -61,9 +61,10 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	tenant, account, actor := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	projectID := uuid.NewString()
 	eventType := "identity.account.metadata.changed.v1"
 	raw := func(eventID string, tenantID string, name string, version int) []byte {
-		value, _ := json.Marshal(map[string]any{"eventId": eventID, "eventType": eventType, "version": 1, "aggregateId": account, "occurredAt": time.Now().UTC(), "data": map[string]any{"tenantId": tenantID, "actorId": actor, "operation": "UPDATED", "password": "never-store", "new": map[string]any{"accountId": account, "username": name, "version": version, "token": "never-store"}}})
+		value, _ := json.Marshal(map[string]any{"projectId": projectID, "eventId": eventID, "eventType": eventType, "version": 1, "aggregateId": account, "occurredAt": time.Now().UTC(), "data": map[string]any{"tenantId": tenantID, "actorId": actor, "operation": "UPDATED", "password": "never-store", "new": map[string]any{"accountId": account, "username": name, "version": version, "token": "never-store"}}})
 		return value
 	}
 	repository := repo.New(db)
@@ -104,7 +105,23 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if _, err := helpers.Project(ctx, eventType, raw(uuid.NewString(), "", "name", 2)); err == nil {
 		t.Fatal("unscoped event accepted")
 	}
-	authCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: account, SessionID: "verified"})
+	// Reuse an envelope ID and tenant in a different project. Both
+	// the deterministic activity ID and source receipt must remain isolated.
+	otherProject := uuid.NewString()
+	var foreignEnvelope map[string]any
+	if err := json.Unmarshal(raw(first.SourceEventID, tenant, "name", 2), &foreignEnvelope); err != nil {
+		t.Fatal(err)
+	}
+	foreignEnvelope["projectId"] = otherProject
+	foreignRaw, _ := json.Marshal(foreignEnvelope)
+	foreignProjectEntry, err := helpers.Project(ctx, eventType, foreignRaw)
+	if err != nil || foreignProjectEntry.AuditID == first.AuditID {
+		t.Fatal("project identity collision", err)
+	}
+	if err := repository.Insert(ctx, foreignProjectEntry); err != nil {
+		t.Fatal("foreign project insert", err)
+	}
+	authCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{ProjectID: projectID, TenantID: tenant, AccountID: account, SessionID: "verified"})
 	reader := service.New(repository, access{tenantDeny: true})
 	page, err := reader.Search(authCtx, dto.Search{Scope: "ME", Request: coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 1}}})
 	if err != nil || len(page.Items) != 1 || page.PageInfo.NextCursor == "" {
@@ -131,7 +148,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if _, err := admin.Search(authCtx, dto.Search{Request: coresearch.Request{Filters: []coresearch.Filter{{Field: "tenantId", Operator: coresearch.OperatorEquals, Values: []string{tenant}}}}}); err == nil {
 		t.Fatal("tenant override accepted")
 	}
-	other := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: actor, SessionID: "verified"})
+	other := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{ProjectID: projectID, TenantID: tenant, AccountID: actor, SessionID: "verified"})
 	empty, err := reader.Search(other, dto.Search{Scope: "ME"})
 	if err != nil || len(empty.Items) != 0 {
 		t.Fatal("actor-only access exposed another account")
@@ -167,7 +184,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	occurrence := uuid.NewString()
 	failed := client.Activity{OccurrenceID: occurrence, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, Operation: "LOGIN_FAILED", OccurredAt: now}
 	envelope := func(value client.Activity) []byte {
-		raw, err := json.Marshal(map[string]any{"eventId": value.OccurrenceID, "eventType": client.ActivityOccurred, "version": 1, "aggregateId": value.AssetID, "occurredAt": value.OccurredAt, "data": value})
+		raw, err := json.Marshal(map[string]any{"projectId": projectID, "eventId": value.OccurrenceID, "eventType": client.ActivityOccurred, "version": 1, "aggregateId": value.AssetID, "occurredAt": value.OccurredAt, "data": value})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -196,7 +213,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := infrastructure.NewReplaySource(db)
-	request := audit.ReplayRequest{TenantID: tenant, EventID: replayEvent}
+	request := audit.ReplayRequest{ProjectID: projectID, TenantID: tenant, EventID: replayEvent}
 	if _, err := audit.Replay(ctx, db, source, request); err == nil {
 		t.Fatal("unpublished replay accepted")
 	}
@@ -214,6 +231,11 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	request.Apply = true
 	request.OperatorLabel = "integration-test"
 	wrong := request
+	wrong.ProjectID = uuid.NewString()
+	if _, err := audit.Replay(ctx, db, source, wrong); err == nil {
+		t.Fatal("cross-project replay accepted")
+	}
+	wrong = request
 	wrong.TenantID = uuid.NewString()
 	if _, err := audit.Replay(ctx, db, source, wrong); err == nil {
 		t.Fatal("cross-tenant replay accepted")

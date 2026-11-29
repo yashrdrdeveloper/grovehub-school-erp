@@ -92,8 +92,21 @@ envelopes and inconsistent projection identities. Projectors still perform
 their existing narrow payload projection and operation validation, so the
 catalog does not authorize arbitrary JSON persistence.
 
-This change replaces the old topic-map and switch dispatch; it does not
-introduce a second ingestion pipeline. Tenant domain-event storage, producer
-ownership and replay remain tenant-only pending the coordinated project
-scope migration. The event catalog is not an authorization boundary and
-must not be treated as proof of project ownership.
+The catalog requires an explicit projectId in every Audit domain envelope.
+The original Audit migration definitions now include project ownership in
+activity IDs, source receipts, replay foreign keys and indexes. Recreate
+development databases; no compatibility migration is supported.
+
+The transactional Audit producer requires an exact tenant execution context
+matching the envelope, and Record derives the project from that context.
+The existing direct domain publishers, bootstrap workers, and authenticated
+session adapters must be migrated to provide trusted project ownership;
+until then those paths reject publication or search. Broker messages do not
+independently prove the publishing workload's ownership. Broker authorization
+and ownership verification remain outstanding.
+
+Replay requires --project-id in addition to --tenant-id, --event-id and
+--database. The original published envelope must match both ownership IDs.
+The Infrastructure replay source still resolves the globally unique outbox
+event ID; making the Infrastructure event store independently project-scoped
+is a separate migration.

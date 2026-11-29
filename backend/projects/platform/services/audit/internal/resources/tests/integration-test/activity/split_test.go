@@ -12,6 +12,7 @@ import (
 	bootstrap "grovehub/launcher"
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/audit"
+	"grovehub/libs/platform/scope"
 	client "grovehub/services/audit/client/producer"
 	"grovehub/services/infrastructure"
 )
@@ -60,6 +61,9 @@ func TestSeparateAuditDatabase(t *testing.T) {
 		t.Fatal("Audit database must not contain business outbox")
 	}
 	tenant, account, event := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	projectID := uuid.NewString()
+	ctx, err = scope.WithVerifiedExecution(ctx, scope.Execution{Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenant}, PrincipalType: scope.Workload, PrincipalID: account, WorkloadID: account, Capability: "audit.event.write"})
+	if err != nil { t.Fatal(err) }
 	producer := audit.NewProducer(infrastructure.NewEventStore(business))
 	activity := client.Activity{OccurrenceID: event, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, ActorID: account, Operation: "LOGIN_SUCCEEDED", OccurredAt: time.Now().UTC()}
 	rollback := errors.New("injected rollback")
@@ -81,7 +85,7 @@ func TestSeparateAuditDatabase(t *testing.T) {
 	if err := business.Exec("UPDATE infrastructure.messaging SET status='SENT',published_at=now() WHERE event_id = ?", event).Error; err != nil {
 		t.Fatal(err)
 	}
-	result, err := audit.Replay(ctx, target, infrastructure.NewReplaySource(business), audit.ReplayRequest{TenantID: tenant, EventID: event, Apply: true, OperatorLabel: "split-test"})
+	result, err := audit.Replay(ctx, target, infrastructure.NewReplaySource(business), audit.ReplayRequest{ProjectID: projectID, TenantID: tenant, EventID: event, Apply: true, OperatorLabel: "split-test"})
 	if err != nil || !result.Applied {
 		t.Fatalf("split replay: %v", err)
 	}

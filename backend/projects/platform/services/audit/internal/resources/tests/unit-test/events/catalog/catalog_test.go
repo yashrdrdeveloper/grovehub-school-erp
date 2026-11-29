@@ -69,10 +69,17 @@ func TestProjectionEnvelopeAndIdentity(t *testing.T) {
 		if _,err:=c.Project(ctx,kind,bad);!errors.Is(err,validator.ErrInvalidEvent){ t.Fatal(err) }
 	}
 	if _,err:=c.Project(ctx,"unknown",raw);!errors.Is(err,validator.ErrInvalidEvent){ t.Fatal(err) }
+	input["projectId"]=""
+	missing,_:=json.Marshal(input)
+	if _,err:=c.Project(ctx,kind,missing);!errors.Is(err,validator.ErrInvalidEvent){ t.Fatal("missing project accepted",err) }
+	input["projectId"]=assetID
 	input["eventType"]="another.event.v1"
 	wrong,_:=json.Marshal(input)
 	if _,err:=c.Project(ctx,kind,wrong);!errors.Is(err,validator.ErrInvalidEvent){ t.Fatal(err) }
 	if calls!=1 { t.Fatal("bad envelope reached projector") }
+	value.ProjectID=eventID
+	if _,err:=c.Project(ctx,kind,raw);!errors.Is(err,validator.ErrInvalidEvent){ t.Fatal("forged project accepted",err) }
+	value.ProjectID=assetID
 	value.SourceEventID=assetID
 	if _,err:=c.Project(ctx,kind,raw);!errors.Is(err,validator.ErrInvalidEvent){ t.Fatal("forged projection accepted",err) }
 	value.SourceEventID=eventID

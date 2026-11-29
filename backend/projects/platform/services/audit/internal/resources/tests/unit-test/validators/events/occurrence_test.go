@@ -21,6 +21,9 @@ func TestOccurrenceVersionIdentity(t *testing.T) {
 		OccurredAt: time.Now().UTC(),
 	}
 	data.OccurrenceID = helpers.VersionEventID(asset, data)
+	if data.OccurrenceID == helpers.VersionEventID("e93696cc-15f0-4e06-9577-0d5cfc2a83c9", data) {
+		t.Fatal("different projects share a versioned event ID")
+	}
 	event := coreevents.Envelope[producer.Activity]{
 		ProjectID: asset, EventID: data.OccurrenceID, EventType: eventtypes.ActivityOccurred, Version: 1,
 		AggregateID: asset, OccurredAt: data.OccurredAt, Data: data,
