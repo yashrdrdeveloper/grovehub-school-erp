@@ -1,8 +1,9 @@
 -- +goose Up
 CREATE SCHEMA IF NOT EXISTS audit;
 CREATE TABLE audit.activities (
-    audit_id uuid PRIMARY KEY,
-    source_event_id uuid NOT NULL UNIQUE,
+    project_id uuid NOT NULL,
+    audit_id uuid NOT NULL,
+    source_event_id uuid NOT NULL,
     tenant_id text NOT NULL CHECK (tenant_id <> ''),
     asset_type text NOT NULL,
     asset_id uuid NOT NULL,
@@ -16,12 +17,15 @@ CREATE TABLE audit.activities (
     semantic_hash char(64) NOT NULL,
     occurred_at timestamptz NOT NULL,
     ingested_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-    UNIQUE (tenant_id, asset_type, asset_id, audit_type, operation, asset_version)
+    PRIMARY KEY (project_id,audit_id),
+    UNIQUE (project_id,source_event_id),
+    UNIQUE (project_id,tenant_id,audit_id),
+    UNIQUE (project_id, tenant_id, asset_type, asset_id, audit_type, operation, asset_version)
 );
-CREATE INDEX idx_audit_tenant_time ON audit.activities(tenant_id, occurred_at DESC, audit_id DESC);
-CREATE INDEX idx_audit_asset_time ON audit.activities(tenant_id, asset_type, asset_id, occurred_at DESC, audit_id DESC);
-CREATE INDEX idx_audit_actor_time ON audit.activities(tenant_id, actor_id, occurred_at DESC, audit_id DESC);
-CREATE INDEX idx_audit_person_time ON audit.activities(tenant_id, person_id, occurred_at DESC, audit_id DESC);
+CREATE INDEX idx_audit_tenant_time ON audit.activities(project_id,tenant_id, occurred_at DESC, audit_id DESC);
+CREATE INDEX idx_audit_asset_time ON audit.activities(project_id,tenant_id, asset_type, asset_id, occurred_at DESC, audit_id DESC);
+CREATE INDEX idx_audit_actor_time ON audit.activities(project_id,tenant_id, actor_id, occurred_at DESC, audit_id DESC);
+CREATE INDEX idx_audit_person_time ON audit.activities(project_id,tenant_id, person_id, occurred_at DESC, audit_id DESC);
 -- +goose StatementBegin
 CREATE FUNCTION audit.reject_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

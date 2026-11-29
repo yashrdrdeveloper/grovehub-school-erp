@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
 	"grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/replay"
@@ -28,7 +29,7 @@ func New(db *gorm.DB, source messaging.ReplaySource, repository activity.Reposit
 
 func (service *Service) Replay(ctx context.Context, input replay.Request) (replay.Result, error) {
 	id, err := uuid.Parse(input.EventID)
-	if err != nil || id == uuid.Nil || id.String() != input.EventID || input.TenantID == "" || len(input.TenantID) > 128 || strings.TrimSpace(input.TenantID) != input.TenantID || (input.Apply && (strings.TrimSpace(input.OperatorLabel) == "" || len(input.OperatorLabel) > 128 || strings.TrimSpace(input.OperatorLabel) != input.OperatorLabel)) || service.db == nil || service.source == nil || service.repository == nil || coredatabase.TransactionActive(ctx) {
+	if utils.ValidateUUID(input.ProjectID) != nil || err != nil || id == uuid.Nil || id.String() != input.EventID || input.TenantID == "" || len(input.TenantID) > 128 || strings.TrimSpace(input.TenantID) != input.TenantID || (input.Apply && (strings.TrimSpace(input.OperatorLabel) == "" || len(input.OperatorLabel) > 128 || strings.TrimSpace(input.OperatorLabel) != input.OperatorLabel)) || service.db == nil || service.source == nil || service.repository == nil || coredatabase.TransactionActive(ctx) {
 		return replay.Result{}, errInvalid
 	}
 	event, err := service.source.Published(ctx, input.EventID)
@@ -40,7 +41,7 @@ func (service *Service) Replay(ctx context.Context, input replay.Request) (repla
 		return replay.Result{}, errInvalid
 	}
 	entry, err := helpers.Project(ctx, eventType, event.Payload)
-	if err != nil || entry.TenantID != input.TenantID || entry.SourceEventID != input.EventID {
+	if err != nil || entry.ProjectID != input.ProjectID || entry.TenantID != input.TenantID || entry.SourceEventID != input.EventID {
 		return replay.Result{}, errInvalid
 	}
 	result := replay.Result{EventID: input.EventID, AuditID: entry.AuditID, Operation: entry.Operation}
@@ -52,7 +53,7 @@ func (service *Service) Replay(ctx context.Context, input replay.Request) (repla
 		if err := service.repository.Insert(tx, entry); err != nil {
 			return err
 		}
-		return coredatabase.TransactionDB(tx, service.db).Exec("INSERT INTO audit.replay_runs(replay_id,tenant_id,source_event_id,audit_id,operator_label) VALUES (?,?,?,?,?)", replayID, input.TenantID, input.EventID, entry.AuditID, input.OperatorLabel).Error
+		return coredatabase.TransactionDB(tx, service.db).Exec("INSERT INTO audit.replay_runs(replay_id,project_id,tenant_id,source_event_id,audit_id,operator_label) VALUES (?,?,?,?,?,?)", replayID, input.ProjectID, input.TenantID, input.EventID, entry.AuditID, input.OperatorLabel).Error
 	})
 	if err != nil {
 		return replay.Result{}, err

@@ -3,6 +3,7 @@ package replay
 import "context"
 
 type Request struct {
+	ProjectID     string
 	TenantID      string
 	EventID       string
 	OperatorLabel string

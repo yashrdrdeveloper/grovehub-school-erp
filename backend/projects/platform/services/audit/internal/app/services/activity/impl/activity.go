@@ -5,6 +5,7 @@ import (
 
 	coreerrors "grovehub/libs/core/errors"
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	schoolgateway "grovehub/libs/platform/session"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/activity"
@@ -25,7 +26,7 @@ func New(repository repo.Repository, access schoolgateway.ProtectedRouteAuthoriz
 
 func (service *Service) Search(ctx context.Context, input dto.Search) (dto.Page, error) {
 	actor, ok := schoolgateway.PrincipalFrom(ctx)
-	if !ok || actor.TenantID == "" || service.access == nil || service.repository == nil || service.access.AuthorizeProtectedRoute(ctx, "POST /audit/protected/search") != nil {
+	if !ok || utils.ValidateUUID(actor.ProjectID) != nil || actor.TenantID == "" || service.access == nil || service.repository == nil || service.access.AuthorizeProtectedRoute(ctx, "POST /audit/protected/search") != nil {
 		return dto.Page{}, activity.ErrForbidden
 	}
 	self := ""
@@ -38,7 +39,7 @@ func (service *Service) Search(ctx context.Context, input dto.Search) (dto.Page,
 	if err != nil {
 		return dto.Page{}, err
 	}
-	rows, err := service.repository.Search(ctx, actor.TenantID, self, query)
+	rows, err := service.repository.Search(ctx, actor.ProjectID, actor.TenantID, self, query)
 	if err != nil {
 		return dto.Page{}, coreerrors.Wrap(definitions.Internal, err)
 	}

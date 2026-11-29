@@ -1,6 +1,8 @@
 package constants
 
 const (
+	ProjectFlag        = "project-id"
+	ProjectDescription = "Exact project UUID"
 	TenantFlag        = "tenant-id"
 	EventFlag         = "event-id"
 	AuditDatabaseFlag = "audit-database"

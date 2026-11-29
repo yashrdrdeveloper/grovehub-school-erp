@@ -8,6 +8,7 @@ import (
 
 // Principal is created by an authenticated adapter, never by request headers.
 type Principal struct {
+	ProjectID         string
 	AccountID         string
 	PersonGID         string
 	TenantID          string

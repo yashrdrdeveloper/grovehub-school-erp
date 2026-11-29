@@ -1,6 +1,6 @@
 -- +goose Up
 ALTER TABLE audit.activities ADD COLUMN subject_account_id uuid;
-CREATE INDEX idx_audit_subject_account_time ON audit.activities(tenant_id, subject_account_id, occurred_at DESC, audit_id DESC);
+CREATE INDEX idx_audit_subject_account_time ON audit.activities(project_id,tenant_id, subject_account_id, occurred_at DESC, audit_id DESC);
 CREATE TABLE audit.rejected_events (
     fingerprint char(64) PRIMARY KEY,
     event_type text NOT NULL,

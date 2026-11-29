@@ -22,6 +22,7 @@ func Parse(args []string, diagnostics io.Writer) (Options, error) {
 	var options Options
 	flags := flag.NewFlagSet(bootstrap.AuditReplay, flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
+	flags.StringVar(&options.Request.ProjectID, constants.ProjectFlag, "", constants.ProjectDescription)
 	flags.StringVar(&options.Request.TenantID, constants.TenantFlag, "", constants.TenantDescription)
 	flags.StringVar(&options.Request.EventID, constants.EventFlag, "", constants.EventDescription)
 	flags.StringVar(&options.Database, shared.DatabaseFlag, "", constants.DatabaseDescription)
@@ -33,7 +34,7 @@ func Parse(args []string, diagnostics io.Writer) (Options, error) {
 		return Options{}, err
 	}
 
-	if flags.NArg() != 0 || options.Request.TenantID == "" || options.Request.EventID == "" ||
+	if flags.NArg() != 0 || options.Request.ProjectID == "" || options.Request.TenantID == "" || options.Request.EventID == "" ||
 		options.Database == "" || (options.Request.Apply && options.Request.OperatorLabel == "") {
 		return Options{}, constants.ErrRequired
 	}
