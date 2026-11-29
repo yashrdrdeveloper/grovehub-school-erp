@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/events"
 	"grovehub/services/audit/internal/app/entity"
 	validator "grovehub/services/audit/internal/app/validators/events"
@@ -25,15 +24,8 @@ func optionalID(value string) *string {
 	return &value
 }
 
-func Project(ctx context.Context, expectedType string, raw []byte) (entity.Activity, error) {
-	if expectedType == events.ActivityOccurred {
-		return projectOccurrence(raw)
-	}
-	if expectedType == events.InvitationDelivery {
-		return projectInvitation(ctx, raw)
-	}
-
-	event, tenant, assetType, err := validator.Identity(expectedType, raw)
+func projectIdentity(_ context.Context, expectedType, assetType string, raw []byte) (entity.Activity, error) {
+	event, tenant, err := validator.Identity(expectedType, assetType, raw)
 	if err != nil {
 		return entity.Activity{}, err
 	}

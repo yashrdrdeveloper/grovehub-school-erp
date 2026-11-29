@@ -14,7 +14,7 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
-	"grovehub/services/audit/internal/app/constants/events"
+	eventcatalog "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
 	protected "grovehub/services/audit/internal/app/controller/activity/protected"
 	controllerimpl "grovehub/services/audit/internal/app/controller/activity/protected/impl"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
@@ -61,7 +61,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 
 	repo := repository.New(b.db)
 	handler := consumer.New(repo, rejection.New(b.db))
-	topics := events.Topics()
+	topics := eventcatalog.Catalog().Topics()
 	monitor, err := monitoring.New(topics)
 	if err != nil {
 		return nil, coreerrors.Wrap(constants.MonitoringFailed, err)

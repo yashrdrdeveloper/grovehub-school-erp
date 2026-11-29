@@ -8,7 +8,6 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
 	client "grovehub/services/audit/client/producer"
-	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
 	"grovehub/services/audit/internal/app/services/producer"
 	"grovehub/services/infrastructure/client/messaging"
@@ -26,7 +25,7 @@ func (service *Service) Produce(ctx context.Context, event client.Event) error {
 	if service.store == nil || !coredatabase.TransactionActive(ctx) {
 		return errors.New("audit producer requires a transactional outbox")
 	}
-	topic, known := events.Topic(event.Type)
+	topic, known := helpers.Catalog().Topic(event.Type)
 	if !known {
 		return helpers.ErrInvalidEvent
 	}

@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	coredatabase "grovehub/libs/core/database"
-	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
 	"grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/replay"
@@ -36,7 +35,7 @@ func (service *Service) Replay(ctx context.Context, input replay.Request) (repla
 	if err != nil {
 		return replay.Result{}, err
 	}
-	eventType, known := events.Topics()[event.Topic]
+	eventType, known := helpers.Catalog().Topics()[event.Topic]
 	if !known || event.EventID != input.EventID {
 		return replay.Result{}, errInvalid
 	}

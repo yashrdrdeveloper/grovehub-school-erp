@@ -4,24 +4,25 @@ import (
 	"testing"
 
 	"grovehub/services/audit/internal/app/constants/events"
+	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
 )
 
 func TestTopics(t *testing.T) {
-	topics := events.Topics()
+	topics := helpers.Catalog().Topics()
 	if len(topics) != 9 {
 		t.Fatalf("unexpected allowlist size: %d", len(topics))
 	}
 	for topic, kind := range topics {
-		got, ok := events.Topic(kind)
+		got, ok := helpers.Catalog().Topic(kind)
 		if !ok || got != topic {
 			t.Fatalf("reverse lookup: %s -> %s", kind, got)
 		}
 	}
 	delete(topics, events.ActivityOccurredTopic)
-	if _, ok := events.Topic(events.ActivityOccurred); !ok {
+	if _, ok := helpers.Catalog().Topic(events.ActivityOccurred); !ok {
 		t.Fatal("caller modified the allowlist")
 	}
-	if _, ok := events.Topic("unregistered"); ok {
+	if _, ok := helpers.Catalog().Topic("unregistered"); ok {
 		t.Fatal("unknown event type accepted")
 	}
 }

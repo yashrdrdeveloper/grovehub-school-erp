@@ -21,26 +21,3 @@ const (
 	InvitationDeliveryTopic         = "identity_invitation_delivery_changed"
 )
 
-// Topics returns the explicit subscription allowlist.
-func Topics() map[string]string {
-	return map[string]string{
-		ActivityOccurredTopic:           ActivityOccurred,
-		AccountChangedTopic:             AccountChanged,
-		AccountRegistrationChangedTopic: AccountRegistrationChanged,
-		AccountMetadataChangedTopic:     AccountMetadataChanged,
-		AccountAuthorityChangedTopic:    AccountAuthorityChanged,
-		RoleChangedTopic:                RoleChanged,
-		RoleMetadataChangedTopic:        RoleMetadataChanged,
-		ApprovalChangedTopic:            ApprovalChanged,
-		InvitationDeliveryTopic:         InvitationDelivery,
-	}
-}
-
-func Topic(eventType string) (string, bool) {
-	for topic, kind := range Topics() {
-		if kind == eventType {
-			return topic, true
-		}
-	}
-	return "", false
-}
