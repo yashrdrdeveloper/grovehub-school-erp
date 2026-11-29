@@ -1,0 +1,92 @@
+package impl_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+
+	"grovehub/services/integration/internal/app/entity"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
+	repository "grovehub/services/integration/internal/app/repository/connection"
+	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
+	"grovehub/services/integration/internal/app/services/connection/operations/action/strategies/impl"
+)
+
+type actionChainStore struct {
+	repository.ConnectionRepository
+	connection entity.Connection
+	err error
+	getCalls int
+	senderCalls int
+}
+
+func (s *actionChainStore) Get(_ context.Context, tenantID, connectionID string) (entity.Connection, error) {
+	s.getCalls++
+	if tenantID != "tenant" || connectionID != "connection" {
+		return entity.Connection{}, errors.New("unexpected scope")
+	}
+	return s.connection, s.err
+}
+
+func (s *actionChainStore) SystemMailSender(_ context.Context, tenantID string) (entity.Connection, error) {
+	s.senderCalls++
+	return entity.Connection{}, s.err
+}
+
+func TestActionChainStopsBeforeAuthentication(t *testing.T) {
+	injected := errors.New("repository failure")
+	for _, tc := range []struct {
+		name string
+		status string
+		repoErr error
+		wantErr error
+	}{
+		{"repository failure", entity.StatusActive, injected, injected},
+		{"inactive", entity.StatusDisconnected, nil, helpers.ErrConnectionInactive},
+		{"missing provider registry", entity.StatusActive, nil, providerhelpers.ErrProviderUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &actionChainStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Status: tc.status}, err: tc.repoErr}
+			service := impl.New(store, nil, nil)
+			result, err := service.ExecuteAction(context.Background(), "tenant", "connection", mailconstants.MailSend, json.RawMessage("{}"))
+			if result != nil || !errors.Is(err, tc.wantErr) {
+				t.Fatalf("unexpected action result: %v, %v", result, err)
+			}
+			if err := service.ConfigureSystemMailSender(context.Background(), "tenant", "connection"); !errors.Is(err, tc.wantErr) {
+				t.Fatalf("unexpected configuration result: %v", err)
+			}
+			if store.getCalls != 2 {
+				t.Fatalf("unexpected scoped lookups: %d", store.getCalls)
+			}
+		})
+	}
+}
+
+func TestSystemMailChainRejectsInvalidDeliveryBeforeLookup(t *testing.T) {
+	for _, input := range []string{
+		"{",
+		"{\"deliveryId\":123}",
+		"{\"deliveryId\":\"invalid\"}",
+		"{\"deliveryId\":\"00000000-0000-0000-0000-000000000000\"}",
+		"{\"deliveryId\":\"123e4567-e89b-12d3-a456-426614174000\"}",
+	} {
+		t.Run(input, func(t *testing.T) {
+			store := &actionChainStore{}
+			result, err := impl.New(store, nil, nil).ExecuteSystemMail(context.Background(), "tenant", json.RawMessage(input))
+			if result != nil || err == nil || store.senderCalls != 0 || store.getCalls != 0 {
+				t.Fatalf("invalid input reached sender lookup: %v, %v", result, err)
+			}
+		})
+	}
+}
+
+func TestSystemMailChainPropagatesSenderLookupFailure(t *testing.T) {
+	injected := errors.New("sender unavailable")
+	store := &actionChainStore{err: injected}
+	result, err := impl.New(store, nil, nil).ExecuteSystemMail(context.Background(), "tenant", json.RawMessage("{}"))
+	if result != nil || !errors.Is(err, injected) || store.senderCalls != 1 || store.getCalls != 0 {
+		t.Fatalf("unexpected mail result: %v, %v", result, err)
+	}
+}
