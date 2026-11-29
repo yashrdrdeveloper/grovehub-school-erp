@@ -168,7 +168,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	must(t, err)
 	statusKey := newKey(t, "lifecycle-status", "internal-tool-school-status", "internal-tool-school-status:"+school, "internal.school.registry.status")
 	directoryKey := newKey(t, "lifecycle-directory", "internal-tool-school-directory", "internal-tool-school-directory:"+readerID, "internal.school.registry.read")
-	tenantKey := newKey(t, "lifecycle-access", "platform-tenant-access", "platform-tenant-access", "platform.school.access-check")
+	tenantKey := newKey(t, "lifecycle-tenant-status", "fixture-operator", "fixture-operator", "registry.tenant.status")
 	receiptKey := newKey(t, "lifecycle-receipt", "school-registry-status-audit", "school-registry-status-audit:"+school, "audit.receipt.write")
 	readerKey := newKey(t, "lifecycle-reader", "internal-tool-school-receipt-reader", "internal-tool-school-receipt-reader", "audit.receipt.read")
 	// Seed explicit Registry ownership and exact workload grants in the disposable fixture.
@@ -176,7 +176,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	for _, tenantID := range []string{school, other} {
 		must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'ACTIVE')", tenantID,projectID,tenantID).Error)
 	}
-	for _, credential := range []key{receiptKey, readerKey} {
+	for _, credential := range []key{receiptKey, readerKey, tenantKey} {
 		workloadID := uuid.NewString()
 		must(t, db.Exec("INSERT INTO registry.workloads(workload_id,issuer,subject,status,updated_at) VALUES(?,?,?,'ACTIVE',now()-interval '1 minute')",workloadID,credential.config.Issuer,credential.config.Subject).Error)
 		publicKey, err := base64.RawURLEncoding.DecodeString(credential.config.PublicKey)
@@ -209,7 +209,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	address := listener.Addr().String()
 	must(t, listener.Close())
 	schoolOrigin := "http://" + address
-	lookup, err := gateway.NewTenantState(gateway.TenantAccessConfig{Origin: schoolOrigin, KeyID: tenantKey.config.KeyID, PrivateKey: tenantKey.secret()})
+	lookup, err := schoolgateway.BindProjectTenantState(projectID, func(ctx context.Context, project, tenant string) (schoolgateway.TenantState, error) {
+		state, err := registryRuntime.Authorization().TenantState(ctx, project, tenant)
+		return schoolgateway.TenantState{ProjectID: project, Generation: state.SessionGeneration, Active: state.Active}, err
+	})
 	must(t, err)
 	check := schoolgateway.ActiveTenantCheck(lookup)
 
@@ -253,6 +256,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	integrationModule.RegisterHTTP(mux)
 	auditModule.RegisterHTTP(mux)
 	scopedMux := http.NewServeMux()
+	registryRuntime.RegisterHTTP(scopedMux)
 	must(t, audit.RegisterScopedHTTP(scopedMux, db, registryRuntime.Authorization()))
 	receiptPath := "/audit/restricted/projects/"+projectID+"/tenants/"+school+"/mutation-receipts"
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
@@ -265,6 +269,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	var receiptAttempts atomic.Int32
 	var lostAcknowledgment atomic.Bool
 	platform := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/registry/restricted/") {
+			scopedMux.ServeHTTP(w, r)
+			return
+		}
 		if r.URL.Path == "/ready" {
 			runtime.ServeHTTP(w, r)
 			return
@@ -302,7 +310,6 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		"SCHOOL_REGISTRY_READ_GRANTS=" + jsonText(t, []any{map[string]any{"key": directoryKey.config, "schoolIds": []string{school, other}}}),
 		"SCHOOL_REGISTRY_RENAME_KEYS=",
 		"SCHOOL_REGISTRY_STATUS_KEYS=" + jsonText(t, []core.WorkloadKeyConfig{statusKey.config}),
-		"SCHOOL_REGISTRY_ACCESS_KEYS=" + jsonText(t, []core.WorkloadKeyConfig{tenantKey.config}),
 		"SCHOOL_RECEIPT_PUBLISHERS=" + jsonText(t, []any{map[string]any{"operation": "status", "origin": platform.URL, "projectId": projectID, "schoolId": school, "keyId": receiptKey.config.KeyID, "privateKey": receiptKey.secret(), "audience": "platform", "issuer": receiptKey.config.Issuer, "subject": receiptKey.config.Subject}}),
 	}
 	runChild(t, ctx, schoolBin, schoolEnv, "migrate")
@@ -315,7 +322,14 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		cmd.Stderr = os.Stderr
 		must(t, cmd.Start())
 		t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
-		waitFor(t, ctx, 15*time.Second, func() bool { state, err := lookup(ctx, school); return err == nil && state.Generation > 0 })
+		waitFor(t, ctx, 15*time.Second, func() bool {
+			probe, err := http.NewRequestWithContext(ctx, http.MethodGet, schoolOrigin+"/health/ready", nil)
+			if err != nil { return false }
+			response, err := (&http.Client{Timeout: time.Second}).Do(probe)
+			if err != nil { return false }
+			defer response.Body.Close()
+			return response.StatusCode == http.StatusNoContent
+		})
 		return cmd
 	}
 	schoolProcess := startSchool()
@@ -385,9 +399,37 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	}
 	oldProof := issue(entity.PasswordReset, 1)
 	call("GET", "/identity/public/auth/reset-password/status", "", "", grantJar, 200)
+	// School business status and Platform access status are distinct until
+	// the administrative workflow is unified. Exercise both signed boundaries
+	// explicitly rather than treating the local mutation as access revocation.
+	registryVersion := int64(1)
 	transition := func(expected, target string) {
 		t.Helper()
 		runChild(t, ctx, toolBin, []string{"LIFECYCLE_EXECUTE=true", "LIFECYCLE_SCHOOL_ID=" + school, "LIFECYCLE_SCHOOL_ORIGIN=" + schoolOrigin, "LIFECYCLE_DIRECTORY_ID=" + readerID, "LIFECYCLE_DIRECTORY_PRIVATE=" + directoryKey.secret(), "LIFECYCLE_STATUS_PRIVATE=" + statusKey.secret(), "LIFECYCLE_EXPECTED=" + expected, "LIFECYCLE_TARGET=" + target}, "-test.run=^TestLiveSchoolLifecycleExecution$", "-test.v", "-test.timeout=45s")
+		before, err := lookup(ctx, school)
+		must(t, err)
+		if before.Active != (expected == "ACTIVE") {
+			t.Fatal("School business mutation unexpectedly changed Platform access")
+		}
+		path := "/registry/restricted/projects/" + projectID + "/tenants/" + school + "/status"
+		token, err := core.SignWorkload(tenantKey.config.KeyID, tenantKey.config.Issuer, tenantKey.private, core.WorkloadClaims{
+			Subject: tenantKey.config.Subject, Audience: "platform", Scopes: tenantKey.config.Scopes,
+			TargetScope: "TENANT", TargetProjectID: projectID, TargetTenantID: school,
+			RequestMethod: http.MethodPatch, RequestURI: path, ExpiresAt: time.Now().Add(time.Minute),
+		})
+		must(t, err)
+		request, err := http.NewRequestWithContext(ctx, http.MethodPatch, platform.URL+path, strings.NewReader(jsonText(t, map[string]any{"expectedVersion": registryVersion, "status": target})))
+		must(t, err)
+		request.Header.Set("Authorization", "Bearer "+token)
+		request.Header.Set("Content-Type", "application/json")
+		response, err := client.Do(request)
+		must(t, err)
+		defer response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			body, _ := io.ReadAll(response.Body)
+			t.Fatalf("Platform tenant transition failed: %d %s", response.StatusCode, body)
+		}
+		registryVersion++
 	}
 	transition("ACTIVE", "DISABLED")
 	state, err := lookup(ctx, school)
@@ -471,15 +513,16 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	if resp.StatusCode != 200 || !page.Success || len(page.Data.Records) != 1 || page.Data.Records[0].ProjectID != projectID || page.Data.Records[0].TenantID != school || page.Data.Records[0].Operation != "DISABLE" || page.Data.Records[0].PreviousVersion != "1" {
 		t.Fatal("incorrect filtered receipt", resp.StatusCode, page)
 	}
-	// Stop the real registry and verify the configured direct service boundary
-	// fails closed. Restart with the same database and credentials.
+	// School process availability must no longer control Platform tenant state.
 	must(t, schoolProcess.Process.Kill())
 	_ = schoolProcess.Wait()
-	if _, err = integrationModule.Client().ListConnections(ctx, school, personID.String()); err == nil {
-		t.Fatal("registry outage accepted")
+	if _, err = integrationModule.Client().ListConnections(ctx, school, personID.String()); err != nil {
+		t.Fatal("School outage blocked direct Platform operation", err)
 	}
-	if _, err = lookup(ctx, school); err == nil {
-		t.Fatal("registry outage returned a state")
+	state, err = lookup(ctx, school)
+	must(t, err)
+	if !state.Active || state.Generation != 2 {
+		t.Fatal("School outage changed authoritative tenant state", state)
 	}
 	_ = startSchool()
 	me(fresh, 200)

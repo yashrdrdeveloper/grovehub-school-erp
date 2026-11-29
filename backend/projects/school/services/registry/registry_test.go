@@ -43,6 +43,10 @@ func TestRegistry(t *testing.T) {
 	if err = registry.Check(ctx, db); err != nil {
 		t.Fatal(err)
 	}
+	var generationColumn bool
+	if err = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='school_registry' AND table_name='schools' AND column_name='session_generation')").Scan(&generationColumn); err != nil || generationColumn {
+		t.Fatalf("School must not own session generation: present=%v err=%v", generationColumn, err)
+	}
 	id, other, missing := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	code := "school-" + id
 	if err = registry.RegisterSchool(ctx, db, id, code, "Test School"); err != nil {

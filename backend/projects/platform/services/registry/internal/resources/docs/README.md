@@ -23,8 +23,7 @@ project capability. Both start disabled. Lifecycle writes require an explicit
 resource scope and expected version, and reject stale or no-op transitions.
 Disabling a tenant increments its session generation; disabling a project
 atomically increments every existing tenant generation. Tenant activation
-locks the project and requires it to be active. The gateway must still check
-live project and tenant state when it is cut over.
+locks the project and requires it to be active. The launcher checks live project and tenant state through Registry for its configured session project.
 
 Workload provisioning is deliberately platform-scoped. Registering a workload
 does not grant any capabilities. Only canonical Ed25519 public keys are
@@ -32,8 +31,7 @@ accepted, with bounded validity. Rotation is add-new then revoke-old, allowing
 a controlled overlap; revoked key identifiers and public keys cannot be reused.
 Grant creation requires a provider-owned capability and an exact target scope.
 Grant revocation deletes the grant. Lifecycle writes require expected versions.
-The launcher mounts the Registry runtime only when its deployment audience
-is configured.
+The launcher requires the Registry runtime and an explicit deployment audience.
 
 Live verification is available through Bootstrap().Build(Dependencies) and
 Runtime.Authorization(). The route provider must supply an exact target,
@@ -81,8 +79,7 @@ data. Public/protected aliases are not permitted.
 
 Set PLATFORM_REGISTRY_AUDIENCE to a nonempty, deployment-specific value after
 applying Registry migrations and provisioning the initial administrator.
-Clients must sign credentials for that exact audience. With no audience,
-Registry HTTP routes remain unmounted. The launcher dispatches only matching
+Clients must sign credentials for that exact audience. Without an audience, Platform startup fails. The launcher dispatches only matching
 registered restricted routes to the service-owned authorization handlers;
 requests carrying browser cookies or identity proofs are rejected. Other
 services still use their existing gateway policies. The full build and
@@ -127,17 +124,15 @@ thirteen current operations.
 ## Registry-backed session ownership
 
 Set PLATFORM_SESSION_PROJECT_ID to the UUID of an existing Registry project
-and PLATFORM_REGISTRY_AUDIENCE to the deployment audience. This opts the
-launcher into live Registry tenant state for existing Identity and Integration
+and PLATFORM_REGISTRY_AUDIENCE to the deployment audience. This configures mandatory
+live Registry tenant state for existing Identity and Integration
 session consumers. Registry must be migrated and the project and tenant records
 provisioned before their sessions can be accepted.
 
 The legacy session contract supplies only a tenant ID. The launcher binds it
 to the explicitly configured project, never to a header or a guessed project.
 Requests are denied on missing ownership, inactive targets, database errors
-or invalid session generation. Do not combine this mode with the old
-PLATFORM_TENANT_ACCESS_ORIGIN, PLATFORM_TENANT_ACCESS_KEY_ID or
-PLATFORM_TENANT_ACCESS_PRIVATE_KEY settings; startup rejects that combination.
+or invalid session generation. There is no School access-check client or fallback.
 
 New code can use session.ProjectTenantStateLookup, LookupScopedTenant and
 CheckScopedTenantSession with the complete scope.Target. These APIs do not

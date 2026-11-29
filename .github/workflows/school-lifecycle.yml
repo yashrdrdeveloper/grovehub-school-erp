@@ -1,7 +1,7 @@
 name: Cross-project school lifecycle
 on:
   push:
-    branches: [phase-2.1-multi-project-refactor]
+    branches: [phase1-refactor]
     paths:
       - 'backend/**'
       - '.github/workflows/school-lifecycle.yml'

@@ -28,7 +28,10 @@ var statusDeliverySchema string
 //go:embed 007_session_generation.sql
 var sessionGenerationSchema string
 
-const Version=7
+//go:embed 008_remove_session_generation.sql
+var removeSessionGenerationSchema string
+
+const Version=8
 
 func Apply(ctx context.Context,db *sql.DB)error{
  tx,err:=db.BeginTx(ctx,nil);if err!=nil{return err};defer tx.Rollback()
@@ -64,6 +67,10 @@ func Apply(ctx context.Context,db *sql.DB)error{
  if version<7{
   if _,err=tx.ExecContext(ctx,sessionGenerationSchema);err!=nil{return err}
   if _,err=tx.ExecContext(ctx,"INSERT INTO school_registry.schema_version(version) VALUES(7)");err!=nil{return err}
+ }
+ if version<8{
+  if _,err=tx.ExecContext(ctx,removeSessionGenerationSchema);err!=nil{return err}
+  if _,err=tx.ExecContext(ctx,"INSERT INTO school_registry.schema_version(version) VALUES(8)");err!=nil{return err}
  }
  return tx.Commit()
 }
