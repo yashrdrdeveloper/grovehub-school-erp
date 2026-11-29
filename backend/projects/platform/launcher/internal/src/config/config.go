@@ -13,6 +13,8 @@ type Config struct {
 	// @Env
 	RegistryAudience string `env:"PLATFORM_REGISTRY_AUDIENCE"`
 	// @Env
+	SessionProjectID string `env:"PLATFORM_SESSION_PROJECT_ID"`
+	// @Env
 	Workload string `env:"PLATFORM_WORKLOAD_CONFIG"`
 	// @Env
 	TenantOrigin string `env:"PLATFORM_TENANT_ACCESS_ORIGIN"`
