@@ -12,7 +12,7 @@ import (
 type Repository interface {
     Enqueue(ctx context.Context, event dto.Event) error
     Claim(ctx context.Context, limit int, lease time.Duration) ([]entity.Messaging, error)
-    MarkSent(ctx context.Context, eventID string) error
-    MarkRetry(ctx context.Context, eventID string, attempt int) error
+    MarkSent(ctx context.Context, entry entity.Messaging) error
+    MarkRetry(ctx context.Context, entry entity.Messaging) error
     PruneSent(ctx context.Context, olderThan time.Time, limit int) (int64, error)
 }

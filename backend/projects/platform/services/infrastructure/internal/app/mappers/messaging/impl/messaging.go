@@ -19,6 +19,9 @@ func (mapper *messagingMapper) ToEntity(event dto.Event, now time.Time) (entity.
     metadata,err:=json.Marshal(event.Metadata)
     if err!=nil{return entity.Messaging{},err}
     return entity.Messaging{
+        ScopeLevel:event.Metadata["scope-level"],
+        ProjectID:event.Metadata["project-id"],
+        TenantID:event.Metadata["tenant-id"],
         EventID:event.EventID,
         Topic:event.Topic,
         Payload:event.Payload,

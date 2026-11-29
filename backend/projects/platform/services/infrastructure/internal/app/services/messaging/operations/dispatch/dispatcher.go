@@ -16,11 +16,11 @@ import (
 // deduplicate by event ID; a broker ack and PostgreSQL update aren't atomic.
 type Dispatcher struct {
     store repository.Repository
-    publisher client.MessagingClient
+    publisher client.Publisher
     logger *slog.Logger
 }
 
-func NewDispatcher(store repository.Repository,publisher client.MessagingClient,logger *slog.Logger) *Dispatcher {
+func NewDispatcher(store repository.Repository,publisher client.Publisher,logger *slog.Logger) *Dispatcher {
     if logger==nil {logger=slog.Default()}
     return &Dispatcher{store:store,publisher:publisher,logger:logger}
 }
@@ -45,10 +45,10 @@ func (dispatcher *Dispatcher) deliver(ctx context.Context,entry entity.Messaging
     }
     if err!=nil{
         dispatcher.logger.ErrorContext(ctx,"messaging outbox delivery failed","eventId",entry.EventID,"attempt",entry.Attempts,"error",err)
-        if retryErr:=dispatcher.store.MarkRetry(ctx,entry.EventID,entry.Attempts);retryErr!=nil{return errors.Join(err,retryErr)}
+        if retryErr:=dispatcher.store.MarkRetry(ctx,entry);retryErr!=nil{return errors.Join(err,retryErr)}
         return err
     }
-    return dispatcher.store.MarkSent(ctx,entry.EventID)
+    return dispatcher.store.MarkSent(ctx,entry)
 }
 
 // Run dispatches once per interval and prunes SENT records after 24 hours.

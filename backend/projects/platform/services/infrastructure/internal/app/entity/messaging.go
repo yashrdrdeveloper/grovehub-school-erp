@@ -16,6 +16,9 @@ const (
 // Messaging is the durable event delivery state, not a chat message.
 // @Entity infrastructure.messaging
 type Messaging struct {
+    ScopeLevel string `gorm:"column:scope_level;primaryKey;type:text"`
+    ProjectID string `gorm:"column:project_id;primaryKey;type:text"`
+    TenantID string `gorm:"column:tenant_id;primaryKey;type:text"`
     EventID string `gorm:"column:event_id;primaryKey;type:text"`
     Topic string `gorm:"column:topic;not null"`
     Payload []byte `gorm:"column:payload;not null"`

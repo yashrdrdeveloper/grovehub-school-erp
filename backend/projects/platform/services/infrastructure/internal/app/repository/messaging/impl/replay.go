@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -30,7 +31,7 @@ func (source *replaySource) Published(ctx context.Context, projectID, tenantID, 
 	var row entity.Messaging
 	err := source.db.WithContext(ctx).
 		Select("event_id", "topic", "payload", "metadata").
-		Where("event_id = ? AND status = ? AND metadata ->> 'project-id' = ? AND metadata ->> 'tenant-id' = ?",
+		Where("event_id = ? AND status = ? AND scope_level = 'TENANT' AND project_id = ? AND tenant_id = ?",
 			eventID, entity.MessagingSent, projectID, tenantID).
 		Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -39,5 +40,9 @@ func (source *replaySource) Published(ctx context.Context, projectID, tenantID, 
 	if err != nil {
 		return client.Event{}, err
 	}
-	return client.Event{EventID: row.EventID, Topic: row.Topic, Payload: row.Payload}, nil
+	var metadata map[string]string
+	if err := json.Unmarshal(row.Metadata, &metadata); err != nil {
+		return client.Event{}, err
+	}
+	return client.Event{EventID: row.EventID, Topic: row.Topic, Payload: row.Payload, Metadata: metadata}, nil
 }

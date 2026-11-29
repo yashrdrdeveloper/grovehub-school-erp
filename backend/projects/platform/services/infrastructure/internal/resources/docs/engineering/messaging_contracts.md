@@ -21,8 +21,12 @@ Consuming services import only `services/infrastructure/client/messaging`; no se
 ## Replay ownership
 
 The read-only replay source requires a project ID, tenant ID and event ID.
-Only SENT records with matching `project-id` and `tenant-id` metadata are
-returned. Missing or mismatched ownership is unavailable; no unscoped lookup
+Only SENT records with matching persisted project and tenant columns are
+returned. The composite primary key is `(scope_level, project_id, tenant_id,
+event_id)`. Empty IDs represent non-applicable ownership at platform or project
+level, not unspecified execution. All delivery mutations use this full key;
+completion also checks the current attempt and unexpired lease. Retention deletes
+only matching SENT rows by full identity. Missing or mismatched ownership is unavailable; no unscoped lookup
 exists. The calling domain must independently validate the original envelope.
 The outbox requires verified execution for every enqueue, including explicit
 platform operations, and rejects conflicting or unverified ownership claims.

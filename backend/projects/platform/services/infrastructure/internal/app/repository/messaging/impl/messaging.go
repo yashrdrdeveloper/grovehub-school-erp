@@ -3,6 +3,7 @@ package impl
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"gorm.io/gorm"
@@ -66,42 +67,57 @@ func (store *messagingRepository) Claim(ctx context.Context, limit int, lease ti
 		table := entity.Messaging{}.TableName()
 		if err := tx.Table(table).Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
 			Where("(status = ? AND next_attempt_at <= ?) OR (status = ? AND lease_until <= ?)", entity.MessagingPending, now, entity.MessagingSending, now).
-			Order("created_at, event_id").Limit(limit).Find(&entries).Error; err != nil {
+			Order("created_at, scope_level, project_id, tenant_id, event_id").Limit(limit).Find(&entries).Error; err != nil {
 			return err
 		}
 		for index := range entries {
-			if err := tx.Table(table).Where("event_id = ?", entries[index].EventID).
+			if err := withIdentity(tx.Table(table), entries[index]).
 				Updates(map[string]any{"status": entity.MessagingSending, "lease_until": until, "attempts": gorm.Expr("attempts + 1")}).Error; err != nil {
 				return err
 			}
 			entries[index].Attempts++
+			entries[index].LeaseUntil = &until
+			entries[index].Status = entity.MessagingSending
 		}
 		return nil
 	})
 	return entries, err
 }
 
-func (store *messagingRepository) MarkSent(ctx context.Context, eventID string) error {
-	if store.db == nil {
-		return errorcode.ErrInvalidStore
-	}
-	return store.db.WithContext(ctx).Table(entity.Messaging{}.TableName()).
-		Where("event_id = ? AND status = ?", eventID, entity.MessagingSending).
-		Updates(map[string]any{"status": entity.MessagingSent, "lease_until": nil, "published_at": time.Now().UTC()}).Error
+// withIdentity uses the complete durable event key for every mutation.
+func withIdentity(db *gorm.DB, entry entity.Messaging) *gorm.DB {
+	return db.Where("scope_level = ? AND project_id = ? AND tenant_id = ? AND event_id = ?",
+		entry.ScopeLevel, entry.ProjectID, entry.TenantID, entry.EventID)
 }
 
-func (store *messagingRepository) MarkRetry(ctx context.Context, eventID string, attempt int) error {
+// finish fences off stale workers after a lease is reclaimed.
+func (store *messagingRepository) finish(ctx context.Context, entry entity.Messaging, updates map[string]any) error {
 	if store.db == nil {
 		return errorcode.ErrInvalidStore
 	}
+	result := withIdentity(store.db.WithContext(ctx).Table(entity.Messaging{}.TableName()), entry).
+		Where("status = ? AND attempts = ? AND lease_until > ?", entity.MessagingSending, entry.Attempts, time.Now().UTC()).
+		Updates(updates)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return errors.New("messaging delivery lease lost")
+	}
+	return nil
+}
+
+func (store *messagingRepository) MarkSent(ctx context.Context, entry entity.Messaging) error {
+	return store.finish(ctx, entry, map[string]any{"status": entity.MessagingSent, "lease_until": nil, "published_at": time.Now().UTC()})
+}
+
+func (store *messagingRepository) MarkRetry(ctx context.Context, entry entity.Messaging) error {
 	seconds := 1
-	for index := 1; index < attempt && seconds < 64; index++ {
+	for index := 1; index < entry.Attempts && seconds < 64; index++ {
 		seconds *= 2
 	}
 	next := time.Now().UTC().Add(time.Duration(seconds) * time.Second)
-	return store.db.WithContext(ctx).Table(entity.Messaging{}.TableName()).
-		Where("event_id = ? AND status = ?", eventID, entity.MessagingSending).
-		Updates(map[string]any{"status": entity.MessagingPending, "lease_until": nil, "next_attempt_at": next}).Error
+	return store.finish(ctx, entry, map[string]any{"status": entity.MessagingPending, "lease_until": nil, "next_attempt_at": next})
 }
 
 // PruneSent deletes only successfully published records older than the
@@ -114,10 +130,11 @@ func (store *messagingRepository) PruneSent(ctx context.Context, olderThan time.
 		return 0, nil
 	}
 	table := entity.Messaging{}.TableName()
-	ids := store.db.WithContext(ctx).Table(table).Select("event_id").
+	ids := store.db.WithContext(ctx).Table(table).Select("scope_level, project_id, tenant_id, event_id").
 		Where("status = ? AND published_at < ?", entity.MessagingSent, olderThan).
-		Order("published_at, event_id").Limit(limit)
-	result := store.db.WithContext(ctx).Table(table).Where("event_id IN (?)", ids).
+		Order("published_at, scope_level, project_id, tenant_id, event_id").Limit(limit)
+	result := store.db.WithContext(ctx).Table(table).Where("(scope_level, project_id, tenant_id, event_id) IN (?)", ids).
+		Where("status = ? AND published_at < ?", entity.MessagingSent, olderThan).
 		Delete(&entity.Messaging{})
 	return result.RowsAffected, result.Error
 }

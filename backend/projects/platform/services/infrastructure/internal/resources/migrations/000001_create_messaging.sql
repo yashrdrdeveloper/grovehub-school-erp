@@ -4,7 +4,10 @@
 CREATE SCHEMA IF NOT EXISTS infrastructure;
 
 CREATE TABLE infrastructure.messaging (
-    event_id text PRIMARY KEY,
+    scope_level text NOT NULL,
+    project_id text NOT NULL,
+    tenant_id text NOT NULL,
+    event_id text NOT NULL CHECK (length(btrim(event_id)) > 0),
     topic text NOT NULL,
     payload bytea NOT NULL,
     metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -14,6 +17,18 @@ CREATE TABLE infrastructure.messaging (
     lease_until timestamptz,
     created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     published_at timestamptz,
+    PRIMARY KEY (scope_level, project_id, tenant_id, event_id),
+    CONSTRAINT chk_messaging_scope CHECK (
+        (scope_level = 'PLATFORM' AND project_id = '' AND tenant_id = '')
+        OR (scope_level = 'PROJECT' AND project_id <> '' AND tenant_id = '')
+        OR (scope_level = 'TENANT' AND project_id <> '' AND tenant_id <> '')
+    ),
+    CONSTRAINT chk_messaging_metadata_scope CHECK (
+        metadata ? 'scope-level' AND metadata->>'scope-level' IS NOT NULL
+        AND metadata->>'scope-level' = scope_level
+        AND COALESCE(metadata->>'project-id', '') = project_id
+        AND COALESCE(metadata->>'tenant-id', '') = tenant_id
+    ),
     CONSTRAINT chk_infrastructure_messaging_status CHECK (status IN ('PENDING', 'SENDING', 'SENT')),
     CONSTRAINT chk_infrastructure_messaging_attempts CHECK (attempts >= 0)
 );
@@ -27,7 +42,7 @@ CREATE INDEX idx_infrastructure_messaging_leases
     WHERE status = 'SENDING';
 
 CREATE INDEX idx_infrastructure_messaging_sent_retention
-    ON infrastructure.messaging (published_at, event_id)
+    ON infrastructure.messaging (published_at, scope_level, project_id, tenant_id, event_id)
     WHERE status = 'SENT';
 
 -- +goose Down

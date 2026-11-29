@@ -230,7 +230,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if _, err := audit.Replay(ctx, db, source, request); err == nil {
 		t.Fatal("unpublished replay accepted")
 	}
-	if err := db.Exec("UPDATE infrastructure.messaging SET status = 'SENT',published_at=now() WHERE event_id = ?", replayEvent).Error; err != nil {
+	if err := db.Exec("UPDATE infrastructure.messaging SET status = 'SENT',published_at=now() WHERE scope_level = 'TENANT' AND project_id = ? AND tenant_id = ? AND event_id = ?", projectID, tenant, replayEvent).Error; err != nil {
 		t.Fatal(err)
 	}
 	if _, err := source.Published(ctx, uuid.NewString(), tenant, replayEvent); err == nil {
