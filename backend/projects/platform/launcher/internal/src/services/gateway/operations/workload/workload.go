@@ -107,7 +107,7 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 	}
 
 	for pattern, policy := range cfg.Routes {
-		if !policies.Validate(pattern, policy) {
+		if policies.IsFoundationRoute(pattern) || !policies.Validate(pattern, policy) {
 			return nil, fmt.Errorf("invalid workload route policy: %s", pattern)
 		}
 		if policy.RequireActor && identity == nil {
@@ -175,18 +175,11 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 	}
 
 	if !policy.RequireActor {
-		if (policies.IsFoundationRoute(r.Pattern) && claims.Subject != "school-foundation") ||
-			(!policies.IsFoundationRoute(r.Pattern) && claims.Subject != "school") ||
+		if claims.Subject != "school" ||
 			claims.ActorGID != "" ||
 			claims.TenantID != "" ||
 			claims.SessionID != "" {
 			return nil, core.ErrWorkloadDenied
-		}
-		if policies.IsFoundationRoute(r.Pattern) {
-			return scope.WithVerifiedExecution(verified, scope.Execution{
-				Target: scope.Target{Level: scope.Platform}, Capability: policy.Scope,
-				PrincipalType: scope.Workload, PrincipalID: claims.Subject, WorkloadID: claims.Subject,
-			})
 		}
 		return verified, nil
 	}

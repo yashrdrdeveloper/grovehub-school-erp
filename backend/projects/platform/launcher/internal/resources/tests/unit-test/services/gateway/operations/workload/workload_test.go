@@ -113,19 +113,16 @@ func GenericWorkloadSpecs() {
 		})
 	})
 	Describe("Generic route authorization", func() {
-		It("requires separate Foundation, School and reconciliation workload identities", func() {
-			foundationPattern := "POST /foundation/restricted/persons"
+		It("requires separate School and reconciliation workload identities", func() {
 			loginPattern := "POST /identity/restricted/auth/login"
 			mailPattern := "POST " + mail.ReconciliationPath
-			routes := workloadRoutes(foundationPattern, loginPattern, mailPattern)
-			foundation, foundationPrivate, err := fixture.Key("foundation", "school-foundation", "school-foundation", []string{routes[foundationPattern].Scope})
-			Expect(err).NotTo(HaveOccurred())
-			school, schoolPrivate, err := fixture.Key("school", "school", "school", []string{routes[foundationPattern].Scope, routes[loginPattern].Scope})
+			routes := workloadRoutes(loginPattern, mailPattern)
+			school, schoolPrivate, err := fixture.Key("school", "school", "school", []string{routes[loginPattern].Scope})
 			Expect(err).NotTo(HaveOccurred())
 			school.AllowDelegation = true
 			operator, operatorPrivate, err := fixture.Key("mail", mail.ReconciliationSubject, mail.ReconciliationSubject, []string{mail.ReconciliationScope})
 			Expect(err).NotTo(HaveOccurred())
-			v, err := workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{foundation, school, operator}, Routes: routes}), nil, nil)
+			v, err := workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{school, operator}, Routes: routes}), nil, nil)
 			Expect(err).NotTo(HaveOccurred())
 			for _, tc := range []struct {
 				pattern, path string
@@ -136,8 +133,6 @@ func GenericWorkloadSpecs() {
 				headers       map[string][]string
 				allowed       bool
 			}{
-				{foundationPattern, "/foundation/restricted/persons", foundation, foundationPrivate, foundation.Scopes, "", nil, true},
-				{foundationPattern, "/foundation/restricted/persons", school, schoolPrivate, []string{routes[foundationPattern].Scope}, "", nil, false},
 				{loginPattern, "/identity/restricted/auth/login", school, schoolPrivate, []string{routes[loginPattern].Scope}, "", nil, true},
 				{loginPattern, "/identity/restricted/auth/login", school, schoolPrivate, []string{routes[loginPattern].Scope}, "asserted-session", nil, false},
 				{loginPattern, "/identity/restricted/auth/login", school, schoolPrivate, []string{routes[loginPattern].Scope, routes[loginPattern].Scope}, "", nil, false},

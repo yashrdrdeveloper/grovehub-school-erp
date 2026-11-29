@@ -4,7 +4,7 @@ Set PLATFORM_WORKLOAD_CONFIG to a JSON object with Keys and Routes. Each key has
 
 The Launcher restricted policy registry is authoritative: configured routes must match its exact scope and actor requirement. A configuration may omit a route to disable it. One signed scope is accepted per request. Login and forgot-password use only the school workload; refresh, recovery and setup use route-specific proofs validated by their controllers. Other Identity operations and Audit require live access-proof verification and protected-route authorization. Integration business operations require live access-proof verification; controllers enforce tenant, ownership and system-mail admin rules. OAuth callback uses the school workload and one-time state, not a browser credential.
 
-Foundation uses the separate school-foundation subject and explicit foundation.persons.create/get/update/search/deactivate scopes; no School browser wrapper or ordinary school workload is allowed. Gmail push cannot be configured as a school workload operation.
+Foundation now uses live Registry PLATFORM grants for its five person capabilities. Remove Foundation routes from static workload configuration; no browser wrapper or static fallback is accepted. Gmail push is independently verified.
 
 School constructs separate Identity, Audit and Integration HTTP clients, each restricted to its own operation policy. For development these clients share the existing School signing identity and key; this is client-side policy isolation, not independent cryptographic identities. Keep private keys in consumers. Existing environment configuration must use the canonical scopes in the table. Do not deploy until full application verification passes.
 
@@ -16,7 +16,7 @@ Optional InternalToolKeys in PLATFORM_WORKLOAD_CONFIG is a separate list of publ
 
 Registry and scoped Audit use service-owned authorization backed by live Registry workload keys, capabilities and exact project/tenant grants. They are not configured through the legacy workload JSON. The retired school-specific Audit receipt and activity-check configuration fields are not supported. The legacy JSON accepts only Keys, Routes and InternalToolKeys; unknown fields fail startup.
 
-The remaining legacy School and Foundation workload subject checks are intentionally retained until their Registry-backed replacement is implemented and verified. A subject or caller project supplied in an unverified header must never authorize access.
+The remaining legacy School workload subject checks are intentionally retained until their Registry-backed replacement is implemented and verified. A subject or caller project supplied in an unverified header must never authorize access.
 
 Tenant session reconciliation uses the local Platform Registry as the authoritative project and tenant owner. Identity reads current status and session generation through the Registry lookup. An inactive project or tenant denies authentication; an unknown tenant or unavailable Registry fails closed. Identity scans tenants with unexpired, unrevoked sessions in bounded batches, revokes only rows strictly older than the authoritative generation, and retries failed lookups or writes on subsequent sweeps. Apply Registry and Identity migrations before startup. No School access-check credential or remote fallback is used.
 

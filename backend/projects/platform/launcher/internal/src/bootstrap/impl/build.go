@@ -116,7 +116,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	}
 
 	b.startWorkers(ctx, db, tenantState, cleanup)
-	gateway, err := b.newGateway(mux, modules, tenantCheck)
+	gateway, err := b.newGateway(mux, modules, tenantCheck, registryRuntime.Authorization())
 	if err != nil {
 		return nil, err
 	}
