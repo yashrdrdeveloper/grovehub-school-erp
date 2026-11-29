@@ -19,6 +19,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	"grovehub/services/registry"
+	"grovehub/services/audit"
 )
 
 type builder struct {
@@ -123,6 +124,11 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	if registryRuntime != nil {
 		registryRuntime.RegisterHTTP(mux)
 		registryRuntime.RegisterHTTP(ownedRoutes)
+		for _, targetMux := range []*http.ServeMux{mux, ownedRoutes} {
+			if err := audit.RegisterScopedReceipts(targetMux, modules.auditDB, registryRuntime.Authorization()); err != nil {
+				return nil, fmt.Errorf("initialize scoped Audit receipts: %w", err)
+			}
+		}
 	}
 	draining := &atomic.Bool{}
 	if err := registerRoutes(mux, db, sqlDB, modules, draining); err != nil {
