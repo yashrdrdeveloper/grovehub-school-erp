@@ -28,10 +28,16 @@ type Input struct {
 }
 
 type Response struct {
-	Input
-	ProjectID  string `json:"projectId"`
-	TenantID   string `json:"tenantId"`
+	ProjectID string `json:"projectId"`
+	TenantID string `json:"tenantId"`
 	WorkloadID string `json:"workloadId"`
+	ExecutionID string `json:"executionId"`
+	ResourceType string `json:"resourceType"`
+	ResourceID string `json:"resourceId"`
+	Operation string `json:"operation"`
+	PreviousVersion string `json:"previousVersion"`
+	CorrelationID *string `json:"correlationId,omitempty"`
+	OccurredAt time.Time `json:"occurredAt"`
 }
 
 type WriteRequest struct {

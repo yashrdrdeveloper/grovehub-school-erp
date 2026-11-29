@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -100,11 +101,9 @@ func (s *service) Get(ctx context.Context, target scope.Target, executionID stri
 func response(value entity.MutationReceipt) dto.Response {
 	return dto.Response{
 		ProjectID: value.ProjectID, TenantID: value.TenantID, WorkloadID: value.WorkloadID,
-		Input: dto.Input{
-			ExecutionID: value.ExecutionID, ResourceType: value.ResourceType,
-			ResourceID: value.ResourceID, Operation: value.Operation, PreviousVersion: value.PreviousVersion,
-			CorrelationID: value.CorrelationID, OccurredAt: value.OccurredAt,
-		},
+		ExecutionID: value.ExecutionID, ResourceType: value.ResourceType,
+		ResourceID: value.ResourceID, Operation: value.Operation, PreviousVersion: strconv.FormatInt(value.PreviousVersion, 10),
+		CorrelationID: value.CorrelationID, OccurredAt: value.OccurredAt,
 	}
 }
 

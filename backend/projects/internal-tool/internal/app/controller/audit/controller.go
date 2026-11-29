@@ -41,7 +41,7 @@ func Register(mux *http.ServeMux,a *auth.Controller,monitor *auditdelivery.Monit
   if reader==nil{response(w,503,nil);return}
   v,err:=reader(r.Context(),p);if err!=nil{response(w,503,nil);return};response(w,200,v)
  })
- bind("POST /internal/protected/school-mutation-receipts/search",true,func(w http.ResponseWriter,r *http.Request,_ entity.Operator){
+ bind("POST /internal/protected/mutation-receipts/search",true,func(w http.ResponseWriter,r *http.Request,_ entity.Operator){
   var p client.ReceiptSearchInput;var extra any
   d:=json.NewDecoder(http.MaxBytesReader(w,r.Body,4096));d.DisallowUnknownFields()
   if d.Decode(&p)!=nil||d.Decode(&extra)!=io.EOF{response(w,400,nil);return}

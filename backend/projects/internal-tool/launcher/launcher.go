@@ -74,7 +74,7 @@ func Run() error {
 	if err != nil {
 		return err
 	}
-	receiptConfig := auditclient.Config{Origin: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_ORIGIN"), KeyID: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_KEY_ID"), PrivateKey: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_PRIVATE_KEY")}
+	receiptConfig := auditclient.ReceiptConfig{Config: auditclient.Config{Origin: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_ORIGIN"), KeyID: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_KEY_ID"), PrivateKey: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_PRIVATE_KEY")}, Audience: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_AUDIENCE"), Issuer: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_ISSUER"), Subject: os.Getenv("INTERNAL_TOOL_RECEIPT_READ_SUBJECT")}
 	receiptReader, err := auditclient.NewReceiptReader(receiptConfig)
 	if err != nil {
 		return err
