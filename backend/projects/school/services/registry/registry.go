@@ -35,6 +35,15 @@ func RegisterHTTP(mux *http.ServeMux, db *sql.DB, grants, renameGrants, statusGr
  return nil
 }
 
+// RegisterProvisioningHTTP installs the independently authenticated registration
+// route. An empty grant configuration denies registration.
+func RegisterProvisioningHTTP(mux *http.ServeMux, db *sql.DB, config tenant.Config, keys, read, rename, status string) error {
+ handler, err := restricted.NewRegistration(db, config, keys, read, rename, status)
+ if err != nil { return err }
+ mux.HandleFunc(restricted.RegistrationPattern, handler)
+ return nil
+}
+
 type DeliveryConfig=delivery.Config
 func ConfigureDelivery(raw string,workloadID,workloadPrivate,readRaw,renameRaw string,statusRaw ...string)([]DeliveryConfig,error){
  return delivery.Configure(raw,workloadID,workloadPrivate,readRaw,renameRaw,statusRaw...)

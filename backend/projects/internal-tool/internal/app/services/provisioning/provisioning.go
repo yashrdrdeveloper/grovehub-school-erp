@@ -120,3 +120,20 @@ WHERE project_id=$1 AND external_reference=$2 AND tenant_id=$3 AND stage='TENANT
 	if verified.Stage!=MetadataVerified || verified.TenantID!=r.TenantID{return Record{},ErrConflict}
 	return verified,nil
 }
+
+// Registrar receives only frozen business metadata and the recorded tenant UUID.
+type Registrar func(context.Context,string,string,string) error
+
+// Register performs the independent project's idempotent registration and
+// verifies its directory response. A lost acknowledgment leaves a retryable
+// TENANT_CREATED record; neither this operation nor Verify enables access.
+func (s *Service) Register(ctx context.Context,reference string, register Registrar)(Record,error){
+	if !codePattern.MatchString(reference){return Record{},ErrInvalid}
+	if register==nil||s.directory==nil{return Record{},ErrUnavailable}
+	r,err:=s.read(ctx,reference)
+	if err!=nil{return Record{},err}
+	if r.Stage==MetadataVerified||r.Stage==Activating||r.Stage==Activated{return r,nil}
+	if r.Stage!=TenantCreated||!validID(r.TenantID){return Record{},ErrConflict}
+	if err=register(ctx,r.TenantID,r.Reference,r.Name);err!=nil{return Record{},err}
+	return s.Verify(ctx,reference)
+}

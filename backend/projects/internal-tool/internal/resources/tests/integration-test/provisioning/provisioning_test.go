@@ -53,7 +53,9 @@ func TestDurablePreparation(t *testing.T){
 	if err!=nil||r.TenantID!=id||r.Stage!=provisioning.TenantCreated{t.Fatal("prepare",r,err)}
 	if _,err=s.Verify(ctx,ref);!errors.Is(err,provisioning.ErrConflict){t.Fatal("missing metadata accepted",err)}
 	match=true
-	r,err=s.Verify(ctx,ref)
+	r,err=s.Register(ctx,ref,func(_ context.Context,tenant,code,name string)error{
+		if tenant!=id||code!=ref||name!="School"{t.Fatal("incorrect frozen metadata")};return nil
+	})
 	if err!=nil||r.Stage!=provisioning.MetadataVerified{t.Fatal("verify",r,err)}
 	r,err=s.Prepare(ctx,ref,"School")
 	if err!=nil||r.Stage!=provisioning.MetadataVerified||calls!=2{t.Fatal("replay dispatched",r,err,calls)}

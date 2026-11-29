@@ -18,8 +18,8 @@ import (
 )
 
 func Run(args []string, output io.Writer) error {
-	if len(args)==0 || !((args[0]=="prepare-tenant" && len(args)==3)||(args[0]=="verify-tenant" && len(args)==2)){
-		return errors.New("usage: internal-tool prepare-tenant CODE NAME | verify-tenant CODE")
+	if len(args)==0 || !((args[0]=="prepare-tenant" && len(args)==3)||((args[0]=="verify-tenant"||args[0]=="register-tenant") && len(args)==2)){
+		return errors.New("usage: internal-tool prepare-tenant CODE NAME | register-tenant CODE | verify-tenant CODE")
 	}
 	ctx,cancel:=context.WithTimeout(context.Background(),30*time.Second)
 	defer cancel()
@@ -47,7 +47,26 @@ func Run(args []string, output io.Writer) error {
 	service,err:=provisioning.New(db,projectID,registry,directory)
 	if err!=nil{return err}
 	var record provisioning.Record
-	if args[0]=="prepare-tenant"{record,err=service.Prepare(ctx,args[1],args[2])}else{record,err=service.Verify(ctx,args[1])}
+	switch args[0] {
+	case "prepare-tenant":
+		record,err=service.Prepare(ctx,args[1],args[2])
+	case "register-tenant":
+		registrar,configErr:=platform.NewRegistration(platform.RegistrationConfig{
+			Origin:os.Getenv("INTERNAL_TOOL_DIRECTORY_ORIGIN"),ProjectID:projectID,
+			TenantID:os.Getenv("INTERNAL_TOOL_REGISTRATION_TENANT_ID"),
+			KeyID:os.Getenv("INTERNAL_TOOL_REGISTRATION_KEY_ID"),PrivateKey:os.Getenv("INTERNAL_TOOL_REGISTRATION_PRIVATE_KEY"),
+		})
+		if configErr!=nil{return configErr}
+		if os.Getenv("INTERNAL_TOOL_REGISTRATION_KEY_ID")==os.Getenv("INTERNAL_TOOL_DIRECTORY_KEY_ID")||
+			os.Getenv("INTERNAL_TOOL_REGISTRATION_PRIVATE_KEY")==os.Getenv("INTERNAL_TOOL_DIRECTORY_PRIVATE_KEY")||
+			os.Getenv("INTERNAL_TOOL_REGISTRATION_KEY_ID")==os.Getenv("INTERNAL_TOOL_PROVISION_KEY_ID")||
+			os.Getenv("INTERNAL_TOOL_REGISTRATION_PRIVATE_KEY")==os.Getenv("INTERNAL_TOOL_PROVISION_PRIVATE_KEY"){
+			return errors.New("registration requires independent credentials")
+		}
+		record,err=service.Register(ctx,args[1],registrar)
+	case "verify-tenant":
+		record,err=service.Verify(ctx,args[1])
+	}
 	if err!=nil{return err}
 	return json.NewEncoder(output).Encode(record)
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry"
+	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry/client/tenant"
 	corehttp "grovehub/libs/core/http"
 	"net/http"
 	"os"
@@ -37,6 +38,14 @@ func Run() error {
 		return err
 	}
 	if err := registry.RegisterHTTP(mux, db, os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS")); err != nil {
+		return err
+	}
+	if err := registry.RegisterProvisioningHTTP(mux, db, tenant.Config{
+		Origin: os.Getenv("PLATFORM_ORIGIN"), ProjectID: os.Getenv("SCHOOL_PLATFORM_PROJECT_ID"),
+		Audience: os.Getenv("SCHOOL_REGISTRY_VERIFY_AUDIENCE"), Issuer: os.Getenv("SCHOOL_REGISTRY_VERIFY_ISSUER"),
+		Subject: os.Getenv("SCHOOL_REGISTRY_VERIFY_SUBJECT"), KeyID: os.Getenv("SCHOOL_REGISTRY_VERIFY_KEY_ID"),
+		PrivateKey: os.Getenv("SCHOOL_REGISTRY_VERIFY_PRIVATE_KEY"),
+	}, os.Getenv("SCHOOL_REGISTRY_REGISTRATION_KEYS"), os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS")); err != nil {
 		return err
 	}
 	configs, err := registry.ConfigureDelivery(os.Getenv("SCHOOL_RECEIPT_PUBLISHERS"), os.Getenv("SCHOOL_WORKLOAD_KEY_ID"), os.Getenv("SCHOOL_WORKLOAD_PRIVATE_KEY"), os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS"))

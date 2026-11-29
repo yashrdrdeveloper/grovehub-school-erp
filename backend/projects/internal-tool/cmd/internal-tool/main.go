@@ -11,7 +11,7 @@ import (
 
 func main() {
  if len(os.Args)>1{
-  if os.Args[1]=="prepare-tenant" || os.Args[1]=="verify-tenant" {
+  if os.Args[1]=="prepare-tenant" || os.Args[1]=="register-tenant" || os.Args[1]=="verify-tenant" {
    if err:=provisioningadmin.Run(os.Args[1:],os.Stdout);err!=nil{log.Fatal(err)}
    return
   }
