@@ -38,4 +38,15 @@ that the underlying resource mutation actually occurred.
 The generic receipt table is the sole provider receipt storage. School-specific
 receipt routes, entities and migration scripts have been removed. Existing local
 development databases using the deleted migration versions must be rebuilt.
-The project callers and generated SDKs must be migrated to the scoped contract.
+School publishes rename and lifecycle receipts using the generic OpenAPI
+contract and its explicit project/tenant workload grant. Internal Tool searches
+through POST /internal/protected/mutation-receipts/search, with mandatory
+projectId and tenantId. L2 operators can search only scopes granted to the
+configured reader workload. Receipt history is available to explicitly
+authorized workloads even for disabled targets; browser/delegated actors are
+not accepted. The old school activity-check adapter is removed; a generic
+activity-existence operation must wait until event storage has project ownership.
+
+The previousVersion read field is a decimal string to avoid JavaScript
+precision loss. Rebuild the Registry and Audit development databases, then
+run make generate-clients in School and Internal Tool before building.

@@ -73,13 +73,19 @@ func Configure(raw string, workloadID, workloadPrivate, readRaw, renameRaw strin
 			reserve(k.KeyID, k.PublicKey)
 		}
 	}
+	projectID := configs[0].ProjectID
 	for _, c := range configs {
+		// This School database stores tenant-local outboxes without project_id.
+		// Never let another project claim those same rows.
+		if c.ProjectID != projectID {
+			return nil, errors.New("school receipt publishers must share one configured project")
+		}
 		operation := c.Operation
 		if operation != "rename" && operation != "status" {
 			return nil, errors.New("invalid receipt operation")
 		}
 		private, err := base64.RawURLEncoding.DecodeString(c.PrivateKey)
-		if err != nil || len(private) != ed25519.PrivateKeySize || schools[c.ProjectID+":"+c.SchoolID+":"+operation] {
+		if err != nil || len(private) != ed25519.PrivateKeySize || schools[c.SchoolID+":"+operation] {
 			return nil, errors.New("invalid or duplicate receipt publisher")
 		}
 		pub := base64.RawURLEncoding.EncodeToString(private[32:])

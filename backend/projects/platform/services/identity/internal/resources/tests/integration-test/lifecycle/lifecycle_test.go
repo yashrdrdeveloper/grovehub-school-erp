@@ -53,6 +53,7 @@ import (
 	"grovehub/services/infrastructure"
 	"grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/integration"
+	"grovehub/services/registry"
 )
 
 type idleBroker struct{ messaging.MessagingClient }
@@ -148,7 +149,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		t.Fatal("disposable Platform database required")
 	}
 	var existing int64
-	must(t, db.Raw("SELECT count(*) FROM information_schema.schemata WHERE schema_name IN ('identity','integration','audit')").Scan(&existing).Error)
+	must(t, db.Raw("SELECT count(*) FROM information_schema.schemata WHERE schema_name IN ('identity','integration','audit','registry')").Scan(&existing).Error)
 	if existing != 0 {
 		t.Fatal("Platform lifecycle database must be fresh")
 	}
@@ -156,8 +157,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	must(t, infrastructure.Migrate(ctx, db))
 	must(t, integration.Migrate(ctx, db))
 	must(t, audit.Migrate(ctx, db))
+	must(t, registry.Bootstrap().Migration().Run(ctx, db))
 
 	school, other, readerID := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	projectID := uuid.NewString()
 	accountID, otherAccount := uuid.NewString(), uuid.NewString()
 	personID, err := uuid.NewV7()
 	must(t, err)
@@ -166,8 +169,23 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	statusKey := newKey(t, "lifecycle-status", "internal-tool-school-status", "internal-tool-school-status:"+school, "internal.school.registry.status")
 	directoryKey := newKey(t, "lifecycle-directory", "internal-tool-school-directory", "internal-tool-school-directory:"+readerID, "internal.school.registry.read")
 	tenantKey := newKey(t, "lifecycle-access", "platform-tenant-access", "platform-tenant-access", "platform.school.access-check")
-	receiptKey := newKey(t, "lifecycle-receipt", "school-registry-status-audit", "school-registry-status-audit:"+school, "internal.audit.school.status-receipt.write")
-	readerKey := newKey(t, "lifecycle-reader", "internal-tool-school-receipt-reader", "internal-tool-school-receipt-reader", "internal.audit.school.mutation-receipt.read")
+	receiptKey := newKey(t, "lifecycle-receipt", "school-registry-status-audit", "school-registry-status-audit:"+school, "audit.receipt.write")
+	readerKey := newKey(t, "lifecycle-reader", "internal-tool-school-receipt-reader", "internal-tool-school-receipt-reader", "audit.receipt.read")
+	// Seed explicit Registry ownership and exact workload grants in the disposable fixture.
+	must(t, db.Exec("INSERT INTO registry.projects(project_id,code,name,status) VALUES(?, 'school-test', 'School test', 'ACTIVE')", projectID).Error)
+	for _, tenantID := range []string{school, other} {
+		must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'ACTIVE')", tenantID,projectID,tenantID).Error)
+	}
+	for _, credential := range []key{receiptKey, readerKey} {
+		workloadID := uuid.NewString()
+		must(t, db.Exec("INSERT INTO registry.workloads(workload_id,issuer,subject,status,updated_at) VALUES(?,?,?,'ACTIVE',now()-interval '1 minute')",workloadID,credential.config.Issuer,credential.config.Subject).Error)
+		publicKey, err := base64.RawURLEncoding.DecodeString(credential.config.PublicKey)
+		must(t,err)
+		must(t, db.Exec("INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until) VALUES(?,?,?,now()-interval '1 minute',now()+interval '1 hour')",credential.config.KeyID,workloadID,publicKey).Error)
+		must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability) VALUES(?,?,?,?,'TENANT',?)",uuid.NewString(),workloadID,projectID,school,credential.config.Scopes[0]).Error)
+	}
+	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{DB: db, Audience: "platform"})
+	must(t, err)
 	routes := map[string]core.RoutePolicy{
 		"POST /identity/restricted/auth/login":                {Scope: "identity.auth.login"},
 		"POST /identity/restricted/auth/refresh":              {Scope: "identity.auth.refresh"},
@@ -234,8 +252,11 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	mux.HandleFunc("POST /identity/restricted/auth/logout", prot.Logout)
 	integrationModule.RegisterHTTP(mux)
 	auditModule.RegisterHTTP(mux)
+	scopedMux := http.NewServeMux()
+	must(t, audit.RegisterScopedReceipts(scopedMux, db, registryRuntime.Authorization()))
+	receiptPath := "/audit/restricted/projects/"+projectID+"/tenants/"+school+"/mutation-receipts"
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
-	configJSON := jsonText(t, map[string]any{"Keys": []core.WorkloadKeyConfig{schoolKey.config}, "Routes": routes, "SchoolStatusReceiptKeys": []core.WorkloadKeyConfig{receiptKey.config}, "SchoolReceiptReadKeys": []core.WorkloadKeyConfig{readerKey.config}})
+	configJSON := jsonText(t, map[string]any{"Keys": []core.WorkloadKeyConfig{schoolKey.config}, "Routes": routes})
 	workloads, err := gateway.NewWorkloadVerifier(configJSON, actor, integrationModule, check)
 	must(t, err)
 	const browserOrigin = "http://127.0.0.1:4173"
@@ -248,12 +269,12 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 			runtime.ServeHTTP(w, r)
 			return
 		}
-		if r.URL.Path == "/audit/restricted/school-status-receipts" {
+		if r.Method == http.MethodPost && r.URL.Path == receiptPath {
 			receiptAttempts.Add(1)
 			// Simulate an acknowledgment lost after the first committed receipt.
 			if lostAcknowledgment.CompareAndSwap(false, true) {
 				rec := httptest.NewRecorder()
-				restricted.ServeHTTP(rec, r)
+				scopedMux.ServeHTTP(rec, r)
 				if rec.Code == 204 {
 					w.WriteHeader(503)
 					return
@@ -261,6 +282,12 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 				w.WriteHeader(rec.Code)
 				return
 			}
+			scopedMux.ServeHTTP(w,r)
+			return
+		}
+		if r.Method == http.MethodPost && r.URL.Path == receiptPath+"/search" {
+			scopedMux.ServeHTTP(w,r)
+			return
 		}
 		restricted.ServeHTTP(w, r)
 	}))
@@ -276,8 +303,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		"SCHOOL_REGISTRY_RENAME_KEYS=",
 		"SCHOOL_REGISTRY_STATUS_KEYS=" + jsonText(t, []core.WorkloadKeyConfig{statusKey.config}),
 		"SCHOOL_REGISTRY_ACCESS_KEYS=" + jsonText(t, []core.WorkloadKeyConfig{tenantKey.config}),
-		"SCHOOL_RECEIPT_ORIGIN=", "SCHOOL_RECEIPT_SCHOOL_ID=", "SCHOOL_RECEIPT_KEY_ID=", "SCHOOL_RECEIPT_PRIVATE_KEY=",
-		"SCHOOL_RECEIPT_PUBLISHERS=" + jsonText(t, []any{map[string]any{"operation": "status", "origin": platform.URL, "schoolId": school, "keyId": receiptKey.config.KeyID, "privateKey": receiptKey.secret()}}),
+		"SCHOOL_RECEIPT_PUBLISHERS=" + jsonText(t, []any{map[string]any{"operation": "status", "origin": platform.URL, "projectId": projectID, "schoolId": school, "keyId": receiptKey.config.KeyID, "privateKey": receiptKey.secret(), "audience": "platform", "issuer": receiptKey.config.Issuer, "subject": receiptKey.config.Subject}}),
 	}
 	runChild(t, ctx, schoolBin, schoolEnv, "migrate")
 	runChild(t, ctx, schoolBin, schoolEnv, "register-school", school, "school-"+school, "Lifecycle school")
@@ -417,13 +443,13 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	// receipt storage stays immutable and duplicate delivery is idempotent.
 	waitFor(t, ctx, 45*time.Second, func() bool {
 		var n int64
-		err := db.Raw("SELECT count(*) FROM audit.school_mutation_receipts WHERE school_id=?", school).Scan(&n).Error
+		err := db.Raw("SELECT count(*) FROM audit.mutation_receipts WHERE project_id=? AND tenant_id=?", projectID, school).Scan(&n).Error
 		return err == nil && n == 2 && receiptAttempts.Load() >= 3
 	})
-	raw := jsonText(t, map[string]any{"schoolId": school, "operation": "DISABLE", "pageNumber": 1, "rowSize": 25})
-	req, err := http.NewRequestWithContext(ctx, "POST", platform.URL+"/audit/restricted/school-mutation-receipts/search", bytes.NewBufferString(raw))
+	raw := jsonText(t, map[string]any{"resourceType": "school", "resourceId": school, "operation": "DISABLE", "pageNumber": 1, "rowSize": 25})
+	req, err := http.NewRequestWithContext(ctx, "POST", platform.URL+receiptPath+"/search", bytes.NewBufferString(raw))
 	must(t, err)
-	token, err := core.SignWorkload(readerKey.config.KeyID, readerKey.config.Issuer, readerKey.private, core.WorkloadClaims{Subject: readerKey.config.Subject, Audience: "platform", Scopes: readerKey.config.Scopes, ExpiresAt: time.Now().Add(time.Minute)})
+	token, err := core.SignWorkload(readerKey.config.KeyID, readerKey.config.Issuer, readerKey.private, core.WorkloadClaims{Subject: readerKey.config.Subject, Audience: "platform", Scopes: readerKey.config.Scopes, TargetScope:"TENANT", TargetProjectID:projectID, TargetTenantID:school, RequestMethod:"POST", RequestURI:receiptPath+"/search", ExpiresAt: time.Now().Add(time.Minute)})
 	must(t, err)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
@@ -431,14 +457,18 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	must(t, err)
 	defer resp.Body.Close()
 	var page struct {
-		Records []struct {
-			SchoolID        string `json:"schoolId"`
-			Operation       string `json:"operation"`
-			PreviousVersion string `json:"previousVersion"`
-		} `json:"records"`
+		Success bool `json:"success"`
+		Data struct {
+			Records []struct {
+				ProjectID string `json:"projectId"`
+				TenantID string `json:"tenantId"`
+				Operation string `json:"operation"`
+				PreviousVersion string `json:"previousVersion"`
+			} `json:"records"`
+		} `json:"data"`
 	}
 	must(t, json.NewDecoder(resp.Body).Decode(&page))
-	if resp.StatusCode != 200 || len(page.Records) != 1 || page.Records[0].SchoolID != school || page.Records[0].Operation != "DISABLE" || page.Records[0].PreviousVersion != "1" {
+	if resp.StatusCode != 200 || !page.Success || len(page.Data.Records) != 1 || page.Data.Records[0].ProjectID != projectID || page.Data.Records[0].TenantID != school || page.Data.Records[0].Operation != "DISABLE" || page.Data.Records[0].PreviousVersion != "1" {
 		t.Fatal("incorrect filtered receipt", resp.StatusCode, page)
 	}
 	// Stop the real registry and verify the configured direct service boundary

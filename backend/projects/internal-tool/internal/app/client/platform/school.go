@@ -25,12 +25,12 @@ func (t schoolResponseTransport) RoundTrip(r *http.Request) (*http.Response, err
 		return nil, err
 	}
 	if resp == nil || resp.Body == nil {
-		return nil, errors.New("missing school audit response")
+		return nil, errors.New("missing school registry response")
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4097))
 	if err != nil || len(raw) > 4096 || (resp.StatusCode == 204 && len(raw) != 0) {
-		return nil, errors.New("invalid school audit response")
+		return nil, errors.New("invalid school registry response")
 	}
 	resp.Body = io.NopCloser(strings.NewReader(string(raw)))
 	return resp, nil

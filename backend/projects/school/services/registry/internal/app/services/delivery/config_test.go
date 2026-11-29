@@ -20,6 +20,7 @@ func TestConfigure(t *testing.T) {
 		return Config{Origin: "http://127.0.0.1:8080", ProjectID: uuid.NewString(), SchoolID: uuid.NewString(), Operation: "rename", Audience: "platform", Issuer: "school", Subject: "publisher", KeyID: uuid.NewString(), PrivateKey: base64.RawURLEncoding.EncodeToString(key)}
 	}
 	a, b := makeConfig(), makeConfig()
+	b.ProjectID = a.ProjectID
 	encode := func(v any) string {
 		b, err := json.Marshal(v)
 		if err != nil {
@@ -49,7 +50,7 @@ func TestConfigure(t *testing.T) {
 		t.Fatal("two schools rejected", err)
 	}
 	
-	for _, bad := range []Config{a, func() Config { c := b; c.KeyID = a.KeyID; return c }(), func() Config { c := b; c.PrivateKey = a.PrivateKey; return c }(), func() Config { c := b; c.ProjectID = a.ProjectID; c.SchoolID = a.SchoolID; return c }()} {
+	for _, bad := range []Config{a, func() Config { c := b; c.ProjectID = uuid.NewString(); return c }(), func() Config { c := b; c.KeyID = a.KeyID; return c }(), func() Config { c := b; c.PrivateKey = a.PrivateKey; return c }(), func() Config { c := b; c.ProjectID = a.ProjectID; c.SchoolID = a.SchoolID; return c }()} {
 		if _, err := Configure(encode([]Config{a, bad}), "", "", "", ""); err == nil {
 			t.Fatal("reused credential or school accepted")
 		}

@@ -13,7 +13,9 @@ INSERT INTO registry.capabilities(code, scope) VALUES
     ('registry.key.register', 'PLATFORM'),
     ('registry.key.revoke', 'PLATFORM'),
     ('registry.grant.create', 'PLATFORM'),
-    ('registry.grant.revoke', 'PLATFORM');
+    ('registry.grant.revoke', 'PLATFORM'),
+    ('audit.receipt.write', 'TENANT'),
+    ('audit.receipt.read', 'TENANT');
 
 -- +goose Down
 DELETE FROM registry.capabilities WHERE code IN (
@@ -21,5 +23,6 @@ DELETE FROM registry.capabilities WHERE code IN (
     'registry.tenant.read', 'registry.tenant.create', 'registry.tenant.status',
     'registry.workload.read', 'registry.workload.create', 'registry.workload.status',
     'registry.key.register', 'registry.key.revoke',
-    'registry.grant.create', 'registry.grant.revoke'
+    'registry.grant.create', 'registry.grant.revoke',
+    'audit.receipt.write', 'audit.receipt.read'
 );

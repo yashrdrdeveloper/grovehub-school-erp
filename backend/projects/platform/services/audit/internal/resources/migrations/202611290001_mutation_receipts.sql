@@ -13,5 +13,15 @@ CREATE TABLE audit.mutation_receipts (
     PRIMARY KEY (project_id, tenant_id, execution_id)
 );
 CREATE INDEX mutation_receipts_scope_order_idx ON audit.mutation_receipts(project_id,tenant_id,occurred_at DESC,execution_id DESC);
+CREATE TRIGGER mutation_receipts_immutable BEFORE UPDATE OR DELETE ON audit.mutation_receipts
+FOR EACH ROW EXECUTE FUNCTION audit.reject_mutation();
+CREATE TRIGGER mutation_receipts_no_truncate BEFORE TRUNCATE ON audit.mutation_receipts
+FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
 -- +goose Down
-DROP TABLE audit.mutation_receipts;
+-- +goose StatementBegin
+DO $
+BEGIN
+    RAISE EXCEPTION 'mutation receipt history must be preserved';
+END;
+$;
+-- +goose StatementEnd
