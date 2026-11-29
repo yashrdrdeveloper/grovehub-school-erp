@@ -19,6 +19,7 @@ provider-owned operations:
 
 - POST /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts
 - GET /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts/{executionId}
+- POST /audit/restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts/search
 
 Grant the calling workload audit.receipt.write or audit.receipt.read on the
 exact tenant target in Registry. The verified workload ID is recorded from
@@ -27,6 +28,10 @@ in the JSON body. Receipt resource type, resource ID and operation are generic.
 Writes are immutable and idempotent for identical payloads and workload;
 different content using the same project, tenant and execution ID conflicts.
 Reads use the full composite ownership key and recheck the returned record.
+Search requires a tenant target, supports resource type, resource ID and operation
+filters, and uses bounded pagination. All three routes and in-process client
+methods are annotation-generated. Construct the client using audit.NewReceiptClient
+with an explicitly authenticated handler.
 A receipt records an authenticated workload assertion, not independent proof
 that the underlying resource mutation actually occurred.
 
