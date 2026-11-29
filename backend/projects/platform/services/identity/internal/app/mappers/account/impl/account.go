@@ -2,8 +2,7 @@ package impl
 
 import (
 	"encoding/json"
-	accountdto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
+
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 )
 
@@ -15,24 +14,15 @@ func New() accountmapper.Mapper {
 	return &Mapper{}
 }
 
-func (mapper *Mapper) ToResponse(account entity.Account) accountdto.Account {
+// secondaryRoles preserves the existing response contract, including non-nil
+// empty slices for missing or null stored role lists.
+func secondaryRoles(raw json.RawMessage) []string {
 	secondary := make([]string, 0)
-	if len(account.SecondaryRoleIDs) > 0 {
-		_ = json.Unmarshal(account.SecondaryRoleIDs, &secondary)
+	if len(raw) > 0 {
+		_ = json.Unmarshal(raw, &secondary)
 	}
 	if secondary == nil {
 		secondary = make([]string, 0)
 	}
-	return accountdto.Account{
-		AccountID: account.AccountID,
-		PersonGID: account.PersonGID,
-		Username: account.Username,
-		PrimaryRoleID: account.PrimaryRoleID,
-		SecondaryRoleIDs: secondary,
-		Email: account.Email,
-		Status: string(account.Status),
-		Version: account.Version,
-		CreatedAt: account.CreatedAt,
-		UpdatedAt: account.UpdatedAt,
-	}
+	return secondary
 }
