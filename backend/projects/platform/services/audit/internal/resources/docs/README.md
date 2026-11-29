@@ -80,3 +80,20 @@ is POST /internal/protected/project-activities/search, restricted to L2.
 The existing tenant event ingestion pipeline is a separate refactor target.
 Regenerate consumer SDKs and annotation overlays and rebuild development
 databases before running the new tests.
+
+## Domain event registration
+
+The immutable event catalog binds each versioned event type to exactly one
+broker topic and one schema-specific projector. All subscriptions,
+transactional publication, ingestion and replay use this single catalog.
+New definitions are trusted code registrations; a message cannot register
+its own event type. The catalog rejects duplicate types or topics, malformed
+envelopes and inconsistent projection identities. Projectors still perform
+their existing narrow payload projection and operation validation, so the
+catalog does not authorize arbitrary JSON persistence.
+
+This change replaces the old topic-map and switch dispatch; it does not
+introduce a second ingestion pipeline. Tenant domain-event storage, producer
+ownership and replay remain tenant-only pending the coordinated project
+scope migration. The event catalog is not an authorization boundary and
+must not be treated as proof of project ownership.

@@ -35,7 +35,7 @@ func (service *Service) Replay(ctx context.Context, input replay.Request) (repla
 	if err != nil {
 		return replay.Result{}, err
 	}
-	eventType, known := helpers.Catalog().Topics()[event.Topic]
+	eventType, known := helpers.Catalog().Kind(event.Topic)
 	if !known || event.EventID != input.EventID {
 		return replay.Result{}, errInvalid
 	}
