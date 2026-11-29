@@ -9,6 +9,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
+	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditclient "grovehub/services/audit/client/producer"
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/approval"
@@ -62,7 +63,11 @@ func (recorder *Recorder) Record(ctx context.Context, operation string, before *
 	if err != nil {
 		return err
 	}
-	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{EventID: eventID.String(), EventType: EventType, Version: 1, AggregateID: after.RequestID, OccurredAt: after.UpdatedAt, CausationID: after.RequestID}, data)
+	projectID, err := eventscope.TenantProject(ctx, after.TenantID)
+	if err != nil {
+		return err
+	}
+	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: eventID.String(), EventType: EventType, Version: 1, AggregateID: after.RequestID, OccurredAt: after.UpdatedAt, CausationID: after.RequestID}, data)
 	if envelope.CorrelationID == "" {
 		envelope.CorrelationID = after.RequestID
 	}

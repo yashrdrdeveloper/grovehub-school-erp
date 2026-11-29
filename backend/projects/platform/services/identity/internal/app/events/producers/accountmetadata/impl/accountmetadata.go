@@ -9,6 +9,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
+	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditclient "grovehub/services/audit/client/producer"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata"
@@ -46,7 +47,11 @@ func (recorder *Recorder) Record(ctx context.Context, before entity.Account, aft
 		return account.ErrConflict
 	}
 	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, Operation: "UPDATED", Old: changed.Snapshot{AccountID: before.AccountID, Username: before.Username, Version: before.Version}, New: changed.Snapshot{AccountID: after.AccountID, Username: after.Username, Version: after.Version}}
-	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{EventID: uuid.NewString(), EventType: EventType, Version: 1, AggregateID: after.AccountID, OccurredAt: after.UpdatedAt}, data)
+	projectID, err := eventscope.TenantProject(ctx, actor.TenantID)
+	if err != nil {
+		return err
+	}
+	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: uuid.NewString(), EventType: EventType, Version: 1, AggregateID: after.AccountID, OccurredAt: after.UpdatedAt}, data)
 	if envelope.CorrelationID == "" {
 		envelope.CorrelationID = envelope.EventID
 	}

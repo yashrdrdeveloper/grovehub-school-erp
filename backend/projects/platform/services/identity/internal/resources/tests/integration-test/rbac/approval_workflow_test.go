@@ -17,6 +17,7 @@ import (
 	"gorm.io/gorm"
 
 	coreevents "grovehub/libs/core/events"
+	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/feature"
@@ -79,6 +80,19 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	requesterCtx := schoolgateway.WithPrincipal(coreevents.WithCorrelationID(ctx, "approval-audit-test"), schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session"})
 	reviewerCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
 	foreignCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: "foreign-approval-school", AccountID: foreign, SessionID: "foreign-session"})
+	const projectID = "10000000-0000-4000-8000-000000000010"
+	bind := func(ctx context.Context, tenantID, accountID, sessionID string) context.Context {
+		verified, err := scope.WithVerifiedExecution(ctx, scope.Execution{
+			Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID},
+			Capability: "identity.approval.test", CallerProjectID: projectID,
+			PrincipalType: scope.User, PrincipalID: accountID, WorkloadID: "test-workload", SessionID: sessionID,
+		})
+		Expect(err).NotTo(HaveOccurred())
+		return verified
+	}
+	requesterCtx = bind(requesterCtx, tenant, requester, "requester-session")
+	reviewerCtx = bind(reviewerCtx, tenant, reviewer, "reviewer-session")
+	foreignCtx = bind(foreignCtx, "foreign-approval-school", foreign, "foreign-session")
 	intent := dto.CreateLifecycle{Type: kind.RoleLifecycleChange, Intent: dto.LifecycleIntent{TargetID: targetRole, Version: 1, Action: "deactivate"}, Reason: "Review role retirement", IdempotencyKey: "workflow"}
 	_, err = service.CreateLifecycle(requesterCtx, intent)
 	Expect(err).To(MatchError(repo.ErrPolicy))
