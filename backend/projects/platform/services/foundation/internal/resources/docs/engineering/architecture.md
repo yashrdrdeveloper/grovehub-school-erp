@@ -48,11 +48,11 @@ PATCH has three states for optional fields (omitted, explicit null, value). Repl
 
 ## External boundaries
 
-The public HTTP endpoints currently live under `/foundation/protected/persons`. **The URL tier is a routing label, not enforced IAM.** Do not expose those endpoints on untrusted networks without verified authentication, authorization and tenant policy. Sibling modules import `client/person`, never `internal/app`.
+Persons and normalized contacts are intentionally platform-global identity records, not tenant-owned profiles. The registered `/foundation/restricted/persons` HTTP routes require an authenticated platform workload execution with the exact operation capability. Tenant and project grants cannot authorize global person searches or mutations. Sibling modules use the trusted in-process `client/person` contract; project-facing APIs must independently enforce membership and authorization before calling it. Do not expose that client mux as a public listener.
 
 ## Migrations and deployment
 
-Embeds `internal/resources/migrations/000001_create_foundation_schema.sql`. An older `000002_create_event_outbox.sql` remains immutable for historical Goose compatibility and data migration; Infrastructure now owns the live messaging table. Deployment must apply the required schema migrations in the correct service order with messaging workers stopped during one-time legacy queue transfer. Never edit applied SQL history.
+Embeds `internal/resources/migrations/000001_create_foundation_schema.sql`. Infrastructure owns the live messaging table. Apply service migrations in dependency order.
 
 ## Tests
 

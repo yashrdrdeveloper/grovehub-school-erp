@@ -12,6 +12,7 @@ import (
 	foundationclient "grovehub/services/foundation/client/person"
 	foundationbootstrap "grovehub/services/foundation/internal/app/bootstrap"
 	protected "grovehub/services/foundation/internal/app/controller/person/protected"
+	controllerimpl "grovehub/services/foundation/internal/app/controller/person/protected/impl"
 	"grovehub/services/foundation/internal/app/routes"
 	infrastructureclient "grovehub/services/infrastructure/client/messaging"
 )
@@ -59,7 +60,7 @@ func (bootstrap *builder) Build() (foundationbootstrap.Runtime, error) {
 }
 
 func (service *runtime) RegisterHTTP(mux *http.ServeMux) {
-	routes.RegisterHTTP(mux, service.controller)
+	routes.RegisterHTTP(mux, controllerimpl.Restrict(service.controller))
 	service.logger.Info(
 		"foundation service registered",
 		"service", coretelemetry.ServiceFoundation.Name,

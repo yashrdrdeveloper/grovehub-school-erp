@@ -7,6 +7,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	repositoryerrors "grovehub/services/foundation/internal/app/repository/constants/errors"
+
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/foundation/internal/app/entity"
 	contactrepository "grovehub/services/foundation/internal/app/repository/contact"
@@ -71,8 +73,23 @@ func (repository *ContactRepository) FindPersonGIDsByContacts(ctx context.Contex
 // It joins the outer PersonService transaction or creates its own transaction
 // when called without one, so primary-reset, upsert, and deletion never partially commit.
 func (repository *ContactRepository) ReplaceForPerson(ctx context.Context, gid string, contacts []entity.Contact) error {
+	if gid == "" {
+		return repositoryerrors.ErrContactOwnerMismatch
+	}
+	for _, contact := range contacts {
+		if contact.PersonGID != gid {
+			return repositoryerrors.ErrContactOwnerMismatch
+		}
+	}
 	return coredatabase.RunTransaction(ctx, repository.db, func(txCtx context.Context) error {
 		db := coredatabase.TransactionDB(txCtx, repository.db)
+		// Lock the parent even for an empty collection. Independent replacements
+		// for one aggregate must not interleave reset, upsert and delete.
+		var owner entity.Person
+		if err := db.Select("gid").Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("gid = ?", gid).Take(&owner).Error; err != nil {
+			return err
+		}
 		if err := db.Model(&entity.Contact{}).
 			Where("person_gid = ?", gid).
 			Update("is_primary", false).Error; err != nil {

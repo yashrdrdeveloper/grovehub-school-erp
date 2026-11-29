@@ -11,6 +11,7 @@ import (
 
 	database "grovehub/libs/core/tests/mocks/database"
 	"grovehub/services/foundation/internal/app/entity"
+	repositoryerrors "grovehub/services/foundation/internal/app/repository/constants/errors"
 	contactimpl "grovehub/services/foundation/internal/app/repository/contact/impl"
 	ids "grovehub/services/foundation/internal/resources/tests/constants/person"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
@@ -35,6 +36,23 @@ func setupSQL() {
 // @Testing suite=FoundationContactRepository
 func ContactRepositorySpecs() {
 	Describe("ContactRepository with isolated SQL expectations", func() {
+		It("rejects a foreign or missing contact owner before starting a transaction", func() {
+			repo := contactimpl.NewContactRepository(db)
+			for _, owner := range []string{"", "foreign-person"} {
+				contact := fixtures.Contact()
+				contact.PersonGID = owner
+				Expect(repo.ReplaceForPerson(context.Background(), ids.GID, []entity.Contact{contact})).To(MatchError(repositoryerrors.ErrContactOwnerMismatch))
+			}
+			Expect(repo.ReplaceForPerson(context.Background(), "", nil)).To(MatchError(repositoryerrors.ErrContactOwnerMismatch))
+		})
+		It("locks the owning person before deleting an empty collection", func() {
+			sql.ExpectBegin()
+			sql.ExpectQuery("SELECT .*gid.*FROM .*persons.*FOR UPDATE").WillReturnRows(sqlmock.NewRows([]string{"gid"}).AddRow(ids.GID))
+			sql.ExpectExec("UPDATE .*person_contacts.*").WillReturnResult(sqlmock.NewResult(0, 1))
+			sql.ExpectExec("DELETE FROM .*person_contacts.*").WillReturnResult(sqlmock.NewResult(0, 1))
+			sql.ExpectCommit()
+			Expect(contactimpl.NewContactRepository(db).ReplaceForPerson(context.Background(), ids.GID, nil)).To(Succeed())
+		})
 		It("does not query for an empty set of person IDs", func() {
 			values, err := contactimpl.NewContactRepository(db).FindByPersonGIDs(context.Background(), nil)
 			Expect(err).NotTo(HaveOccurred())
