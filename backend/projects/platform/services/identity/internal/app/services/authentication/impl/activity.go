@@ -11,10 +11,13 @@ import (
 	"github.com/google/uuid"
 	auditclient "grovehub/services/audit/client/producer"
 	"grovehub/services/identity/internal/app/services/security/principal"
+	"grovehub/services/identity/internal/app/services/security/execution"
 )
 
 func (service *RecoveryGuard) record(ctx context.Context,tenant string,accountID string,operation string) error {
 	if service.audit==nil { return errors.New("authentication audit producer unavailable") }
+	ctx, err := execution.AccountOperation(ctx, &tenant, "identity.authentication.audit")
+	if err != nil { return err }
 	return service.audit.Record(ctx,auditclient.Activity{OccurrenceID:uuid.NewString(),TenantID:tenant,Source:"identity",AssetType:"ACCOUNT",AssetID:accountID,ActorID:accountID,Operation:operation,OccurredAt:time.Now().UTC()})
 }
 
@@ -66,6 +69,8 @@ func (service *RecoveryGuard) recordRejectedLogin(ctx context.Context,account en
 		if err!=nil { return err }
 		if current.TenantID==nil || *current.TenantID!=tenant || current.Email!=identifier { return nil }
 		if service.audit==nil { return errors.New("authentication audit producer unavailable") }
+		tx, err = execution.AccountOperation(tx, &tenant, "identity.authentication.rejected-login")
+		if err != nil { return err }
 		return service.audit.Record(tx,auditclient.Activity{OccurrenceID:uuid.NewString(),TenantID:tenant,Source:"identity",AssetType:"ACCOUNT",AssetID:current.AccountID,Operation:"LOGIN_FAILED",OccurredAt:time.Now().UTC()})
 	})
 	if err!=nil { slog.WarnContext(ctx,"authentication failure audit unavailable","operation","LOGIN_FAILED") }

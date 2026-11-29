@@ -7,6 +7,9 @@ import (
 
 	"gorm.io/gorm"
 
+	"grovehub/libs/platform/session"
+	authorizationrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
+
 	"grovehub/services/registry/client/project"
 	"grovehub/services/registry/client/tenant"
 	"grovehub/services/registry/client/workload"
@@ -49,4 +52,10 @@ func NewTenantClient(handler http.Handler) tenant.Client {
 
 func NewWorkloadClient(handler http.Handler) workload.Client {
 	return workloadimpl.NewWorkloadClient(handler)
+}
+
+// NewTenantStateLookup exposes the local authoritative ownership resolver.
+// Only trusted runtime composition should receive the database dependency.
+func NewTenantStateLookup(db *gorm.DB) session.TenantStateLookup {
+	return authorizationrepo.NewTenantStateLookup(db)
 }

@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/services/identity/internal/app/services/security/execution"
 	"errors"
 	coredatabase "grovehub/libs/core/database"
 	schoolgateway "grovehub/libs/platform/session"
@@ -80,7 +81,9 @@ func (op *Service) Execute(ctx context.Context, grant string, input accountdto.S
 		if err := op.accounts.Update(transactionCtx, accountEntity); err != nil {
 			return err
 		}
-		if err := op.events.Enqueue(transactionCtx, "ACTIVATED", &before, &accountEntity); err != nil {
+		eventCtx, err := execution.AccountOperation(transactionCtx, accountEntity.TenantID, "identity.account.setup")
+		if err != nil { return err }
+		if err := op.events.Enqueue(eventCtx, "ACTIVATED", &before, &accountEntity); err != nil {
 			return err
 		}
 

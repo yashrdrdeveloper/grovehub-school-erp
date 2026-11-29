@@ -77,3 +77,11 @@ func BindProjectTenantState(projectID string, lookup ProjectTenantStateLookup) (
 func CheckScopedTenantSession(ctx context.Context, lookup ProjectTenantStateLookup, target scope.Target, issued int64) error {
 	return tenant.CheckScopedTenantSession(ctx, lookup, target, issued)
 }
+
+func WithTenantStateLookup(ctx context.Context, lookup TenantStateLookup) context.Context {
+	return tenant.WithTenantStateLookup(ctx, lookup)
+}
+
+func ResolveTenantState(ctx context.Context, tenantID string) (TenantState, error) {
+	return tenant.ResolveTenantState(ctx, tenantID)
+}

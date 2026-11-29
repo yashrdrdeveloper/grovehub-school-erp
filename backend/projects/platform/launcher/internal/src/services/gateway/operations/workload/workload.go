@@ -13,6 +13,7 @@ import (
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
 	school "grovehub/libs/platform/session"
+	"grovehub/libs/platform/scope"
 	mail "grovehub/services/integration/client/mail"
 	integration "grovehub/services/integration/client/principal"
 )
@@ -193,6 +194,12 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 			claims.SessionID != "" {
 			return nil, core.ErrWorkloadDenied
 		}
+		if foundationRoute(r.Pattern) {
+			return scope.WithVerifiedExecution(verified, scope.Execution{
+				Target: scope.Target{Level: scope.Platform}, Capability: policy.Scope,
+				PrincipalType: scope.Workload, PrincipalID: claims.Subject, WorkloadID: claims.Subject,
+			})
+		}
 		return verified, nil
 	}
 
@@ -238,7 +245,15 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 	}
 
 	verified = integration.WithVerifiedPrincipal(verified, integration.VerifiedPrincipal{TenantID: actor.TenantID, ActorGID: actor.PersonGID})
-	return verified, nil
+	if actor.TenantID == "" || actor.ProjectID == "" {
+		return nil, core.ErrWorkloadDenied
+	}
+	return scope.WithVerifiedExecution(verified, scope.Execution{
+		Target: scope.Target{Level: scope.Tenant, ProjectID: actor.ProjectID, TenantID: actor.TenantID},
+		Capability: policy.Scope, CallerProjectID: actor.ProjectID,
+		PrincipalType: scope.User, PrincipalID: actor.AccountID,
+		WorkloadID: claims.Subject, SessionID: actor.SessionID,
+	})
 }
 
 func integrationRoute(pattern string) bool {

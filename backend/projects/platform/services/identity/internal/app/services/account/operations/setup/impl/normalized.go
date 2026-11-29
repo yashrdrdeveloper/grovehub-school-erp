@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/services/identity/internal/app/services/security/execution"
 	schoolgateway "grovehub/libs/platform/session"
 	"time"
 
@@ -100,7 +101,9 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err := operation.tokens.Invalidate(tx, id, entity.SetupGrant); err != nil {
 			return err
 		}
-		if err := operation.events.Enqueue(tx, "ACTIVATED", &current, &after); err != nil {
+		eventCtx, err := execution.AccountOperation(tx, current.TenantID, "identity.account.setup")
+		if err != nil { return err }
+		if err := operation.events.Enqueue(eventCtx, "ACTIVATED", &current, &after); err != nil {
 			return err
 		}
 		result = dto.SetupResult{AccountID: id, PersonGID: after.PersonGID, Status: string(after.Status), SetupCompleted: true}

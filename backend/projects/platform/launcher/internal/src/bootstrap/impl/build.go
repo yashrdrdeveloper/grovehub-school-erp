@@ -15,7 +15,6 @@ import (
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
 	"grovehub/launcher/internal/src/services/gateway/operations/owned"
-	tenantaccess "grovehub/launcher/internal/src/services/gateway/operations/tenant/access"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	"grovehub/services/registry"
@@ -67,7 +66,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 
 	var tenantState session.TenantStateLookup
 	var tenantCheck session.TenantCheck
-	if b.config.SessionProjectID == "" {
+	if b.config.RegistryAudience == "" {
 		tenantState, tenantCheck, err = b.newTenantState()
 		if err != nil {
 			return nil, err
@@ -75,7 +74,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	} else {
 		// A Registry-bound deployment must not fall back to a legacy
 		// project-specific endpoint when Registry is unavailable.
-		if b.config.RegistryAudience == "" || utils.ValidateUUID(b.config.SessionProjectID) != nil ||
+		if (b.config.SessionProjectID != "" && utils.ValidateUUID(b.config.SessionProjectID) != nil) ||
 			b.config.TenantOrigin != "" || b.config.TenantKeyID != "" || b.config.TenantPrivateKey != "" {
 			return nil, fmt.Errorf("invalid or conflicting Registry session configuration")
 		}
@@ -106,11 +105,8 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 			return nil, fmt.Errorf("initialize Registry: %w", err)
 		}
 	}
-	if b.config.SessionProjectID != "" {
-		tenantState, err = tenantaccess.NewRegistryTenantState(b.config.SessionProjectID, registryRuntime.Authorization())
-		if err != nil {
-			return nil, fmt.Errorf("initialize Registry tenant state: %w", err)
-		}
+	if registryRuntime != nil {
+		tenantState = registry.NewTenantStateLookup(db)
 		tenantCheck = session.ActiveTenantCheck(tenantState)
 	}
 
@@ -141,6 +137,9 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		return nil, err
 	}
 
-	handler := newEdgeHandler(b.logger, mux, owned.New(mux, ownedRoutes, gateway.External()))
+	edge := newEdgeHandler(b.logger, mux, owned.New(mux, ownedRoutes, gateway.External()))
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		edge.ServeHTTP(w, r.WithContext(session.WithTenantStateLookup(r.Context(), tenantState)))
+	})
 	return &runtime{ctx: ctx, server: b.dependencies.NewServer(b.config.Address, handler, b.logger, draining), cleanup: cleanup}, nil
 }

@@ -60,12 +60,21 @@ func (verifier *Verifier) principalForSession(ctx context.Context, session entit
 		tenantID = *account.TenantID
 	}
 
+	projectID := ""
+	if tenantID != "" {
+		state, err := schoolgateway.ResolveTenantState(ctx, tenantID)
+		if err != nil {
+			return schoolgateway.Principal{}, err
+		}
+		projectID = state.ProjectID
+	}
 	authenticatedAt := session.CreatedAt
 	if session.ReauthenticatedAt != nil {
 		authenticatedAt = *session.ReauthenticatedAt
 	}
 
 	return schoolgateway.Principal{
+		ProjectID:       projectID,
 		AccountID:       account.AccountID,
 		PersonGID:       account.PersonGID,
 		TenantID:        tenantID,

@@ -78,3 +78,28 @@ func CheckAccountGeneration(ctx context.Context, tenant *string, issued int64) e
 	}
 	return CheckTenantSession(ctx, *tenant, issued)
 }
+
+type tenantStateLookupKey struct{}
+
+// WithTenantStateLookup installs the authoritative local Registry resolver.
+func WithTenantStateLookup(ctx context.Context, lookup contracts.TenantStateLookup) context.Context {
+	if ctx == nil || lookup == nil {
+		return ctx
+	}
+	return WithTenantCheck(context.WithValue(ctx, tenantStateLookupKey{}, lookup), ActiveTenantCheck(lookup))
+}
+
+func ResolveTenantState(ctx context.Context, tenantID string) (contracts.TenantState, error) {
+	if ctx == nil || ctx.Err() != nil || tenantID == "" {
+		return contracts.TenantState{}, contracts.ErrTenantDenied
+	}
+	lookup, ok := ctx.Value(tenantStateLookupKey{}).(contracts.TenantStateLookup)
+	if !ok || lookup == nil {
+		return contracts.TenantState{}, contracts.ErrTenantDenied
+	}
+	state, err := lookup(ctx, tenantID)
+	if err != nil || state.ProjectID == "" || state.Generation < 1 || ctx.Err() != nil {
+		return contracts.TenantState{}, contracts.ErrTenantDenied
+	}
+	return state, nil
+}
