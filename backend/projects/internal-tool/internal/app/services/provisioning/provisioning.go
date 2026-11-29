@@ -19,6 +19,8 @@ const (
 	Requested = "REQUESTED"
 	TenantCreated = "TENANT_CREATED"
 	MetadataVerified = "METADATA_VERIFIED"
+	Activating = "ACTIVATING"
+	Activated = "ACTIVATED"
 )
 
 var (
@@ -91,7 +93,7 @@ WHERE project_id=$1 AND external_reference=$2 AND stage='REQUESTED'`,s.projectID
 	if err!=nil{return Record{},err}
 	r,err=s.read(ctx,reference)
 	if err!=nil{return Record{},err}
-	if r.TenantID!=remote.TenantId || (r.Stage!=TenantCreated && r.Stage!=MetadataVerified){return Record{},ErrConflict}
+	if r.TenantID!=remote.TenantId || (r.Stage!=TenantCreated && r.Stage!=MetadataVerified && r.Stage!=Activating && r.Stage!=Activated){return Record{},ErrConflict}
 	return r,nil
 }
 
@@ -102,7 +104,7 @@ func (s *Service) Verify(ctx context.Context, reference string) (Record,error) {
 	if s.directory==nil{return Record{},ErrUnavailable}
 	r,err:=s.read(ctx,reference)
 	if err!=nil{return Record{},err}
-	if r.Stage==MetadataVerified{return r,nil}
+	if r.Stage==MetadataVerified || r.Stage==Activating || r.Stage==Activated{return r,nil}
 	if r.Stage!=TenantCreated || !validID(r.TenantID){return Record{},ErrConflict}
 	rows,err:=s.directory(ctx,[]string{r.TenantID})
 	if err!=nil{return Record{},err}

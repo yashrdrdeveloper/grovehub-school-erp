@@ -28,7 +28,10 @@ var authenticationAuditSchema string
 //go:embed 007_tenant_provisioning.sql
 var provisioningSchema string
 
-const Version = 7
+//go:embed 008_tenant_activation.sql
+var activationSchema string
+
+const Version = 8
 
 // Apply is an explicit operator command, never an implicit startup migration.
 func Apply(ctx context.Context, db *sql.DB) error {
@@ -67,6 +70,10 @@ func Apply(ctx context.Context, db *sql.DB) error {
  if version<7 {
   if _,err=tx.ExecContext(ctx,provisioningSchema);err!=nil{return err}
   if _,err=tx.ExecContext(ctx,"INSERT INTO internal_tool.schema_version(version) VALUES (7)");err!=nil{return err}
+ }
+ if version<8 {
+  if _,err=tx.ExecContext(ctx,activationSchema);err!=nil{return err}
+  if _,err=tx.ExecContext(ctx,"INSERT INTO internal_tool.schema_version(version) VALUES (8)");err!=nil{return err}
  }
  return tx.Commit()
 }

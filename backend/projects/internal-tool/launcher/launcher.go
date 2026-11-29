@@ -83,7 +83,7 @@ func Run() error {
 		}
 		reserved = append(reserved, platform.ReservedCredential{KeyID: os.Getenv(prefix + "_KEY_ID"), PrivateKey: os.Getenv(prefix + "_PRIVATE_KEY")})
 	}
-	schoolBindings, err := platform.ParseSchoolGrants(os.Getenv("INTERNAL_TOOL_SCHOOL_GRANTS"), reserved, directoryConfig.Origin)
+	schoolBindings, err := platform.ParseSchoolGrants(os.Getenv("INTERNAL_TOOL_SCHOOL_GRANTS"), reserved, directoryConfig.Origin, platform.ActivationDependencies{DB:db,Directory:directory})
 	if err != nil {
 		return err
 	}
