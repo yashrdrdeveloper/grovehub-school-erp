@@ -145,3 +145,29 @@ authorize resource actions; the action still requires verified execution
 scope and capability. The current bound-project adapter is a migration step,
 not a multi-project account or session schema. Legacy school-specific gateway
 workload strategies are unchanged until their consumers are migrated.
+
+## Generic provider authorization
+
+Providers may depend on the narrow authorization.Verifier interface instead
+of a Registry runtime or a concrete workload subject. authorization.HTTPPolicy
+describes an exact target, capability and optional inactive-target exception;
+authorization.AuthorizeHTTP verifies the signed credential independently on
+every request. All existing Registry controllers use this common verifier.
+
+For new workload-only routes, authorization.Protect wraps the service-owned
+handler after ServeMux has matched its method and bound its path parameters.
+A RoutePolicy derives project and tenant ownership from those parameters
+(or an explicitly configured fixed project for transitional providers).
+It rejects implicit HEAD, unclassified/public/protected routes, browser
+cookies, identity proofs, missing/ambiguous credentials, invalid ownership
+and mismatched verified contexts. There is no legacy authorization fallback
+within this middleware. The provider must declare the capability in Registry
+and enforce resource ownership in its services and repositories; the
+middleware does not make tenant-only storage multi-project safe. Providers
+must also set their own request deadlines and body limits.
+
+Delegated actor operations require independently verified identity and
+session ownership, and must not be migrated by treating a workload as a user.
+The existing school-specific Audit receipts, Identity delegation and gateway
+strategies remain until their provider contracts and project callers are
+replaced. No legacy route has been switched to the new middleware in this step.
