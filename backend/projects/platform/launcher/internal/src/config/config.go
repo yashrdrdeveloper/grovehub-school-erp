@@ -1,6 +1,11 @@
 package config
 
-import "grovehub/libs/core/annotation"
+import (
+	"errors"
+	"strings"
+
+	"grovehub/libs/core/annotation"
+)
 
 // Config is decoded once at startup. Registry is the authoritative tenant owner.
 // @Configuration
@@ -20,5 +25,9 @@ type Config struct {
 }
 
 func FromEnv() (Config, error) {
-	return annotation.ConfigurationFromEnv[Config]()
+	value, err := annotation.ConfigurationFromEnv[Config]()
+	if err == nil && (strings.TrimSpace(value.RegistryAudience) != value.RegistryAudience || value.RegistryAudience == "") {
+		err = errors.New("invalid Registry audience")
+	}
+	return value, err
 }

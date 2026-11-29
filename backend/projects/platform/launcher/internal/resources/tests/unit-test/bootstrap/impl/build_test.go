@@ -1,6 +1,8 @@
 package impl_test
 
 import (
+	"strings"
+
 	ginkgo "github.com/onsi/ginkgo/v2"
 
 	"grovehub/launcher/internal/src/bootstrap/impl"
@@ -20,5 +22,13 @@ func verifyBuildRejectsMissingDatabase() {
 func BuildSpecs() {
 	ginkgo.Describe("Build", func() {
 		ginkgo.It("Build Rejects Missing Database", verifyBuildRejectsMissingDatabase)
+		ginkgo.It("rejects invalid environment configuration before opening resources", func() {
+			t := ginkgo.GinkgoT()
+			t.Setenv("PLATFORM_REGISTRY_AUDIENCE", " invalid ")
+			runtime, err := impl.New(nil).Build()
+			if runtime != nil || err == nil || !strings.Contains(err.Error(), "load launcher configuration") {
+				t.Fatal("invalid configuration accepted", err)
+			}
+		})
 	})
 }
