@@ -60,15 +60,6 @@ func Run() error {
 	if err != nil {
 		return err
 	}
-	schoolConfig := platform.SchoolConfig{
-		EnvironmentCode: os.Getenv("INTERNAL_TOOL_SCHOOL_ENVIRONMENT"),
-		TemplateID:      os.Getenv("INTERNAL_TOOL_SCHOOL_TEMPLATE_ID"),
-		SchoolID:        os.Getenv("INTERNAL_TOOL_SCHOOL_ID"),
-		Origin:          os.Getenv("INTERNAL_TOOL_SCHOOL_ORIGIN"),
-		KeyID:           os.Getenv("INTERNAL_TOOL_SCHOOL_KEY_ID"),
-		PrivateKey:      os.Getenv("INTERNAL_TOOL_SCHOOL_PRIVATE_KEY"),
-		OperatorIDs:     os.Getenv("INTERNAL_TOOL_SCHOOL_OPERATOR_IDS"),
-	}
 	directoryConfig := platform.DirectoryConfig{Origin: os.Getenv("INTERNAL_TOOL_DIRECTORY_ORIGIN"), KeyID: os.Getenv("INTERNAL_TOOL_DIRECTORY_KEY_ID"), PrivateKey: os.Getenv("INTERNAL_TOOL_DIRECTORY_PRIVATE_KEY"), ReaderID: os.Getenv("INTERNAL_TOOL_DIRECTORY_READER_ID")}
 	directory, err := platform.NewDirectory(directoryConfig)
 	if err != nil {
@@ -92,7 +83,7 @@ func Run() error {
 		}
 		reserved = append(reserved, platform.ReservedCredential{KeyID: os.Getenv(prefix + "_KEY_ID"), PrivateKey: os.Getenv(prefix + "_PRIVATE_KEY")})
 	}
-	schoolBindings, schoolOrigins, err := platform.ParseSchoolGrants(os.Getenv("INTERNAL_TOOL_SCHOOL_GRANTS"), schoolConfig, reserved, directoryConfig.Origin)
+	schoolBindings, err := platform.ParseSchoolGrants(os.Getenv("INTERNAL_TOOL_SCHOOL_GRANTS"), reserved, directoryConfig.Origin)
 	if err != nil {
 		return err
 	}
@@ -144,16 +135,6 @@ func Run() error {
 	})
 	if len(bindings) > 0 {
 		upstream, err := corehttp.ReadinessHTTP(os.Getenv("INTERNAL_TOOL_PLATFORM_ORIGIN"), "/ready")
-		if err != nil {
-			return err
-		}
-		checks = append(checks, upstream)
-	}
-	for _, origin := range schoolOrigins {
-		if len(bindings) > 0 && origin == os.Getenv("INTERNAL_TOOL_PLATFORM_ORIGIN") {
-			continue
-		}
-		upstream, err := corehttp.ReadinessHTTP(origin, "/ready")
 		if err != nil {
 			return err
 		}

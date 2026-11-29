@@ -15,13 +15,12 @@ import (
 func TestSchoolGrantConfiguration(t *testing.T){
  makeGrant:=func()SchoolGrant{
   _,private,err:=ed25519.GenerateKey(rand.Reader);if err!=nil{t.Fatal(err)}
-  return SchoolGrant{EnvironmentCode:"dev",TemplateID:uuid.NewString(),SchoolID:uuid.NewString(),Operation:"audit.activity-check",Origin:"http://127.0.0.1:8080",KeyID:uuid.NewString(),PrivateKey:base64.RawURLEncoding.EncodeToString(private),Requesters:[]string{uuid.NewString()},Reviewers:[]string{uuid.NewString()},Executors:[]string{uuid.NewString()}}
+  return SchoolGrant{EnvironmentCode:"dev",TemplateID:uuid.NewString(),SchoolID:uuid.NewString(),Operation:"registry.rename",Origin:"http://127.0.0.1:8080",KeyID:uuid.NewString(),PrivateKey:base64.RawURLEncoding.EncodeToString(private),Requesters:[]string{uuid.NewString()},Reviewers:[]string{uuid.NewString()},Executors:[]string{uuid.NewString()}}
  }
  a,b:=makeGrant(),makeGrant()
  parse:=func(grants ...SchoolGrant)(map[workflow.SchoolBindingKey]workflow.SchoolBinding,error){
   raw,err:=json.Marshal(grants);if err!=nil{t.Fatal(err)}
-  bindings,origins,err:=ParseSchoolGrants(string(raw),SchoolConfig{},nil)
-  if err==nil&&len(origins)!=1{t.Fatal("origin dedup failed")}
+  bindings,err:=ParseSchoolGrants(string(raw),nil,"http://127.0.0.1:8080")
   return bindings,err
  }
  bindings,err:=parse(a,b);if err!=nil||len(bindings)!=2{t.Fatal("multi-school grants failed",err)}
@@ -39,6 +38,5 @@ func TestSchoolGrantConfiguration(t *testing.T){
   func()SchoolGrant{v:=b;v.Origin="http://127.0.0.1:9999";return v}(),
  }{if _,err:=parse(a,bad);err==nil{t.Fatal("invalid grant accepted")}}
  raw,_:=json.Marshal([]SchoolGrant{a})
- if _,_,err:=ParseSchoolGrants(string(raw),SchoolConfig{SchoolID:a.SchoolID},nil);err==nil{t.Fatal("legacy and new configuration mixed")}
- if _,_,err:=ParseSchoolGrants(string(raw),SchoolConfig{},[]ReservedCredential{{PrivateKey:a.PrivateKey}});err==nil{t.Fatal("reserved key reused")}
+ if _,err:=ParseSchoolGrants(string(raw),[]ReservedCredential{{PrivateKey:a.PrivateKey}},"http://127.0.0.1:8080");err==nil{t.Fatal("reserved key reused")}
 }

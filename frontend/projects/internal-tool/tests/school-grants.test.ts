@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { getRequestTemplates, getRequestEnvironments, getRequestSchoolIds } from '../packages/domain/requests/pages/requestForm/helpers/requestForm.grants.ts';
 import type { SchoolGrant, Template, Environment } from '../packages/business/api/types.ts';
 
-const school: Template = { id:'revision1', code:'check', version:1, module:'audit', method:'GET', endpoint:'/audit/restricted/schools/${schoolId}/activity-check', scope:'SCHOOL',headers:{},bodySchema:{} };
+const school: Template = { id:'revision1', code:'rename', version:1, module:'school', method:'PATCH', endpoint:'/school/restricted/registry/schools/${schoolId}/name', scope:'SCHOOL',headers:{},bodySchema:{} };
 const global: Template = {...school,id:'global',scope:'GLOBAL'};
 const next: Template = {...school,id:'revision2',version:2};
 const dev: Environment = {id:'env1',code:'dev',name:'Development'};

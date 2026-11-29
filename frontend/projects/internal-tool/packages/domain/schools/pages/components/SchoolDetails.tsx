@@ -17,7 +17,7 @@ export function SchoolDetails({ record, close, requestChange, canViewHistory }: 
    <div><dt>{__('Registry status')}</dt><dd>{record.snapshotReady && record.status || __('Unavailable')}</dd></div>
    <div><dt>{__('Registry version')}</dt><dd>{record.snapshotReady && record.version || '—'}</dd></div>
   </dl>
-  {canViewHistory && <Link to={'/audit/schools?schoolId='+encodeURIComponent(record.schoolId)} className="school-link" dataTestId="school-mutation-history">{__('View school mutation history')}</Link>}
+  {canViewHistory && <Link to={'/audit/mutations?tenantId='+encodeURIComponent(record.schoolId)} className="school-link" dataTestId="school-mutation-history">{__('View school mutation history')}</Link>}
   {!record.snapshotReady && <p role="alert" className="error">{__('Current school details are unavailable or inconsistent. Refresh before requesting changes.')}</p>}
   {record.snapshotReady && !record.actions.length && <p className="muted">{__('No school mutation request grants for this school and environment.')}</p>}
   {record.actions.map((action) => <div key={action.template.id} className="school-action"><div><h3>{actionLabel(action, record)}</h3><p className="muted small">{action.template.code} · v{action.template.version}</p></div><Button variant={BUTTON_VARIANT.OUTLINE} onClick={() => requestChange(record, action)} dataTestId={'school-request-'+action.template.id}>{actionLabel(action, record)}</Button></div>)}

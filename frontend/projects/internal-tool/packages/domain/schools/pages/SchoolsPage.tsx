@@ -37,7 +37,7 @@ export function SchoolsPage({ operator }: { operator: Operator }) {
  }
  return <>
   <header className="page-heading" data-testid="schools-heading"><div><span className="eyebrow">{__('REGISTRY')}</span><h1>{__('Schools')}</h1><p className="muted">{__('View schools within your configured grants and request approved lifecycle changes.')}</p></div><Button variant={BUTTON_VARIANT.OUTLINE} onClick={refresh} disabled={Boolean(target) || (!registry.ready && !registry.error)} dataTestId="schools-refresh">{__('Refresh')}</Button></header>
-  <nav className="inline" aria-label={__('School workflow links')}><NavLink className="school-link" to="/requests">{__('My requests')}</NavLink>{operator.persona === 'L2' && <><NavLink className="school-link" to="/approvals">{__('Approval inbox')}</NavLink><NavLink className="school-link" to="/audit/schools">{__('School mutation history (all schools)')}</NavLink></>}</nav>
+  <nav className="inline" aria-label={__('School workflow links')}><NavLink className="school-link" to="/requests">{__('My requests')}</NavLink>{operator.persona === 'L2' && <><NavLink className="school-link" to="/approvals">{__('Approval inbox')}</NavLink><NavLink className="school-link" to="/audit/mutations">{__('Scoped mutation history')}</NavLink></>}</nav>
   {submitted && <p role="status" className="action-card">{__('Approval request submitted. School status has not changed yet.')}</p>}
   {registry.error && <p role="alert" className="error">{registry.error}</p>}
   {!registry.ready && !registry.error && <p role="status">{__('Loading authorized schools…')}</p>}

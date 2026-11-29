@@ -26,10 +26,14 @@ export interface BlockedEvent {
   blockedAt: string;
 }
 
-export interface SchoolReceipt {
-  operation: 'RENAME' | 'ACTIVATE' | 'DISABLE';
+export interface MutationReceipt {
+  operation: string;
   executionId: string;
-  schoolId: string;
+  projectId: string;
+  tenantId: string;
+  workloadId: string;
+  resourceType: string;
+  resourceId: string;
   previousVersion: string;
   correlationId?: string;
   occurredAt: string;
