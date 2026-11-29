@@ -102,8 +102,13 @@ func (repository *Repository) List(ctx context.Context, accountID string) ([]ent
 	var sessions []entity.Session
 	query := coredatabase.TransactionDB(ctx, repository.db).
 		Where("account_id = ? AND revoked_at IS NULL AND refresh_expires_at > ?", accountID, time.Now().UTC())
-	if actor, ok := schoolgateway.PrincipalFrom(ctx); ok && actor.AccountID == accountID && actor.SessionGeneration > 0 {
-		query = query.Where("session_generation = ?", actor.SessionGeneration)
+	if actor, ok := schoolgateway.PrincipalFrom(ctx); ok {
+		if actor.AccountID != accountID {
+			return nil, sessionrepo.ErrInvalidSession
+		}
+		if actor.TenantID != "" || actor.SessionGeneration > 0 {
+			query = query.Where("session_generation = ?", actor.SessionGeneration)
+		}
 	}
 	err := query.Order("created_at DESC").
 		Limit(100).
@@ -112,10 +117,18 @@ func (repository *Repository) List(ctx context.Context, accountID string) ([]ent
 }
 
 func (repository *Repository) Revoke(ctx context.Context, accountID string, sessionID string) error {
-	result := coredatabase.TransactionDB(ctx, repository.db).
+	query := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
-		Where("account_id = ? AND session_id = ? AND revoked_at IS NULL", accountID, sessionID).
-		Update("revoked_at", time.Now().UTC())
+		Where("account_id = ? AND session_id = ? AND revoked_at IS NULL", accountID, sessionID)
+	if actor, ok := schoolgateway.PrincipalFrom(ctx); ok {
+		if actor.AccountID != accountID {
+			return sessionrepo.ErrInvalidSession
+		}
+		if actor.TenantID != "" || actor.SessionGeneration > 0 {
+			query = query.Where("session_generation = ?", actor.SessionGeneration)
+		}
+	}
+	result := query.Update("revoked_at", time.Now().UTC())
 	if result.Error != nil {
 		return result.Error
 	}

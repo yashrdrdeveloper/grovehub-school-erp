@@ -51,7 +51,7 @@ func (verifier *Verifier) VerifyDelegatedSession(ctx context.Context, sessionID 
 
 func (verifier *Verifier) principalForSession(ctx context.Context, session entity.Session) (schoolgateway.Principal, error) {
 	account, err := verifier.accounts.FindByID(ctx, session.AccountID)
-	if err != nil || account.Status != entity.Active {
+	if err != nil || account.AccountID != session.AccountID || account.Status != entity.Active {
 		return schoolgateway.Principal{}, errors.New("account is not active")
 	}
 
@@ -63,8 +63,8 @@ func (verifier *Verifier) principalForSession(ctx context.Context, session entit
 	projectID := ""
 	if tenantID != "" {
 		state, err := schoolgateway.ResolveTenantState(ctx, tenantID)
-		if err != nil {
-			return schoolgateway.Principal{}, err
+		if err != nil || !state.Active || state.Generation != session.SessionGeneration {
+			return schoolgateway.Principal{}, schoolgateway.ErrTenantDenied
 		}
 		projectID = state.ProjectID
 	}

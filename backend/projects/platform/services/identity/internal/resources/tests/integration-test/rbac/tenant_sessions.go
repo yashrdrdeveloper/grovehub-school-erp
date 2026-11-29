@@ -10,6 +10,8 @@ import (
  "gorm.io/gorm"
  schoolgateway "grovehub/libs/platform/session"
  "grovehub/services/identity/internal/app/entity"
+ accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
+ securityimpl "grovehub/services/identity/internal/app/services/security/impl"
  sessionrepo "grovehub/services/identity/internal/app/repository/session"
  sessionimpl "grovehub/services/identity/internal/app/repository/session/impl"
 )
@@ -44,6 +46,37 @@ func verifyTenantSessionReconciliation(ctx context.Context, db *gorm.DB) {
  Expect(err).NotTo(HaveOccurred())
  Expect(listed).To(HaveLen(1))
  Expect(listed[0].SessionID).To(Equal(fresh.SessionID))
+ _,err=sessions.List(actorCtx,other)
+ Expect(err).To(MatchError(sessionrepo.ErrInvalidSession))
+ Expect(sessions.Revoke(actorCtx,other,untouched.SessionID)).To(MatchError(sessionrepo.ErrInvalidSession))
+ Expect(sessions.Revoke(actorCtx,account,stale.SessionID)).To(MatchError(sessionrepo.ErrInvalidSession))
+ Expect(sessions.Revoke(actorCtx,account,future.SessionID)).To(MatchError(sessionrepo.ErrInvalidSession))
+
+ verifier:=securityimpl.New(accountimpl.New(tx),sessions,nil)
+ delegated,ok:=verifier.(interface{
+  VerifyDelegatedSession(context.Context,string)(schoolgateway.Principal,error)
+ })
+ Expect(ok).To(BeTrue())
+ project:=uuid.NewString()
+ stateCtx:=schoolgateway.WithTenantStateLookup(ctx,func(_ context.Context,id string)(schoolgateway.TenantState,error){
+  if id!=tenant{return schoolgateway.TenantState{},schoolgateway.ErrTenantDenied}
+  return schoolgateway.TenantState{ProjectID:project,Active:true,Generation:2},nil
+ })
+ verified,err:=delegated.VerifyDelegatedSession(stateCtx,fresh.SessionID)
+ Expect(err).NotTo(HaveOccurred())
+ Expect(verified.ProjectID).To(Equal(project))
+ Expect(verified.TenantID).To(Equal(tenant))
+ for _,item:=range []entity.Session{legacy,stale,future,untouched}{
+  _,err=delegated.VerifyDelegatedSession(stateCtx,item.SessionID)
+  Expect(err).To(HaveOccurred())
+ }
+ inactiveCtx:=schoolgateway.WithTenantStateLookup(ctx,func(context.Context,string)(schoolgateway.TenantState,error){
+  return schoolgateway.TenantState{ProjectID:project,Active:false,Generation:2},nil
+ })
+ _,err=delegated.VerifyDelegatedSession(inactiveCtx,fresh.SessionID)
+ Expect(err).To(MatchError(schoolgateway.ErrTenantDenied))
+ _,err=delegated.VerifyDelegatedSession(ctx,fresh.SessionID)
+ Expect(err).To(MatchError(schoolgateway.ErrTenantDenied))
  count,err:=cleanup.RevokeBefore(ctx,tenant,2)
  Expect(err).NotTo(HaveOccurred());Expect(count).To(Equal(int64(2)))
  count,err=cleanup.RevokeBefore(ctx,tenant,2)
