@@ -14,8 +14,6 @@ type (
 	Activity            = dto.Activity
 	InvitationEvent     = dto.InvitationEvent
 	OperatorActivity    = dto.OperatorActivity
-	SchoolRenameReceipt = dto.SchoolRenameReceipt
-	SchoolStatusReceipt = dto.SchoolStatusReceipt
 )
 
 const (

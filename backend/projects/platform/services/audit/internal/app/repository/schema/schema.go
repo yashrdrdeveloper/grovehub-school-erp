@@ -5,5 +5,5 @@ type Repository interface {
 	CheckRejection() error
 	CheckReceipt() error
 	CheckOperator() error
-	CheckSchoolReceipt() error
+	CheckMutationReceipt() error
 }

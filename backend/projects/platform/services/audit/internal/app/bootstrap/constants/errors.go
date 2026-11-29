@@ -11,6 +11,6 @@ var (
 	RejectionMigrationRequired     = coreerrors.NewDefinition("AUDIT_REJECTION_MIGRATION_REQUIRED", "audit rejection migrations required")
 	ReceiptMigrationRequired       = coreerrors.NewDefinition("AUDIT_RECEIPT_MIGRATION_REQUIRED", "audit receipt migrations required")
 	OperatorMigrationRequired      = coreerrors.NewDefinition("AUDIT_OPERATOR_MIGRATION_REQUIRED", "operator audit migration required")
-	SchoolReceiptMigrationRequired = coreerrors.NewDefinition("AUDIT_SCHOOL_RECEIPT_MIGRATION_REQUIRED", "school receipt migration required")
+	MutationReceiptMigrationRequired = coreerrors.NewDefinition("AUDIT_MUTATION_RECEIPT_MIGRATION_REQUIRED", "mutation receipt migration required")
 	MonitoringFailed               = coreerrors.NewDefinition("AUDIT_MONITORING_FAILED", "audit monitoring initialization failed")
 )

@@ -20,18 +20,6 @@ func ValidSearch(input dto.SearchInput) bool {
 		input.RowSize >= operator.MinRowSize && input.RowSize <= operator.MaxRowSize
 }
 
-func ValidReceiptSearch(input dto.ReceiptSearchInput) bool {
-	if !ValidSearch(input.SearchInput) || (input.SchoolID != "" && !ValidID(input.SchoolID)) {
-		return false
-	}
-
-	switch input.Operation {
-	case "", operator.Rename, operator.Activate, operator.Disable:
-		return true
-	}
-
-	return false
-}
 
 func validOccurrenceTime(value time.Time) bool {
 	return !value.IsZero() && !value.After(time.Now().Add(5*time.Minute))
@@ -46,13 +34,4 @@ func ValidActivity(a producer.OperatorActivity) bool {
 		helpers.ValidOperation(a.Operation) && validOptionalID(a.CorrelationID) && validOccurrenceTime(a.OccurredAt)
 }
 
-func ValidRename(a producer.SchoolRenameReceipt) bool {
-	return ValidID(a.ExecutionID) && ValidID(a.SchoolID) && a.PreviousVersion >= 1 &&
-		validOptionalID(a.CorrelationID) && validOccurrenceTime(a.OccurredAt)
-}
 
-func ValidStatus(a producer.SchoolStatusReceipt) bool {
-	return ValidID(a.ExecutionID) && ValidID(a.SchoolID) && a.PreviousVersion >= 1 &&
-		validOptionalID(a.CorrelationID) && validOccurrenceTime(a.OccurredAt) &&
-		(a.Operation == operator.Activate || a.Operation == operator.Disable)
-}

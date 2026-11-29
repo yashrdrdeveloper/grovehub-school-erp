@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"time"
 
-	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/gateway"
 	corehttp "grovehub/libs/core/http"
 	"grovehub/libs/core/pipeline"
@@ -28,18 +27,6 @@ func Authorized(r *http.Request, subject, scope string) bool {
 		claims.ActorGID == "" && claims.TenantID == "" && claims.SessionID == ""
 }
 
-// ValidateReceipt checks the decoded school identifier against the authenticated issuer.
-func ValidateReceipt[T any](r *http.Request, validate func(T) error, schoolID func(T) string, issuer, scope string) func(T) error {
-	return func(input T) error {
-		if err := validate(input); err != nil {
-			return err
-		}
-		if !Authorized(r, issuer+":"+schoolID(input), scope) {
-			return coreerrors.NewError(definitions.OperatorForbidden)
-		}
-		return nil
-	}
-}
 
 // Run configures the common restricted Audit transport without duplicating the REST pipeline.
 func Run[Q corerequest.Contract, R any](w http.ResponseWriter, r *http.Request, policy Policy, config pipeline.StructConfig[Q, R]) {

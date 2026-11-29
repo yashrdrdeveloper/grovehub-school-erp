@@ -27,7 +27,7 @@ func (r *schemaRepository) CheckActivity() error      { return r.check() }
 func (r *schemaRepository) CheckRejection() error     { return r.check() }
 func (r *schemaRepository) CheckReceipt() error       { return r.check() }
 func (r *schemaRepository) CheckOperator() error      { return r.check() }
-func (r *schemaRepository) CheckSchoolReceipt() error { return r.check() }
+func (r *schemaRepository) CheckMutationReceipt() error { return r.check() }
 
 func TestCheckSchema(t *testing.T) {
 	cause := errors.New("missing column")
@@ -36,7 +36,7 @@ func TestCheckSchema(t *testing.T) {
 		constants.RejectionMigrationRequired,
 		constants.ReceiptMigrationRequired,
 		constants.OperatorMigrationRequired,
-		constants.SchoolReceiptMigrationRequired,
+		constants.MutationReceiptMigrationRequired,
 	}
 
 	for i, definition := range definitions {
