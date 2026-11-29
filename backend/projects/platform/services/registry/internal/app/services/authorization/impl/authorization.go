@@ -60,6 +60,7 @@ func (s *AuthorizationService) Verify(ctx context.Context, request client.Reques
 		claims.TenantID != "" || claims.ActorGID != "" || claims.SessionID != "" ||
 		now.Before(value.ValidFrom) || !now.Before(value.ValidUntil) ||
 		claims.IssuedAt.Before(value.ValidFrom) || claims.IssuedAt.Before(value.WorkloadUpdatedAt) ||
+		value.GrantCreatedAt.IsZero() || claims.IssuedAt.Before(value.GrantCreatedAt) ||
 		claims.ExpiresAt.After(value.ValidUntil) {
 		return nil, scope.ErrDenied
 	}

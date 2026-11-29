@@ -190,10 +190,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 			targets = append(targets, other, pendingTenant)
 		}
 		for _, target := range targets {
-			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability) VALUES(?,?,?,?,'TENANT',?)",uuid.NewString(),workloadID,projectID,target,credential.config.Scopes[0]).Error)
+			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,created_at) VALUES(?,?,?,?,'TENANT',?,now()-interval '1 minute')",uuid.NewString(),workloadID,projectID,target,credential.config.Scopes[0]).Error)
 		}
 		if credential.config.KeyID == tenantKey.config.KeyID {
-			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability) VALUES(?,?,?,?,'TENANT','registry.tenant.read')",uuid.NewString(),workloadID,projectID,school).Error)
+			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,created_at) VALUES(?,?,?,?,'TENANT','registry.tenant.read',now()-interval '1 minute')",uuid.NewString(),workloadID,projectID,school).Error)
 		}
 	}
 	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{DB: db, Audience: "platform"})
@@ -512,6 +512,43 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	if resp.StatusCode != 200 || !page.Success || len(page.Data.Records) != 1 || page.Data.Records[0].ProjectID != projectID || page.Data.Records[0].TenantID != school || page.Data.Records[0].Operation != "DISABLE" || page.Data.Records[0].PreviousVersion != "1" {
 		t.Fatal("incorrect filtered receipt", resp.StatusCode, page)
 	}
+	// Revocation and regrant must not restore a previously issued credential.
+	var readerWorkload string
+	must(t, db.Raw("SELECT workload_id::text FROM registry.workload_keys WHERE key_id=?", readerKey.config.KeyID).Scan(&readerWorkload).Error)
+	if readerWorkload == "" {
+		t.Fatal("missing receipt reader workload")
+	}
+	must(t, db.Exec("DELETE FROM registry.workload_grants WHERE workload_id=? AND target_project_id=? AND target_tenant_id=? AND capability='audit.receipt.read'", readerWorkload, projectID, school).Error)
+	checkReceiptAccess := func(credential string, expected int) {
+		t.Helper()
+		request, err := http.NewRequestWithContext(ctx, "POST", platform.URL+receiptPath+"/search", bytes.NewBufferString(raw))
+		must(t, err)
+		request.Header.Set("Authorization", "Bearer "+credential)
+		request.Header.Set("Content-Type", "application/json")
+		response, err := client.Do(request)
+		must(t, err)
+		defer response.Body.Close()
+		if response.StatusCode != expected {
+			t.Fatalf("receipt access: got %d, want %d", response.StatusCode, expected)
+		}
+	}
+	checkReceiptAccess(token, 403)
+	must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability) VALUES(?,?,?,?,'TENANT','audit.receipt.read')", uuid.NewString(), readerWorkload, projectID, school).Error)
+	checkReceiptAccess(token, 403)
+	// Credentials use whole-second issuance times; a fresh credential is
+	// accepted after the new grant's precise creation timestamp.
+	waitFor(t, ctx, 5*time.Second, func() bool {
+		var ready bool
+		err := db.Raw("SELECT created_at <= date_trunc('second',now()) FROM registry.workload_grants WHERE workload_id=? AND target_project_id=? AND target_tenant_id=? AND capability='audit.receipt.read'", readerWorkload, projectID, school).Scan(&ready).Error
+		return err == nil && ready
+	})
+	reissued, err := core.SignWorkload(readerKey.config.KeyID, readerKey.config.Issuer, readerKey.private, core.WorkloadClaims{
+		Subject: readerKey.config.Subject, Audience: "platform", Scopes: readerKey.config.Scopes,
+		TargetScope: "TENANT", TargetProjectID: projectID, TargetTenantID: school,
+		RequestMethod: "POST", RequestURI: receiptPath+"/search", ExpiresAt: time.Now().Add(time.Minute),
+	})
+	must(t, err)
+	checkReceiptAccess(reissued, 200)
 	// School process availability must no longer control Platform tenant state.
 	must(t, schoolProcess.Process.Kill())
 	_ = schoolProcess.Wait()

@@ -46,7 +46,7 @@ func TestLiveVerification(t *testing.T) {
 		WorkloadID: workloadID, CallerProjectID: callerID, Issuer: "issuer",
 		Subject: "executor", PublicKey: public,
 		ValidFrom: now.Add(-time.Hour), ValidUntil: now.Add(time.Hour),
-		WorkloadUpdatedAt: now.Add(-time.Hour),
+		WorkloadUpdatedAt: now.Add(-time.Hour), GrantCreatedAt: now.Add(-time.Hour),
 	}}
 	service := impl.NewAuthorizationService(repo, "platform-dev")
 	claims := coregateway.WorkloadClaims{
@@ -97,6 +97,11 @@ func TestLiveVerification(t *testing.T) {
 	repo.err = errors.New("revoked or unavailable")
 	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) { t.Fatal("revocation failed closed") }
 	repo.err = nil
+	repo.value.GrantCreatedAt = time.Now().Add(time.Second)
+	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) { t.Fatal("pre-grant credential accepted after regrant") }
+	repo.value.GrantCreatedAt = time.Time{}
+	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) { t.Fatal("missing grant creation time accepted") }
+	repo.value.GrantCreatedAt = now.Add(-time.Hour)
 	repo.value.WorkloadUpdatedAt = time.Now().Add(time.Second)
 	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) { t.Fatal("pre-reactivation token accepted") }
 }

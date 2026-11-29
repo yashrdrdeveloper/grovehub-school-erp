@@ -40,4 +40,5 @@ type Credential struct {
 	ValidFrom         time.Time
 	ValidUntil        time.Time
 	WorkloadUpdatedAt time.Time
+	GrantCreatedAt    time.Time
 }

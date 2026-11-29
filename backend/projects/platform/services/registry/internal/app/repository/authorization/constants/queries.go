@@ -3,7 +3,8 @@ package constants
 // Resolve uses one statement to observe a consistent snapshot of the live key,
 // workload, owning project, exact grant and target state. NULL is never a wildcard.
 const Resolve = `SELECT w.workload_id, COALESCE(w.project_id::text, '') AS caller_project_id,
-	w.issuer, w.subject, k.public_key, k.valid_from, k.valid_until, w.updated_at AS workload_updated_at
+	w.issuer, w.subject, k.public_key, k.valid_from, k.valid_until, w.updated_at AS workload_updated_at,
+	g.created_at AS grant_created_at
 FROM registry.workload_keys k
 JOIN registry.workloads w ON w.workload_id = k.workload_id
 LEFT JOIN registry.projects owner ON owner.project_id = w.project_id
