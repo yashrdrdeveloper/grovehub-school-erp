@@ -106,6 +106,20 @@ capability and exact project/tenant target. Browser credentials are not
 forwarded. Registry still verifies every request against live database state.
 Do not manufacture a trusted execution context or bypass controllers.
 
-The generated client calls are in-process HTTP dispatch, not network clients.
-Independent projects must provide a separate authenticated network transport;
-the route contracts do not imply that remote transport is already implemented.
+The generated client calls use the same handler contract for local and remote
+execution. Independent projects can construct a network handler with
+`authorization.NewRemoteHandler(authorization.RemoteConfig{...})` and pass it
+to `registry.NewProjectClient`, `NewTenantClient` or `NewWorkloadClient`.
+Supply the Platform origin, deployment audience, issuer, subject, key ID and
+caller-owned Ed25519 private key. The origin must use HTTPS (HTTP is permitted
+only on numeric loopback addresses). The generic Core gateway transport pins
+the origin, rejects redirects, limits response size, and strips browser
+credentials. Registry's outbound policy derives exactly one capability and
+target from the method and canonical route parameters, not request headers.
+Unknown operations, invalid identifiers and query strings are rejected before
+network dispatch. Remote calls do not imply a shared transaction or a trusted
+execution context; the destination checks all live grants independently.
+There are no application-level automatic retries. The calling workload must
+handle uncertain mutation outcomes and key rotation. The remote policies must
+remain synchronized with annotated controller routes; tests exercise all
+thirteen current operations.
