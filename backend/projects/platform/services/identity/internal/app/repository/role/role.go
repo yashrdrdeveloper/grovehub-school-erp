@@ -47,6 +47,7 @@ type Detail struct {
 }
 
 // Repository is internal persistence, not an authorization boundary.
+// @Repository entity=Role
 type Repository interface {
 	CreateDraft(ctx context.Context, draft Draft) (Detail, error)
 	FindByID(ctx context.Context, tenantID string, roleID string) (Detail, error)

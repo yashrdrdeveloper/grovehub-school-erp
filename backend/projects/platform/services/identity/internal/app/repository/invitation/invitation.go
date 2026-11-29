@@ -7,6 +7,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 )
 
+// @Repository entity=Invitation
 type Repository interface {
 	Queue(ctx context.Context, invitation entity.Invitation) error
 	Claim(ctx context.Context, now time.Time) (entity.Invitation, bool, error)

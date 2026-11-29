@@ -10,6 +10,7 @@ import (
 var ErrNotFound = errors.New("credential not found")
 
 // Repository persists password credentials. It never exposes hashes to DTOs.
+// @Repository entity=PasswordCredential
 type Repository interface {
 	Find(ctx context.Context, accountID string) (entity.PasswordCredential, error)
 	Create(ctx context.Context, credential entity.PasswordCredential) error

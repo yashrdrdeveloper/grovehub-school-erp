@@ -12,6 +12,7 @@ var ErrInvalidToken = errors.New("invalid or expired token")
 var ErrAttemptsExceeded = errors.New("setup attempts exhausted")
 var ErrResetAttemptsExceeded = errors.New("password reset attempts exhausted")
 
+// @Repository entity=PasswordToken
 type Repository interface {
 	Issue(ctx context.Context, token entity.PasswordToken) error
 	Consume(ctx context.Context, hash string, purpose entity.TokenPurpose, now time.Time) (string, error)

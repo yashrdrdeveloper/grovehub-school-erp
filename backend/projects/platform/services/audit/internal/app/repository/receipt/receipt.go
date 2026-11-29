@@ -11,6 +11,7 @@ import (
 
 var ErrConflict = errors.New("mutation receipt conflict")
 
+// @Repository entity=MutationReceipt
 type Repository interface {
 	Insert(context.Context, entity.MutationReceipt) error
 	Get(context.Context, scope.Target, string) (entity.MutationReceipt, error)

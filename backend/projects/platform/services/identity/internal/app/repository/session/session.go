@@ -10,6 +10,7 @@ import (
 
 var ErrInvalidSession = errors.New("invalid or expired session")
 
+// @Repository entity=Session
 type Repository interface {
 	Create(ctx context.Context, session entity.Session) error
 	FindAccess(ctx context.Context, digest string, now time.Time) (entity.Session, error)

@@ -39,6 +39,7 @@ type ReviewRecord struct {
 
 // Repository is an internal persistence contract. Every mutation and its
 // prerequisite reads must use the same tenant authority transaction.
+// @Repository entity=ApprovalRequest
 type Repository interface {
 	Now(ctx context.Context) (time.Time, error)
 	ActivePolicy(ctx context.Context, tenantID string, kind approval.RequestType) (Policy, error)
