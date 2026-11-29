@@ -41,10 +41,10 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
     if err := b.settings.Validate(); err != nil { return nil, err }
     if b.logger == nil { b.logger = slog.Default() }
     store := b.newRepository()
-    service, err := b.newMessaging(store)
+    service, transport, err := b.newMessaging(store)
     if err != nil { return nil, err }
     client := b.newClient(service)
-    stop, done := b.newEvents(store, client)
+    stop, done := b.newEvents(store, transport)
     return &runtime{messagingClient: client, eventStore: store, provider: service, stop: stop, done: done}, nil
 }
 

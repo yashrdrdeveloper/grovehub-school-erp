@@ -10,15 +10,15 @@ import (
 )
 
 // newMessaging assembles provider-neutral services, not an HTTP controller.
-func (b *builder) newMessaging(store client.EventStore) (messagingservice.Service, error) {
+func (b *builder) newMessaging(store client.EventStore) (messagingservice.Service, client.Publisher, error) {
     adapter, err := natsadapter.New(b.settings)
-    if err != nil { return nil, err }
+    if err != nil { return nil, nil, err }
     registry := strategies.NewRegistry[strategies.Strategy]()
     registry.Register(config.ProviderNATS, adapter)
     service, err := serviceimpl.NewMessagingService(b.settings.Provider, registry, store)
     if err != nil {
         _ = adapter.Close()
-        return nil, err
+        return nil, nil, err
     }
-    return service, nil
+    return service, adapter, nil
 }

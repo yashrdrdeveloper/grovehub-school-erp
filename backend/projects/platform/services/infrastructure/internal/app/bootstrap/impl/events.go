@@ -10,7 +10,7 @@ import (
 )
 
 // Events owns the dispatcher lifecycle, not the HTTP client or publisher.
-func (b *builder) newEvents(store repository.Repository, publisher client.MessagingClient) (context.CancelFunc, <-chan struct{}) {
+func (b *builder) newEvents(store repository.Repository, publisher client.Publisher) (context.CancelFunc, <-chan struct{}) {
     dispatcher := dispatch.NewDispatcher(store, publisher, b.logger)
     ctx, cancel := context.WithCancel(context.Background())
     done := make(chan struct{})

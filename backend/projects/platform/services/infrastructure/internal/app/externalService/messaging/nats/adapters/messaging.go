@@ -2,6 +2,9 @@ package adapters
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"net"
 	"net/url"
@@ -86,7 +89,16 @@ func (adapter *Adapter) Publish(
 	payload []byte,
 	metadata map[string]string,
 ) error {
-	msg := message.NewMessage(watermill.NewUUID(), payload)
+	// JetStream deduplication is scoped by the complete durable event identity.
+	if metadata["scope-level"] == "" || metadata["event-id"] == "" {
+		return errors.New("missing scoped event identity")
+	}
+	key, err := json.Marshal([]string{metadata["scope-level"], metadata["project-id"], metadata["tenant-id"], metadata["event-id"]})
+	if err != nil {
+		return err
+	}
+	digest := sha256.Sum256(key)
+	msg := message.NewMessage(hex.EncodeToString(digest[:]), payload)
 	msg.SetContext(ctx)
 
 	for key, value := range metadata {

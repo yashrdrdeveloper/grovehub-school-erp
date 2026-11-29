@@ -28,6 +28,11 @@ func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
 	}
 
 	target := execution.Target
+	if event.EventID != "" {
+		if claimed, exists := event.Metadata["event-id"]; exists && claimed != event.EventID {
+			return dto.Event{}, scope.ErrDenied
+		}
+	}
 	expected := map[string]string{
 		projectKey: target.ProjectID,
 		tenantKey: target.TenantID,
@@ -46,6 +51,9 @@ func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
 		} else {
 			delete(metadata, key)
 		}
+	}
+	if event.EventID != "" {
+		metadata["event-id"] = event.EventID
 	}
 	event.Metadata = metadata
 	return event, nil

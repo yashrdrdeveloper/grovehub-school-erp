@@ -22,7 +22,11 @@ func New(provider providerstrategies.Strategy, store client.EventStore) publishs
 	return &publishStrategy{provider: provider, store: store}
 }
 func (strategy *publishStrategy) Publish(ctx context.Context, topic string, payload []byte, metadata map[string]string) error {
-	if err := strategy.provider.Publish(ctx, topic, payload, metadata); err != nil {
+	event, err := helpers.Authorize(ctx, topic, payload, metadata)
+	if err != nil {
+		return err
+	}
+	if err := strategy.provider.Publish(ctx, event.Topic, event.Payload, event.Metadata); err != nil {
 		return coreerrors.Wrap(errorcode.MessagingPublishFailed, err)
 	}
 	return nil
@@ -35,5 +39,9 @@ func (strategy *publishStrategy) PublishWithOptions(ctx context.Context, topic s
 		return errorcode.ErrInvalidStore
 	}
 	// The EventStore uses the business UnitOfWork transaction bound to ctx.
-	return strategy.store.Enqueue(ctx, helpers.NewMessage(topic, payload, metadata))
+	event, err := helpers.Authorize(ctx, topic, payload, metadata)
+	if err != nil {
+		return err
+	}
+	return strategy.store.Enqueue(ctx, event)
 }

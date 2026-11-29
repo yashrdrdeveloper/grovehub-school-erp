@@ -31,8 +31,12 @@ exists. The calling domain must independently validate the original envelope.
 The outbox requires verified execution for every enqueue, including explicit
 platform operations, and rejects conflicting or unverified ownership claims.
 The caller cannot assign a project or tenant by supplying headers alone.
-There is no unscoped enqueue fallback. Direct broker publication and broker
-authorization remain separate boundaries.
+There is no unscoped enqueue fallback. Public direct publication requires a
+verified system or workload execution with the exact `messaging.publish.<topic>`
+capability; wildcard subjects are rejected. The internal dispatcher alone uses
+the raw transport, after reading scoped durable rows. JetStream message IDs
+are derived from the full event identity. Broker-server ACL configuration is
+still a separate deployment responsibility.
 
 Infrastructure owns the only outbox migration; Foundation does not create or
 copy an earlier outbox. Recreate development databases for the clean schema.
