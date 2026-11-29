@@ -2,7 +2,7 @@ package config
 
 import "grovehub/libs/core/annotation"
 
-// Config is decoded once at startup; an invalid tenant-required flag fails closed.
+// Config is decoded once at startup. Registry is the authoritative tenant owner.
 // @Configuration
 type Config struct {
 	// @Env
@@ -11,21 +11,12 @@ type Config struct {
 	// @Env
 	AllowedOrigin string `env:"IDENTITY_ALLOWED_ORIGIN"`
 	// @Env
-	RegistryAudience string `env:"PLATFORM_REGISTRY_AUDIENCE"`
+	// @Default
+	RegistryAudience string `env:"PLATFORM_REGISTRY_AUDIENCE" default:"platform"`
 	// @Env
 	SessionProjectID string `env:"PLATFORM_SESSION_PROJECT_ID"`
 	// @Env
 	Workload string `env:"PLATFORM_WORKLOAD_CONFIG"`
-	// @Env
-	TenantOrigin string `env:"PLATFORM_TENANT_ACCESS_ORIGIN"`
-	// @Env
-	TenantKeyID string `env:"PLATFORM_TENANT_ACCESS_KEY_ID"`
-	// @Env
-	// @Secret
-	TenantPrivateKey string `env:"PLATFORM_TENANT_ACCESS_PRIVATE_KEY" secret:"true"`
-	// @Env
-	// @Default
-	TenantRequired bool `env:"PLATFORM_TENANT_ACCESS_REQUIRED" default:"false"`
 }
 
 func FromEnv() (Config, error) {

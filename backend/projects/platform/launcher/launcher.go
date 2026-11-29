@@ -13,7 +13,6 @@ import (
 	commandbootstrap "grovehub/launcher/internal/src/operations/command/bootstrap"
 	"grovehub/launcher/internal/src/operations/command/registry"
 	external "grovehub/launcher/internal/src/services/gateway/operations/external/impl"
-	tenantaccess "grovehub/launcher/internal/src/services/gateway/operations/tenant/access"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
@@ -56,12 +55,6 @@ type DelegatedIdentity interface {
 	VerifyDelegatedSession(context.Context, string) (session.Principal, error)
 	session.ProtectedRouteAuthorizer
 	session.AccessVerifier
-}
-
-type TenantAccessConfig = tenantaccess.TenantAccessConfig
-
-func NewTenantState(c TenantAccessConfig) (session.TenantStateLookup, error) {
-	return tenantaccess.NewTenantState(c)
 }
 
 func NewWorkloadVerifier(raw string, identity DelegatedIdentity, webhook coregateway.WorkloadVerifier, checks ...session.TenantCheck) (coregateway.WorkloadVerifier, error) {

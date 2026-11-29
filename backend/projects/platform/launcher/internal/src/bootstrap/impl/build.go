@@ -64,20 +64,11 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		}
 	}()
 
-	var tenantState session.TenantStateLookup
-	var tenantCheck session.TenantCheck
 	if b.config.RegistryAudience == "" {
-		tenantState, tenantCheck, err = b.newTenantState()
-		if err != nil {
-			return nil, err
-		}
-	} else {
-		// A Registry-bound deployment must not fall back to a legacy
-		// project-specific endpoint when Registry is unavailable.
-		if (b.config.SessionProjectID != "" && utils.ValidateUUID(b.config.SessionProjectID) != nil) ||
-			b.config.TenantOrigin != "" || b.config.TenantKeyID != "" || b.config.TenantPrivateKey != "" {
-			return nil, fmt.Errorf("invalid or conflicting Registry session configuration")
-		}
+		return nil, fmt.Errorf("Registry audience required")
+	}
+	if b.config.SessionProjectID != "" && utils.ValidateUUID(b.config.SessionProjectID) != nil {
+		return nil, fmt.Errorf("invalid Registry session configuration")
 	}
 
 	databaseCtx, cancelDatabase := context.WithTimeout(ctx, 5*time.Second)
@@ -96,19 +87,14 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		_ = sqlDB.Close()
 	})
 
-	var registryRuntime registry.Module
-	if b.config.RegistryAudience != "" {
-		registryRuntime, err = registry.Bootstrap().Build(registry.Dependencies{
-			DB: db, Audience: b.config.RegistryAudience,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("initialize Registry: %w", err)
-		}
+	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{
+		DB: db, Audience: b.config.RegistryAudience,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("initialize Registry: %w", err)
 	}
-	if registryRuntime != nil {
-		tenantState = registry.NewTenantStateLookup(db)
-		tenantCheck = session.ActiveTenantCheck(tenantState)
-	}
+	tenantState := registry.NewTenantStateLookup(db)
+	tenantCheck := session.ActiveTenantCheck(tenantState)
 
 	modules, err := b.newServices(ctx, db, tenantState, cleanup)
 	if err != nil {
@@ -117,13 +103,11 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 
 	mux := http.NewServeMux()
 	ownedRoutes := http.NewServeMux()
-	if registryRuntime != nil {
-		registryRuntime.RegisterHTTP(mux)
-		registryRuntime.RegisterHTTP(ownedRoutes)
-		for _, targetMux := range []*http.ServeMux{mux, ownedRoutes} {
-			if err := audit.RegisterScopedHTTP(targetMux, modules.auditDB, registryRuntime.Authorization()); err != nil {
-				return nil, fmt.Errorf("initialize scoped Audit routes: %w", err)
-			}
+	registryRuntime.RegisterHTTP(mux)
+	registryRuntime.RegisterHTTP(ownedRoutes)
+	for _, targetMux := range []*http.ServeMux{mux, ownedRoutes} {
+		if err := audit.RegisterScopedHTTP(targetMux, modules.auditDB, registryRuntime.Authorization()); err != nil {
+			return nil, fmt.Errorf("initialize scoped Audit routes: %w", err)
 		}
 	}
 	draining := &atomic.Bool{}

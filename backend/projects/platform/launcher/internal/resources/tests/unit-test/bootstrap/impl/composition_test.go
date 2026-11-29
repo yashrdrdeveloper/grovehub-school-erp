@@ -192,6 +192,13 @@ func compositionLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
+func expectScopedAuditSchema(fixture *compositionFixture) {
+	for range 2 {
+		fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.mutation_receipts LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
+		fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.project_activities LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
+	}
+}
+
 // @Testing suite=LauncherBootstrapImplementation
 func CompositionSpecs() {
 	Describe("Platform composition", func() {
@@ -209,13 +216,14 @@ func CompositionSpecs() {
 				{"audit database", []string{"identity", "integration", "foundation", "infrastructure"}},
 				{"audit", []string{"audit database", "identity", "integration", "foundation", "infrastructure"}},
 				{"audit pool", []string{"audit", "audit database", "identity", "integration", "foundation", "infrastructure"}},
-				{"gateway", []string{"audit", "audit database", "identity", "integration", "foundation", "infrastructure"}},
+				{"gateway", []string{"tenant worker", "audit", "audit database", "identity", "integration", "foundation", "infrastructure"}},
 			} {
 				By(tc.failure)
 				fixture := newCompositionFixture(tc.failure)
-				cfg := config.Config{Address: "127.0.0.1:0"}
+				cfg := config.Config{Address: "127.0.0.1:0", RegistryAudience: "platform"}
 				if tc.failure == "gateway" {
 					cfg.Workload = "{"
+					expectScopedAuditSchema(fixture)
 				}
 
 				runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
@@ -226,10 +234,11 @@ func CompositionSpecs() {
 		})
 		It("builds all modules, checks readiness of every dependency and drains before closing", func() {
 			fixture := newCompositionFixture("")
-			cfg := config.Config{Address: "127.0.0.1:0"}
+			expectScopedAuditSchema(fixture)
+			cfg := config.Config{Address: "127.0.0.1:0", RegistryAudience: "platform"}
 			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
 			Expect(err).NotTo(HaveOccurred())
-			Expect(fixture.started).To(Equal([]string{"database", "infrastructure", "foundation", "integration", "identity", "audit database", "audit", "server"}))
+			Expect(fixture.started).To(Equal([]string{"database", "infrastructure", "foundation", "integration", "identity", "audit database", "audit", "tenant worker", "server"}))
 			Expect(fixture.handler).NotTo(BeNil())
 			call := func(path string) int {
 				w := httptest.NewRecorder()
@@ -268,14 +277,14 @@ func CompositionSpecs() {
 			Expect(runtime.Run()).To(Succeed())
 			runtime.Close()
 			runtime.Close()
-			Expect(fixture.closed).To(Equal([]string{"audit", "audit database", "identity", "integration", "foundation", "infrastructure"}))
+			Expect(fixture.closed).To(Equal([]string{"tenant worker", "audit", "audit database", "identity", "integration", "foundation", "infrastructure"}))
 		})
-		It("rejects conflicting Registry configuration before opening resources", func() {
+		It("rejects missing Registry configuration before opening resources", func() {
 			fixture := newCompositionFixture("")
-			cfg := config.Config{RegistryAudience: "platform", TenantOrigin: "https://school.example"}
+			cfg := config.Config{}
 			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
 			Expect(runtime).To(BeNil())
-			Expect(err).To(MatchError(ContainSubstring("conflicting Registry session configuration")))
+			Expect(err).To(MatchError(ContainSubstring("Registry audience required")))
 			Expect(fixture.started).To(BeEmpty())
 		})
 		It("rejects invalid Registry audience and closes the database", func() {
@@ -309,12 +318,6 @@ func CompositionSpecs() {
 			Expect(fixture.auditMock.ExpectationsWereMet()).To(Succeed())
 			runtime.Close()
 			Expect(fixture.closed).To(Equal([]string{"tenant worker", "audit", "audit database", "identity", "integration", "foundation", "infrastructure"}))
-		})
-		It("rejects malformed required-tenant configuration before opening resources", func() {
-			GinkgoT().Setenv("PLATFORM_TENANT_ACCESS_REQUIRED", "invalid")
-			runtime, err := impl.New(nil).Build()
-			Expect(runtime).To(BeNil())
-			Expect(err).To(MatchError(ContainSubstring("load launcher configuration")))
 		})
 	})
 }
