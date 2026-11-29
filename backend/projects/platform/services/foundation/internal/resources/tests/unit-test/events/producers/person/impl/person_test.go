@@ -21,7 +21,7 @@ func Specs() {
 			next := fixtures.Response()
 			outbox.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil)
 			p := producer.New(changed.NewChangedPipeline(strategies.New(), outbox))
-			Expect(p.Enqueue(context.Background(), ops.Created, nil, &next)).To(Succeed())
+			Expect(p.Enqueue(fixtures.Execution(context.Background()), ops.Created, nil, &next)).To(Succeed())
 		})
 		It("suppresses unchanged updates", func() {
 			outbox := mocks.NewMockOutboxStore(gomock.NewController(GinkgoT()))

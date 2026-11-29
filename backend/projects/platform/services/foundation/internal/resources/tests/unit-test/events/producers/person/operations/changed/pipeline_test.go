@@ -36,7 +36,7 @@ func Specs() {
 		It("enqueues created person events into a mocked outbox", func() {
 			next := fixtures.Response()
 			outbox.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil)
-			Expect(pipeline.Enqueue(context.Background(), flows.Change{Operation: ops.Created, New: &next})).To(Succeed())
+			Expect(pipeline.Enqueue(fixtures.Execution(context.Background()), flows.Change{Operation: ops.Created, New: &next})).To(Succeed())
 		})
 		It("suppresses no-op events and does not enqueue", func() {
 			current := fixtures.Response()
@@ -47,7 +47,7 @@ func Specs() {
 			next := fixtures.Response()
 			failure := errors.New("simulated outbox failure")
 			outbox.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(failure)
-			err := pipeline.Enqueue(context.Background(), flows.Change{Operation: ops.Created, New: &next})
+			err := pipeline.Enqueue(fixtures.Execution(context.Background()), flows.Change{Operation: ops.Created, New: &next})
 			Expect(err).To(MatchError(failure))
 		})
 	})

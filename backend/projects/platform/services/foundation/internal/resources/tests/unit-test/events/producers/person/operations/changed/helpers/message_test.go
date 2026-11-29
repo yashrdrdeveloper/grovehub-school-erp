@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"grovehub/libs/platform/scope"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
@@ -19,7 +21,7 @@ func MessageSpecs() {
 	Describe("BuildMessage", func() {
 		It("serializes a typed changed event for the transactional outbox", func() {
 			next := fixtures.Response()
-			message, err := helpers.BuildMessage(context.Background(), flows.Change{Operation: ops.Created, New: &next})
+			message, err := helpers.BuildMessage(fixtures.Execution(context.Background()), flows.Change{Operation: ops.Created, New: &next})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(message.EventID).NotTo(BeEmpty())
 			Expect(message.Topic).To(Equal(changed.ChangedTopic))
@@ -28,6 +30,14 @@ func MessageSpecs() {
 			Expect(json.Unmarshal(message.Payload, &payload)).To(Succeed())
 			Expect(payload["eventType"]).To(Equal(changed.ChangedType))
 			Expect(payload["aggregateId"]).To(Equal(next.GID))
+			Expect(payload["projectId"]).To(Equal("11111111-1111-4111-8111-111111111111"))
+			Expect(message.Metadata["tenant-id"]).To(Equal("test-tenant"))
+			Expect(message.Metadata["scope-level"]).To(Equal("TENANT"))
+		})
+		It("rejects a mutation without verified scope", func() {
+			next := fixtures.Response()
+			_, err := helpers.BuildMessage(context.Background(), flows.Change{Operation: ops.Created, New: &next})
+			Expect(err).To(MatchError(scope.ErrDenied))
 		})
 	})
 }
