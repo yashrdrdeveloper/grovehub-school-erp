@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"strings"
 
-	"github.com/google/uuid"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
@@ -16,10 +15,6 @@ import (
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/internalcatalog"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/operatoraudit"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/operatorauditread"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/schoolexecution"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/schoolreceipt"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/schoolreceiptread"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/schoolstatusreceipt"
 	core "grovehub/libs/core/gateway"
 )
 
@@ -30,7 +25,6 @@ type strategyCase struct {
 }
 
 func strategyCases() []strategyCase {
-	school := uuid.NewString()
 	return []strategyCase{
 		{"catalog", internalcatalog.InternalCatalogRoute, "/integrations/restricted/providers", "internal-tool", "internal-tool", internalcatalog.InternalCatalogScope, internalcatalog.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
 			c.InternalToolKeys = k
@@ -40,18 +34,6 @@ func strategyCases() []strategyCase {
 		}},
 		{"audit reader", operatorauditread.OperatorAuditReadRoute, "/audit/restricted/operator-activities/search", "internal-tool-audit-reader", "internal-tool-audit-reader", operatorauditread.OperatorAuditReadScope, operatorauditread.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
 			c.OperatorAuditReadKeys = k
-		}},
-		{"school execution", schoolexecution.SchoolAuditCheckRoute, "/audit/restricted/schools/" + school + "/activity-check", schoolexecution.SchoolExecutionIssuer, schoolexecution.SchoolSubjectPrefix + school, schoolexecution.SchoolAuditCheckScope, schoolexecution.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
-			c.SchoolExecutionKeys = k
-		}},
-		{"rename receipt", schoolreceipt.ReceiptRoute, "/audit/restricted/school-rename-receipts", schoolreceipt.ReceiptIssuer, schoolreceipt.ReceiptIssuer + ":" + school, schoolreceipt.ReceiptScope, schoolreceipt.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
-			c.SchoolReceiptKeys = k
-		}},
-		{"receipt reader", schoolreceiptread.ReceiptReadRoute, "/audit/restricted/school-mutation-receipts/search", "internal-tool-school-receipt-reader", "internal-tool-school-receipt-reader", schoolreceiptread.ReceiptReadScope, schoolreceiptread.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
-			c.SchoolReceiptReadKeys = k
-		}},
-		{"status receipt", schoolstatusreceipt.StatusReceiptRoute, "/audit/restricted/school-status-receipts", schoolstatusreceipt.StatusReceiptIssuer, schoolstatusreceipt.StatusReceiptIssuer + ":" + school, schoolstatusreceipt.StatusReceiptScope, schoolstatusreceipt.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
-			c.SchoolStatusReceiptKeys = k
 		}},
 	}
 }
@@ -150,7 +132,7 @@ func StrategyFailureSpecs() {
 				}
 			}
 		})
-		It("denies unconfigured special workload routes and cross-school credentials", func() {
+		It("denies unconfigured special workload routes", func() {
 			verifier, err := workload.NewPlatformWorkloads("", nil, nil)
 			Expect(err).NotTo(HaveOccurred())
 			for _, tc := range strategyCases() {
@@ -161,15 +143,6 @@ func StrategyFailureSpecs() {
 				Expect(err).To(MatchError(core.ErrWorkloadDenied))
 			}
 
-			school := uuid.NewString()
-			key, private, err := fixture.Key("school", schoolexecution.SchoolExecutionIssuer, schoolexecution.SchoolSubjectPrefix+school, []string{schoolexecution.SchoolAuditCheckScope})
-			Expect(err).NotTo(HaveOccurred())
-			v, err := schoolexecution.New([]core.WorkloadKeyConfig{key}, nil)
-			Expect(err).NotTo(HaveOccurred())
-			r, err := fixture.Request(schoolexecution.SchoolAuditCheckRoute, "/audit/restricted/schools/"+uuid.NewString()+"/activity-check", key, private, core.WorkloadClaims{Scopes: key.Scopes})
-			Expect(err).NotTo(HaveOccurred())
-			_, err = v.VerifyWorkload(context.Background(), r)
-			Expect(err).To(MatchError(core.ErrWorkloadDenied))
 		})
 	})
 }

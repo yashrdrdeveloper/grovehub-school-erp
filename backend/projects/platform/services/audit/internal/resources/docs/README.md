@@ -30,10 +30,7 @@ Reads use the full composite ownership key and recheck the returned record.
 A receipt records an authenticated workload assertion, not independent proof
 that the underlying resource mutation actually occurred.
 
-The new table audit.mutation_receipts is separate from the legacy school
-receipt table. The old endpoints, tables and gateway strategies still exist
-until the School and Internal Tool callers have been migrated. Existing
-operator activity and event ingestion schemas are unchanged. This step uses
-explicit restricted route registration to compose provider middleware with
-the legacy generated router; annotation-generated scoped receipt clients and
-search are not implemented yet. No legacy data is copied automatically.
+The generic receipt table is the sole provider receipt storage. School-specific
+receipt routes, entities and migration scripts have been removed. Existing local
+development databases using the deleted migration versions must be rebuilt.
+The project callers and generated SDKs must be migrated to the scoped contract.
