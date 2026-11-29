@@ -32,7 +32,7 @@ func (service *Service) Replay(ctx context.Context, input replay.Request) (repla
 	if utils.ValidateUUID(input.ProjectID) != nil || err != nil || id == uuid.Nil || id.String() != input.EventID || input.TenantID == "" || len(input.TenantID) > 128 || strings.TrimSpace(input.TenantID) != input.TenantID || (input.Apply && (strings.TrimSpace(input.OperatorLabel) == "" || len(input.OperatorLabel) > 128 || strings.TrimSpace(input.OperatorLabel) != input.OperatorLabel)) || service.db == nil || service.source == nil || service.repository == nil || coredatabase.TransactionActive(ctx) {
 		return replay.Result{}, errInvalid
 	}
-	event, err := service.source.Published(ctx, input.EventID)
+	event, err := service.source.Published(ctx, input.ProjectID, input.TenantID, input.EventID)
 	if err != nil {
 		return replay.Result{}, err
 	}

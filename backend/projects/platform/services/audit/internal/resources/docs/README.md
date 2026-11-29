@@ -107,6 +107,7 @@ and ownership verification remain outstanding.
 
 Replay requires --project-id in addition to --tenant-id, --event-id and
 --database. The original published envelope must match both ownership IDs.
-The Infrastructure replay source still resolves the globally unique outbox
-event ID; making the Infrastructure event store independently project-scoped
-is a separate migration.
+Infrastructure replay now requires project and tenant metadata as well as the
+published outbox event ID. Audit independently checks the original envelope.
+The outbox primary key remains globally unique; mandatory trusted ownership
+at general-purpose enqueue and broker authorization are separate changes.

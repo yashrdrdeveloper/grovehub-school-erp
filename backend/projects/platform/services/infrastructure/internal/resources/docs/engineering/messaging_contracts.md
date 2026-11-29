@@ -18,6 +18,18 @@ Consuming services import only `services/infrastructure/client/messaging`; no se
 
 `Persist:false` means direct publish without a PostgreSQL outbox row; `Persist:true` means the Infrastructure service queues an outbox event. **Atomicity exists only when the call participates in the business transaction.** A pending event and a broker ACK are not the same guarantee; consumers must handle duplicate delivery.
 
+## Replay ownership
+
+The read-only replay source requires a project ID, tenant ID and event ID.
+Only SENT records with matching `project-id` and `tenant-id` metadata are
+returned. Missing or mismatched ownership is unavailable; no unscoped lookup
+exists. The calling domain must independently validate the original envelope.
+This metadata lookup is not workload authentication. General enqueue scope
+enforcement and broker authorization are not yet implemented.
+
+Infrastructure owns the only outbox migration; Foundation does not create or
+copy an earlier outbox. Recreate development databases for the clean schema.
+
 ## Configuration
 
 `FromEnv` reads `GROVEHUB_MESSAGING_PROVIDER`, `GROVEHUB_NATS_URL`, `GROVEHUB_NATS_QUEUE_GROUP_PREFIX` and `GROVEHUB_NATS_DURABLE_PREFIX`. No fixed production endpoint is embedded in the library. Validate before building runtime dependencies; local development may set explicit values in its startup script.

@@ -44,7 +44,7 @@ func (service *Service) Produce(ctx context.Context, event client.Event) error {
 		return helpers.ErrInvalidEvent
 	}
 	return service.store.Enqueue(ctx, messaging.Event{EventID: envelope.EventID, Topic: topic, Payload: event.Payload, Metadata: map[string]string{
-		"event-id": envelope.EventID, "event-type": envelope.EventType, "project-id": entry.ProjectID, "source": entry.Source, "correlation-id": envelope.CorrelationID, "causation-id": envelope.CausationID,
+		"event-id": envelope.EventID, "event-type": envelope.EventType, "project-id": entry.ProjectID, "tenant-id": entry.TenantID, "source": entry.Source, "correlation-id": envelope.CorrelationID, "causation-id": envelope.CausationID,
 	}})
 }
 

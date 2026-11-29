@@ -52,7 +52,7 @@ type Publisher interface {
 
 // ReplaySource is an operator-only, read-only view of retained published events.
 type ReplaySource interface {
-	Published(ctx context.Context, eventID string) (Event, error)
+	Published(ctx context.Context, projectID, tenantID, eventID string) (Event, error)
 }
 
 func DefaultMessaging() Config {

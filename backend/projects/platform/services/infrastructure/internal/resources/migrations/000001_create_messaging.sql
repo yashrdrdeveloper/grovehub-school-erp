@@ -1,7 +1,6 @@
 -- +goose Up
--- Run after the existing Foundation history: old queued events are copied
--- before the legacy outbox is retired. The same PostgreSQL database is required
--- so business writes and the Infrastructure message record commit together.
+-- The same PostgreSQL database is required so business writes and
+-- the Infrastructure message record commit together.
 CREATE SCHEMA IF NOT EXISTS infrastructure;
 
 CREATE TABLE infrastructure.messaging (
@@ -30,28 +29,6 @@ CREATE INDEX idx_infrastructure_messaging_leases
 CREATE INDEX idx_infrastructure_messaging_sent_retention
     ON infrastructure.messaging (published_at, event_id)
     WHERE status = 'SENT';
-
--- +goose StatementBegin
-DO $$
-BEGIN
-    IF to_regclass('foundation.event_outbox') IS NOT NULL THEN
-        INSERT INTO infrastructure.messaging
-            (event_id, topic, payload, metadata, status, attempts,
-             next_attempt_at, lease_until, created_at, published_at)
-        SELECT event_id, topic, payload,
-               COALESCE(convert_from(metadata, 'UTF8')::jsonb, '{}'::jsonb),
-               status, attempts, next_attempt_at, lease_until, created_at,
-               published_at
-        FROM foundation.event_outbox
-        ON CONFLICT (event_id) DO NOTHING;
-
-        -- This transactional migration only drops the legacy table after the
-        -- copy succeeds. An active old dispatcher must be stopped first.
-        DROP TABLE foundation.event_outbox;
-    END IF;
-END
-$$;
--- +goose StatementEnd
 
 -- +goose Down
 DROP TABLE IF EXISTS infrastructure.messaging;

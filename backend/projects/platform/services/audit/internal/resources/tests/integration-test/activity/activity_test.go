@@ -209,7 +209,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	replayEvent := uuid.NewString()
 	replayPayload := raw(replayEvent, tenant, "replay", 4)
-	if err := infrastructure.NewEventStore(db).Enqueue(ctx, messaging.Event{EventID: replayEvent, Topic: "identity_account_metadata_changed", Payload: replayPayload, Metadata: map[string]string{}}); err != nil {
+	if err := infrastructure.NewEventStore(db).Enqueue(ctx, messaging.Event{EventID: replayEvent, Topic: "identity_account_metadata_changed", Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant}}); err != nil {
 		t.Fatal(err)
 	}
 	source := infrastructure.NewReplaySource(db)
@@ -219,6 +219,18 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	if err := db.Exec("UPDATE infrastructure.messaging SET status = 'SENT',published_at=now() WHERE event_id = ?", replayEvent).Error; err != nil {
 		t.Fatal(err)
+	}
+	if _, err := source.Published(ctx, uuid.NewString(), tenant, replayEvent); err == nil {
+		t.Fatal("replay source exposed another project")
+	}
+	if _, err := source.Published(ctx, projectID, uuid.NewString(), replayEvent); err == nil {
+		t.Fatal("replay source exposed another tenant")
+	}
+	if _, err := source.Published(ctx, "", tenant, replayEvent); err == nil {
+		t.Fatal("replay source accepted missing project")
+	}
+	if _, err := source.Published(ctx, projectID, tenant, replayEvent); err != nil {
+		t.Fatal("replay source rejected matching ownership", err)
 	}
 	preview, err := audit.Replay(ctx, db, source, request)
 	if err != nil || preview.Applied || preview.AuditID == "" {
