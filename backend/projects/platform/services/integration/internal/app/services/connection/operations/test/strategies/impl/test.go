@@ -1,109 +1,135 @@
 package impl
 
 import (
-    providerdto "grovehub/services/integration/internal/app/providers/dto"
-    providercontracts "grovehub/services/integration/internal/app/providers/contracts"
-    providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-    mapper "grovehub/services/integration/internal/app/mappers/connection"
-    "context"
-    corepipeline "grovehub/libs/core/pipeline"
-    "grovehub/services/integration/internal/app/services/connection/operations/test/flows"
-    "encoding/json"
-    "errors"
-    "strings"
-    "time"
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"time"
 
-    "github.com/google/uuid"
-    connectionconstants "grovehub/services/integration/internal/app/constants/connections"
-    connectiondto "grovehub/services/integration/internal/app/dto/connection"
-    "grovehub/services/integration/internal/app/entity"
-    maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
-    connectionrepo "grovehub/services/integration/internal/app/repository/connection"
-    connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
-    oauth "grovehub/services/integration/internal/app/services/connection/operations/oauth"
-    teststrategies "grovehub/services/integration/internal/app/services/connection/operations/test/strategies"
+	"github.com/google/uuid"
+
+	corepipeline "grovehub/libs/core/pipeline"
+	connectionconstants "grovehub/services/integration/internal/app/constants/connections"
+	connectiondto "grovehub/services/integration/internal/app/dto/connection"
+	"grovehub/services/integration/internal/app/entity"
+	mapper "grovehub/services/integration/internal/app/mappers/connection"
+	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
+	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
+	oauth "grovehub/services/integration/internal/app/services/connection/operations/oauth"
+	"grovehub/services/integration/internal/app/services/connection/operations/test/flows"
+	teststrategies "grovehub/services/integration/internal/app/services/connection/operations/test/strategies"
 )
 
 // @Strategy
 type testStrategy struct {
-    mapper mapper.ConnectionMapper
-    repository connectionrepo.ConnectionRepository
-    actions providercontracts.ActionRegistry
-    tokens oauth.TokenProvider
+	mapper     mapper.ConnectionMapper
+	repository connectionrepo.ConnectionRepository
+	actions    providercontracts.ActionRegistry
+	tokens     oauth.TokenProvider
 }
 
 var _ teststrategies.Strategy = (*testStrategy)(nil)
 
 func New(repository connectionrepo.ConnectionRepository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper) teststrategies.Strategy {
-    return &testStrategy{repository:repository,actions:actions,tokens:tokens,mapper:eventMapper}
+	return &testStrategy{repository: repository, actions: actions, tokens: tokens, mapper: eventMapper}
 }
 
+// @ChainOfResponsibility
 func (s *testStrategy) RunTest(ctx context.Context, tenantID, id, direction string) (connectiondto.ConnectionTest, error) {
-	connection, err := s.repository.Get(ctx, tenantID, id)
-	if err != nil {
-		return connectiondto.ConnectionTest{}, err
-	}
+	state := flows.RunTest{TenantID: tenantID, ID: id, Direction: direction}
+	result, _, err := corepipeline.RunService(ctx, &state, s.loadConnection, s.prepareTest, s.executeProbe, s.persistTest)
+	return result, err
+}
 
-	direction = strings.ToUpper(strings.TrimSpace(direction))
-	if connection.Status != entity.StatusActive || connection.ExternalID == nil {
-		return connectiondto.ConnectionTest{}, connectionhelpers.ErrConnectionInactive
-	}
-	generation, err := connectionhelpers.RequireTenantGeneration(ctx, connection.TenantID)
-	if err != nil { return connectiondto.ConnectionTest{}, err }
-	action, err := connectionhelpers.ProbeAction(direction)
+func (s *testStrategy) loadConnection(ctx context.Context, state *flows.RunTest) corepipeline.Outcome[connectiondto.ConnectionTest] {
+	connection, err := s.repository.Get(ctx, state.TenantID, state.ID)
 	if err != nil {
-		return connectiondto.ConnectionTest{}, connectionhelpers.ErrInvalidConnection
+		return corepipeline.Fail[connectiondto.ConnectionTest](err)
 	}
+	state.Connection = connection
+	return corepipeline.Next[connectiondto.ConnectionTest]()
+}
 
-	started := time.Now().UTC()
-	test := entity.ConnectionTest{
+func (s *testStrategy) prepareTest(ctx context.Context, state *flows.RunTest) corepipeline.Outcome[connectiondto.ConnectionTest] {
+	state.Direction = strings.ToUpper(strings.TrimSpace(state.Direction))
+	if state.Connection.Status != entity.StatusActive || state.Connection.ExternalID == nil {
+		return corepipeline.Fail[connectiondto.ConnectionTest](connectionhelpers.ErrConnectionInactive)
+	}
+	generation, err := connectionhelpers.RequireTenantGeneration(ctx, state.Connection.TenantID)
+	if err != nil {
+		return corepipeline.Fail[connectiondto.ConnectionTest](err)
+	}
+	action, err := connectionhelpers.ProbeAction(state.Direction)
+	if err != nil {
+		return corepipeline.Fail[connectiondto.ConnectionTest](connectionhelpers.ErrInvalidConnection)
+	}
+	state.Generation = generation
+	state.Action = action
+	state.Test = entity.ConnectionTest{
 		ID:           uuid.NewString(),
-		ConnectionID: id,
-		Direction:    direction,
+		ConnectionID: state.ID,
+		Direction:    state.Direction,
 		Status:       connectionconstants.TestSuccess,
-		StartedAt:    started,
+		StartedAt:    time.Now().UTC(),
 	}
-	payload := json.RawMessage("{}")
+	state.Payload = json.RawMessage("{}")
+	if state.Direction == connectionconstants.DirectionOutbound {
+		state.Payload, state.ProbeError = json.Marshal(maildto.Send{
+			To:      []string{*state.Connection.ExternalID},
+			Subject: "GrooveHub Connection Test",
+			Body:    maildto.Body{Text: "This email verifies that the connected provider accepts outgoing mail. Test ID: " + state.Test.ID},
+		})
+	}
+	return corepipeline.Next[connectiondto.ConnectionTest]()
+}
 
-	if direction == connectionconstants.DirectionOutbound {
-  payload, err = json.Marshal(maildto.Send{
-   To: []string{*connection.ExternalID},
-   Subject: "GrooveHub Connection Test",
-   Body: maildto.Body{Text: "This email verifies that the connected provider accepts outgoing mail. Test ID: "+test.ID},
-  })
- }
-	if err == nil {
-		var token maildto.OAuthToken
-		token, err = s.tokens.ValidProviderToken(ctx, id, connection.Provider)
-		if err == nil {
-			if s.actions == nil {
-				err = providerhelpers.ErrProviderUnavailable
-			} else if token.AccessToken == "" {
-				err = errors.New("provider token missing")
-			} else {
-				if err := connectionhelpers.RequireSameGeneration(ctx, connection.TenantID, generation); err != nil { return connectiondto.ConnectionTest{}, err }
-				_, err = s.actions.Execute(ctx, providerdto.Session{
-					ConnectionID: id,
-					ProviderID:   connection.Provider,
-					AccessToken:  token.AccessToken,
-				}, action, payload)
-			}
-		}
+func (s *testStrategy) executeProbe(ctx context.Context, state *flows.RunTest) corepipeline.Outcome[connectiondto.ConnectionTest] {
+	if state.ProbeError != nil {
+		return corepipeline.Next[connectiondto.ConnectionTest]()
 	}
+	token, err := s.tokens.ValidProviderToken(ctx, state.ID, state.Connection.Provider)
 	if err != nil {
-		test.Status = connectionconstants.TestFailed
-		test.Detail = "Provider connection test failed; upstream details redacted"
-	} else if direction == connectionconstants.DirectionInbound {
-		test.Detail = "Provider mailbox read capability verified; inbound delivery not verified"
-	} else {
-		test.Detail = "Provider accepted self-addressed test message; delivery not confirmed"
+		state.ProbeError = err
+		return corepipeline.Next[connectiondto.ConnectionTest]()
 	}
+	if s.actions == nil {
+		state.ProbeError = providerhelpers.ErrProviderUnavailable
+		return corepipeline.Next[connectiondto.ConnectionTest]()
+	}
+	if token.AccessToken == "" {
+		state.ProbeError = errors.New("provider token missing")
+		return corepipeline.Next[connectiondto.ConnectionTest]()
+	}
+	if err := connectionhelpers.RequireSameGeneration(ctx, state.Connection.TenantID, state.Generation); err != nil {
+		return corepipeline.Fail[connectiondto.ConnectionTest](err)
+	}
+	_, state.ProbeError = s.actions.Execute(ctx, providerdto.Session{
+		ConnectionID: state.ID,
+		ProviderID:   state.Connection.Provider,
+		AccessToken:  token.AccessToken,
+	}, state.Action, state.Payload)
+	return corepipeline.Next[connectiondto.ConnectionTest]()
+}
 
-	test.CompletedAt = time.Now().UTC()
-	if err := s.repository.SaveTest(ctx, test); err != nil {
-		return connectiondto.ConnectionTest{}, err
+func (s *testStrategy) persistTest(ctx context.Context, state *flows.RunTest) corepipeline.Outcome[connectiondto.ConnectionTest] {
+	if state.ProbeError != nil {
+		state.Test.Status = connectionconstants.TestFailed
+		state.Test.Detail = "Provider connection test failed; upstream details redacted"
+	} else if state.Direction == connectionconstants.DirectionInbound {
+		state.Test.Detail = "Provider mailbox read capability verified; inbound delivery not verified"
+	} else {
+		state.Test.Detail = "Provider accepted self-addressed test message; delivery not confirmed"
 	}
-	return s.mapper.TestToResponse(test), nil
+	state.Test.CompletedAt = time.Now().UTC()
+	if err := s.repository.SaveTest(ctx, state.Test); err != nil {
+		return corepipeline.Fail[connectiondto.ConnectionTest](err)
+	}
+	return corepipeline.Return(s.mapper.TestToResponse(state.Test), true)
 }
 
 // @ChainOfResponsibility
