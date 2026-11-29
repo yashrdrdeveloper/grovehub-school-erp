@@ -8,9 +8,12 @@ import (
 	"gorm.io/gorm"
 	coredb "grovehub/libs/core/database"
 	"grovehub/services/integration/internal/app/repository/maildelivery"
+	"grovehub/services/integration/internal/app/repository/maildelivery/constants"
 )
 
 type receiptReader struct{ db *gorm.DB }
+
+var _ maildelivery.ReceiptReader = (*receiptReader)(nil)
 
 func NewReceiptReader(db *gorm.DB) maildelivery.ReceiptReader {
 	return &receiptReader{db: db}
@@ -18,14 +21,10 @@ func NewReceiptReader(db *gorm.DB) maildelivery.ReceiptReader {
 
 func (r *receiptReader) ListReceiptPage(ctx context.Context, tenantID, after string, limit int) ([]maildelivery.Receipt, error) {
 	id, err := uuid.Parse(after)
-	if r.db == nil || tenantID == "" || err != nil || id.String() != after || limit < 1 || limit > 500 {
+	if r.db == nil || tenantID == "" || err != nil || id.String() != after || limit < 1 || limit > constants.MaxReceiptPageSize {
 		return nil, errors.New("invalid receipt page")
 	}
 	rows := make([]maildelivery.Receipt, 0)
-	err = coredb.TransactionDB(ctx, r.db).Raw(`
-SELECT delivery_id::text AS delivery_id, state, reserved_at, accepted_at
-FROM integration.mail_deliveries
-WHERE tenant_id = ? AND delivery_id > CAST(? AS uuid)
-ORDER BY delivery_id LIMIT ?`, tenantID, after, limit).Scan(&rows).Error
+	err = coredb.TransactionDB(ctx, r.db).Raw(constants.ListReceipts, tenantID, after, limit).Scan(&rows).Error
 	return rows, err
 }

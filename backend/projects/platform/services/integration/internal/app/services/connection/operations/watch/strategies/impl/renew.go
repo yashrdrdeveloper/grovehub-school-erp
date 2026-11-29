@@ -7,6 +7,7 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/services/integration/internal/app/entity"
+	watchrepo "grovehub/services/integration/internal/app/repository/watch"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/flows"
 )
@@ -15,10 +16,6 @@ const (
 	renewalBatchSize = 100
 	renewalWindow = 24 * time.Hour
 )
-
-type pagedWatchRepository interface {
-	ExpiringWatchesAfter(context.Context, time.Time, string, int) ([]entity.Connection, error)
-}
 
 // @ChainOfResponsibility
 func (s *watchStrategy) RenewExpiring(ctx context.Context) error {
@@ -37,7 +34,7 @@ func (s *watchStrategy) loadRenewal(ctx context.Context, state *flows.Renewal) c
 	before := time.Now().UTC().Add(renewalWindow)
 	var rows []entity.Connection
 	var err error
-	paged, ok := s.watchRepository.(pagedWatchRepository)
+	paged, ok := s.watchRepository.(watchrepo.PagedRepository)
 	if ok {
 		rows, err = paged.ExpiringWatchesAfter(ctx, before, s.renewalCursor, renewalBatchSize)
 	} else {
