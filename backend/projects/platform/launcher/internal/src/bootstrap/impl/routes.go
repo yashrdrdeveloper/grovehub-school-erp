@@ -12,13 +12,14 @@ import (
 	health "grovehub/launcher/internal/src/controller/impl"
 	"grovehub/launcher/internal/src/routes"
 	"grovehub/services/identity"
+	"grovehub/services/identity/client/invitation"
 	"grovehub/services/integration"
 )
 
 func registerRoutes(mux *http.ServeMux, db *gorm.DB, sqlDB *sql.DB, modules serviceModules, draining *atomic.Bool) error {
 	modules.foundation.RegisterHTTP(mux)
 	modules.integration.RegisterHTTP(mux)
-	integration.RegisterMailReconciliationHTTP(mux, integration.NewMailReconciliationClient(db, identity.NewInvitationDeliveryReader(db)))
+	integration.RegisterMailReconciliationHTTP(mux, integration.NewMailReconciliationClient(db, invitation.AsMailJobReader(identity.NewInvitationDeliveryReader(db))))
 	modules.identity.RegisterHTTP(mux)
 	modules.audit.RegisterHTTP(mux)
 	auditSQL, err := modules.auditDB.DB()

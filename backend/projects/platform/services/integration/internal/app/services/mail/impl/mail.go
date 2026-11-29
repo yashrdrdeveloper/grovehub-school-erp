@@ -7,13 +7,13 @@ import (
 
 	"gorm.io/gorm"
 	coredb "grovehub/libs/core/database"
-	"grovehub/services/identity/client/invitation"
+	mailclient "grovehub/services/integration/client/mail"
 	receipt "grovehub/services/integration/internal/app/repository/maildelivery/impl"
 	"grovehub/services/integration/internal/app/services/mail"
 	reconciliation "grovehub/services/integration/internal/app/services/mail/operations/reconciliation/impl"
 )
 
-func New(db *gorm.DB, jobs invitation.DeliveryReader) mail.Service {
+func New(db *gorm.DB, jobs mailclient.JobReader) mail.Service {
 	return reconciliation.New(jobs, receipt.NewReceiptReader(db), func(ctx context.Context, read func(context.Context, time.Time) error) error {
 		if db == nil {
 			return errors.New("reconciliation database unavailable")

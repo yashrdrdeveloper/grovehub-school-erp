@@ -3,20 +3,19 @@ package helpers
 import (
 	"time"
 
-	"grovehub/services/identity/client/invitation"
 	"grovehub/services/integration/client/mail"
 	"grovehub/services/integration/internal/app/repository/maildelivery"
 )
 
 type Pair struct {
 	ID string
-	Job *invitation.Delivery
+	Job *mail.Delivery
 	Receipt *maildelivery.Receipt
 }
 
 // Merge returns the first limit distinct IDs from two sorted pages. Neither
 // source can hide an earlier ID beyond a page of at least limit rows.
-func Merge(jobs []invitation.Delivery, receipts []maildelivery.Receipt, limit int) []Pair {
+func Merge(jobs []mail.Delivery, receipts []maildelivery.Receipt, limit int) []Pair {
 	pairs := make([]Pair,0)
 	i,j:=0,0
 	for len(pairs)<limit && (i<len(jobs)||j<len(receipts)) {

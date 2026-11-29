@@ -6,7 +6,6 @@ import (
 	"grovehub/services/integration/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/integration/internal/app/bootstrap/impl"
 	"net/http"
-	"grovehub/services/identity/client/invitation"
 	"grovehub/services/integration/client/mail"
 	"grovehub/services/integration/client/mailreconciliation"
 )
@@ -22,7 +21,7 @@ func Bootstrap() Service {
 
 type DevAuth = bootstrap.DevAuth
 
-func NewMailReconciliationClient(db *gorm.DB, jobs invitation.DeliveryReader) mail.Client {
+func NewMailReconciliationClient(db *gorm.DB, jobs mail.JobReader) mail.Client {
 	return bootstrapimpl.NewMailReconciliationClient(db, jobs)
 }
 

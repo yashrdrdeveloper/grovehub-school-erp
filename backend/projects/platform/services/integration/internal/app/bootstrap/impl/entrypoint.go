@@ -9,7 +9,6 @@ import (
 	"grovehub/services/integration/internal/app/bootstrap"
 	"grovehub/services/integration/internal/resources/migrations"
 	"net/http"
-	"grovehub/services/identity/client/invitation"
 	"grovehub/services/integration/client/mail"
 	"grovehub/services/integration/client/mailreconciliation"
 	httpclient "grovehub/services/integration/internal/app/client/mailreconciliation/impl"
@@ -40,7 +39,7 @@ func runMigration(ctx context.Context, db *gorm.DB) error {
 	return migrations.Migrate(ctx, sqlDB)
 }
 
-func NewMailReconciliationClient(db *gorm.DB, jobs invitation.DeliveryReader) mail.Client {
+func NewMailReconciliationClient(db *gorm.DB, jobs mail.JobReader) mail.Client {
 	return clientimpl.NewMailClient(service.New(db, jobs))
 }
 
