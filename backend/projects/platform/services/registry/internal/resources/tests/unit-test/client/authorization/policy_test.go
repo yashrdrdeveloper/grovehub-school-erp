@@ -150,10 +150,33 @@ func TestProtectDoesNotUsePreexistingExecution(t *testing.T) {
 		t.Fatal("unauthorized handler reached")
 	}))
 	r := httptest.NewRequest(http.MethodGet, "/example/restricted/resources", nil).WithContext(ctx)
+	r.Pattern = "GET /example/restricted/resources"
 	r.Header.Set("Authorization", "Bearer rejected")
 	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, r)
 	if w.Code != http.StatusForbidden || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatal("request did not fail closed")
+	}
+}
+
+func TestProtectRequiresRestrictedRegisteredMethod(t *testing.T) {
+	verifier := verifyFunc(func(context.Context, authorization.Request) (context.Context, error) {
+		t.Fatal("invalid route reached verifier")
+		return nil, nil
+	})
+	handler := authorization.Protect(verifier, authorization.RoutePolicy{
+		Level: scope.Platform, Capability: "read",
+	}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Fatal("invalid route reached handler")
+	}))
+	for _, pattern := range []string{"", "HEAD /example/public/resources", "HEAD /example/protected/resources", "GET /example/restricted/resources"} {
+		r := httptest.NewRequest(http.MethodHead, "/example/restricted/resources", nil)
+		r.Pattern = pattern
+		r.Header.Set("Authorization", "Bearer token")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != http.StatusForbidden {
+			t.Fatalf("invalid registration accepted: %q", pattern)
+		}
 	}
 }
