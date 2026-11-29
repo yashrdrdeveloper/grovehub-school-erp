@@ -10,8 +10,6 @@ import (
 	"strings"
 
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/internalcatalog"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/operatoraudit"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/operatorauditread"
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
 	school "grovehub/libs/platform/session"
@@ -31,8 +29,6 @@ type delegatedIdentity interface {
 type platformWorkloads struct {
 	scoped              core.ScopedWorkloadVerifier
 	internalCatalog     core.WorkloadVerifier
-	operatorAudit       core.WorkloadVerifier
-	operatorAuditRead   core.WorkloadVerifier
 	policies            map[string]core.RoutePolicy
 	identity            delegatedIdentity
 	webhook             core.WorkloadVerifier
@@ -42,8 +38,6 @@ type platformWorkloads struct {
 type WorkloadConfig struct {
 	Keys                    []core.WorkloadKeyConfig
 	InternalToolKeys        []core.WorkloadKeyConfig
-	OperatorAuditKeys       []core.WorkloadKeyConfig
-	OperatorAuditReadKeys   []core.WorkloadKeyConfig
 	Routes                  map[string]core.RoutePolicy
 }
 
@@ -80,25 +74,7 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 		v.internalCatalog = catalog
 	}
 
-	if len(cfg.OperatorAuditKeys) > 0 {
-		other := append(append([]core.WorkloadKeyConfig(nil), cfg.Keys...), cfg.InternalToolKeys...)
-		audit, err := operatoraudit.New(cfg.OperatorAuditKeys, other)
-		if err != nil {
-			return nil, err
-		}
 
-		v.operatorAudit = audit
-	}
-
-	if len(cfg.OperatorAuditReadKeys) > 0 {
-		other := append(append(append([]core.WorkloadKeyConfig(nil), cfg.Keys...), cfg.InternalToolKeys...), cfg.OperatorAuditKeys...)
-		reader, err := operatorauditread.New(cfg.OperatorAuditReadKeys, other)
-		if err != nil {
-			return nil, err
-		}
-
-		v.operatorAuditRead = reader
-	}
 
 
 
@@ -106,7 +82,7 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 
 	if len(cfg.Keys) == 0 &&
 		len(cfg.Routes) == 0 &&
-		(len(cfg.InternalToolKeys) > 0 || len(cfg.OperatorAuditKeys) > 0 || len(cfg.OperatorAuditReadKeys) > 0) {
+		(len(cfg.InternalToolKeys) > 0) {
 		return v, nil
 	}
 	// Mail diagnostics require a dedicated single-scope, nondelegating operator key.
@@ -171,13 +147,7 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 
 
 
-	if r.Pattern == operatorauditread.OperatorAuditReadRoute {
-		return verifyStrategy(v.operatorAuditRead, ctx, r)
-	}
 
-	if r.Pattern == operatoraudit.OperatorAuditRoute {
-		return verifyStrategy(v.operatorAudit, ctx, r)
-	}
 
 	if r.Pattern == internalcatalog.InternalCatalogRoute {
 		if verified, err := verifyStrategy(v.internalCatalog, ctx, r); err == nil {

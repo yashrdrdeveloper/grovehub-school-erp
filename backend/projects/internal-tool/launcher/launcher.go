@@ -88,11 +88,11 @@ func Run() error {
 		return err
 	}
 	workflowController.New(workflow.NewWithSchoolBindings(db, bindings, schoolBindings).WithDirectory(directory), authController).Register(mux)
-	publisher, err := auditclient.New(auditclient.Config{Origin: os.Getenv("INTERNAL_TOOL_AUDIT_ORIGIN"), KeyID: os.Getenv("INTERNAL_TOOL_AUDIT_KEY_ID"), PrivateKey: os.Getenv("INTERNAL_TOOL_AUDIT_PRIVATE_KEY")})
+	publisher, err := auditclient.New(auditclient.ProjectConfig{Config: auditclient.Config{Origin: os.Getenv("INTERNAL_TOOL_AUDIT_ORIGIN"), KeyID: os.Getenv("INTERNAL_TOOL_AUDIT_KEY_ID"), PrivateKey: os.Getenv("INTERNAL_TOOL_AUDIT_PRIVATE_KEY")}, ProjectID: os.Getenv("INTERNAL_TOOL_PROJECT_ID"), Audience: os.Getenv("INTERNAL_TOOL_AUDIT_AUDIENCE"), Issuer: os.Getenv("INTERNAL_TOOL_AUDIT_ISSUER"), Subject: os.Getenv("INTERNAL_TOOL_AUDIT_SUBJECT")})
 	if err != nil {
 		return err
 	}
-	reader, err := auditclient.NewReader(auditclient.Config{Origin: os.Getenv("INTERNAL_TOOL_AUDIT_READ_ORIGIN"), KeyID: os.Getenv("INTERNAL_TOOL_AUDIT_READ_KEY_ID"), PrivateKey: os.Getenv("INTERNAL_TOOL_AUDIT_READ_PRIVATE_KEY")})
+	reader, err := auditclient.NewReader(auditclient.ProjectConfig{Config: auditclient.Config{Origin: os.Getenv("INTERNAL_TOOL_AUDIT_READ_ORIGIN"), KeyID: os.Getenv("INTERNAL_TOOL_AUDIT_READ_KEY_ID"), PrivateKey: os.Getenv("INTERNAL_TOOL_AUDIT_READ_PRIVATE_KEY")}, ProjectID: os.Getenv("INTERNAL_TOOL_PROJECT_ID"), Audience: os.Getenv("INTERNAL_TOOL_AUDIT_READ_AUDIENCE"), Issuer: os.Getenv("INTERNAL_TOOL_AUDIT_READ_ISSUER"), Subject: os.Getenv("INTERNAL_TOOL_AUDIT_READ_SUBJECT")})
 	if err != nil {
 		return err
 	}

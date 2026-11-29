@@ -36,7 +36,7 @@ func Register(mux *http.ServeMux,a *auth.Controller,monitor *auditdelivery.Monit
    h(w,r.WithContext(ctx),op)
   }))
  }
- bind("POST /internal/protected/operator-activities/search",true,func(w http.ResponseWriter,r *http.Request,_ entity.Operator){
+ bind("POST /internal/protected/project-activities/search",true,func(w http.ResponseWriter,r *http.Request,_ entity.Operator){
   p,ok:=page(w,r);if !ok{response(w,400,nil);return}
   if reader==nil{response(w,503,nil);return}
   v,err:=reader(r.Context(),p);if err!=nil{response(w,503,nil);return};response(w,200,v)

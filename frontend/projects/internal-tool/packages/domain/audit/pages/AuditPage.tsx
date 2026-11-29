@@ -7,7 +7,7 @@ import { PagedRecords } from '../../../shell/components/pagedRecords/PagedRecord
 import { ActionForm } from '../../../shell/components/ActionForm';
 import { useAuditDelivery } from './hooks/useAuditDelivery';
 import { MutationHistory } from './components/MutationHistory';
-import type { BlockedEvent, OperatorActivity } from './types/audit.types';
+import type { BlockedEvent, ProjectActivity } from './types/audit.types';
 
 type View = 'local' | 'central' | 'blocked' | 'mutation';
 
@@ -23,7 +23,7 @@ export function AuditPage({ initialView = 'local' }: { initialView?: View }) {
   function refresh() { setRevision((current) => current + 1); }
   return <>
     <header className="page-heading" data-testid="audit-heading">
-      <div><span className="eyebrow">{__('ACCOUNTABILITY')}</span><h1>{__('Audit history')}</h1><p className="muted">{__('Inspect local history, centralized operator activities and delivery status.')}</p></div>
+      <div><span className="eyebrow">{__('ACCOUNTABILITY')}</span><h1>{__('Audit history')}</h1><p className="muted">{__('Inspect local history, centralized project activities and delivery status.')}</p></div>
       <Button variant={BUTTON_VARIANT.OUTLINE} onClick={refresh} dataTestId="audit-refresh">{__('Refresh')}</Button>
     </header>
     <section className="action-card" data-testid="audit-delivery-summary">
@@ -45,7 +45,7 @@ export function AuditPage({ initialView = 'local' }: { initialView?: View }) {
       <Button variant={BUTTON_VARIANT.OUTLINE} aria-pressed={view==='mutation'} onClick={()=>changeView('mutation')} dataTestId="audit-mutations">{__('Mutation receipts')}</Button>
     </nav>
     {view==='local' && <PagedRecords<WorkflowEvent> key="local" resource="workflow-events" title={__('Local workflow events')} revision={revision} rowKey={(r)=>r.id} columns={[{id:'action',title:__('Action'),cell:(r)=>r.action},{id:'actor',title:__('Actor'),cell:(r)=>r.actorId},{id:'resource',title:__('Resource'),cell:(r)=>r.resourceId},{id:'correlation',title:__('Correlation ID'),cell:(r)=>r.correlationId||'—'},{id:'occurred-at',title:__('Occurred at'),cell:(r)=>formatDate(r.occurredAt)}]}/>}
-    {view==='central' && <PagedRecords<OperatorActivity> key="central" resource="operator-activities" title={__('Centralized operator activities')} revision={revision} rowKey={(r)=>r.eventId} columns={[{id:'operation',title:__('Operation'),cell:(r)=>r.operation},{id:'actor',title:__('Actor'),cell:(r)=>r.actorId},{id:'resource',title:__('Resource'),cell:(r)=>r.resourceId},{id:'correlation',title:__('Correlation ID'),cell:(r)=>r.correlationId||'—'},{id:'occurred-at',title:__('Occurred at'),cell:(r)=>formatDate(r.occurredAt)}]}/>}
+    {view==='central' && <PagedRecords<ProjectActivity> key="central" resource="project-activities" title={__('Centralized project activities')} revision={revision} rowKey={(r)=>r.eventId} columns={[{id:'operation',title:__('Operation'),cell:(r)=>r.operation},{id:'actor',title:__('Actor'),cell:(r)=>r.actorId},{id:'resource',title:__('Resource'),cell:(r)=>r.resourceId},{id:'correlation',title:__('Correlation ID'),cell:(r)=>r.correlationId||'—'},{id:'occurred-at',title:__('Occurred at'),cell:(r)=>formatDate(r.occurredAt)}]}/>}
     {view==='mutation' && <MutationHistory revision={revision}/>} 
     {view==='blocked' && <PagedRecords<BlockedEvent> key="blocked" resource="audit-blocked" title={__('Blocked events')} revision={revision} rowKey={(r)=>r.eventId} onSelect={setSelected} columns={[{id:'action',title:__('Action'),cell:(r)=>r.action},{id:'actor',title:__('Actor'),cell:(r)=>r.actorId},{id:'resource',title:__('Resource'),cell:(r)=>r.resourceId},{id:'attempts',title:__('Attempts'),cell:(r)=>r.attempts},{id:'blocked-at',title:__('Blocked at'),cell:(r)=>formatDate(r.blockedAt)}]}/>}
     {selected && view==='blocked' && <ActionForm title={__('Requeue blocked occurrence')} onClose={()=>setSelected(null)} onSuccess={()=>{setSelected(null);refresh();}} submit={()=>request('/internal/protected/audit-blocked/'+selected.eventId+'/retry','POST')}>

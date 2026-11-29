@@ -1,4 +1,6 @@
-export interface OperatorActivity {
+export interface ProjectActivity {
+  projectId: string;
+  workloadId: string;
   correlationId?: string;
   eventId: string;
   actorId: string;

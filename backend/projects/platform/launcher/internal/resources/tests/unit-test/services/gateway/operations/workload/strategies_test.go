@@ -13,8 +13,6 @@ import (
 	fixture "grovehub/launcher/internal/resources/tests/helpers/workload"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/internalcatalog"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/operatoraudit"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/operatorauditread"
 	core "grovehub/libs/core/gateway"
 )
 
@@ -28,12 +26,6 @@ func strategyCases() []strategyCase {
 	return []strategyCase{
 		{"catalog", internalcatalog.InternalCatalogRoute, "/integrations/restricted/providers", "internal-tool", "internal-tool", internalcatalog.InternalCatalogScope, internalcatalog.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
 			c.InternalToolKeys = k
-		}},
-		{"audit writer", operatoraudit.OperatorAuditRoute, "/audit/restricted/operator-activities", "internal-tool-audit", "internal-tool-audit", operatoraudit.OperatorAuditScope, operatoraudit.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
-			c.OperatorAuditKeys = k
-		}},
-		{"audit reader", operatorauditread.OperatorAuditReadRoute, "/audit/restricted/operator-activities/search", "internal-tool-audit-reader", "internal-tool-audit-reader", operatorauditread.OperatorAuditReadScope, operatorauditread.New, func(c *workload.WorkloadConfig, k []core.WorkloadKeyConfig) {
-			c.OperatorAuditReadKeys = k
 		}},
 	}
 }
