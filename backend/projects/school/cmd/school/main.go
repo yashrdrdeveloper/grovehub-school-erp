@@ -9,6 +9,7 @@ import (
 
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/launcher"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry"
+	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry/client/tenant"
 	coredatabase "grovehub/libs/core/database"
 )
 
@@ -32,7 +33,19 @@ func run(args []string) error {
 	if err = registry.Check(ctx, db); err != nil {
 		return err
 	}
-	return registry.RegisterSchool(ctx, db, args[1], args[2], args[3])
+	client, err := tenant.New(tenant.Config{
+		Origin: os.Getenv("PLATFORM_ORIGIN"),
+		ProjectID: os.Getenv("SCHOOL_PLATFORM_PROJECT_ID"),
+		Audience: os.Getenv("SCHOOL_REGISTRY_VERIFY_AUDIENCE"),
+		Issuer: os.Getenv("SCHOOL_REGISTRY_VERIFY_ISSUER"),
+		Subject: os.Getenv("SCHOOL_REGISTRY_VERIFY_SUBJECT"),
+		KeyID: os.Getenv("SCHOOL_REGISTRY_VERIFY_KEY_ID"),
+		PrivateKey: os.Getenv("SCHOOL_REGISTRY_VERIFY_PRIVATE_KEY"),
+	})
+	if err != nil {
+		return errors.New("invalid Platform Registry verification configuration")
+	}
+	return registry.RegisterSchool(ctx, db, client, args[1], args[2], args[3])
 }
 func main() {
 	if err := run(os.Args[1:]); err != nil {

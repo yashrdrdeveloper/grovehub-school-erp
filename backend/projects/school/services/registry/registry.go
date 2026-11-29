@@ -3,6 +3,7 @@ package registry
 
 import (
  "context"
+ "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry/client/tenant"
  "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/registry/internal/app/services/delivery"
  "database/sql"
  "net/http"
@@ -16,7 +17,11 @@ import (
 )
 func Migrate(ctx context.Context,db *sql.DB)error{return migrations.Apply(ctx,db)}
 func Check(ctx context.Context,db *sql.DB)error{return migrations.Check(ctx,db)}
-func RegisterSchool(ctx context.Context,db *sql.DB,id,code,name string)error{return services.Register(ctx,db,id,code,name)}
+// RegisterSchool requires a live, project-bound Platform Registry lookup.
+// No School record is created solely from a caller-supplied UUID.
+func RegisterSchool(ctx context.Context, db *sql.DB, client *tenant.Client, id, code, name string) error {
+ return services.Register(ctx, db, client, id, code, name)
+}
 func RegisterHTTP(mux *http.ServeMux, db *sql.DB, grants, renameGrants, statusGrants string) error {
  handler, err := restricted.New(db, grants)
  if err != nil { return err }

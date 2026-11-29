@@ -49,16 +49,30 @@ func TestRegistry(t *testing.T) {
 	}
 	id, other, missing := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	code := "school-" + id
-	if err = registry.RegisterSchool(ctx, db, id, code, "Test School"); err != nil {
+	verifier := registrationFixture(t, map[string]string{id: code, other: code})
+	if err = registry.RegisterSchool(ctx, db, nil, id, code, "Test School"); err == nil {
+		t.Fatal("registration without Registry verification accepted")
+	}
+	if err = registry.RegisterSchool(ctx, db, verifier, missing, "school-"+missing, "Missing tenant"); err == nil {
+		t.Fatal("registration of unknown tenant accepted")
+	}
+	if err = registry.RegisterSchool(ctx, db, verifier, id, "wrong-code", "Wrong reference"); err == nil {
+		t.Fatal("registration with mismatched reference accepted")
+	}
+	var rejectedRows int
+	if err = db.QueryRowContext(ctx, "SELECT count(*) FROM school_registry.schools WHERE id=$1 OR id=$2", id, missing).Scan(&rejectedRows); err != nil || rejectedRows != 0 {
+		t.Fatal("failed verification created a School record", rejectedRows, err)
+	}
+	if err = registry.RegisterSchool(ctx, db, verifier, id, code, "Test School"); err != nil {
 		t.Fatal(err)
 	}
-	if err = registry.RegisterSchool(ctx, db, id, code, "Test School"); err != nil {
+	if err = registry.RegisterSchool(ctx, db, verifier, id, code, "Test School"); err != nil {
 		t.Fatal("idempotent registration", err)
 	}
-	if err = registry.RegisterSchool(ctx, db, id, code, "Changed Name"); err == nil {
+	if err = registry.RegisterSchool(ctx, db, verifier, id, code, "Changed Name"); err == nil {
 		t.Fatal("unexpected overwrite")
 	}
-	if err = registry.RegisterSchool(ctx, db, other, code, "Other"); err == nil {
+	if err = registry.RegisterSchool(ctx, db, verifier, other, code, "Other"); err == nil {
 		t.Fatal("duplicate code")
 	}
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)

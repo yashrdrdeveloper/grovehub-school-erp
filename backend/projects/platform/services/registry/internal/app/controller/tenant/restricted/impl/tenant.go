@@ -23,7 +23,7 @@ func New(service tenant.TenantService, verifier authorization.Client) restricted
 }
 
 func (c *Controller) Get(w http.ResponseWriter, r *http.Request) {
-	policy := helpers.Policy{Target: helpers.TenantTarget(r), Capability: capability.TenantRead}
+	policy := helpers.Policy{Target: helpers.TenantTarget(r), Capability: capability.TenantRead, AllowInactiveTarget: true}
 	helpers.Run(w, r, c.verifier, policy, pipeline.StructConfig[dto.GetRequest, dto.Response]{
 		Service: func(ctx context.Context, input dto.GetRequest) (pipeline.Result[dto.Response], error) {
 			value, err := c.service.Get(ctx, input.Params.ProjectID, input.Params.TenantID)

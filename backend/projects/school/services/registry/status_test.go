@@ -40,8 +40,9 @@ func TestSchoolStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	school, other := uuid.NewString(), uuid.NewString()
+	verifier := registrationFixture(t, map[string]string{school: "school-"+school, other: "school-"+other})
 	for _, id := range []string{school, other} {
-		if err = registry.RegisterSchool(ctx, db, id, "school-"+id, "Status test school"); err != nil {
+		if err = registry.RegisterSchool(ctx, db, verifier, id, "school-"+id, "Status test school"); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -169,20 +169,29 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	statusKey := newKey(t, "lifecycle-status", "internal-tool-school-status", "internal-tool-school-status:"+school, "internal.school.registry.status")
 	directoryKey := newKey(t, "lifecycle-directory", "internal-tool-school-directory", "internal-tool-school-directory:"+readerID, "internal.school.registry.read")
 	tenantKey := newKey(t, "lifecycle-tenant-status", "fixture-operator", "fixture-operator", "registry.tenant.status")
+	registrationKey := newKey(t, "lifecycle-registration", "fixture-registration", "fixture-registration", "registry.tenant.read")
+	pendingTenant := uuid.NewString()
 	receiptKey := newKey(t, "lifecycle-receipt", "school-registry-status-audit", "school-registry-status-audit:"+school, "audit.receipt.write")
 	readerKey := newKey(t, "lifecycle-reader", "internal-tool-school-receipt-reader", "internal-tool-school-receipt-reader", "audit.receipt.read")
 	// Seed explicit Registry ownership and exact workload grants in the disposable fixture.
 	must(t, db.Exec("INSERT INTO registry.projects(project_id,code,name,status) VALUES(?, 'school-test', 'School test', 'ACTIVE')", projectID).Error)
 	for _, tenantID := range []string{school, other} {
-		must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'ACTIVE')", tenantID,projectID,tenantID).Error)
+		must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'ACTIVE')", tenantID,projectID,"school-"+tenantID).Error)
 	}
-	for _, credential := range []key{receiptKey, readerKey, tenantKey} {
+	must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'DISABLED')", pendingTenant,projectID,"school-"+pendingTenant).Error)
+	for _, credential := range []key{receiptKey, readerKey, tenantKey, registrationKey} {
 		workloadID := uuid.NewString()
 		must(t, db.Exec("INSERT INTO registry.workloads(workload_id,issuer,subject,status,updated_at) VALUES(?,?,?,'ACTIVE',now()-interval '1 minute')",workloadID,credential.config.Issuer,credential.config.Subject).Error)
 		publicKey, err := base64.RawURLEncoding.DecodeString(credential.config.PublicKey)
 		must(t,err)
 		must(t, db.Exec("INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until) VALUES(?,?,?,now()-interval '1 minute',now()+interval '1 hour')",credential.config.KeyID,workloadID,publicKey).Error)
-		must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability) VALUES(?,?,?,?,'TENANT',?)",uuid.NewString(),workloadID,projectID,school,credential.config.Scopes[0]).Error)
+		targets := []string{school}
+		if credential.config.KeyID == registrationKey.config.KeyID {
+			targets = append(targets, other, pendingTenant)
+		}
+		for _, target := range targets {
+			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability) VALUES(?,?,?,?,'TENANT',?)",uuid.NewString(),workloadID,projectID,target,credential.config.Scopes[0]).Error)
+		}
 	}
 	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{DB: db, Audience: "platform"})
 	must(t, err)
@@ -311,12 +320,24 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		"SCHOOL_WORKLOAD_PRIVATE_KEY=" + schoolKey.secret(),
 		"SCHOOL_REGISTRY_READ_GRANTS=" + jsonText(t, []any{map[string]any{"key": directoryKey.config, "schoolIds": []string{school, other}}}),
 		"SCHOOL_REGISTRY_RENAME_KEYS=",
+		"SCHOOL_PLATFORM_PROJECT_ID=" + projectID,
+		"SCHOOL_REGISTRY_VERIFY_AUDIENCE=platform",
+		"SCHOOL_REGISTRY_VERIFY_ISSUER=" + registrationKey.config.Issuer,
+		"SCHOOL_REGISTRY_VERIFY_SUBJECT=" + registrationKey.config.Subject,
+		"SCHOOL_REGISTRY_VERIFY_KEY_ID=" + registrationKey.config.KeyID,
+		"SCHOOL_REGISTRY_VERIFY_PRIVATE_KEY=" + registrationKey.secret(),
 		"SCHOOL_REGISTRY_STATUS_KEYS=" + jsonText(t, []core.WorkloadKeyConfig{statusKey.config}),
 		"SCHOOL_RECEIPT_PUBLISHERS=" + jsonText(t, []any{map[string]any{"operation": "status", "origin": platform.URL, "projectId": projectID, "schoolId": school, "keyId": receiptKey.config.KeyID, "privateKey": receiptKey.secret(), "audience": "platform", "issuer": receiptKey.config.Issuer, "subject": receiptKey.config.Subject}}),
 	}
 	runChild(t, ctx, schoolBin, schoolEnv, "migrate")
 	runChild(t, ctx, schoolBin, schoolEnv, "register-school", school, "school-"+school, "Lifecycle school")
 	runChild(t, ctx, schoolBin, schoolEnv, "register-school", other, "school-"+other, "Unrelated school")
+	runChild(t, ctx, schoolBin, schoolEnv, "register-school", pendingTenant, "school-"+pendingTenant, "Pending school")
+	pendingState, err := lookup(ctx, pendingTenant)
+	must(t, err)
+	if pendingState.Active || pendingState.Generation != 1 {
+		t.Fatal("School registration activated technical access", pendingState)
+	}
 	startSchool := func() *exec.Cmd {
 		cmd := exec.CommandContext(ctx, schoolBin)
 		cmd.Env = append(os.Environ(), schoolEnv...)

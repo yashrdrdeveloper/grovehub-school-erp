@@ -155,7 +155,7 @@
     "/registry/restricted/projects/{projectId}/tenants/{tenantId}": {
       "get": {
         "operationId": "getTenant",
-        "description": "Requires registry.tenant.read at exact TENANT scope.",
+        "description": "Requires registry.tenant.read at exact TENANT scope. Exact grants permit reading inactive tenants for provisioning and lifecycle reconciliation; this does not grant tenant access.",
         "parameters": [
           {
             "in": "path",
