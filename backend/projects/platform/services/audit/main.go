@@ -63,7 +63,7 @@ func Replay(ctx context.Context, db *gorm.DB, source messaging.ReplaySource, inp
 // RegisterScopedHTTP mounts independently authorized project activity and receipt routes.
 // The audit database must already be migrated; runtime never creates tables.
 func RegisterScopedHTTP(mux *http.ServeMux, db *gorm.DB, verifier authorization.Verifier) error {
-	if mux == nil || db == nil || verifier == nil {
+	if mux == nil || db == nil || db.Config == nil || db.Statement == nil || verifier == nil {
 		return errors.New("scoped audit dependencies required")
 	}
 	if err := db.Exec(receiptqueries.Check).Error; err != nil {

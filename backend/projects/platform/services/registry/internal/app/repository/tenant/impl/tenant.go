@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/registry/internal/app/constants/status"
@@ -37,10 +38,30 @@ func (r *TenantRepository) Find(ctx context.Context, projectID, tenantID string)
 }
 
 func (r *TenantRepository) Create(ctx context.Context, value entity.Tenant) (entity.Tenant, error) {
-	if err := coredatabase.TransactionDB(ctx, r.db).Create(&value).Error; err != nil {
-		return entity.Tenant{}, helpers.WriteError(err)
+	// The immutable project/reference pair is the provisioning identity.
+	// Never overwrite an existing tenant's UUID, status, version or generation.
+	db := coredatabase.TransactionDB(ctx, r.db)
+	result := db.Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "project_id"}, {Name: "external_reference"}},
+		DoNothing: true,
+	}).Create(&value)
+	if result.Error != nil {
+		return entity.Tenant{}, helpers.WriteError(result.Error)
 	}
-	return value, nil
+	if result.RowsAffected == 1 {
+		return value, nil
+	}
+	// A separate statement observes a competing committed insertion under
+	// PostgreSQL READ COMMITTED. An uncertain outcome can be replayed safely.
+	var existing entity.Tenant
+	err := db.Where(queries.FindByReference, value.ProjectID, value.ExternalReference).Take(&existing).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return entity.Tenant{}, constants.ErrConflict
+	}
+	if err != nil {
+		return entity.Tenant{}, err
+	}
+	return existing, nil
 }
 
 func (r *TenantRepository) ChangeStatus(ctx context.Context, projectID, tenantID string, expectedVersion int64, next status.Status) (entity.Tenant, error) {

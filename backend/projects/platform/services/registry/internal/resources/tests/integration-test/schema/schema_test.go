@@ -265,4 +265,40 @@ func TestRegistryConstraints(t *testing.T) {
 	if _, err := auth.TenantState(ctx, p1, t2); !errors.Is(err, constants.ErrNotFound) {
 		t.Fatalf("cross-project state resolved: %v", err)
 	}
+
+	// Provisioning replay must return the original UUID, even after lifecycle changes.
+	replayInput := entity.Tenant{
+		TenantID: "20000000-0000-4000-8000-000000000099", ProjectID: p3,
+		ExternalReference: "new-tenant", Status: status.Disabled, Version: 1, SessionGeneration: 1,
+	}
+	replayed, err := tenants.Create(ctx, replayInput)
+	if err != nil || replayed.TenantID != t2 || replayed.Version != 1 || replayed.Status != status.Disabled {
+		t.Fatalf("initial provisioning replay failed: %+v %v", replayed, err)
+	}
+	otherInput := replayInput
+	otherInput.ProjectID = p2
+	otherTenant, err := tenants.Create(ctx, otherInput)
+	if err != nil || otherTenant.TenantID != otherInput.TenantID || otherTenant.ProjectID != p2 {
+		t.Fatalf("independent project reference failed: %+v %v", otherTenant, err)
+	}
+	// A replay must never undo lifecycle transitions.
+	if _, err := tenants.ChangeStatus(ctx, p3, t2, 1, status.Active); err != nil {
+		t.Fatal(err)
+	}
+	replayInput.TenantID = "20000000-0000-4000-8000-000000000098"
+	replayed, err = tenants.Create(ctx, replayInput)
+	if err != nil || replayed.TenantID != t2 || replayed.Status != status.Active || replayed.Version != 2 {
+		t.Fatalf("active provisioning replay changed tenant: %+v %v", replayed, err)
+	}
+	if _, err := tenants.ChangeStatus(ctx, p3, t2, 2, status.Disabled); err != nil {
+		t.Fatal(err)
+	}
+	replayed, err = tenants.Create(ctx, replayInput)
+	if err != nil || replayed.TenantID != t2 || replayed.Status != status.Disabled || replayed.Version != 3 || replayed.SessionGeneration != 2 {
+		t.Fatalf("disabled provisioning replay changed tenant: %+v %v", replayed, err)
+	}
+	var count int
+	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM registry.tenants WHERE project_id=$1 AND external_reference=$2", p3, "new-tenant").Scan(&count); err != nil || count != 1 {
+		t.Fatalf("provisioning replay created duplicates: %d %v", count, err)
+	}
 }

@@ -48,6 +48,7 @@ func TestProjectBoundRegistryClient(t *testing.T) {
 		if claims.Scopes[0] != wantScope || claims.TargetScope != wantLevel || claims.TargetTenantID != wantTenant {
 			t.Error("incorrect signed target")
 		}
+		if behavior == "active-replay" && r.Method == http.MethodPost { status, version = "ACTIVE", 2 }
 		if behavior == "denied" { w.WriteHeader(403); return }
 		if behavior == "conflict" { w.WriteHeader(409); return }
 		if behavior == "oversize" { _, _ = w.Write([]byte(strings.Repeat("x", responseLimit+1))); return }
@@ -68,6 +69,9 @@ func TestProjectBoundRegistryClient(t *testing.T) {
 	if value, err := client.Get(ctx, tenantID); err != nil || value.ProjectId != project { t.Fatal("get failed", err) }
 	if value, err := client.Create(ctx, "school-a"); err != nil || string(value.Status) != "DISABLED" { t.Fatal("create failed", err) }
 	if value, err := client.ChangeStatus(ctx, tenantID, 1, "DISABLED"); err != nil || value.SessionGeneration != 2 { t.Fatal("status failed", err) }
+	behavior = "active-replay"
+	if value, err := client.Create(ctx, "school-a"); err != nil || value.TenantId != tenantID || string(value.Status) != "ACTIVE" || value.Version != 2 { t.Fatal("provisioning replay failed", err) }
+	behavior = ""
 	for _, tc := range []struct { mode string; want error }{{"wrong-owner",ErrUnavailable},{"oversize",ErrUnavailable},{"denied",ErrDenied},{"conflict",ErrConflict}} {
 		behavior = tc.mode
 		if _, err := client.Get(ctx, tenantID); !errors.Is(err,tc.want) { t.Errorf("%s: got %v",tc.mode,err) }

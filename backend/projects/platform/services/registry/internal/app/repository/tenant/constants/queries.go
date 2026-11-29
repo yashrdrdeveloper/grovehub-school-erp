@@ -1,6 +1,7 @@
 package constants
 
 const FindByID = "project_id = ? AND tenant_id = ?"
+const FindByReference = "project_id = ? AND external_reference = ?"
 
 const ChangeStatus = `WITH parent AS (
 	SELECT project_id, status FROM registry.projects WHERE project_id = ? FOR UPDATE

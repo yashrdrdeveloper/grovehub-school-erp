@@ -208,7 +208,7 @@
     "/registry/restricted/projects/{projectId}/tenants": {
       "post": {
         "operationId": "createTenant",
-        "description": "Requires registry.tenant.create at exact PROJECT scope.",
+        "description": "Requires registry.tenant.create at exact PROJECT scope. Ensures one technical tenant for the immutable project/externalReference pair. Repeated requests return the existing tenant's current state without changing its ID, status, version or generation. An authorized project creator can recover a committed response by submitting the same reference.",
         "parameters": [
           {
             "in": "path",
@@ -232,7 +232,7 @@
         },
         "responses": {
           "201": {
-            "description": "Created",
+            "description": "Created or existing tenant returned without mutation",
             "content": {
               "application/json": {
                 "schema": {

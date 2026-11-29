@@ -137,8 +137,8 @@ func (c *Client) Get(ctx context.Context, tenantID string) (Tenant, error) {
 	return value, nil
 }
 
-// Create provisions a disabled technical tenant. Never automatically retry
-// an uncertain write: the caller must reconcile using the external reference.
+// Create ensures a technical tenant for the immutable project/reference pair.
+// An explicit retry returns the current state; it does not reactivate or reset a tenant.
 func (c *Client) Create(ctx context.Context, reference string) (Tenant, error) {
 	if c == nil || ctx == nil || ctx.Err() != nil || reference == "" || len(reference) > 128 ||
 		!utf8.ValidString(reference) || strings.TrimSpace(reference) != reference || strings.ContainsFunc(reference, unicode.IsControl) {
@@ -147,7 +147,7 @@ func (c *Client) Create(ctx context.Context, reference string) (Tenant, error) {
 	result, response, err := c.api.DefaultAPI.CreateTenant(ctx, c.projectID).TenantCreateInput(sdk.TenantCreateInput{ExternalReference: reference}).Execute()
 	value, err := c.result(result, response, err, http.StatusCreated)
 	if err != nil { return Tenant{}, err }
-	if value.ExternalReference != reference || string(value.Status) != "DISABLED" || value.Version != 1 || value.SessionGeneration != 1 {
+	if value.ExternalReference != reference || (value.Version == 1 && (string(value.Status) != "DISABLED" || value.SessionGeneration != 1)) {
 		return Tenant{}, ErrUnavailable
 	}
 	return value, nil
