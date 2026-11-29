@@ -13,6 +13,7 @@ import (
 	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
 	"grovehub/services/infrastructure/internal/app/entity"
 	mapper "grovehub/services/infrastructure/internal/app/mappers/messaging"
+	ownership "grovehub/services/infrastructure/internal/app/repository/messaging/helpers"
 	repository "grovehub/services/infrastructure/internal/app/repository/messaging"
 	validator "grovehub/services/infrastructure/internal/app/validators/messaging"
 )
@@ -35,6 +36,10 @@ func (store *messagingRepository) Enqueue(ctx context.Context, event dto.Event) 
 		return errorcode.ErrInvalidStore
 	}
 	if err := store.validator.ValidateEvent(event); err != nil {
+		return err
+	}
+	event, err := ownership.BindExecution(ctx, event)
+	if err != nil {
 		return err
 	}
 	entry, err := store.mapper.ToEntity(event, time.Now().UTC())

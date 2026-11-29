@@ -1,0 +1,60 @@
+package helpers
+
+import (
+	"context"
+
+	"grovehub/libs/platform/scope"
+	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
+)
+
+const (
+	projectKey = "project-id"
+	tenantKey = "tenant-id"
+	levelKey = "scope-level"
+)
+
+// BindExecution derives ownership from the authenticated resource target,
+// never from the caller's project or arbitrary message metadata.
+func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
+	if ctx == nil {
+		return dto.Event{}, scope.ErrDenied
+	}
+	if err := ctx.Err(); err != nil {
+		return dto.Event{}, err
+	}
+	execution, verified := scope.From(ctx)
+	if !verified {
+		for _, key := range []string{projectKey, tenantKey, levelKey} {
+			if _, exists := event.Metadata[key]; exists {
+				return dto.Event{}, scope.ErrDenied
+			}
+		}
+		return event, nil
+	}
+	if scope.ValidateExecution(execution) != nil {
+		return dto.Event{}, scope.ErrDenied
+	}
+
+	target := execution.Target
+	expected := map[string]string{
+		projectKey: target.ProjectID,
+		tenantKey: target.TenantID,
+		levelKey: string(target.Level),
+	}
+	metadata := make(map[string]string, len(event.Metadata)+len(expected))
+	for key, value := range event.Metadata {
+		metadata[key] = value
+	}
+	for key, value := range expected {
+		if claimed, exists := metadata[key]; exists && claimed != value {
+			return dto.Event{}, scope.ErrDenied
+		}
+		if value != "" {
+			metadata[key] = value
+		} else {
+			delete(metadata, key)
+		}
+	}
+	event.Metadata = metadata
+	return event, nil
+}

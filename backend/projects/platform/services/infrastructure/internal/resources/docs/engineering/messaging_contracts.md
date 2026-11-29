@@ -24,8 +24,11 @@ The read-only replay source requires a project ID, tenant ID and event ID.
 Only SENT records with matching `project-id` and `tenant-id` metadata are
 returned. Missing or mismatched ownership is unavailable; no unscoped lookup
 exists. The calling domain must independently validate the original envelope.
-This metadata lookup is not workload authentication. General enqueue scope
-enforcement and broker authorization are not yet implemented.
+The outbox derives ownership metadata from verified execution scope when
+present and rejects conflicting or unverified ownership claims. The caller
+cannot assign a project or tenant by supplying headers alone. Unowned event
+producers still require migration to explicit execution scopes before all
+publishing can fail closed. Broker authorization is not yet implemented.
 
 Infrastructure owns the only outbox migration; Foundation does not create or
 copy an earlier outbox. Recreate development databases for the clean schema.

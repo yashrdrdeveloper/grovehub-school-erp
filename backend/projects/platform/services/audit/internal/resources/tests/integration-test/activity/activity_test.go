@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
 	dto "grovehub/services/audit/internal/app/dto/activity"
@@ -209,7 +210,19 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	replayEvent := uuid.NewString()
 	replayPayload := raw(replayEvent, tenant, "replay", 4)
-	if err := infrastructure.NewEventStore(db).Enqueue(ctx, messaging.Event{EventID: replayEvent, Topic: "identity_account_metadata_changed", Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant}}); err != nil {
+	publishCtx, err := scope.WithVerifiedExecution(ctx, scope.Execution{
+		Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenant},
+		Capability: "audit.record", PrincipalType: scope.System, PrincipalID: "audit-test",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := infrastructure.NewEventStore(db)
+	event := messaging.Event{EventID: replayEvent, Topic: "identity_account_metadata_changed", Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant}}
+	if err := store.Enqueue(ctx, event); !errors.Is(err, scope.ErrDenied) {
+		t.Fatalf("unverified ownership accepted: %v", err)
+	}
+	if err := store.Enqueue(publishCtx, event); err != nil {
 		t.Fatal(err)
 	}
 	source := infrastructure.NewReplaySource(db)
