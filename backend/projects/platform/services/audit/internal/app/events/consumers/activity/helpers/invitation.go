@@ -20,7 +20,7 @@ func projectInvitation(_ context.Context, raw []byte) (entity.Activity, error) {
 
 	data := event.Data
 	version := int64(data.Attempt) + 1
-	key, _ := json.Marshal([]any{data.TenantID, "INVITATION", event.AggregateID, event.EventType, data.Operation, version})
+	key, _ := json.Marshal([]any{event.ProjectID, data.TenantID, "INVITATION", event.AggregateID, event.EventType, data.Operation, version})
 	id := uuid.NewSHA1(namespace, key).String()
 
 	account := data.AccountID
@@ -35,6 +35,7 @@ func projectInvitation(_ context.Context, raw []byte) (entity.Activity, error) {
 	digest := sha256.Sum256(semantic)
 
 	return entity.Activity{
+		ProjectID:        event.ProjectID,
 		AuditID:          id,
 		SourceEventID:    event.EventID,
 		TenantID:         tenant,

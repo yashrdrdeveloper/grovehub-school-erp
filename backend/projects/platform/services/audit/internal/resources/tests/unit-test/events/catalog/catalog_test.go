@@ -55,10 +55,10 @@ func TestRegistrationValidation(t *testing.T) {
 
 func TestProjectionEnvelopeAndIdentity(t *testing.T) {
 	now:=time.Now().UTC().Truncate(time.Second)
-	input:=map[string]any{"eventId":eventID,"eventType":kind,"version":1,"aggregateId":assetID,"occurredAt":now,"data":map[string]any{}}
+	input:=map[string]any{"projectId":assetID,"eventId":eventID,"eventType":kind,"version":1,"aggregateId":assetID,"occurredAt":now,"data":map[string]any{}}
 	raw,err:=json.Marshal(input)
 	if err!=nil { t.Fatal(err) }
-	value:=entity.Activity{AuditID:auditID,SourceEventID:eventID,AssetID:assetID,AuditType:kind,TenantID:"tenant",AssetType:"RESOURCE",Source:"example",Operation:"UPDATED",OccurredAt:now}
+	value:=entity.Activity{ProjectID:assetID,AuditID:auditID,SourceEventID:eventID,AssetID:assetID,AuditType:kind,TenantID:"tenant",AssetType:"RESOURCE",Source:"example",Operation:"UPDATED",OccurredAt:now}
 	calls:=0
 	var failure error
 	c,err:=catalog.New(registration(func(context.Context,[]byte)(entity.Activity,error){ calls++;return value,failure }))

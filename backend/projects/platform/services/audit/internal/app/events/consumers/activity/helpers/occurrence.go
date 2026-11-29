@@ -28,7 +28,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		occurrence = nil
 	}
 
-	key, _ := json.Marshal([]any{data.TenantID, data.Source, data.AssetType, data.AssetID, client.ActivityOccurred, data.Operation, identity})
+	key, _ := json.Marshal([]any{event.ProjectID, data.TenantID, data.Source, data.AssetType, data.AssetID, client.ActivityOccurred, data.Operation, identity})
 	id := uuid.NewSHA1(namespace, key).String()
 	semantic, _ := json.Marshal([]any{string(key), data.ActorID, data.PersonID, data.OccurredAt.UTC()})
 	digest := sha256.Sum256(semantic)
@@ -39,6 +39,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 	}
 
 	return entity.Activity{
+		ProjectID:        event.ProjectID,
 		AuditID:          id,
 		SourceEventID:    event.EventID,
 		TenantID:         data.TenantID,
@@ -59,6 +60,6 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 }
 
 // VersionEventID preserves the producer-facing deterministic ID helper.
-func VersionEventID(data client.Activity) string {
-	return validationhelpers.VersionEventID(data)
+func VersionEventID(projectID string, data client.Activity) string {
+	return validationhelpers.VersionEventID(projectID, data)
 }

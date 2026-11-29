@@ -10,6 +10,7 @@ import (
 
 func New[T any](ctx context.Context, metadata contracts.Metadata, data T) contracts.Envelope[T] {
 	return contracts.Envelope[T]{
+		ProjectID:     metadata.ProjectID,
 		EventID:       metadata.EventID,
 		EventType:     metadata.EventType,
 		Version:       metadata.Version,

@@ -19,7 +19,7 @@ func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
 	}
 
 	data := event.Data
-	if !helpers.ValidID(data.OccurrenceID) || event.EventID != data.OccurrenceID ||
+	if !helpers.ValidID(event.ProjectID) || !helpers.ValidID(data.OccurrenceID) || event.EventID != data.OccurrenceID ||
 		!helpers.ValidID(data.AssetID) || event.AggregateID != data.AssetID ||
 		(data.ActorID != "" && !helpers.ValidID(data.ActorID)) ||
 		(data.PersonID != "" && !helpers.ValidID(data.PersonID)) ||
@@ -30,7 +30,7 @@ func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
 		return event, ErrInvalidEvent
 	}
 
-	if data.AssetVersion > 0 && data.OccurrenceID != helpers.VersionEventID(data) {
+	if data.AssetVersion > 0 && data.OccurrenceID != helpers.VersionEventID(event.ProjectID, data) {
 		return event, ErrInvalidEvent
 	}
 

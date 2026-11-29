@@ -45,11 +45,12 @@ func projectIdentity(_ context.Context, expectedType, assetType string, raw []by
 	if err != nil {
 		return entity.Activity{}, ErrInvalidEvent
 	}
-	key, _ := json.Marshal([]any{tenant, assetType, event.AggregateID, expectedType, data.Operation, data.New.Version})
+	key, _ := json.Marshal([]any{event.ProjectID, tenant, assetType, event.AggregateID, expectedType, data.Operation, data.New.Version})
 	auditID := uuid.NewSHA1(namespace, key).String()
 	semantic, _ := json.Marshal([]any{string(key), optionalID(data.ActorID), json.RawMessage(projected)})
 	digest := sha256.Sum256(semantic)
 	return entity.Activity{
+		ProjectID:     event.ProjectID,
 		AuditID:       auditID,
 		SourceEventID: event.EventID,
 		TenantID:      tenant,

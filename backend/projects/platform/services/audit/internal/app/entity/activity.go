@@ -7,6 +7,7 @@ import (
 
 // @Entity audit.activities
 type Activity struct {
+	ProjectID        string          `gorm:"type:uuid;primaryKey" json:"-"`
 	AuditID          string          `gorm:"column:audit_id;primaryKey;type:uuid" json:"auditId"`
 	SourceEventID    string          `gorm:"column:source_event_id;type:uuid" json:"sourceEventId"`
 	TenantID         string          `json:"-"`

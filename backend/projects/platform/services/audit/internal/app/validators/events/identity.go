@@ -14,7 +14,7 @@ func Identity(expectedType, assetType string, raw []byte) (coreevents.Envelope[d
 	var event coreevents.Envelope[dto.Payload]
 	if len(raw) > constants.MaxPayloadBytes || json.Unmarshal(raw, &event) != nil ||
 		event.EventType != expectedType || event.Version != constants.EnvelopeVersion ||
-		!helpers.ValidID(event.EventID) || !helpers.ValidID(event.AggregateID) ||
+		!helpers.ValidID(event.ProjectID) || !helpers.ValidID(event.EventID) || !helpers.ValidID(event.AggregateID) ||
 		event.OccurredAt.IsZero() || event.Data.New == nil || event.Data.New.Version < 1 {
 		return event, "", ErrInvalidEvent
 	}

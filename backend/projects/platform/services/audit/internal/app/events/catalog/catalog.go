@@ -100,7 +100,7 @@ func (c *Catalog) Project(ctx context.Context, kind string, raw []byte) (entity.
 	var envelope coreevents.Envelope[json.RawMessage]
 	if len(raw) > constants.MaxPayloadBytes || json.Unmarshal(raw, &envelope) != nil ||
 		envelope.EventType != kind || envelope.Version != constants.EnvelopeVersion ||
-		utils.ValidateUUID(envelope.EventID) != nil || utils.ValidateUUID(envelope.AggregateID) != nil ||
+		utils.ValidateUUID(envelope.ProjectID) != nil || utils.ValidateUUID(envelope.EventID) != nil || utils.ValidateUUID(envelope.AggregateID) != nil ||
 		envelope.OccurredAt.IsZero() {
 		return entity.Activity{}, validator.ErrInvalidEvent
 	}
@@ -112,7 +112,7 @@ func (c *Catalog) Project(ctx context.Context, kind string, raw []byte) (entity.
 	if err := ctx.Err(); err != nil {
 		return entity.Activity{}, err
 	}
-	if value.SourceEventID != envelope.EventID || value.AssetID != envelope.AggregateID ||
+	if value.ProjectID != envelope.ProjectID || value.SourceEventID != envelope.EventID || value.AssetID != envelope.AggregateID ||
 		value.AuditType != kind || !value.OccurredAt.Equal(envelope.OccurredAt) ||
 		utils.ValidateUUID(value.AuditID) != nil || value.TenantID == "" ||
 		strings.TrimSpace(value.TenantID) != value.TenantID || len(value.TenantID) > 128 ||

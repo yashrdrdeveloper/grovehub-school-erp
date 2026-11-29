@@ -20,9 +20,9 @@ func TestOccurrenceVersionIdentity(t *testing.T) {
 		ActorID: asset, PersonID: asset, AssetVersion: 1, Operation: "CREATED",
 		OccurredAt: time.Now().UTC(),
 	}
-	data.OccurrenceID = helpers.VersionEventID(data)
+	data.OccurrenceID = helpers.VersionEventID(asset, data)
 	event := coreevents.Envelope[producer.Activity]{
-		EventID: data.OccurrenceID, EventType: eventtypes.ActivityOccurred, Version: 1,
+		ProjectID: asset, EventID: data.OccurrenceID, EventType: eventtypes.ActivityOccurred, Version: 1,
 		AggregateID: asset, OccurredAt: data.OccurredAt, Data: data,
 	}
 

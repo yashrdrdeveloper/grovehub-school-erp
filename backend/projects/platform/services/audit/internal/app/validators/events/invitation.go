@@ -15,7 +15,7 @@ func Invitation(raw []byte) (coreevents.Envelope[client.InvitationEvent], error)
 	var event coreevents.Envelope[client.InvitationEvent]
 	if len(raw) > constants.MaxPayloadBytes || json.Unmarshal(raw, &event) != nil ||
 		event.EventType != eventtypes.InvitationDelivery || event.Version != constants.EnvelopeVersion ||
-		!helpers.ValidID(event.EventID) || !helpers.ValidID(event.AggregateID) || event.OccurredAt.IsZero() {
+		!helpers.ValidID(event.ProjectID) || !helpers.ValidID(event.EventID) || !helpers.ValidID(event.AggregateID) || event.OccurredAt.IsZero() {
 		return event, ErrInvalidEvent
 	}
 
