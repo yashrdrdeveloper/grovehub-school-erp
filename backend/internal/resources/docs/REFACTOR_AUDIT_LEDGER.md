@@ -5,15 +5,19 @@ References: [Refactor audit plan](REFACTOR_AUDIT_PLAN.md), [Architecture plan](A
 
 ## Progress
 
-R0 is IN PROGRESS; R1–R9 remain pending. All six Platform service trees are enumerated: 1,174 tracked files (889 maintained Go source files, 191 test/resource files, 32 Markdown files, 56 SQL files and 6 other files). Five initial shared capability trees are enumerated (102 files). At this checkpoint, 76/102 of these files have been read, including all 39 maintained Go files, five READMEs and 32 existing test files. The outstanding 26 files in this group are Core HTTP test sources. Reading tests is contract review only, not test implementation or execution. Full consumer and remaining capability/service review is pending. The outer Core root test tree has not yet been inventoried in this ledger.
+R0 is IN PROGRESS; R1–R9 remain pending. All six Platform service trees are enumerated (1,174 tracked files). All 102 files in the initial five shared packages have now been read. HeaderContext, Gateway, Telemetry and the Core root test resource tree add 159 inventoried files. In total, 113 of 261 files across these nine scopes have been read. All HeaderContext production files and README have been read; remaining test sources, Gateway, Telemetry, other libraries, service sources and consumer analysis remain pending. Reading existing test sources documents contracts only; no test execution or new tests.
 
 | Component | Inventory | Content review | Refactor |
 | --- | --- | --- | --- |
 | Core Utils | 18 files | 18/18 read | Pending |
-| Core HTTP | 41 files | 15/41 read; all production source and README | Pending |
+| Core HTTP | 41 files | 41/41 read | Pending |
 | Core Errors | 21 files | 21/21 read | Pending |
 | Platform Scope | 5 files | 5/5 read | Pending |
 | Platform Session | 17 files | 17/17 read | Pending |
+| Core HeaderContext | 26 files | 11/26 read; production source and README | Pending |
+| Core Gateway | 29 files | 0/29 read | Pending |
+| Core Telemetry | 26 files | 0/26 read | Pending |
+| Core root test resources | 78 files | 0/78 read | Pending |
 | Other Core/Platform libraries | Top-level listing only | Pending | Pending |
 | Platform services (6) | Full path inventory | Prior selected examples; full review pending | Pending |
 | Platform launcher/cmd and project consumers | Top-level listing only | Pending | Pending |
@@ -35,7 +39,6 @@ All findings are OPEN; exact consumer impact and final changes require the owner
 | R0-INF-001 | P1 | backend/projects/platform/services/infrastructure/internal/app/repository/messaging/impl/{messaging,replay}.go | Prior source excerpts show inline GORM predicates and status/column expressions. Extract into resource-owned query/column constants after full review. | Full scoped event key, transaction participation, lease fencing and replay checks unchanged. |
 | R0-ID-001 | P1 | backend/projects/platform/services/identity/internal/app/routes/http.go — RegisterHTTP, RegisterSessionResolution | Prior source review confirms split route registration. Consolidate only after actual bootstrap/launcher and route policy inventory. | One consistent service-owned entry; no access widening or lost route. |
 | R0-INT-001 | P1 | backend/projects/platform/services/integration/internal/app/routes/http.go — RegisterHTTP, RegisterMailReconciliationHTTP | Prior source review confirms separate diagnostic registration. Review composition and preserve conditional availability. | Consistent entry point with diagnostics remaining properly protected and configured. |
-
 | R0-HTTP-002 | P1 | backend/libs/core/http/internal/src/operations/endpoint/endpoint.go — call, responseBuffer, encodeQuery, expandPath | Single file combines request encoding, dispatch, bounded response buffering, envelope decoding, and reflection-based path/query conversion. Separate private responsibilities within endpoint; extract stable transport limits/headers. Preserve exact escaping, validation, response caps and status/error semantics. | Source and caller review demonstrate unchanged contracts and security checks; test execution deferred. |
 | R0-HTTP-003 | P1 | backend/libs/core/http/internal/src/operations/request/json.go — DecodeJSON, DecodeStrictJSON; operations/response/writer.go | Duplicate JSON single-value check and repeated JSON media types; use one private decoder with explicit strict mode and owner-defined media constants. Preserve strict unknown-field rejection only for strict entry point. | Both public entry points retain their contract, content type remains identical. |
 | R0-HTTP-004 | P2 | backend/libs/core/http/internal/src/operations/readiness/readiness.go; operations/request/json.go; operations/endpoint/{endpoint,struct}.go | Inconsistent import grouping, blank lines and compressed statements; move readiness timing/path constants to owner and format. Review default transport assumption separately; preserve fixed-origin/no-redirect/no-proxy behavior. | Readable layout, gofmt evidence, unchanged readiness limits and failure semantics. |
@@ -45,15 +48,18 @@ All findings are OPEN; exact consumer impact and final changes require the owner
 | R0-SESSION-001 | P0 review | backend/libs/platform/session/internal/src/operations/tenant/tenant.go — TenantGeneration, CheckTenantSession | Missing tenant policy returns generation zero without an error; existing isolated tests explicitly depend on this fallback. Tenant-scoped execution without an authoritative lookup may reach it. Map production, operator and isolated callers before removing fallback; require explicit authoritative dependency for production tenant access. This is a confirmed conditional behavior, not evidence of an exposed exploit. | Exact caller and bootstrap inventory, explicit fail-closed production policy and no accidental offline bootstrap breakage; regression proof deferred. |
 | R0-SESSION-002 | P1 | backend/libs/platform/session/internal/src/operations/tenant/scoped.go — LookupScopedTenant; internal/src/operations/tenant/tenant.go — ResolveTenantState | Scoped lookup checks target shape and generation but relies on lookup contract to bind returned project; tenant-only resolver checks returned ProjectID. Reconcile authoritative state contracts with Registry and verify all adapters; do not silently broaden acceptance of mismatched state. | One documented ownership contract and explicit project/tenant verification at actual trust boundaries. |
 | R0-SESSION-003 | P1 | backend/libs/platform/session/internal/src/contracts/tenant.go; operations/principal/principal.go; session.go | School-specific comment in generic contract; principal context functions assume nonnil context and basic account/session IDs; do not treat structural presence as authentication. Review use of Admin and fixed-project adapter before removing legacy fields/functions. | Generic terminology, explicit trust contract and caller-reviewed changes; no policy weakening. |
+| R0-HDR-001 | P1 | backend/libs/core/headercontext/internal/src/constants/headers.go; headercontext.go; Core HTTP constants/request.go | HeaderContext already owns idempotency, correlation and request ID names. Keep this ownership and reuse exports; do not duplicate these strings in Core HTTP or authorization. Other generic transport headers require consumer inventory. | One canonical definition per header, no dependency cycle. |
+| R0-HDR-002 | P2 | backend/libs/core/headercontext/headercontext.go; internal/src/constants/headers.go; internal/resources/docs/README.md | Import grouping and alignment inconsistent; README depicts root README and omits headers.go and public header constants. Correct structure and document validated metadata vs caller authentication. | gofmt and owner-local docs match actual facade. |
+| R0-HDR-003 | P1 review | backend/libs/core/headercontext/internal/src/operations/middleware/middleware.go; operations/read/read.go | Middleware writes a plain-text generic 400 using http.Error; compare edge response contract before adopting common error envelope. Core HTTP imports HeaderContext already, so avoid reverse dependency. Preserve single-value, nonblank, allowlisted metadata checks and downstream idempotency isolation. | Explicit transport error ownership and no cycle or inadvertent wire-format change. |
+| R0-HTTP-006 | P2 | backend/libs/core/http/internal/resources/tests/unit-test/operations/{endpoint,request,readiness,response,tracing}/; constants/; contracts/; helpers/ | Existing source assertions establish separate request application/json and response application/json; charset=utf-8, 8 MiB response cap, typed metadata, strict vs lenient JSON, safe fixed readiness origins, trace clone and first response status. Import grouping is inconsistent across several existing files. Preserve assertions while restructuring; no new tests now. | Contract-preserving source changes and formatting; runtime checks deferred. |
 
 The previous user-provided Audit/Foundation/Integration review remains incorporated in the refactoring plan; those examples require exact source verification in each service batch rather than marking them fixed or fully audited now.
 
 ## Next batch
 
-1. Read the remaining 26 Core HTTP test sources and inventory the outer Core test tree; finish existing contract review without executing tests.
-2. Inventory and inspect headercontext, gateway, telemetry and other affected shared capabilities. Record real consumer paths for UUID validation, common errors, headers and Registry authorization.
-3. Map production session generation/lookup callers and Registry/launcher wiring before modifying security-sensitive fallback. Review project consumers and provider route bindings.
-4. Continue the six-service content review resource by resource. R0 remains open; no implementation batch or architecture functionality is marked complete.
+1. Finish remaining HeaderContext references and read Gateway/Telemetry production sources. Determine actual ownership of restricted transport, credential and tracing constants before extracting new shared contracts.
+2. Inspect Registry authorization consumer and launcher wiring, especially scoped session lookup and missing-policy behavior. Record actual production caller paths.
+3. Continue the six-service source review by resource. No implementation stage or new architecture functionality is marked complete.
 
 ## Verification
 

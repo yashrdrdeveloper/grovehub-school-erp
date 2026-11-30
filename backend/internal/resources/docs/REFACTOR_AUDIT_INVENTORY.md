@@ -11,10 +11,14 @@ Pinned source commit: 00c797e93f3593afd61f09c74c1d785205f17fb3. Generated from r
 | Integration | 254 | 197 | 42 | 8 | 6 | 1 | 0 | 0 |
 | Registry | 119 | 90 | 13 | 1 | 14 | 1 | 0 | 0 |
 | Core Utils | 18 | 7 | 10 | 1 | 0 | 0 | 0 | 18 |
-| Core HTTP | 41 | 14 | 26 | 1 | 0 | 0 | 0 | 15 |
+| Core HTTP | 41 | 14 | 26 | 1 | 0 | 0 | 0 | 41 |
 | Core Errors | 21 | 8 | 12 | 1 | 0 | 0 | 0 | 21 |
 | Platform Scope | 5 | 3 | 1 | 1 | 0 | 0 | 0 | 5 |
 | Platform Session | 17 | 7 | 9 | 1 | 0 | 0 | 0 | 17 |
+| Core HeaderContext | 26 | 10 | 15 | 1 | 0 | 0 | 0 | 11 |
+| Core Gateway | 29 | 10 | 18 | 1 | 0 | 0 | 0 | 0 |
+| Core Telemetry | 26 | 9 | 16 | 1 | 0 | 0 | 0 | 0 |
+| Core root test resources | 78 | 0 | 78 | 0 | 0 | 0 | 0 | 0 |
 
 Remaining shared libraries, launcher, cmd, and project consumer reference inventory is pending; see [audit ledger](REFACTOR_AUDIT_LEDGER.md).
 
@@ -1274,32 +1278,32 @@ Tree: `db378eccdcc3c747f67f523bb88adf8fe2dce621`
 ```text
 READ        | go        | http.go
 READ        | docs      | internal/resources/docs/README.md
-INVENTORIED | test      | internal/resources/tests/unit-test/constants/idempotency_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/constants/request_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/constants/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/constants/trace_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/response_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/helpers/level_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/helpers/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/correlation/correlation_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/correlation/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/endpoint/edge_cases_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/endpoint/endpoint_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/endpoint/struct_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/endpoint/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/readiness/edge_cases_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/readiness/readiness_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/readiness/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/request/json_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/request/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/response/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/response/trace_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/response/writer_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/client_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/edge_cases_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/handler_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/constants/idempotency_test.go
+READ        | test      | internal/resources/tests/unit-test/constants/request_test.go
+READ        | test      | internal/resources/tests/unit-test/constants/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/constants/trace_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/response_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/helpers/level_test.go
+READ        | test      | internal/resources/tests/unit-test/helpers/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/correlation/correlation_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/correlation/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/endpoint/edge_cases_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/endpoint/endpoint_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/endpoint/struct_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/endpoint/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/readiness/edge_cases_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/readiness/readiness_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/readiness/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/request/json_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/request/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/response/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/response/trace_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/response/writer_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/tracing/client_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/tracing/edge_cases_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/tracing/handler_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/tracing/suite_test.go
 READ        | go        | internal/src/constants/idempotency.go
 READ        | go        | internal/src/constants/request.go
 READ        | go        | internal/src/constants/trace.go
@@ -1380,4 +1384,195 @@ READ        | go        | internal/src/operations/principal/principal.go
 READ        | go        | internal/src/operations/tenant/scoped.go
 READ        | go        | internal/src/operations/tenant/tenant.go
 READ        | go        | session.go
+```
+
+## Core HeaderContext
+
+Root: `backend/libs/core/headercontext`  
+Tree: `6bc164fcd1e17f9208071e3c7b38ebdffd041130`
+
+```text
+READ        | go        | headercontext.go
+READ        | docs      | internal/resources/docs/README.md
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/headers_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/metadata_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/contracts/errors_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/contracts/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/contracts/values_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/helpers/header_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/helpers/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/helpers/validation_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/metadata/metadata_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/metadata/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/middleware/middleware_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/middleware/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/read/read_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/read/suite_test.go
+READ        | go        | internal/src/constants/headers.go
+READ        | go        | internal/src/constants/metadata.go
+READ        | go        | internal/src/contracts/errors.go
+READ        | go        | internal/src/contracts/values.go
+READ        | go        | internal/src/helpers/header.go
+READ        | go        | internal/src/helpers/validation.go
+READ        | go        | internal/src/operations/metadata/metadata.go
+READ        | go        | internal/src/operations/middleware/middleware.go
+READ        | go        | internal/src/operations/read/read.go
+```
+
+## Core Gateway
+
+Root: `backend/libs/core/gateway`  
+Tree: `c36e55cfed7d701c85b7a7cee381f18db6e7b9da`
+
+```text
+INVENTORIED | go        | gateway.go
+INVENTORIED | docs      | internal/resources/docs/README.md
+INVENTORIED | test      | internal/resources/tests/unit-test/config/config_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/config/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/credential_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/contracts/contracts_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/contracts/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/helpers/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/helpers/validation_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/credential/credential_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/credential/encoding_failure_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/credential/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/restricted/restricted_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/restricted/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/transport/remote_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/transport/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/transport/transport_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/workload/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/workload/workload_test.go
+INVENTORIED | go        | internal/src/config/config.go
+INVENTORIED | go        | internal/src/constants/credential.go
+INVENTORIED | go        | internal/src/contracts/contracts.go
+INVENTORIED | go        | internal/src/helpers/validation.go
+INVENTORIED | go        | internal/src/operations/credential/credential.go
+INVENTORIED | go        | internal/src/operations/restricted/restricted.go
+INVENTORIED | go        | internal/src/operations/transport/remote.go
+INVENTORIED | go        | internal/src/operations/transport/transport.go
+INVENTORIED | go        | internal/src/operations/workload/workload.go
+```
+
+## Core Telemetry
+
+Root: `backend/libs/core/telemetry`  
+Tree: `43c025967a408124da5f9bf4c21b38e9ac0a8969`
+
+```text
+INVENTORIED | docs      | internal/resources/docs/README.md
+INVENTORIED | test      | internal/resources/tests/unit-test/config/environment_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/config/instance_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/config/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/config/validation_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/config_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/contracts/service_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/contracts/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/helpers/service_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/helpers/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/runtime/exporters_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/runtime/metrics_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/runtime/runtime_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/runtime/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/trace_test.go
+INVENTORIED | go        | internal/src/config/environment.go
+INVENTORIED | go        | internal/src/config/validation.go
+INVENTORIED | go        | internal/src/constants/config.go
+INVENTORIED | go        | internal/src/contracts/service.go
+INVENTORIED | go        | internal/src/helpers/service.go
+INVENTORIED | go        | internal/src/operations/runtime/metrics.go
+INVENTORIED | go        | internal/src/operations/runtime/runtime.go
+INVENTORIED | go        | internal/src/operations/tracing/trace.go
+INVENTORIED | go        | telemetry.go
+```
+
+## Core root test resources
+
+Root: `backend/libs/core/tests`  
+Tree: `8b6f3edd3275d88a83c0b8e93eec27760f4095b1`
+
+```text
+INVENTORIED | test      | helpers/clock/clock.go
+INVENTORIED | test      | helpers/http/request.go
+INVENTORIED | test      | mocks/controller/controller.go
+INVENTORIED | test      | mocks/database/gorm.go
+INVENTORIED | test      | sanity/database/postgres/pool_test.go
+INVENTORIED | test      | sanity/database/postgres/suite_test.go
+INVENTORIED | test      | unit-test/annotation/annotation_test.go
+INVENTORIED | test      | unit-test/annotation/dto/patch_test.go
+INVENTORIED | test      | unit-test/annotation/dto/suite_test.go
+INVENTORIED | test      | unit-test/annotation/entity/builder_test.go
+INVENTORIED | test      | unit-test/annotation/entity/suite_test.go
+INVENTORIED | test      | unit-test/annotation/facade_additional_test.go
+INVENTORIED | test      | unit-test/annotation/suite_test.go
+INVENTORIED | test      | unit-test/annotation/validation/suite_test.go
+INVENTORIED | test      | unit-test/annotation/validation/validation_test.go
+INVENTORIED | test      | unit-test/database/transaction/postgres_facade_test.go
+INVENTORIED | test      | unit-test/database/transaction/suite_test.go
+INVENTORIED | test      | unit-test/database/transaction/transaction_test.go
+INVENTORIED | test      | unit-test/diff/diff_test.go
+INVENTORIED | test      | unit-test/diff/suite_test.go
+INVENTORIED | test      | unit-test/errors/definition_test.go
+INVENTORIED | test      | unit-test/errors/error_test.go
+INVENTORIED | test      | unit-test/errors/suite_test.go
+INVENTORIED | test      | unit-test/events/envelope_test.go
+INVENTORIED | test      | unit-test/events/rules_test.go
+INVENTORIED | test      | unit-test/events/suite_test.go
+INVENTORIED | test      | unit-test/gateway/facade_test.go
+INVENTORIED | test      | unit-test/gateway/restricted_test.go
+INVENTORIED | test      | unit-test/gateway/transport_test.go
+INVENTORIED | test      | unit-test/gateway/workload_test.go
+INVENTORIED | test      | unit-test/headercontext/headercontext_test.go
+INVENTORIED | test      | unit-test/headercontext/suite_test.go
+INVENTORIED | test      | unit-test/http/correlation/correlation_test.go
+INVENTORIED | test      | unit-test/http/endpoint/endpoint_test.go
+INVENTORIED | test      | unit-test/http/endpoint/struct_request_test.go
+INVENTORIED | test      | unit-test/http/endpoint/suite_test.go
+INVENTORIED | test      | unit-test/http/facade_additional_test.go
+INVENTORIED | test      | unit-test/http/facade_test.go
+INVENTORIED | test      | unit-test/http/logging/level_test.go
+INVENTORIED | test      | unit-test/http/logging/suite_test.go
+INVENTORIED | test      | unit-test/http/readiness/readiness_test.go
+INVENTORIED | test      | unit-test/http/response/suite_test.go
+INVENTORIED | test      | unit-test/http/response/writer_test.go
+INVENTORIED | test      | unit-test/http/tracing/suite_test.go
+INVENTORIED | test      | unit-test/http/tracing/tracing_test.go
+INVENTORIED | test      | unit-test/id/suite_test.go
+INVENTORIED | test      | unit-test/id/uuid_test.go
+INVENTORIED | test      | unit-test/idempotency/idempotency_test.go
+INVENTORIED | test      | unit-test/logging/facade_test.go
+INVENTORIED | test      | unit-test/logging/levels_test.go
+INVENTORIED | test      | unit-test/logging/suite_test.go
+INVENTORIED | test      | unit-test/module/module_test.go
+INVENTORIED | test      | unit-test/module/suite_test.go
+INVENTORIED | test      | unit-test/pipeline/rest/executor_test.go
+INVENTORIED | test      | unit-test/pipeline/rest/rest_test.go
+INVENTORIED | test      | unit-test/pipeline/rest/struct_request_test.go
+INVENTORIED | test      | unit-test/pipeline/rest/suite_test.go
+INVENTORIED | test      | unit-test/pipeline/service/chain_test.go
+INVENTORIED | test      | unit-test/pipeline/service/facade_test.go
+INVENTORIED | test      | unit-test/pipeline/service/strategy_test.go
+INVENTORIED | test      | unit-test/pipeline/service/suite_test.go
+INVENTORIED | test      | unit-test/pipeline/service/transaction_test.go
+INVENTORIED | test      | unit-test/request/request_test.go
+INVENTORIED | test      | unit-test/search/facade_additional_test.go
+INVENTORIED | test      | unit-test/search/facade_test.go
+INVENTORIED | test      | unit-test/search/multi_sort_test.go
+INVENTORIED | test      | unit-test/search/pagination_test.go
+INVENTORIED | test      | unit-test/search/suite_test.go
+INVENTORIED | test      | unit-test/telemetry/config_test.go
+INVENTORIED | test      | unit-test/telemetry/runtime_test.go
+INVENTORIED | test      | unit-test/telemetry/service_test.go
+INVENTORIED | test      | unit-test/telemetry/suite_test.go
+INVENTORIED | test      | unit-test/telemetry/trace_test.go
+INVENTORIED | test      | unit-test/test-support/support_test.go
+INVENTORIED | test      | unit-test/utils/normalize_test.go
+INVENTORIED | test      | unit-test/utils/suite_test.go
+INVENTORIED | test      | unit-test/utils/time_test.go
+INVENTORIED | test      | unit-test/utils/utils_test.go
 ```
