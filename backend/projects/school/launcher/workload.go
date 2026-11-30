@@ -24,6 +24,8 @@ func identityPolicy(r *http.Request) (core.WorkloadClaims, error) {
 		return core.WorkloadClaims{}, core.ErrWorkloadDenied
 	}
 	switch r.Method + " " + r.URL.Path {
+	case "POST /identity/restricted/auth/session/resolve":
+		return scoped("identity.auth.session.resolve")
 	case "POST /identity/restricted/auth/login":
 		return scoped("identity.auth.login")
 	case "POST /identity/restricted/auth/forgot-password":

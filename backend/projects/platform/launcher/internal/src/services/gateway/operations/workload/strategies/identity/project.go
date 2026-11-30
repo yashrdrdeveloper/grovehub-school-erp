@@ -45,7 +45,7 @@ func (s *Project) VerifyWorkload(ctx context.Context, r *http.Request) (context.
 
 	_, _, required := policies.IdentityProofFormat(r.Pattern)
 	proofs := r.Header.Values("X-GH-Identity-Proof")
-	if required {
+	if required || r.Pattern == policies.SessionResolutionPattern {
 		if _, ok := singleSecret(proofs); !ok {
 			return nil, core.ErrWorkloadDenied
 		}

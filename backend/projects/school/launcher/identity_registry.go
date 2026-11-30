@@ -12,7 +12,7 @@ import (
 )
 
 // IdentityRegistryConfig is supplied by the consuming deployment, not a
-// browser. ResolveTenant must authenticate the opaque proof or recover a
+// browser. An optional ResolveTenant override must authenticate the opaque proof or recover a
 // previously authenticated server-side binding. Its output is only a signing
 // target; Platform independently verifies the proof and Registry grant.
 type IdentityRegistryConfig struct {
@@ -28,10 +28,16 @@ type IdentityRegistryConfig struct {
 }
 
 func NewRegistryIdentityClient(config IdentityRegistryConfig) (*http.Client, error) {
-	if utils.ValidateUUID(config.ProjectID) != nil || config.ResolveTenant == nil {
+	if utils.ValidateUUID(config.ProjectID) != nil {
 		return nil, core.ErrWorkloadDenied
 	}
-	return core.NewWorkloadHTTPClient(&core.WorkloadTransport{
+	var client *http.Client
+	if config.ResolveTenant == nil {
+		config.ResolveTenant = func(ctx context.Context, proof string) (string, error) {
+			return resolveAccessTenant(ctx, client, config.Origin, proof)
+		}
+	}
+	client, err := core.NewWorkloadHTTPClient(&core.WorkloadTransport{
 		Origin: config.Origin, Audience: config.Audience, Issuer: config.Issuer,
 		Subject: config.Subject, KeyID: config.KeyID, PrivateKey: config.PrivateKey,
 		Policy: registryIdentityPolicy(config),
@@ -39,11 +45,12 @@ func NewRegistryIdentityClient(config IdentityRegistryConfig) (*http.Client, err
 			projectID: config.ProjectID, base: config.Base,
 		}},
 	})
+	return client, err
 }
 
 func projectIdentityCapability(capability string) bool {
 	switch capability {
-	case "identity.auth.login", "identity.auth.forgot", "identity.auth.refresh",
+	case "identity.auth.session.resolve", "identity.auth.login", "identity.auth.forgot", "identity.auth.refresh",
 		"identity.auth.recovery.validate", "identity.auth.invitation.validate",
 		"identity.auth.recovery.exchange", "identity.auth.invitation.exchange",
 		"identity.auth.reset.status", "identity.auth.reset",
