@@ -1,7 +1,5 @@
 package constants
 
-const Module = "IDENTITY"
-
 const InsertFeature = `INSERT INTO identity.features (feature_id, code, module, name, active)
 VALUES (?, ?, ?, ?, false) ON CONFLICT (code) DO NOTHING`
 

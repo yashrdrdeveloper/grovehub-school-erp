@@ -37,7 +37,7 @@ func Preview(effective []permission.Code, current []permission.Code, requested [
 	}
 	change := Change{Added: []permission.Code{}, Removed: []permission.Code{}}
 	for code := range old {
-		if !held[code] || !permission.SchoolDelegable(code) {
+		if !held[code] || !permission.CanDelegateToTenant(code) {
 			return Change{}, authorization.ErrForbidden
 		}
 		if !next[code] {
@@ -45,7 +45,7 @@ func Preview(effective []permission.Code, current []permission.Code, requested [
 		}
 	}
 	for code := range next {
-		if !held[code] || !permission.SchoolDelegable(code) {
+		if !held[code] || !permission.CanDelegateToTenant(code) {
 			return Change{}, authorization.ErrForbidden
 		}
 		if !old[code] {

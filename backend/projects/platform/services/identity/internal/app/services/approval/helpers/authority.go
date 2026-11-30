@@ -22,7 +22,7 @@ func NormalizePermissions(intent dto.PermissionIntent) (dto.PermissionIntent, er
 	codes := append([]permission.Code{}, intent.Codes...)
 	slices.Sort(codes)
 	for index, code := range codes {
-		if !permission.SchoolDelegable(code) || (index > 0 && codes[index-1] == code) {
+		if !permission.CanDelegateToTenant(code) || (index > 0 && codes[index-1] == code) {
 			return dto.PermissionIntent{}, repo.ErrInvalid
 		}
 	}

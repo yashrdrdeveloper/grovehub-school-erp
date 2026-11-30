@@ -37,7 +37,7 @@ func Validate(manifest approvalpolicy.Manifest, operatorID string, digest string
 		}
 		seen[revision.Type] = true
 		for _, step := range revision.Steps {
-			if !permission.SchoolDelegable(step.Permission) || (step.RoleID != nil && !canonicalID(*step.RoleID)) {
+			if !permission.CanDelegateToTenant(step.Permission) || (step.RoleID != nil && !canonicalID(*step.RoleID)) {
 				return approvalpolicy.ErrInvalid
 			}
 		}

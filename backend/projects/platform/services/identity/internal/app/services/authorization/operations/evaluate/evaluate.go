@@ -1,4 +1,4 @@
-// Package evaluate implements the pure school RBAC decision. Repository
+// Package evaluate implements the pure tenant RBAC decision. Repository
 // hydration and route/resource authorization must use this decision explicitly.
 package evaluate
 
@@ -34,7 +34,7 @@ func AllowedFor(accountID string, tenantID string, requested permission.Code, sn
 	}
 
 	definition, known := permission.Find(requested)
-	if !known {
+	if !known || definition.Delegation != permission.TenantDelegable {
 		return false
 	}
 	state, registered := snapshot.Permissions[requested]

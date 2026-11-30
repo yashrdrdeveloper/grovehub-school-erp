@@ -49,7 +49,7 @@ func CheckActivation(db *gorm.DB, detail role.Detail, codes []permission.Code) e
 	required := make(map[feature.Code]bool)
 	for _, code := range codes {
 		definition, known := permission.Find(code)
-		if !known || !permission.SchoolDelegable(code) {
+		if !known || !permission.CanDelegateToTenant(code) {
 			return role.ErrInvalidPermissions
 		}
 		if definition.Feature != "" {

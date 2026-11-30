@@ -33,6 +33,8 @@ const (
 )
 
 type Definition struct {
+	Module string
+	Delegation DelegationScope
 	Code    Code
 	Name    string
 	Feature feature.Code
@@ -40,29 +42,29 @@ type Definition struct {
 
 func Catalog() []Definition {
 	return []Definition{
-		{Code: AccountCreate, Name: "Create accounts", Feature: feature.AccountManagement},
-		{Code: AccountSearch, Name: "Search accounts", Feature: feature.AccountManagement},
-		{Code: AccountView, Name: "View accounts", Feature: feature.AccountManagement},
-		{Code: AccountUpdate, Name: "Update accounts", Feature: feature.AccountManagement},
-		{Code: AccountSuspend, Name: "Suspend accounts", Feature: feature.AccountManagement},
-		{Code: AccountActivate, Name: "Activate accounts", Feature: feature.AccountManagement},
-		{Code: AccountDeactivate, Name: "Deactivate accounts", Feature: feature.AccountManagement},
-		{Code: AccountResendInvitation, Name: "Resend invitations", Feature: feature.AccountManagement},
-		{Code: AccountSelfView, Name: "View own account"},
-		{Code: RoleView, Name: "View roles", Feature: feature.RoleManagement},
-		{Code: RoleCreate, Name: "Create roles", Feature: feature.RoleManagement},
-		{Code: RoleUpdate, Name: "Update roles", Feature: feature.RoleManagement},
-		{Code: RoleDeactivate, Name: "Deactivate roles", Feature: feature.RoleManagement},
-		{Code: RolePermissionView, Name: "View role permissions", Feature: feature.RoleManagement},
-		{Code: RolePermissionManage, Name: "Manage role permissions", Feature: feature.RoleManagement},
-		{Code: AccountRoleView, Name: "View account roles", Feature: feature.RoleManagement},
-		{Code: AccountRoleAssign, Name: "Assign account roles", Feature: feature.RoleManagement},
-		{Code: AuditView, Name: "View tenant RBAC audit history", Feature: feature.AuditManagement},
-		{Code: PermissionView, Name: "View permissions", Feature: feature.RoleManagement},
-		{Code: PermissionRegister, Name: "Register permissions"},
-		{Code: FeatureView, Name: "View features"},
-		{Code: FeatureManage, Name: "Manage features"},
-		{Code: FeatureRegister, Name: "Register features"},
+		{Code: AccountCreate, Name: "Create accounts", Feature: feature.AccountManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountSearch, Name: "Search accounts", Feature: feature.AccountManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountView, Name: "View accounts", Feature: feature.AccountManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountUpdate, Name: "Update accounts", Feature: feature.AccountManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountSuspend, Name: "Suspend accounts", Feature: feature.AccountManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountActivate, Name: "Activate accounts", Feature: feature.AccountManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountDeactivate, Name: "Deactivate accounts", Feature: feature.AccountManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountResendInvitation, Name: "Resend invitations", Feature: feature.AccountManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountSelfView, Name: "View own account", Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: RoleView, Name: "View roles", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: RoleCreate, Name: "Create roles", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: RoleUpdate, Name: "Update roles", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: RoleDeactivate, Name: "Deactivate roles", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: RolePermissionView, Name: "View role permissions", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: RolePermissionManage, Name: "Manage role permissions", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountRoleView, Name: "View account roles", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AccountRoleAssign, Name: "Assign account roles", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: AuditView, Name: "View tenant RBAC audit history", Feature: feature.AuditManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: PermissionView, Name: "View permissions", Feature: feature.RoleManagement, Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: PermissionRegister, Name: "Register permissions", Module: feature.IdentityModule, Delegation: PlatformOnly},
+		{Code: FeatureView, Name: "View features", Module: feature.IdentityModule, Delegation: TenantDelegable},
+		{Code: FeatureManage, Name: "Manage features", Module: feature.IdentityModule, Delegation: PlatformOnly},
+		{Code: FeatureRegister, Name: "Register features", Module: feature.IdentityModule, Delegation: PlatformOnly},
 	}
 }
 

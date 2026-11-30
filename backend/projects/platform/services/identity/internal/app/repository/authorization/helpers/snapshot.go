@@ -17,7 +17,7 @@ const SnapshotQuery = `SELECT
     r.tenant_id AS role_tenant_id,
     r.status AS role_status,
     p.code AS permission_code,
-    p.active AS permission_active,
+    (p.active AND p.module = 'IDENTITY' AND (p.feature_id IS NULL OR f.module = 'IDENTITY')) AS permission_active,
     f.code AS feature_code,
     f.active AS feature_active,
     tf.enabled AS feature_enabled

@@ -3,6 +3,8 @@ package feature
 
 type Code string
 
+const IdentityModule = "IDENTITY"
+
 const (
 	AccountManagement Code = "IDENTITY_ACCOUNT_MANAGEMENT"
 	RoleManagement    Code = "IDENTITY_ROLE_MANAGEMENT"
@@ -10,15 +12,16 @@ const (
 )
 
 type Definition struct {
+	Module string
 	Code Code
 	Name string
 }
 
 func Catalog() []Definition {
 	return []Definition{
-		{Code: AccountManagement, Name: "Account management"},
-		{Code: RoleManagement, Name: "Role management"},
-		{Code: AuditManagement, Name: "Audit management"},
+		{Code: AccountManagement, Name: "Account management", Module: IdentityModule},
+		{Code: RoleManagement, Name: "Role management", Module: IdentityModule},
+		{Code: AuditManagement, Name: "Audit management", Module: IdentityModule},
 	}
 }
 

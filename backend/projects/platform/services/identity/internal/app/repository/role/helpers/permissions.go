@@ -32,7 +32,7 @@ func NormalizePermissionUpdate(update role.DraftPermissionUpdate) (role.DraftPer
 	}
 	seen := make(map[permission.Code]bool, len(update.Codes))
 	for _, code := range update.Codes {
-		if !permission.SchoolDelegable(code) || seen[code] {
+		if !permission.CanDelegateToTenant(code) || seen[code] {
 			return role.DraftPermissionUpdate{}, role.ErrInvalidPermissions
 		}
 		seen[code] = true
@@ -62,7 +62,7 @@ func ResolvePermissionIDs(db *gorm.DB, codes []permission.Code) ([]string, error
 		if result.Error != nil {
 			return nil, result.Error
 		}
-		if result.RowsAffected != 1 || stored.ID == "" || stored.Module != "IDENTITY" || stored.FeatureCode != string(definition.Feature) {
+		if result.RowsAffected != 1 || stored.ID == "" || stored.Module != definition.Module || stored.FeatureCode != string(definition.Feature) {
 			return nil, role.ErrInvalidPermissions
 		}
 		ids = append(ids, stored.ID)

@@ -79,7 +79,7 @@ func ValidatePolicy(policy repo.Policy) error {
 		if step.Number != index+1 {
 			return repo.ErrPolicy
 		}
-		if _, known := permission.Find(step.Permission); !known || !permission.SchoolDelegable(step.Permission) {
+		if _, known := permission.Find(step.Permission); !known || !permission.CanDelegateToTenant(step.Permission) {
 			return repo.ErrPolicy
 		}
 		if step.RoleID != nil {

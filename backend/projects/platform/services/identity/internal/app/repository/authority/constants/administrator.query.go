@@ -12,7 +12,7 @@ const CountAdministrators = `SELECT count(*) FROM (
     JOIN identity.features f ON f.feature_id = p.feature_id
     JOIN identity.tenant_features tf ON tf.tenant_id = a.tenant_id AND tf.feature_id = f.feature_id
     WHERE a.tenant_id = ? AND a.status = 'ACTIVE' AND r.status = 'ACTIVE'
-        AND p.active AND f.active AND tf.enabled AND f.code = ?
+        AND p.module = 'IDENTITY' AND f.module = 'IDENTITY' AND p.active AND f.active AND tf.enabled AND f.code = ?
         AND p.code IN ?
     GROUP BY a.account_id
     HAVING count(DISTINCT p.code) = ?

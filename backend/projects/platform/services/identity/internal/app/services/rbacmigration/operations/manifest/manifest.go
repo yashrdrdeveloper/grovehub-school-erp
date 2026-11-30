@@ -34,7 +34,7 @@ func Validate(request rbacmigration.Manifest) error {
 		seen[grant.RoleID] = true
 		codes := make(map[permission.Code]bool)
 		for _, code := range grant.Codes {
-			if !permission.SchoolDelegable(code) || codes[code] {
+			if !permission.CanDelegateToTenant(code) || codes[code] {
 				return rbacmigration.ErrInvalidManifest
 			}
 			codes[code] = true

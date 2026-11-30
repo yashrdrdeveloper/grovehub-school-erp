@@ -1,17 +1,16 @@
 package permission
 
-// SchoolDelegable explicitly allows school-owned capabilities. Registry and
-// entitlement administration are reserved for a separately authorized workload.
-// Unknown and newly introduced capabilities are denied until classified.
-func SchoolDelegable(code Code) bool {
-	switch code {
-	case AccountCreate, AccountSearch, AccountView, AccountUpdate,
-		AccountSuspend, AccountActivate, AccountDeactivate, AccountResendInvitation,
-		AccountSelfView, RoleView, RoleCreate, RoleUpdate, RoleDeactivate,
-		RolePermissionView, RolePermissionManage, AccountRoleView, AccountRoleAssign,
-		PermissionView, FeatureView, AuditView:
-		return true
-	default:
-		return false
-	}
+// DelegationScope is code-owned policy, never supplied by a tenant or role.
+type DelegationScope string
+
+const (
+	PlatformOnly DelegationScope = "PLATFORM_ONLY"
+	TenantDelegable DelegationScope = "TENANT_DELEGABLE"
+)
+
+// CanDelegateToTenant denies unknown or unclassified permissions by default.
+// Holding a delegable permission is separately verified by the approval flow.
+func CanDelegateToTenant(code Code) bool {
+	definition, known := Find(code)
+	return known && definition.Delegation == TenantDelegable
 }

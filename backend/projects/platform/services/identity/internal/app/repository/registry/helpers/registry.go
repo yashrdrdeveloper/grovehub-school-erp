@@ -21,17 +21,17 @@ func RegisterFeature(db *gorm.DB, definition feature.Definition) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	result := db.Exec(constants.InsertFeature, identifier, definition.Code, constants.Module, definition.Name)
+	result := db.Exec(constants.InsertFeature, identifier, definition.Code, definition.Module, definition.Name)
 	if result.Error != nil {
 		return 0, result.Error
 	}
-	if _, err := findFeature(db, definition.Code); err != nil {
+	if _, err := findFeature(db, definition.Code, definition.Module); err != nil {
 		return 0, err
 	}
 	return int(result.RowsAffected), nil
 }
 
-func findFeature(db *gorm.DB, code feature.Code) (string, error) {
+func findFeature(db *gorm.DB, code feature.Code, module string) (string, error) {
 	var stored registeredDefinition
 	result := db.Raw(constants.FindFeature, code).Scan(&stored)
 	if result.Error != nil {
@@ -40,7 +40,7 @@ func findFeature(db *gorm.DB, code feature.Code) (string, error) {
 	if result.RowsAffected == 0 {
 		return "", registry.ErrFeatureMissing
 	}
-	if result.RowsAffected != 1 || stored.ID == "" || stored.Module != constants.Module {
+	if result.RowsAffected != 1 || stored.ID == "" || stored.Module != module {
 		return "", registry.ErrConflict
 	}
 	return stored.ID, nil
@@ -49,7 +49,7 @@ func findFeature(db *gorm.DB, code feature.Code) (string, error) {
 func RegisterPermission(db *gorm.DB, definition permission.Definition) (int, error) {
 	var featureID *string
 	if definition.Feature != "" {
-		identifier, err := findFeature(db, definition.Feature)
+		identifier, err := findFeature(db, definition.Feature, definition.Module)
 		if err != nil {
 			return 0, err
 		}
@@ -59,7 +59,7 @@ func RegisterPermission(db *gorm.DB, definition permission.Definition) (int, err
 	if err != nil {
 		return 0, err
 	}
-	result := db.Exec(constants.InsertPermission, identifier, definition.Code, constants.Module, definition.Name, featureID)
+	result := db.Exec(constants.InsertPermission, identifier, definition.Code, definition.Module, definition.Name, featureID)
 	if result.Error != nil {
 		return 0, result.Error
 	}
@@ -68,7 +68,7 @@ func RegisterPermission(db *gorm.DB, definition permission.Definition) (int, err
 	if found.Error != nil {
 		return 0, found.Error
 	}
-	if found.RowsAffected != 1 || stored.ID == "" || stored.Module != constants.Module || !sameBinding(stored.FeatureID, featureID) {
+	if found.RowsAffected != 1 || stored.ID == "" || stored.Module != definition.Module || !sameBinding(stored.FeatureID, featureID) {
 		return 0, registry.ErrConflict
 	}
 	return int(result.RowsAffected), nil

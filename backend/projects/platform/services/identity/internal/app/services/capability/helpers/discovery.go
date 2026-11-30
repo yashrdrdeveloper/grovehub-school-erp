@@ -47,7 +47,7 @@ func Catalog(rows []repo.Entry, effective []permission.Code) dto.Catalog {
 	canManage := slices.Contains(effective, permission.RolePermissionManage)
 	for _, row := range rows {
 		definition, known := permission.Find(row.Code)
-		if !known || !permission.SchoolDelegable(row.Code) || definition.Feature != row.Feature {
+		if !known || !permission.CanDelegateToTenant(row.Code) || definition.Feature != row.Feature {
 			continue
 		}
 		result.Permissions = append(result.Permissions, dto.Permission{Code: row.Code, Name: definition.Name, Feature: definition.Feature, CanDelegate: canManage && slices.Contains(effective, row.Code)})
