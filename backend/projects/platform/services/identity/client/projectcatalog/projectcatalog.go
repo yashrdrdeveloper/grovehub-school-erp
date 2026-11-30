@@ -77,3 +77,28 @@ type Lifecycle interface {
 	Activate(context.Context, ActivationRequest) (ActivationResult, error)
 	SetEntitlement(context.Context, EntitlementRequest) (EntitlementResult, error)
 }
+
+
+const (
+	ProvisionPath = "/identity/restricted/capabilities/provision"
+	ProvisionCapability = "identity.capabilities.provision"
+)
+
+// ProvisionRequest explicitly selects an existing tenant administrator and
+// previously unseeded project permissions. Version prevents stale grants.
+type ProvisionRequest struct {
+	TenantID string `json:"tenantId"`
+	AccountID string `json:"accountId"`
+	AccountVersion int64 `json:"accountVersion"`
+	Permissions []string `json:"permissions"`
+}
+
+type ProvisionResult struct {
+	RoleID string `json:"roleId"`
+	AccountVersion int64 `json:"accountVersion"`
+	PermissionsGranted int `json:"permissionsGranted"`
+}
+
+type Provisioner interface {
+	Provision(context.Context, ProvisionRequest) (ProvisionResult, error)
+}

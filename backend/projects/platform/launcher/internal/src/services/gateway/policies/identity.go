@@ -10,6 +10,7 @@ func identityPolicies() map[string]core.RoutePolicy {
 		"POST "+projectcatalog.Path: {Scope: projectcatalog.Capability, RequireActor: false},
 		"POST "+projectcatalog.ActivationPath: {Scope: projectcatalog.ActivationCapability, RequireActor: false},
 		"POST "+projectcatalog.EntitlementPath: {Scope: projectcatalog.EntitlementCapability, RequireActor: false},
+		"POST "+projectcatalog.ProvisionPath: {Scope: projectcatalog.ProvisionCapability, RequireActor: false},
 		"POST /identity/restricted/auth/login":                             {Scope: "identity.auth.login", RequireActor: false},
 		"POST /identity/restricted/auth/forgot-password":                   {Scope: "identity.auth.forgot", RequireActor: false},
 		"POST /identity/restricted/auth/refresh":                           {Scope: "identity.auth.refresh", RequireActor: false},

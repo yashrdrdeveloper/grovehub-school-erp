@@ -11,7 +11,7 @@ import (
 )
 
 func NewActivation(client projectcatalog.Lifecycle) http.Handler {
-	return lifecycleHandler(projectcatalog.ActivationPath, projectcatalog.ActivationCapability, client,
+	return lifecycleHandler(projectcatalog.ActivationPath, projectcatalog.ActivationCapability, client != nil,
 		func(w http.ResponseWriter, r *http.Request) (any, error) {
 			var request projectcatalog.ActivationRequest
 			if err := corehttp.DecodeStrictJSON(r, &request); err != nil {
@@ -22,7 +22,7 @@ func NewActivation(client projectcatalog.Lifecycle) http.Handler {
 }
 
 func NewEntitlement(client projectcatalog.Lifecycle) http.Handler {
-	return lifecycleHandler(projectcatalog.EntitlementPath, projectcatalog.EntitlementCapability, client,
+	return lifecycleHandler(projectcatalog.EntitlementPath, projectcatalog.EntitlementCapability, client != nil,
 		func(w http.ResponseWriter, r *http.Request) (any, error) {
 			var request projectcatalog.EntitlementRequest
 			if err := corehttp.DecodeStrictJSON(r, &request); err != nil {
@@ -32,7 +32,7 @@ func NewEntitlement(client projectcatalog.Lifecycle) http.Handler {
 		})
 }
 
-func lifecycleHandler(path, capability string, client projectcatalog.Lifecycle, run func(http.ResponseWriter, *http.Request) (any, error)) http.Handler {
+func lifecycleHandler(path, capability string, available bool, run func(http.ResponseWriter, *http.Request) (any, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if r.Method != http.MethodPost || r.URL.Path != path || r.URL.RawPath != "" || r.URL.RawQuery != "" || r.URL.ForceQuery {
@@ -43,7 +43,7 @@ func lifecycleHandler(path, capability string, client projectcatalog.Lifecycle, 
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
-		if client == nil {
+		if !available {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
@@ -62,4 +62,16 @@ func lifecycleHandler(path, capability string, client projectcatalog.Lifecycle, 
 			_ = corehttp.WriteSuccess(w, http.StatusOK, result)
 		}
 	})
+}
+
+
+func NewProvision(client projectcatalog.Provisioner) http.Handler {
+	return lifecycleHandler(projectcatalog.ProvisionPath, projectcatalog.ProvisionCapability, client != nil,
+		func(_ http.ResponseWriter, r *http.Request) (any, error) {
+			var request projectcatalog.ProvisionRequest
+			if err := corehttp.DecodeStrictJSON(r, &request); err != nil {
+				return nil, projectcatalog.ErrInvalid
+			}
+			return client.Provision(r.Context(), request)
+		})
 }

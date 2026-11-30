@@ -23,6 +23,7 @@ type runtime struct {
 	projectCatalog http.Handler
 	projectActivation http.Handler
 	projectEntitlement http.Handler
+	projectProvision http.Handler
 	client   accountclient.Client
 	verifier security.AccessVerifier
 	policy *routepolicy.Policy
@@ -38,6 +39,7 @@ func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
 	mux.Handle("POST "+projectcatalog.Path, module.projectCatalog)
 	mux.Handle("POST "+projectcatalog.ActivationPath, module.projectActivation)
 	mux.Handle("POST "+projectcatalog.EntitlementPath, module.projectEntitlement)
+	mux.Handle("POST "+projectcatalog.ProvisionPath, module.projectProvision)
 	routes.RegisterSessionResolution(mux, sessioncontroller.New(module.verifier))
 }
 

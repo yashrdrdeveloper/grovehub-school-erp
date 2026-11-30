@@ -68,6 +68,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		projectCatalog: projectcatalogcontroller.New(projectcatalog.New(b.db)),
 		projectActivation: projectcatalogcontroller.NewActivation(catalogLifecycle),
 		projectEntitlement: projectcatalogcontroller.NewEntitlement(catalogLifecycle),
+		projectProvision: projectcatalogcontroller.NewProvision(projectcatalog.NewProvisioner(b.db, b.tenantState)),
 		client:   b.newClient(controllers),
 		verifier: securityimpl.New(repositories.accounts, repositories.sessions, settings.AdminIDs),
 		policy: services.policy,
