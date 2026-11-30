@@ -42,10 +42,10 @@ func verifyActorTenantEnforcement() {
 	}
 
 	id := uuid.NewString()
-	scopes := []string{"integration.list", "audit.search", "integration.oauth.callback"}
+	scopes := []string{"audit.search"}
 	key := core.WorkloadKeyConfig{KeyID: "school", PublicKey: base64.RawURLEncoding.EncodeToString(pub), Issuer: "school", Subject: "school", Scopes: scopes}
 	routes := map[string]core.RoutePolicy{}
-	for _, pattern := range []string{"GET /integrations/restricted/connections", "POST /audit/restricted/search", "GET /integrations/restricted/connections/oauth/{provider}/callback"} {
+	for _, pattern := range []string{"POST /audit/restricted/search"} {
 		routes[pattern], _ = policies.Find(pattern)
 	}
 
@@ -83,32 +83,18 @@ func verifyActorTenantEnforcement() {
 		r.Header.Set("X-Tenant-ID", uuid.NewString())
 		return v.VerifyWorkload(context.Background(), r)
 	}
-	if _, err = call("GET /integrations/restricted/connections"); err == nil {
-		t.Fatal("disabled actor accepted")
-	}
-
 	if _, err = call("POST /audit/restricted/search"); err == nil {
 		t.Fatal("disabled Audit actor accepted")
 	}
-
-	ctx, err := call("GET /integrations/restricted/connections/oauth/{provider}/callback")
-	if err != nil || school.CheckTenant(ctx, id) == nil {
-		t.Fatal("callback tenant policy not propagated", err)
-	}
-
 	active = true
-	if _, err = call("GET /integrations/restricted/connections"); err != nil {
-		t.Fatal("active actor denied", err)
+	if _, err = call("POST /audit/restricted/search"); err != nil {
+		t.Fatal("active Audit actor denied", err)
 	}
-
 	generationNumber = 2
-	if _, err = call("GET /integrations/restricted/connections"); err == nil {
-		t.Fatal("old session restored after reactivation")
-	}
-
 	if _, err = call("POST /audit/restricted/search"); err == nil {
 		t.Fatal("stale Audit session accepted")
 	}
+
 }
 
 // @Testing suite=LauncherWorkloads

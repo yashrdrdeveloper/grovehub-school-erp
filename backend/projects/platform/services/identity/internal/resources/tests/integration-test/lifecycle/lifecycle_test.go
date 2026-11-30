@@ -201,7 +201,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{DB: db, Audience: "platform"})
 	must(t, err)
 	routes := map[string]core.RoutePolicy{
-		"GET /integrations/restricted/connections":            {Scope: "integration.list", RequireActor: true},
+		"POST /audit/restricted/search": {Scope: "audit.search", RequireActor: true},
 	}
 	var scopes []string
 	for _, policy := range routes {
@@ -221,6 +221,15 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		for _, capability := range []string{"identity.auth.me", "identity.auth.logout"} {
 			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,allow_delegation,created_at) VALUES(?,?,?,?,'TENANT',?,true,now()-interval '1 minute')", uuid.NewString(), identityWorkload, projectID, tenant, capability).Error)
 		}
+	}
+	integrationKey := newKey(t, "lifecycle-integration", "fixture-integration", "fixture-integration")
+	integrationWorkload := uuid.NewString()
+	must(t, db.Exec("INSERT INTO registry.workloads(workload_id,project_id,issuer,subject,status,updated_at) VALUES(?,?,?,?,'ACTIVE',now()-interval '1 minute')", integrationWorkload, projectID, integrationKey.config.Issuer, integrationKey.config.Subject).Error)
+	integrationPublic, err := base64.RawURLEncoding.DecodeString(integrationKey.config.PublicKey)
+	must(t, err)
+	must(t, db.Exec("INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until) VALUES(?,?,?,now()-interval '1 minute',now()+interval '1 hour')", integrationKey.config.KeyID, integrationWorkload, integrationPublic).Error)
+	for _, tenant := range []string{school, other} {
+		must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,allow_delegation,created_at) VALUES(?,?,?,?,'TENANT','integration.list',true,now()-interval '1 minute')", uuid.NewString(), integrationWorkload, projectID, tenant).Error)
 	}
 	// School's real command owns registry migrations and the HTTP listener.
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -284,7 +293,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	workloads, err := gateway.NewWorkloadVerifier(configJSON, actor, integrationModule, check)
 	must(t, err)
 	const browserOrigin = "http://127.0.0.1:4173"
-	runtime := gateway.NewExternalGateway(mux, actor, gateway.WithRegistryIdentity(registryRuntime.Authorization(), actor, workloads), browserOrigin)
+	runtime := gateway.NewExternalGateway(mux, actor, gateway.WithRegistryIdentity(registryRuntime.Authorization(), actor, gateway.WithRegistryIntegration(registryRuntime.Authorization(), actor, workloads)), browserOrigin)
 	restricted := core.RestrictedOnly(mux, runtime)
 	var receiptAttempts atomic.Int32
 	var lostAcknowledgment atomic.Bool
@@ -334,6 +343,11 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		"SCHOOL_IDENTITY_WORKLOAD_SUBJECT=" + identityKey.config.Subject,
 		"SCHOOL_IDENTITY_WORKLOAD_KEY_ID=" + identityKey.config.KeyID,
 		"SCHOOL_IDENTITY_WORKLOAD_PRIVATE_KEY=" + identityKey.secret(),
+		"SCHOOL_INTEGRATION_WORKLOAD_AUDIENCE=platform",
+		"SCHOOL_INTEGRATION_WORKLOAD_ISSUER=" + integrationKey.config.Issuer,
+		"SCHOOL_INTEGRATION_WORKLOAD_SUBJECT=" + integrationKey.config.Subject,
+		"SCHOOL_INTEGRATION_WORKLOAD_KEY_ID=" + integrationKey.config.KeyID,
+		"SCHOOL_INTEGRATION_WORKLOAD_PRIVATE_KEY=" + integrationKey.secret(),
 		"SCHOOL_REGISTRY_READ_GRANTS=" + jsonText(t, []any{map[string]any{"key": directoryKey.config, "schoolIds": []string{school, other}}}),
 		"SCHOOL_REGISTRY_RENAME_KEYS=",
 		"SCHOOL_PLATFORM_PROJECT_ID=" + projectID,

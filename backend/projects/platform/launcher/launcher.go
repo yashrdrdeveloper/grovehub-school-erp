@@ -15,6 +15,7 @@ import (
 	external "grovehub/launcher/internal/src/services/gateway/operations/external/impl"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
 	identitystrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/identity"
+	integrationstrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/integration"
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
 	"grovehub/services/registry/client/authorization"
@@ -77,4 +78,9 @@ func Execute(args []string, output, diagnostics io.Writer) int {
 // WithRegistryIdentity composes the same Identity boundary used by Run.
 func WithRegistryIdentity(registry authorization.Verifier, identity DelegatedIdentity, next coregateway.WorkloadVerifier) coregateway.WorkloadVerifier {
 	return identitystrategy.WithRegistry(registry, identity, next)
+}
+
+// WithRegistryIntegration composes the same Integration boundary used by Run.
+func WithRegistryIntegration(registry authorization.Verifier, identity session.AccessVerifier, next coregateway.WorkloadVerifier) coregateway.WorkloadVerifier {
+	return integrationstrategy.WithRegistry(registry, identity, next)
 }

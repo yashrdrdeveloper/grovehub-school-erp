@@ -23,10 +23,8 @@ func run(dir, project, tenant string)error{
  if utils.ValidateUUID(project)!=nil || utils.ValidateUUID(tenant)!=nil {return fmt.Errorf("existing project and tenant UUIDs required") }
  if err:=os.Mkdir(dir,0700);err!=nil{return err}
  pub,priv,err:=ed25519.GenerateKey(rand.Reader);if err!=nil{return err}
- routes:=map[string]policy{
- "GET /integrations/restricted/connections/oauth/{provider}/callback":{"integration.oauth.callback",false},
- }
- for _,op:=range business.Operations(){if !strings.HasPrefix(op.Scope,"identity."){routes[op.Method+" "+op.RestrictedPath()]=policy{op.Scope,true}}}
+ routes:=map[string]policy{}
+ for _,op:=range business.Operations(){if strings.HasPrefix(op.Scope,"audit."){routes[op.Method+" "+op.RestrictedPath()]=policy{op.Scope,true}}}
  scopes:=make([]string,0,len(routes));for _,p:=range routes{scopes=append(scopes,p.Scope)};sort.Strings(scopes)
  const id="school-dev"
  raw,err:=json.Marshal(config{Keys:[]keyConfig{{KeyID:id,PublicKey:base64.RawURLEncoding.EncodeToString(pub),Issuer:"school",Subject:"school",Scopes:scopes}},Routes:routes});if err!=nil{return err}

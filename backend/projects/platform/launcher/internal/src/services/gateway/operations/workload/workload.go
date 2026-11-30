@@ -9,13 +9,11 @@ import (
 	"net/http"
 	"strings"
 
-	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/internalcatalog"
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	mail "grovehub/services/integration/client/mail"
-	integration "grovehub/services/integration/client/principal"
 )
 
 const gmailWebhook = "POST /integrations/restricted/webhooks/gmail"
@@ -29,7 +27,6 @@ type delegatedIdentity interface {
 // @Service
 type platformWorkloads struct {
 	scoped          core.ScopedWorkloadVerifier
-	internalCatalog core.WorkloadVerifier
 	policies        map[string]core.RoutePolicy
 	identity        delegatedIdentity
 	webhook         core.WorkloadVerifier
@@ -38,7 +35,6 @@ type platformWorkloads struct {
 
 type WorkloadConfig struct {
 	Keys             []core.WorkloadKeyConfig
-	InternalToolKeys []core.WorkloadKeyConfig
 	Routes           map[string]core.RoutePolicy
 }
 
@@ -66,20 +62,6 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 		return nil, errors.New("invalid trailing workload configuration")
 	}
 
-	if len(cfg.InternalToolKeys) > 0 {
-		catalog, err := internalcatalog.New(cfg.InternalToolKeys, cfg.Keys)
-		if err != nil {
-			return nil, err
-		}
-
-		v.internalCatalog = catalog
-	}
-
-	if len(cfg.Keys) == 0 &&
-		len(cfg.Routes) == 0 &&
-		(len(cfg.InternalToolKeys) > 0) {
-		return v, nil
-	}
 	// Mail diagnostics require a dedicated single-scope, nondelegating operator key.
 	for _, key := range cfg.Keys {
 		for _, scope := range key.Scopes {
@@ -107,12 +89,18 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 	}
 
 	for pattern, policy := range cfg.Routes {
-		_, _, identityRoute := policies.IdentityRegistryPolicy(pattern)
-		if identityRoute || policies.IsFoundationRoute(pattern) || !policies.Validate(pattern, policy) {
+		if (pattern != "POST /audit/restricted/search" && pattern != "POST "+mail.ReconciliationPath) || !policies.Validate(pattern, policy) {
 			return nil, fmt.Errorf("invalid workload route policy: %s", pattern)
 		}
 		if policy.RequireActor && identity == nil {
 			return nil, errors.New("delegated route has no supported identity authorization boundary")
+		}
+	}
+	for _, key := range cfg.Keys {
+		for _, capability := range key.Scopes {
+			if capability != "audit.search" && capability != mail.ReconciliationScope {
+				return nil, errors.New("invalid static workload capability")
+			}
 		}
 	}
 	// The proof-based consumer boundary independently enforces actor presence.
@@ -128,7 +116,7 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 }
 
 func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request) (context.Context, error) {
-	if r == nil {
+	if ctx == nil || ctx.Err() != nil || r == nil || r.URL == nil {
 		return nil, core.ErrWorkloadDenied
 	}
 
@@ -137,12 +125,6 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 			return nil, core.ErrWorkloadDenied
 		}
 		return v.webhook.VerifyWorkload(ctx, r)
-	}
-
-	if r.Pattern == internalcatalog.InternalCatalogRoute {
-		if verified, err := verifyStrategy(v.internalCatalog, ctx, r); err == nil {
-			return verified, nil
-		}
 	}
 
 	ctx = session.WithTenantCheck(ctx, v.tenantCheck)
@@ -175,17 +157,7 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 		return verified, nil
 	}
 
-	if !policy.RequireActor {
-		if claims.Subject != "school" ||
-			claims.ActorGID != "" ||
-			claims.TenantID != "" ||
-			claims.SessionID != "" {
-			return nil, core.ErrWorkloadDenied
-		}
-		return verified, nil
-	}
-
-	if v.identity == nil || claims.Subject != "school" {
+	if r.Pattern != "POST /audit/restricted/search" || !policy.RequireActor || v.identity == nil || claims.Subject != "school" {
 		return nil, core.ErrWorkloadDenied
 	}
 	// The consuming workload must prove possession of the actual access secret. A session ID
@@ -209,19 +181,10 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 
 	r.Header.Del("X-GH-Identity-Proof")
 	verified = session.WithPrincipal(verified, actor)
-	// Reuse existing route policy during migration; unknown routes deny.
-	oldPattern := strings.Replace(r.Pattern, "/restricted/", "/protected/", 1)
-	if policies.IsIntegrationActorRoute(r.Pattern) {
-		// Integration controllers enforce tenant + owner on each resource and
-		// independently require admin for system-mail configuration.
-		if actor.TenantID == "" || actor.PersonGID == "" {
-			return nil, core.ErrWorkloadDenied
-		}
-	} else if err := v.identity.AuthorizeProtectedRoute(verified, oldPattern); err != nil {
+	if err := v.identity.AuthorizeProtectedRoute(verified, "POST /audit/protected/search"); err != nil {
 		return nil, core.ErrWorkloadDenied
 	}
 
-	verified = integration.WithVerifiedPrincipal(verified, integration.VerifiedPrincipal{TenantID: actor.TenantID, ActorGID: actor.PersonGID})
 	if actor.TenantID == "" || actor.ProjectID == "" {
 		return nil, core.ErrWorkloadDenied
 	}
@@ -231,11 +194,4 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 		PrincipalType: scope.User, PrincipalID: actor.AccountID,
 		WorkloadID: claims.Subject, SessionID: actor.SessionID,
 	})
-}
-
-func verifyStrategy(verifier core.WorkloadVerifier, ctx context.Context, r *http.Request) (context.Context, error) {
-	if verifier == nil {
-		return nil, core.ErrWorkloadDenied
-	}
-	return verifier.VerifyWorkload(ctx, r)
 }

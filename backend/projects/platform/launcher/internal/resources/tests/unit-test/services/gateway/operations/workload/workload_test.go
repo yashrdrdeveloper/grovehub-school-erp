@@ -21,7 +21,6 @@ import (
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
 	mail "grovehub/services/integration/client/mail"
-	integration "grovehub/services/integration/client/principal"
 )
 
 var delegated *mock.MockDelegatedIdentity
@@ -104,7 +103,7 @@ func GenericWorkloadSpecs() {
 			_, err = workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{
 				Keys: []core.WorkloadKeyConfig{key}, Routes: workloadRoutes("GET /integrations/restricted/connections"),
 			}), nil, nil)
-			Expect(err).To(MatchError(ContainSubstring("delegated route has no supported identity authorization boundary")))
+			Expect(err).To(MatchError(ContainSubstring("invalid workload route policy")))
 			key.Scopes = []string{mail.ReconciliationScope}
 			_, err = workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{key}, Routes: workloadRoutes("POST " + mail.ReconciliationPath)}), nil, nil)
 			Expect(err).To(HaveOccurred())
@@ -129,76 +128,19 @@ func GenericWorkloadSpecs() {
 		})
 	})
 	Describe("Generic route authorization", func() {
-		It("requires separate School and reconciliation workload identities", func() {
-			callbackPattern := "GET /integrations/restricted/connections/oauth/{provider}/callback"
-			mailPattern := "POST " + mail.ReconciliationPath
-			routes := workloadRoutes(callbackPattern, mailPattern)
-			school, schoolPrivate, err := fixture.Key("school", "school", "school", []string{routes[callbackPattern].Scope})
+		It("accepts only the independently configured reconciliation operator", func() {
+			pattern := "POST " + mail.ReconciliationPath
+			operator, private, err := fixture.Key("mail", mail.ReconciliationSubject, mail.ReconciliationSubject, []string{mail.ReconciliationScope})
 			Expect(err).NotTo(HaveOccurred())
-			school.AllowDelegation = true
-			operator, operatorPrivate, err := fixture.Key("mail", mail.ReconciliationSubject, mail.ReconciliationSubject, []string{mail.ReconciliationScope})
+			v, err := workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{operator}, Routes: workloadRoutes(pattern)}), nil, nil)
 			Expect(err).NotTo(HaveOccurred())
-			v, err := workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{school, operator}, Routes: routes}), nil, nil)
+			_, err = signedCall(v, pattern, mail.ReconciliationPath, operator, private, core.WorkloadClaims{Scopes: operator.Scopes}, nil)
 			Expect(err).NotTo(HaveOccurred())
-			for _, tc := range []struct {
-				pattern, path string
-				key           core.WorkloadKeyConfig
-				private       ed25519.PrivateKey
-				scopes        []string
-				sessionID     string
-				headers       map[string][]string
-				allowed       bool
-			}{
-				{callbackPattern, "/integrations/restricted/connections/oauth/gmail/callback", school, schoolPrivate, []string{routes[callbackPattern].Scope}, "", nil, true},
-				{callbackPattern, "/integrations/restricted/connections/oauth/gmail/callback", school, schoolPrivate, []string{routes[callbackPattern].Scope}, "asserted-session", nil, false},
-				{callbackPattern, "/integrations/restricted/connections/oauth/gmail/callback", school, schoolPrivate, []string{routes[callbackPattern].Scope, routes[callbackPattern].Scope}, "", nil, false},
-				{mailPattern, mail.ReconciliationPath, operator, operatorPrivate, operator.Scopes, "", nil, true},
-				{mailPattern, mail.ReconciliationPath + "?unexpected=1", operator, operatorPrivate, operator.Scopes, "", nil, false},
-				{mailPattern, mail.ReconciliationPath, operator, operatorPrivate, operator.Scopes, "", map[string][]string{"Cookie": {"untrusted=1"}}, false},
-				{mailPattern, mail.ReconciliationPath, operator, operatorPrivate, operator.Scopes, "", map[string][]string{"X-GH-Identity-Proof": {"untrusted"}}, false},
-			} {
-				_, err := signedCall(v, tc.pattern, tc.path, tc.key, tc.private, core.WorkloadClaims{Scopes: tc.scopes, SessionID: tc.sessionID}, tc.headers)
-				if tc.allowed {
-					Expect(err).NotTo(HaveOccurred(), tc.pattern)
-				} else {
-					Expect(err).To(MatchError(core.ErrWorkloadDenied), tc.pattern)
-				}
+			for _, header := range []string{"Cookie", "X-GH-Identity-Proof"} {
+				_, err := signedCall(v, pattern, mail.ReconciliationPath, operator, private, core.WorkloadClaims{Scopes: operator.Scopes}, map[string][]string{header: {"forged"}})
+				Expect(err).To(MatchError(core.ErrWorkloadDenied))
 			}
-		})
-		It("enforces actor proof and authorization on all Integration routes", func() {
-			patterns := []string{
-				"POST /integrations/restricted/connections",
-				"GET /integrations/restricted/connections/{id}",
-				"GET /integrations/restricted/connections",
-				"DELETE /integrations/restricted/connections/{id}",
-				"POST /integrations/restricted/connections/{id}/oauth/start",
-				"POST /integrations/restricted/connections/{id}/test",
-				"GET /integrations/restricted/connections/{id}/tests",
-				"POST /integrations/restricted/connections/{id}/watch",
-				"POST /integrations/restricted/connections/system-mail/sender",
-				"POST /integrations/restricted/connections/{id}/actions/{action}",
-				"GET /integrations/restricted/providers",
-				"GET /integrations/restricted/providers/{provider}",
-			}
-			routes := workloadRoutes(patterns...)
-			key, private, err := fixture.Key("school", "school", "school", workloadScopes(routes))
-			Expect(err).NotTo(HaveOccurred())
-			actor := session.Principal{ProjectID: "11111111-1111-4111-8111-111111111111", AccountID: "account", SessionID: "session", TenantID: "tenant", PersonGID: "person", SessionGeneration: 1}
-			delegated.EXPECT().VerifyAccess(gomock.Any(), "proof").Return(actor, nil).Times(len(patterns))
-			v, err := workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{key}, Routes: routes}), delegated, nil)
-			Expect(err).NotTo(HaveOccurred())
-			for _, pattern := range patterns {
-				_, path, _ := strings.Cut(pattern, " ")
-				path = strings.NewReplacer("{id}", "connection", "{action}", "send", "{provider}", "gmail").Replace(path)
-				ctx, err := signedCall(v, pattern, path, key, private, core.WorkloadClaims{Scopes: []string{routes[pattern].Scope}}, map[string][]string{"X-GH-Identity-Proof": {"proof"}})
-				Expect(err).NotTo(HaveOccurred(), pattern)
-				got, ok := integration.From(ctx)
-				Expect(ok).To(BeTrue())
-				Expect(got).To(Equal(integration.VerifiedPrincipal{TenantID: "tenant", ActorGID: "person"}))
-			}
-
-			delegated.EXPECT().VerifyAccess(gomock.Any(), "incomplete").Return(session.Principal{AccountID: "account", SessionID: "session"}, nil)
-			_, err = signedCall(v, patterns[0], "/integrations/restricted/connections", key, private, core.WorkloadClaims{Scopes: []string{routes[patterns[0]].Scope}}, map[string][]string{"X-GH-Identity-Proof": {"incomplete"}})
+			_, err = signedCall(v, pattern, mail.ReconciliationPath+"?unexpected=1", operator, private, core.WorkloadClaims{Scopes: operator.Scopes}, nil)
 			Expect(err).To(MatchError(core.ErrWorkloadDenied))
 		})
 		It("rejects invalid Audit delegated proof, untrusted actor assertions, incomplete principals and denied protected routes", func() {
