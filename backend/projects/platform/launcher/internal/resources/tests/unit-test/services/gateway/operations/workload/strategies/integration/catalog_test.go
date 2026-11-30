@@ -32,7 +32,9 @@ func TestRegistryIntegrationCatalog(t *testing.T) {
 			r.Body = http.NoBody
 			r.ContentLength = 10
 		}, true},
-		{"body reader", func(r *http.Request, _ *grantVerifier) { r.Body = httptest.NewRequest("POST", "/", strings.NewReader("x")).Body }, true},
+		{"body reader", func(r *http.Request, _ *grantVerifier) {
+			r.Body = httptest.NewRequest("POST", "/", strings.NewReader("x")).Body
+		}, true},
 		{"wrong method", func(r *http.Request, _ *grantVerifier) { r.Method = http.MethodPost }, true},
 		{"other route", func(r *http.Request, _ *grantVerifier) { r.Pattern = "GET /integrations/restricted/connections" }, true},
 		{"other path", func(r *http.Request, _ *grantVerifier) { r.URL.Path += "/gmail" }, true},
