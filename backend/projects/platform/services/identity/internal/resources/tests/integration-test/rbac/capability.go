@@ -31,11 +31,11 @@ func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, 
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", []permission.Code{permission.PermissionView, permission.FeatureManage}).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, managementRole, permission.PermissionView).Error).NotTo(HaveOccurred())
 	now := time.Now().UTC()
-	actor := schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now}
-	requesterCtx := schoolgateway.WithPrincipal(ctx, actor)
+	actor := schoolgateway.Principal{SessionGeneration: 1, TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now}
+	requesterCtx := scopedPrincipal(ctx, actor)
 	reviewerCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
 	authorizer := authimpl.New(authrepo.New(db))
-	service := capabilityimpl.New(capabilityrepo.New(db), authorityimpl.New(db), authorizer, cutover.New(tenant))
+	service := capabilityimpl.New(capabilityrepo.New(db), authorityimpl.New(db), authorizer, cutover.New(testTenantLookup(tenant)))
 	discovery, err := service.Discover(requesterCtx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(discovery.Permissions).To(ContainElement(permission.RolePermissionManage))
@@ -46,7 +46,7 @@ func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, 
 	Expect(discovery.ExecutionConfigured).To(BeTrue())
 	Expect(discovery.ExecutionRequiresReauthentication).To(BeFalse())
 	actor.AuthenticatedAt = now.Add(-10*time.Minute)
-	discovery, err = service.Discover(schoolgateway.WithPrincipal(ctx, actor))
+	discovery, err = service.Discover(scopedPrincipal(ctx, actor))
 	Expect(err).NotTo(HaveOccurred())
 	Expect(discovery.ExecutionRequiresReauthentication).To(BeTrue())
 

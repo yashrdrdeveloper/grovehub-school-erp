@@ -17,10 +17,8 @@ import (
 )
 
 // ProofGuard derives the authority lock from the stored account, never
-// a request tenant. The static limit applies only to the old unscoped
-// gateway path until that gateway is replaced.
+// a request tenant. Unscoped callers cannot exchange setup proofs.
 type ProofGuard struct {
-	legacyTenant string
 	accounts     accountrepo.Reader
 	tokens       tokens.Repository
 	locker       authority.Locker
@@ -29,9 +27,9 @@ type ProofGuard struct {
 	snapshots    authrepo.Repository
 }
 
-func NewProofGuard(legacyTenant string, accounts accountrepo.Reader, tokens tokens.Repository, locker authority.Locker, readiness rbacmigration.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository) *ProofGuard {
+func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker authority.Locker, readiness rbacmigration.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository) *ProofGuard {
 	return &ProofGuard{
-		legacyTenant: legacyTenant, accounts: accounts, tokens: tokens,
+		accounts: accounts, tokens: tokens,
 		locker: locker, readiness: readiness, assignments: assignments, snapshots: snapshots,
 	}
 }
@@ -93,7 +91,7 @@ func (guard *ProofGuard) ownsTenant(ctx context.Context, tenant string) bool {
 	}
 	execution, ok := scope.From(ctx)
 	if !ok {
-		return guard.legacyTenant != "" && guard.legacyTenant == tenant
+		return false
 	}
 	if scope.ValidateExecution(execution) != nil {
 		return false

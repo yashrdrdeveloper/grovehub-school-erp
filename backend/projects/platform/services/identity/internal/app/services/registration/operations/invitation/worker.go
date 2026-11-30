@@ -159,14 +159,15 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if proof.AccountID != account.AccountID {
 		return "INVALID_PROOF", nil
 	}
-	if worker.tenantState != nil {
-		state, err := worker.tenantState(ctx, tenant)
-		reason, err := TenantDeliveryDecision(state, err, proof.SessionGeneration)
-		if err == nil && reason == "" && state.ProjectID == "" {
-			return "", errors.New("tenant project ownership unavailable")
-		}
-		if err != nil || reason != "" { return reason, err }
+	if worker.tenantState == nil {
+		return "", errors.New("tenant state resolver unavailable")
 	}
+	state, err := worker.tenantState(ctx, tenant)
+	reason, err := TenantDeliveryDecision(state, err, proof.SessionGeneration)
+	if err == nil && reason == "" && state.ProjectID == "" {
+		return "", errors.New("tenant project ownership unavailable")
+	}
+	if err != nil || reason != "" { return reason, err }
 	if purpose == entity.PasswordReset {
 		if account.Status != entity.Active || (!worker.config.LegacyRBACDevelopment && (proof.AccountVersion == nil || *proof.AccountVersion != account.Version)) {
 			return "ACCOUNT_INELIGIBLE", nil
@@ -177,9 +178,6 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 		return "ACCOUNT_INELIGIBLE", nil
 	}
 	if !worker.config.LegacyRBACDevelopment {
-		if worker.tenantState == nil && worker.config.ApprovalExecutionTenant != tenant {
-			return "ACCOUNT_INELIGIBLE", nil
-		}
 		if err := eligibility.Require(ctx, account, worker.assignments, worker.snapshots); err != nil {
 			if errors.Is(err, accountrole.ErrIneligible) {
 				return "ACCOUNT_INELIGIBLE", nil

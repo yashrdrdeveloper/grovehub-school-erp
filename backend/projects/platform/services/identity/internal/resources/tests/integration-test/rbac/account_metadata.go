@@ -46,7 +46,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", permission.AccountUpdate).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ? ON CONFLICT DO NOTHING", tenant, managementRole, permission.AccountUpdate).Error).NotTo(HaveOccurred())
 	now := time.Now().UTC()
-	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
+	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{SessionGeneration: 1, TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
 	accounts := accountimpl.NewNormalizedReader(db)
 	tokens := tokenimpl.New(db)
@@ -72,7 +72,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	Expect(err).NotTo(HaveOccurred())
 	Expect(preserved).To(Equal(before))
 
-	service := accountservice.NewOnboarding(nil, cutover.New(tenant), nil, nil, nil, nil, operation)
+	service := accountservice.NewOnboarding(nil, cutover.New(testTenantLookup(tenant)), nil, nil, nil, nil, operation)
 	api := controller.New(service)
 	httpUpdate := func(body string) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(http.MethodPatch, "/identity/protected/accounts/"+target, strings.NewReader(body)).WithContext(requesterCtx)

@@ -54,7 +54,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code IN ?", tenant, managementRole, codes).Error).NotTo(HaveOccurred())
 
 	now := time.Now().UTC()
-	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
+	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{SessionGeneration: 1, TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
@@ -69,7 +69,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, accounts, accountimpl.NewStatusWriter(db), assignments, sessions, mapper.New(), accountproducer.New(store)),
 	}
 	build := func(effects approvalimpl.Effects) approval.Executor {
-		return cutover.Wrap(cutover.New(tenant), approvalimpl.NewExecutor(approvalrepo.New(db, recorder), locker, guard, readiness, authorizer, snapshots, accounts, roleimpl.New(db), assignments, effects))
+		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), approvalimpl.NewExecutor(approvalrepo.New(db, recorder), locker, guard, readiness, authorizer, snapshots, accounts, roleimpl.New(db), assignments, effects))
 	}
 	executor := build(effects)
 	firstSession := entity.Session{SessionID: uuid.NewString(), AccountID: target, AccessHash: strings.Repeat("a",64), RefreshHash: strings.Repeat("b",64), AccessExpiresAt: now.Add(time.Hour), RefreshExpiresAt: now.Add(24*time.Hour), CreatedAt: now, UpdatedAt: now}

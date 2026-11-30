@@ -6,25 +6,13 @@ import (
 	config "grovehub/services/identity/internal/app/config/impl"
 )
 
-func TestApprovalExecutionConfig(t *testing.T) {
+func TestRBACModeConfig(t *testing.T) {
 	t.Setenv("IDENTITY_RBAC_MODE", "strict")
 	t.Setenv("IDENTITY_ALLOWED_ORIGIN", "")
-	t.Setenv("IDENTITY_APPROVAL_EXECUTION_TENANT", "")
-	cfg, err := config.Load()
-	if err != nil || cfg.ApprovalExecutionTenant != "" {
-		t.Fatalf("execution must default to disabled: %v", err)
-	}
-	t.Setenv("IDENTITY_APPROVAL_EXECUTION_TENANT", "school")
-	cfg, err = config.Load()
-	if err != nil || cfg.ApprovalExecutionTenant != "school" {
-		t.Fatalf("exact tenant should be accepted: %v", err)
-	}
-	t.Setenv("IDENTITY_APPROVAL_EXECUTION_TENANT", "*")
-	if _, err := config.Load(); err == nil {
-		t.Fatal("wildcard must be rejected")
+	if _, err := config.Load(); err != nil {
+		t.Fatal(err)
 	}
 	t.Setenv("IDENTITY_RBAC_MODE", "legacy-development")
-	t.Setenv("IDENTITY_APPROVAL_EXECUTION_TENANT", "")
 	t.Setenv("OTEL_DEPLOYMENT_ENVIRONMENT", "development")
 	t.Setenv("IDENTITY_ALLOWED_ORIGIN", "https://school.example")
 	if _, err := config.Load(); err == nil {

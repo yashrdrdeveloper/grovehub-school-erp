@@ -33,3 +33,12 @@ func scopedSystem(ctx context.Context, tenantID string) context.Context {
 	Expect(err).NotTo(HaveOccurred())
 	return verified
 }
+
+func testTenantLookup(tenant string) session.TenantStateLookup {
+	return func(_ context.Context, id string) (session.TenantState, error) {
+		if id != tenant {
+			return session.TenantState{}, session.ErrTenantDenied
+		}
+		return session.TenantState{ProjectID: testProjectID, Generation: 1, Active: true}, nil
+	}
+}

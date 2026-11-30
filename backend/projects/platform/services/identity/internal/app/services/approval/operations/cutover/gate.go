@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 
@@ -17,40 +16,35 @@ import (
 const RecentAuthenticationWindow = 5 * time.Minute
 
 type Gate struct {
-	tenantID string
 	lookup   session.TenantStateLookup
 }
 
-func New(tenantID string, lookups ...session.TenantStateLookup) *Gate {
-	gate := &Gate{tenantID: tenantID}
-	if len(lookups) == 1 {
-		gate.lookup = lookups[0]
-	}
-	return gate
+func New(lookup session.TenantStateLookup) *Gate {
+	return &Gate{lookup: lookup}
 }
 
 // Configured verifies that execution belongs to the authenticated actor and
-// the live Registry tenant. Legacy credentials cannot widen their static grant.
+// the live Registry tenant. Unscoped execution always fails closed.
 func (gate *Gate) Configured(ctx context.Context) bool {
 	actor, err := principal.RequireTenant(ctx)
-	if err != nil || gate == nil {
+	if err != nil || gate == nil || gate.lookup == nil {
 		return false
 	}
 	execution, scoped := scope.From(ctx)
-	_, legacy := core.WorkloadFrom(ctx)
-	if gate.lookup != nil && scoped && !legacy {
-		if scope.ValidateExecution(execution) != nil || execution.PrincipalType != scope.User ||
-			execution.Target.Level != scope.Tenant ||
-			execution.Target.ProjectID != actor.ProjectID || execution.Target.TenantID != actor.TenantID ||
-			execution.CallerProjectID != actor.ProjectID || execution.PrincipalID != actor.AccountID ||
-			execution.SessionID != actor.SessionID || actor.SessionGeneration < 1 {
-			return false
-		}
-		state, err := gate.lookup(ctx, actor.TenantID)
-		return err == nil && ctx.Err() == nil && state.Active && state.ProjectID == actor.ProjectID &&
-			state.Generation == actor.SessionGeneration
+	if !scoped {
+		return false
 	}
-	return gate.tenantID != "" && gate.tenantID == actor.TenantID
+
+	if scope.ValidateExecution(execution) != nil || execution.PrincipalType != scope.User ||
+		execution.Target.Level != scope.Tenant ||
+		execution.Target.ProjectID != actor.ProjectID || execution.Target.TenantID != actor.TenantID ||
+		execution.CallerProjectID != actor.ProjectID || execution.PrincipalID != actor.AccountID ||
+		execution.SessionID != actor.SessionID || actor.SessionGeneration < 1 {
+		return false
+	}
+	state, err := gate.lookup(ctx, actor.TenantID)
+	return err == nil && ctx.Err() == nil && state.Active && state.ProjectID == actor.ProjectID &&
+		state.Generation == actor.SessionGeneration
 }
 
 func (gate *Gate) Require(ctx context.Context) error {

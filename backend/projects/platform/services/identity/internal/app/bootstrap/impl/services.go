@@ -101,11 +101,11 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	}
 
 	authorizer := authorizationimpl.New(repositories.authorization)
-	gate := cutover.New(cfg.ApprovalExecutionTenant, b.tenantState)
+	gate := cutover.New(b.tenantState)
 	policy := routepolicy.NewWithExecution(authorizer, cfg.LegacyRBACDevelopment, gate, schoolgateway.ActiveTenantCheck(b.tenantState))
 	if !cfg.LegacyRBACDevelopment {
 		readiness := policyimpl.NewReadiness(b.db)
-		proofs := eligibility.NewProofGuard(cfg.ApprovalExecutionTenant, reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
+		proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 		approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
 		accounts = accountimpl.NewOnboarding(accounts, gate,
 			register.NewNormalized(accountread.NewRegistrationWriter(b.db), b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),

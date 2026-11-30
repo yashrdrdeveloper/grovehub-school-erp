@@ -67,6 +67,10 @@ import (
 
 func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, requesterCtx context.Context, reviewerCtx context.Context, roleID string, accountID string, store messaging.EventStore) {
 	ctx = scopedSystem(ctx, tenant)
+	lookup := testTenantLookup(tenant)
+	ctx = schoolgateway.WithTenantStateLookup(ctx, lookup)
+	requesterCtx = schoolgateway.WithTenantStateLookup(requesterCtx, lookup)
+	reviewerCtx = schoolgateway.WithTenantStateLookup(reviewerCtx, lookup)
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := policyimpl.NewReadiness(db)
@@ -77,7 +81,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	roles := roleimpl.New(db)
 	tokens := tokenimpl.New(db)
 	credentials := credentialimpl.New(credentialrepo.New(db))
-	cfg := config.Config{ApprovalExecutionTenant: tenant, EncryptionKey: make([]byte, 32), SetupURL: "https://school.example/set-password"}
+	cfg := config.Config{EncryptionKey: make([]byte, 32), SetupURL: "https://school.example/set-password"}
 	sender := invitation.New(tokens, mailrepo.New(db, audit.NewProducer(store)), cfg)
 	approvedInvitations := invitation.NewApproved(accounts, assignments, snapshots, sender)
 	repository := approvalrepo.New(db, approvalproducer.New(audit.NewProducer(store)))
@@ -133,8 +137,8 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	proof := query.Get("proof")
 	exchangeOperation := exchangeimpl.New(accountimpl.New(db), tokens, coredatabase.NewUnitOfWork(db))
 	// The verified execution supplies the tenant, not a configured cutover tenant.
-	proofs := eligibility.NewProofGuard("", accounts, tokens, locker, readiness, assignments, snapshots)
-	disabledProofs := eligibility.NewProofGuard("", accounts, tokens, locker, nil, assignments, snapshots)
+	proofs := eligibility.NewProofGuard(accounts, tokens, locker, readiness, assignments, snapshots)
+	disabledProofs := eligibility.NewProofGuard(accounts, tokens, locker, nil, assignments, snapshots)
 	disabledAuth := authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, disabledProofs)
 	_, err = disabledAuth.Exchange(ctx, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
@@ -169,7 +173,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(*token.AccountVersion).To(Equal(before.Version + 1))
 
 	// The exchanged proof is no longer deliverable, even if the worker never sent it.
-	worker := invitation.NewWorker(mailrepo.New(db, audit.NewProducer(store)), accounts, tokens, locker, assignments, snapshots, nil, cfg)
+	worker := invitation.NewWorker(mailrepo.New(db, audit.NewProducer(store)), accounts, tokens, locker, assignments, snapshots, nil, cfg, lookup)
 	claimed, err := worker.RunOnce(ctx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(claimed).To(BeTrue())
@@ -181,11 +185,11 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(suppressed.SentAt).To(BeNil())
 
 	setup := setupimpl.NewNormalized(accounts, accountimpl.NewSetupWriter(db), tokens, credentials, locker, readiness, assignments, snapshots, accountproducer.New(store))
-	onboarding := accountservice.NewOnboarding(nil, cutover.New(tenant), nil, nil, setup, proofs)
+	onboarding := accountservice.NewOnboarding(nil, cutover.New(lookup), nil, nil, setup, proofs)
 	status, err := onboarding.SetupStatus(ctx, grant.Secret)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(status.Verified).To(BeTrue())
-	// A legacy generation-zero setup grant cannot cross registry cutover.
+	// A stale setup grant cannot cross a Registry generation change.
 	registryCtx := schoolgateway.WithTenantCheck(ctx, func(_ context.Context, id string) (int64, error) {
 		Expect(id).To(Equal(tenant))
 		return 2, nil
@@ -197,7 +201,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	storedGrant, err := tokens.Inspect(ctx, hash, entity.SetupGrant, time.Now().UTC())
 	Expect(err).NotTo(HaveOccurred())
 	Expect(storedGrant.Attempts).To(BeZero())
-	disabled := accountservice.NewOnboarding(nil, cutover.New(""), nil, nil, setup, disabledProofs)
+	disabled := accountservice.NewOnboarding(nil, cutover.New(nil), nil, nil, setup, disabledProofs)
 	_, err = disabled.SetupStatus(ctx, grant.Secret)
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	_, err = disabled.Setup(ctx, grant.Secret, accountdto.Setup{Password: "Test-setup-password-123"})
@@ -261,7 +265,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(db.Exec("UPDATE identity.invitations SET next_attempt_at = ? WHERE id = ?", time.Now().UTC().Add(-time.Minute), rotated.ID).Error).NotTo(HaveOccurred())
 	transport := &invitationTransport{}
 	transport.fail.Store(true)
-	worker = invitation.NewWorker(mailrepo.New(db, audit.NewProducer(store)), accounts, tokens, locker, assignments, snapshots, transport, cfg)
+	worker = invitation.NewWorker(mailrepo.New(db, audit.NewProducer(store)), accounts, tokens, locker, assignments, snapshots, transport, cfg, lookup)
 	claimed, err = worker.RunOnce(ctx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(claimed).To(BeTrue())

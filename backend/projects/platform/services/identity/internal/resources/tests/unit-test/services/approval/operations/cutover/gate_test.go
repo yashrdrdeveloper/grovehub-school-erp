@@ -47,7 +47,7 @@ func TestRegistryExecutionGate(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			gate := cutover.New("old-tenant", func(_ context.Context, tenant string) (session.TenantState, error) {
+			gate := cutover.New(func(_ context.Context, tenant string) (session.TenantState, error) {
 				if tenant != actor.TenantID {
 					t.Fatal("wrong tenant lookup")
 				}
@@ -66,5 +66,17 @@ func TestRegistryExecutionGate(t *testing.T) {
 				t.Fatalf("expected recent authentication: %v", err)
 			}
 		})
+	}
+}
+
+func TestUnscopedExecutionDenied(t *testing.T) {
+	actor := session.Principal{ProjectID: "project-a", TenantID: "tenant-a", AccountID: "actor", SessionID: "session", SessionGeneration: 1}
+	ctx := session.WithPrincipal(context.Background(), actor)
+	gate := cutover.New(func(context.Context, string) (session.TenantState, error) {
+		t.Fatal("unscoped request reached lookup")
+		return session.TenantState{}, nil
+	})
+	if gate.Configured(ctx) || cutover.New(nil).Configured(ctx) || gate.Configured(context.Background()) {
+		t.Fatal("unverified execution accepted")
 	}
 }

@@ -100,6 +100,11 @@ func GenericWorkloadSpecs() {
 				}), delegated, nil)
 				Expect(err).To(MatchError(ContainSubstring("invalid workload route policy")))
 			}
+			key.Scopes = []string{"integration.list"}
+			_, err = workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{
+				Keys: []core.WorkloadKeyConfig{key}, Routes: workloadRoutes("GET /integrations/restricted/connections"),
+			}), nil, nil)
+			Expect(err).To(MatchError(ContainSubstring("delegated route has no supported identity authorization boundary")))
 			key.Scopes = []string{mail.ReconciliationScope}
 			_, err = workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{key}, Routes: workloadRoutes("POST " + mail.ReconciliationPath)}), nil, nil)
 			Expect(err).To(HaveOccurred())

@@ -10,6 +10,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -124,34 +125,34 @@ var _ = Describe("Approval mutation routes", func() {
 })
 
 var _ = Describe("Execution cutover", func() {
-	It("allows only the explicitly configured tenant with recent authentication", func() {
+	It("allows only a verified tenant execution with recent authentication", func() {
 		pattern := "POST /identity/protected/approvals/{requestId}/execute"
 		now := time.Now().UTC()
 		actor := schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", AuthenticatedAt: now}
-		ctx := schoolgateway.WithPrincipal(context.Background(), actor)
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New("school")).Authorize(ctx, pattern)).To(Succeed())
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New("")).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New("other")).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
-		Expect(routepolicy.NewWithExecution(nil, true, cutover.New("school")).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+		ctx := verifiedActor(actor)
+		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
+		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(nil)).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, true, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
 		actor.AuthenticatedAt = now.Add(-10*time.Minute)
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New("school")).Authorize(schoolgateway.WithPrincipal(context.Background(), actor), pattern)).To(MatchError(principal.ErrRecentAuthenticationRequired))
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New("school")).Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(testTenantLookup("school"))).Authorize(verifiedActor(actor), pattern)).To(MatchError(principal.ErrRecentAuthenticationRequired))
+		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(testTenantLookup("school"))).Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
 	})
 })
 
 var _ = Describe("Onboarding cutover", func() {
  It("requires exact tenant, recent authentication and the operation permission", func() {
   actor := schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", AuthenticatedAt: time.Now().UTC()}
-  ctx := schoolgateway.WithPrincipal(context.Background(), actor)
+  ctx := verifiedActor(actor)
   auth := &authorizer{}
   for pattern, code := range map[string]permission.Code{
    "POST /identity/protected/accounts": permission.AccountCreate,
    "POST /identity/protected/accounts/{accountId}/resend-invitation": permission.AccountResendInvitation,
    "PATCH /identity/protected/accounts/{accountId}": permission.AccountUpdate,
   } {
-   Expect(routepolicy.NewWithExecution(auth, false, cutover.New("school")).Authorize(ctx, pattern)).To(Succeed())
+   Expect(routepolicy.NewWithExecution(auth, false, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
    Expect(auth.code).To(Equal(code))
-   Expect(routepolicy.NewWithExecution(auth, false, cutover.New("other")).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+   Expect(routepolicy.NewWithExecution(auth, false, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
    Expect(routepolicy.New(auth, false).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
   }
  })
@@ -161,13 +162,13 @@ func TestConfiguredTenantPolicyForDirectCallers(t *testing.T) {
  active, available := true, true
  generation := int64(2)
  calls := 0
- policy := routepolicy.NewWithExecution(&authorizer{}, false, cutover.New("school"), func(_ context.Context, tenant string)(int64,error){
+ policy := routepolicy.NewWithExecution(&authorizer{}, false, cutover.New(testTenantLookup("school")), func(_ context.Context, tenant string)(int64,error){
   calls++
   if tenant!="school" || !active || !available { return 0,schoolgateway.ErrTenantDenied }
   return generation,nil
  })
  actor := schoolgateway.Principal{AccountID:"actor",TenantID:"school",SessionID:"session",SessionGeneration:2,AuthenticatedAt:time.Now().UTC()}
- ctx := schoolgateway.WithPrincipal(context.Background(),actor)
+ ctx := verifiedActor(actor)
  paths := []string{
   "GET /identity/protected/auth/me",
   "GET /identity/protected/auth/sessions",
@@ -189,7 +190,7 @@ func TestConfiguredTenantPolicyForDirectCallers(t *testing.T) {
  forged:=schoolgateway.WithTenantCheck(ctx,func(context.Context,string)(int64,error){return 2,nil})
  if err:=policy.Authorize(forged,paths[0]);err!=authorization.ErrForbidden{t.Fatal("caller policy overrode configuration",err)}
  actor.SessionGeneration=3
- ctx=schoolgateway.WithPrincipal(context.Background(),actor)
+ ctx=verifiedActor(actor)
  available=false
  if err:=policy.Authorize(ctx,paths[0]);err!=authorization.ErrForbidden{t.Fatal("unavailable registry accepted",err)}
  before:=calls
@@ -198,4 +199,29 @@ func TestConfiguredTenantPolicyForDirectCallers(t *testing.T) {
   if err:=policy.Authorize(context.Background(),path);err==nil{t.Fatal("anonymous cleanup accepted")}
  }
  if calls!=before{t.Fatal("cleanup depends on registry")}
+}
+
+func testTenantLookup(tenant string) schoolgateway.TenantStateLookup {
+	return func(_ context.Context, id string) (schoolgateway.TenantState, error) {
+		if id != tenant {
+			return schoolgateway.TenantState{}, schoolgateway.ErrTenantDenied
+		}
+		return schoolgateway.TenantState{ProjectID: "project-a", Active: true, Generation: 2}, nil
+	}
+}
+
+func verifiedActor(actor schoolgateway.Principal) context.Context {
+	actor.ProjectID = "project-a"
+	if actor.SessionGeneration == 0 {
+		actor.SessionGeneration = 2
+	}
+	ctx, err := scope.WithVerifiedExecution(schoolgateway.WithPrincipal(context.Background(), actor), scope.Execution{
+		Target: scope.Target{Level: scope.Tenant, ProjectID: actor.ProjectID, TenantID: actor.TenantID},
+		Capability: "identity.test", CallerProjectID: actor.ProjectID,
+		PrincipalType: scope.User, PrincipalID: actor.AccountID, SessionID: actor.SessionID, WorkloadID: "workload",
+	})
+	if err != nil {
+		panic(err)
+	}
+	return ctx
 }
