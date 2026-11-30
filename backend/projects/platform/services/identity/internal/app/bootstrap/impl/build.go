@@ -12,6 +12,8 @@ import (
 
 	foundationclient "grovehub/services/foundation/client/person"
 	"grovehub/services/identity/internal/app/bootstrap"
+	projectcatalog "grovehub/services/identity/internal/app/repository/projectcatalog/impl"
+	projectcatalogcontroller "grovehub/services/identity/internal/app/controller/projectcatalog/restricted/impl"
 	configimpl "grovehub/services/identity/internal/app/config/impl"
 	securityimpl "grovehub/services/identity/internal/app/services/security/impl"
 	integrationclient "grovehub/services/integration/client/connection"
@@ -62,6 +64,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	module := &runtime{
 		logger:   b.logger,
 		routes:   controllers,
+		projectCatalog: projectcatalogcontroller.New(projectcatalog.New(b.db)),
 		client:   b.newClient(controllers),
 		verifier: securityimpl.New(repositories.accounts, repositories.sessions, settings.AdminIDs),
 		policy: services.policy,

@@ -49,7 +49,7 @@ func (writer *DraftWriter) ReplaceDraftPermissions(ctx context.Context, update r
 			return err
 		}
 		for _, code := range current.Codes {
-			if !permission.SchoolDelegable(code) {
+			if !permission.CanDelegateToTenant(code) {
 				return role.ErrInvalidPermissions
 			}
 		}

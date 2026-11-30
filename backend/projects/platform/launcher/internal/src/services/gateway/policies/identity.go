@@ -1,9 +1,13 @@
 package policies
 
-import core "grovehub/libs/core/gateway"
+import (
+	core "grovehub/libs/core/gateway"
+	"grovehub/services/identity/client/projectcatalog"
+)
 
 func identityPolicies() map[string]core.RoutePolicy {
 	return map[string]core.RoutePolicy{
+		"POST "+projectcatalog.Path: {Scope: projectcatalog.Capability, RequireActor: false},
 		"POST /identity/restricted/auth/login":                             {Scope: "identity.auth.login", RequireActor: false},
 		"POST /identity/restricted/auth/forgot-password":                   {Scope: "identity.auth.forgot", RequireActor: false},
 		"POST /identity/restricted/auth/refresh":                           {Scope: "identity.auth.refresh", RequireActor: false},
