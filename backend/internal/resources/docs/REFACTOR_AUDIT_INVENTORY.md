@@ -9,15 +9,15 @@ Pinned source commit: 00c797e93f3593afd61f09c74c1d785205f17fb3. Generated from r
 | Identity | 453 | 353 | 65 | 6 | 27 | 2 | 0 | 0 |
 | Infrastructure | 61 | 47 | 6 | 7 | 1 | 0 | 0 | 0 |
 | Integration | 254 | 197 | 42 | 8 | 6 | 1 | 0 | 0 |
-| Registry | 119 | 90 | 13 | 1 | 14 | 1 | 0 | 0 |
+| Registry | 119 | 90 | 13 | 1 | 14 | 1 | 0 | 7 |
 | Core Utils | 18 | 7 | 10 | 1 | 0 | 0 | 0 | 18 |
 | Core HTTP | 41 | 14 | 26 | 1 | 0 | 0 | 0 | 41 |
 | Core Errors | 21 | 8 | 12 | 1 | 0 | 0 | 0 | 21 |
 | Platform Scope | 5 | 3 | 1 | 1 | 0 | 0 | 0 | 5 |
 | Platform Session | 17 | 7 | 9 | 1 | 0 | 0 | 0 | 17 |
 | Core HeaderContext | 26 | 10 | 15 | 1 | 0 | 0 | 0 | 11 |
-| Core Gateway | 29 | 10 | 18 | 1 | 0 | 0 | 0 | 0 |
-| Core Telemetry | 26 | 9 | 16 | 1 | 0 | 0 | 0 | 0 |
+| Core Gateway | 29 | 10 | 18 | 1 | 0 | 0 | 0 | 11 |
+| Core Telemetry | 26 | 9 | 16 | 1 | 0 | 0 | 0 | 10 |
 | Core root test resources | 78 | 0 | 78 | 0 | 0 | 0 | 0 | 0 |
 
 Remaining shared libraries, launcher, cmd, and project consumer reference inventory is pending; see [audit ledger](REFACTOR_AUDIT_LEDGER.md).
@@ -1123,10 +1123,10 @@ Root: `backend/projects/platform/services/registry`
 Tree: `fdeaca2a9478915dcf269c67cb6f643416512534`
 
 ```text
-INVENTORIED | go        | client/authorization/authorization.go
-INVENTORIED | go        | client/authorization/handler.go
-INVENTORIED | go        | client/authorization/policy.go
-INVENTORIED | go        | client/authorization/remote.go
+READ        | go        | client/authorization/authorization.go
+READ        | go        | client/authorization/handler.go
+READ        | go        | client/authorization/policy.go
+READ        | go        | client/authorization/remote.go
 INVENTORIED | go        | client/project/project.go
 INVENTORIED | go        | client/tenant/tenant.go
 INVENTORIED | go        | client/workload/workload.go
@@ -1135,7 +1135,7 @@ INVENTORIED | go        | internal/app/bootstrap/bootstrap.go
 INVENTORIED | go        | internal/app/bootstrap/constants/service.go
 INVENTORIED | go        | internal/app/bootstrap/dependencies.go
 INVENTORIED | go        | internal/app/bootstrap/impl/bootstrap.go
-INVENTORIED | go        | internal/app/bootstrap/impl/client.go
+READ        | go        | internal/app/bootstrap/impl/client.go
 INVENTORIED | go        | internal/app/bootstrap/impl/entrypoint.go
 INVENTORIED | go        | internal/app/bootstrap/impl/operator.go
 INVENTORIED | go        | internal/app/client/project/impl/project.go
@@ -1175,7 +1175,7 @@ INVENTORIED | go        | internal/app/entity/workload_key.go
 INVENTORIED | go        | internal/app/repository/authorization/authorization.go
 INVENTORIED | go        | internal/app/repository/authorization/constants/queries.go
 INVENTORIED | go        | internal/app/repository/authorization/impl/authorization.go
-INVENTORIED | go        | internal/app/repository/authorization/impl/tenant_state.go
+READ        | go        | internal/app/repository/authorization/impl/tenant_state.go
 INVENTORIED | go        | internal/app/repository/constants/errors.go
 INVENTORIED | go        | internal/app/repository/grant/constants/queries.go
 INVENTORIED | go        | internal/app/repository/grant/grant.go
@@ -1197,7 +1197,7 @@ INVENTORIED | go        | internal/app/routes/http.go
 INVENTORIED | go        | internal/app/services/authorization/authorization.go
 INVENTORIED | go        | internal/app/services/authorization/constants/credential.go
 INVENTORIED | go        | internal/app/services/authorization/helpers/token.go
-INVENTORIED | go        | internal/app/services/authorization/impl/authorization.go
+READ        | go        | internal/app/services/authorization/impl/authorization.go
 INVENTORIED | go        | internal/app/services/helpers/errors.go
 INVENTORIED | go        | internal/app/services/project/impl/project.go
 INVENTORIED | go        | internal/app/services/project/project.go
@@ -1426,8 +1426,8 @@ Root: `backend/libs/core/gateway`
 Tree: `c36e55cfed7d701c85b7a7cee381f18db6e7b9da`
 
 ```text
-INVENTORIED | go        | gateway.go
-INVENTORIED | docs      | internal/resources/docs/README.md
+READ        | go        | gateway.go
+READ        | docs      | internal/resources/docs/README.md
 INVENTORIED | test      | internal/resources/tests/unit-test/config/config_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/config/suite_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/constants/credential_test.go
@@ -1446,15 +1446,15 @@ INVENTORIED | test      | internal/resources/tests/unit-test/operations/transpor
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/transport/transport_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/workload/suite_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/workload/workload_test.go
-INVENTORIED | go        | internal/src/config/config.go
-INVENTORIED | go        | internal/src/constants/credential.go
-INVENTORIED | go        | internal/src/contracts/contracts.go
-INVENTORIED | go        | internal/src/helpers/validation.go
-INVENTORIED | go        | internal/src/operations/credential/credential.go
-INVENTORIED | go        | internal/src/operations/restricted/restricted.go
-INVENTORIED | go        | internal/src/operations/transport/remote.go
-INVENTORIED | go        | internal/src/operations/transport/transport.go
-INVENTORIED | go        | internal/src/operations/workload/workload.go
+READ        | go        | internal/src/config/config.go
+READ        | go        | internal/src/constants/credential.go
+READ        | go        | internal/src/contracts/contracts.go
+READ        | go        | internal/src/helpers/validation.go
+READ        | go        | internal/src/operations/credential/credential.go
+READ        | go        | internal/src/operations/restricted/restricted.go
+READ        | go        | internal/src/operations/transport/remote.go
+READ        | go        | internal/src/operations/transport/transport.go
+READ        | go        | internal/src/operations/workload/workload.go
 ```
 
 ## Core Telemetry
@@ -1463,7 +1463,7 @@ Root: `backend/libs/core/telemetry`
 Tree: `43c025967a408124da5f9bf4c21b38e9ac0a8969`
 
 ```text
-INVENTORIED | docs      | internal/resources/docs/README.md
+READ        | docs      | internal/resources/docs/README.md
 INVENTORIED | test      | internal/resources/tests/unit-test/config/environment_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/config/instance_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/config/suite_test.go
@@ -1480,15 +1480,15 @@ INVENTORIED | test      | internal/resources/tests/unit-test/operations/runtime/
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/runtime/suite_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/suite_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/trace_test.go
-INVENTORIED | go        | internal/src/config/environment.go
-INVENTORIED | go        | internal/src/config/validation.go
-INVENTORIED | go        | internal/src/constants/config.go
-INVENTORIED | go        | internal/src/contracts/service.go
-INVENTORIED | go        | internal/src/helpers/service.go
-INVENTORIED | go        | internal/src/operations/runtime/metrics.go
-INVENTORIED | go        | internal/src/operations/runtime/runtime.go
-INVENTORIED | go        | internal/src/operations/tracing/trace.go
-INVENTORIED | go        | telemetry.go
+READ        | go        | internal/src/config/environment.go
+READ        | go        | internal/src/config/validation.go
+READ        | go        | internal/src/constants/config.go
+READ        | go        | internal/src/contracts/service.go
+READ        | go        | internal/src/helpers/service.go
+READ        | go        | internal/src/operations/runtime/metrics.go
+READ        | go        | internal/src/operations/runtime/runtime.go
+READ        | go        | internal/src/operations/tracing/trace.go
+READ        | go        | telemetry.go
 ```
 
 ## Core root test resources
