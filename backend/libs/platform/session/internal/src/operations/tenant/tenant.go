@@ -32,12 +32,34 @@ func WithTenantCheck(ctx context.Context, check contracts.TenantCheck) context.C
 // TenantGeneration is called only with trusted tenant identity. Zero is
 // reserved for isolated module/test use where no registry policy is configured.
 func TenantGeneration(ctx context.Context, tenant string) (int64, error) {
-	if execution, ok := scope.From(ctx); ok && execution.Target.Level == scope.Project {
-		state, err := ResolveTenantState(ctx, tenant)
-		if err != nil || !state.Active {
+	if ctx == nil || ctx.Err() != nil {
+		return 0, contracts.ErrTenantDenied
+	}
+	if execution, ok := scope.From(ctx); ok {
+		if scope.ValidateExecution(execution) != nil {
 			return 0, contracts.ErrTenantDenied
 		}
-		return state.Generation, nil
+		switch execution.Target.Level {
+		case scope.Project:
+			state, err := ResolveTenantState(ctx, tenant)
+			if err != nil || !state.Active {
+				return 0, contracts.ErrTenantDenied
+			}
+			return state.Generation, nil
+		case scope.Tenant:
+			if tenant != execution.Target.TenantID {
+				return 0, contracts.ErrTenantDenied
+			}
+			// Production installs the authoritative Registry lookup. Verify
+			// the complete target rather than trusting a tenant-only check.
+			if lookup, ok := ctx.Value(tenantStateLookupKey{}).(contracts.TenantStateLookup); ok && lookup != nil {
+				state, err := ResolveTenantState(ctx, tenant)
+				if err != nil || !state.Active {
+					return 0, contracts.ErrTenantDenied
+				}
+				return state.Generation, nil
+			}
+		}
 	}
 	check, _ := ctx.Value(tenantCheckKey{}).(contracts.TenantCheck)
 	if check == nil {
@@ -110,10 +132,20 @@ func ResolveTenantState(ctx context.Context, tenantID string) (contracts.TenantS
 	if err != nil || state.ProjectID == "" || state.Generation < 1 || ctx.Err() != nil {
 		return contracts.TenantState{}, contracts.ErrTenantDenied
 	}
-	if execution, ok := scope.From(ctx); ok && execution.Target.Level == scope.Project {
-		if scope.ValidateExecution(execution) != nil || execution.PrincipalType != scope.Workload ||
-			execution.CallerProjectID != execution.Target.ProjectID || state.ProjectID != execution.Target.ProjectID {
+	if execution, ok := scope.From(ctx); ok {
+		if scope.ValidateExecution(execution) != nil {
 			return contracts.TenantState{}, contracts.ErrTenantDenied
+		}
+		switch execution.Target.Level {
+		case scope.Project:
+			if execution.PrincipalType != scope.Workload || execution.CallerProjectID != execution.Target.ProjectID ||
+				state.ProjectID != execution.Target.ProjectID {
+				return contracts.TenantState{}, contracts.ErrTenantDenied
+			}
+		case scope.Tenant:
+			if state.ProjectID != execution.Target.ProjectID || tenantID != execution.Target.TenantID {
+				return contracts.TenantState{}, contracts.ErrTenantDenied
+			}
 		}
 	}
 	return state, nil

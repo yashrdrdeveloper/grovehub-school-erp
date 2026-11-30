@@ -15,7 +15,6 @@ func ConfigSpecs() {
 			t.Setenv("GROOVEHUB_HTTP_ADDR", "")
 			t.Setenv("IDENTITY_ALLOWED_ORIGIN", "https://school.example")
 			t.Setenv("PLATFORM_REGISTRY_AUDIENCE", "test-platform")
-			t.Setenv("PLATFORM_SESSION_PROJECT_ID", "")
 			value, err := config.FromEnv()
 			Expect(err).NotTo(HaveOccurred())
 			Expect(value).To(Equal(config.Config{

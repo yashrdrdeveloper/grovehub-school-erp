@@ -123,23 +123,17 @@ thirteen current operations.
 
 ## Registry-backed session ownership
 
-Set PLATFORM_SESSION_PROJECT_ID to the UUID of an existing Registry project
-and PLATFORM_REGISTRY_AUDIENCE to the deployment audience. This configures mandatory
-live Registry tenant state for existing Identity and Integration
-session consumers. Registry must be migrated and the project and tenant records
-provisioned before their sessions can be accepted.
+Platform resolves the globally unique tenant UUID to its immutable project
+owner in Registry. There is no fixed session-project configuration. The
+Registry supplies the active state and current generation. Project-level
+pre-session execution must match the account's stored tenant owner, and
+tenant-level execution must match both the project and tenant. A user
+principal must also match the verified account and session.
 
-The legacy session contract supplies only a tenant ID. The launcher binds it
-to the explicitly configured project, never to a header or a guessed project.
-Requests are denied on missing ownership, inactive targets, database errors
-or invalid session generation. There is no School access-check client or fallback.
-
-New code can use session.ProjectTenantStateLookup, LookupScopedTenant and
-CheckScopedTenantSession with the complete scope.Target. These APIs do not
-authorize resource actions; the action still requires verified execution
-scope and capability. The current bound-project adapter is a migration step,
-not a multi-project account or session schema. Legacy school-specific gateway
-workload strategies are unchanged until their consumers are migrated.
+Account, role and connection identifiers remain tenant-owned; Registry's
+globally unique tenant identity is the canonical ownership key. Do not
+duplicate mutable project mappings inside service storage. Tenant ownership
+cannot be reassigned; provision a new tenant for a different project.
 
 ## Generic provider authorization
 
@@ -162,10 +156,10 @@ middleware does not make tenant-only storage multi-project safe. Providers
 must also set their own request deadlines and body limits.
 
 Delegated actor operations require independently verified identity and
-session ownership, and must not be migrated by treating a workload as a user.
-The existing school-specific Audit receipts, Identity delegation and gateway
-strategies remain until their provider contracts and project callers are
-replaced. No legacy route has been switched to the new middleware in this step.
+session ownership. Foundation, Identity, Integration and Audit business
+authorization now uses Registry grants. Provider-authenticated Gmail push
+remains a separate exact-route boundary. Generic Audit receipt and project
+activity routes independently verify Registry grants.
 
 ## Independent consumer contract
 

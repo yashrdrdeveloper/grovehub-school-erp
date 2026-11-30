@@ -19,8 +19,6 @@ type Config struct {
 	// @Env
 	// @Default
 	RegistryAudience string `env:"PLATFORM_REGISTRY_AUDIENCE" default:"platform"`
-	// @Env
-	SessionProjectID string `env:"PLATFORM_SESSION_PROJECT_ID"`
 }
 
 func FromEnv() (Config, error) {

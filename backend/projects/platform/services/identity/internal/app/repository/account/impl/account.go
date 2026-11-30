@@ -10,6 +10,8 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/platform/scope"
+	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	searchconfig "grovehub/services/identity/internal/app/repository/account/helpers/search"
@@ -29,7 +31,26 @@ func (repository *Repository) dbFor(ctx context.Context) *gorm.DB {
 	return coredatabase.TransactionDB(ctx, repository.db)
 }
 
+// checkOwner uses Registry's immutable tenant ownership rather than a duplicate
+// project column or a header. Global operator calls retain their own boundary.
+func checkOwner(ctx context.Context, tenantID *string) error {
+	execution, ok := scope.From(ctx)
+	if !ok || execution.Target.Level == scope.Platform {
+		return nil
+	}
+	if tenantID == nil || *tenantID == "" {
+		return accountrepo.ErrNotFound
+	}
+	if _, err := session.ResolveTenantState(ctx, *tenantID); err != nil {
+		return accountrepo.ErrNotFound
+	}
+	return nil
+}
+
 func (repository *Repository) Create(ctx context.Context, account entity.Account) error {
+	if err := checkOwner(ctx, account.TenantID); err != nil {
+		return err
+	}
 	return mapWriteError(repository.dbFor(ctx).Create(&account).Error)
 }
 
@@ -39,7 +60,13 @@ func (repository *Repository) find(ctx context.Context, field string, value any)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return entity.Account{}, accountrepo.ErrNotFound
 	}
-	return account, err
+	if err != nil {
+		return entity.Account{}, err
+	}
+	if err := checkOwner(ctx, account.TenantID); err != nil {
+		return entity.Account{}, err
+	}
+	return account, nil
 }
 
 func (repository *Repository) FindByID(ctx context.Context, accountID string) (entity.Account, error) {
@@ -63,13 +90,16 @@ func (repository *Repository) FindByIdempotencyKey(ctx context.Context, key stri
 }
 
 func (repository *Repository) Update(ctx context.Context, account entity.Account) error {
+	if err := checkOwner(ctx, account.TenantID); err != nil {
+		return err
+	}
 	secondary := string(account.SecondaryRoleIDs)
 	if secondary == "" || secondary == "null" {
 		secondary = "[]"
 	}
 	result := repository.dbFor(ctx).
 		Model(&entity.Account{}).
-		Where("account_id = ? AND version = ?", account.AccountID, account.Version-1).
+		Where("account_id = ? AND tenant_id IS NOT DISTINCT FROM ? AND version = ?", account.AccountID, account.TenantID, account.Version-1).
 		Updates(map[string]any{
 			"username":           account.Username,
 			"primary_role_id":    account.PrimaryRoleID,
@@ -94,6 +124,9 @@ func (repository *Repository) Update(ctx context.Context, account entity.Account
 func (repository *Repository) Search(ctx context.Context, tenantID string, query coresearch.Query[string]) (coresearch.QueryResult[entity.Account], error) {
 	if tenantID == "" {
 		return coresearch.QueryResult[entity.Account]{}, errors.New("account search requires tenant scope")
+	}
+	if err := checkOwner(ctx, &tenantID); err != nil {
+		return coresearch.QueryResult[entity.Account]{}, err
 	}
 
 	db := repository.dbFor(ctx).

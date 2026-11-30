@@ -41,3 +41,26 @@ Branch initialized; documentation only. No source migration, package release, na
 
 ## Mandatory API boundary (supersedes earlier direct Platform ingress proposal)
 All Platform business APIs are restricted, accessible only by authenticated and authorized workloads. No browser-facing public or protected Platform routes. Health endpoints are private operational exceptions, not business APIs. School and Internal Tool expose their own protected use-case wrappers; application-owned Identity edge exposes public login/recovery/invitation endpoints and protected session/account operations as appropriate. Platform Identity remains a restricted backend capability. School/Identity wrappers enforce session, CSRF, origin, tenant, resource and capability policies before calling Platform; Platform independently verifies workload scope and delegated actor context. No generic unrestricted proxy or browser access to Platform. Provider callbacks terminate at a dedicated verified ingress adapter, not a public Platform business route. Nginx must not forward external traffic directly to Platform. Preserve existing browser URLs through application-owned wrappers where possible. Migration must inventory every current public/protected Platform route, define its wrapper and restricted counterpart, and switch routing atomically with regression tests. Tests must prove browser cookies cannot authenticate restricted routes, forged actor headers fail, cross-tenant access fails, and wrappers preserve response contracts. No direct Platform exposure during transition in production; current branch has not yet implemented these changes.
+
+
+## Current architecture decision
+
+The monorepo now separates Platform, School and Internal Tool builds,
+credentials and databases. Platform's generic Registry owns globally unique
+tenant UUIDs and immutable project ownership. A tenant UUID is therefore a
+canonical ownership key for existing Identity and Integration storage; it
+does not authorize a request by itself. Service entry points and repositories
+must verify scoped ownership independently of request headers.
+
+Do not introduce a fixed Platform session project. Pre-session operations
+use the verified project grant and resolve account ownership in Registry.
+Delegated operations bind the exact project, tenant, account and session.
+Project-wide administrator/diagnostic capabilities remain explicit and do not
+implicitly grant tenant permissions. A future change to global person/email
+identity or multi-membership semantics requires a distinct product decision.
+
+The implementation and release work are distinct. Finish project-scoped
+service boundaries, move school-specific persona configuration out of
+Platform, complete provisioning and operational monitoring, then resume
+coverage work. Existing CI checks remain enabled; package publication and
+host provisioning are separate release decisions.

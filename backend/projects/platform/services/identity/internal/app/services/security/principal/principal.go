@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
 )
 
@@ -33,8 +34,8 @@ func Require(ctx context.Context) (Principal, error) {
 	return principal, nil
 }
 
-// RequireTenant enforces authenticated tenant membership without a role check.
-// Account authorization is deferred to the future RBAC policy.
+// RequireTenant enforces authenticated membership and exact delegated ownership.
+// The caller must still enforce the operation's RBAC permission.
 func RequireTenant(ctx context.Context) (Principal, error) {
 	actor, err := Require(ctx)
 	if err != nil {
@@ -42,6 +43,14 @@ func RequireTenant(ctx context.Context) (Principal, error) {
 	}
 	if actor.TenantID == "" {
 		return Principal{}, ErrTenantForbidden
+	}
+	if execution, ok := scope.From(ctx); ok {
+		if scope.ValidateExecution(execution) != nil || execution.Target.Level != scope.Tenant ||
+			execution.PrincipalType != scope.User || execution.Target.ProjectID != actor.ProjectID ||
+			execution.Target.TenantID != actor.TenantID || execution.PrincipalID != actor.AccountID ||
+			execution.SessionID != actor.SessionID || execution.CallerProjectID != actor.ProjectID {
+			return Principal{}, ErrTenantForbidden
+		}
 	}
 	return actor, nil
 }

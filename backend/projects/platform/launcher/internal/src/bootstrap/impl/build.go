@@ -15,7 +15,6 @@ import (
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
 	"grovehub/launcher/internal/src/services/gateway/operations/owned"
-	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	"grovehub/services/audit"
 	"grovehub/services/registry"
@@ -66,9 +65,6 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 
 	if b.config.RegistryAudience == "" {
 		return nil, fmt.Errorf("Registry audience required")
-	}
-	if b.config.SessionProjectID != "" && utils.ValidateUUID(b.config.SessionProjectID) != nil {
-		return nil, fmt.Errorf("invalid Registry session configuration")
 	}
 
 	databaseCtx, cancelDatabase := context.WithTimeout(ctx, 5*time.Second)

@@ -8,11 +8,11 @@ import (
 )
 
 // CheckProjectAccount denies foreign accounts before password verification,
-// authority locks or failed-login auditing. Non-project execution paths retain
-// their own authorization contract.
+// authority locks or failed-login auditing. Tenant-scoped execution also
+// cannot access an account owned by a different tenant.
 func CheckProjectAccount(ctx context.Context, tenantID *string) error {
 	execution, ok := scope.From(ctx)
-	if !ok || execution.Target.Level != scope.Project {
+	if !ok || execution.Target.Level == scope.Platform {
 		return nil
 	}
 	if tenantID == nil || *tenantID == "" {
