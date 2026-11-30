@@ -66,7 +66,7 @@ func (writer *Writer) Replace(ctx context.Context, request accountrole.Replaceme
 		// Recheck project-owned grants under the tenant authority lock before
 		// assigning roles; an earlier preview cannot authorize stale grants.
 		for _, candidate := range candidates {
-			if candidate.RoleID != request.PrimaryRoleID && !slices.Contains(request.SecondaryRoleIDs, candidate.RoleID) {
+			if !helpers.ProposedRole(request, candidate.RoleID) {
 				continue
 			}
 			if _, valid := permission.DelegationSet(candidate.Codes); !valid {
