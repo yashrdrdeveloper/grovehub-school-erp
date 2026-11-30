@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"grovehub/services/registry"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 	"grovehub/services/registry/client/project"
 	"grovehub/services/registry/client/tenant"
 	"grovehub/services/registry/client/workload"

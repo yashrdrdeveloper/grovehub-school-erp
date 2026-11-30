@@ -9,17 +9,18 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/services/registry/client/authorization"
+	platformauthorization "grovehub/libs/platform/authorization"
 	"grovehub/services/registry/internal/app/controller/helpers"
 )
 
 type verifier struct {
-	request authorization.Request
+	request platformauthorization.Request
 	calls int
 	principal scope.PrincipalType
 	err error
 }
 
-func (v *verifier) Verify(ctx context.Context, request authorization.Request) (context.Context, error) {
+func (v *verifier) Verify(ctx context.Context, request platformauthorization.Request) (context.Context, error) {
 	v.calls++
 	v.request = request
 	if v.err != nil {
@@ -58,7 +59,7 @@ func TestAuthorizeBindsRoutePolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expected := authorization.Request{
+	expected := platformauthorization.Request{
 		Token: "signed-token",
 		Target: scope.Target{Level: scope.Tenant, ProjectID: "project", TenantID: "tenant"},
 		Capability: policy.Capability,
