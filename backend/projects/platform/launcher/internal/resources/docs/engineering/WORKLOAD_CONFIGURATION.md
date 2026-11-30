@@ -2,9 +2,9 @@
 
 Registry is authoritative for Foundation, Identity, Integration business routes, Registry management and all Audit routes. Use live grants for the exact PLATFORM, PROJECT or TENANT target and capability. The School application wraps restricted Platform routes; browser identity is independently verified for delegated tenant operations.
 
-## Remaining static configuration
+## Registry-only authorization
 
-PLATFORM_WORKLOAD_CONFIG accepts only Keys and Routes. Each key has KeyID, PublicKey (unpadded base64url Ed25519), Issuer, Subject, Scopes and AllowDelegation. Static routes are limited to POST /integrations/restricted/mail/reconciliation/search; each must match its registered policy. The reconciliation operator has a dedicated nondelegating single-capability key. The Gmail webhook uses its separate provider verifier. The audience of the remaining static credentials is platform. Empty configuration denies static workload requests. InternalToolKeys and static business Integration grants are rejected, not ignored.
+No static Platform workload grants are accepted. Remove PLATFORM_WORKLOAD_CONFIG from the environment; nonempty values fail startup. Only the Gmail webhook is authenticated outside Registry using its dedicated provider verifier.
 
 ## Registry Integration
 
@@ -14,7 +14,7 @@ Internal Tool uses an independent workload with issuer and subject internal-tool
 
 ## Development provisioning
 
-From backend/projects/school run `GOWORK=off go run ./cmd/workload-config NEW_DIRECTORY PROJECT_UUID TENANT_UUID` after creating the active project and tenant. Apply Registry migrations through 000009 and Integration migrations, then review and apply identity-grants.sql, integration-grants.sql and audit-grants.sql to the local Platform DB with psql ON_ERROR_STOP. Source school.env in School along with required database and service settings. Files are written in a new directory with mode 0600. Never commit private keys. Additional tenants require explicit grants. No static School credentials or platform.env are generated. Internal Tool catalog provisioning is separate.
+From backend/projects/school run `GOWORK=off go run ./cmd/workload-config NEW_DIRECTORY PROJECT_UUID TENANT_UUID` after creating the active project and tenant. Apply Registry migrations through 000010 and Integration migrations, then review and apply identity-grants.sql, integration-grants.sql and audit-grants.sql to the local Platform DB with psql ON_ERROR_STOP. Source school.env in School along with required database and service settings. Files are written in a new directory with mode 0600. Never commit private keys. Additional tenants require explicit grants. No static School credentials or platform.env are generated. Internal Tool catalog provisioning is separate.
 
 ## Tenant lifecycle
 
@@ -25,3 +25,7 @@ Internal Tool catalog development provisioning is available from `backend/projec
 ## Registry Audit search
 
 School configures SCHOOL_AUDIT_WORKLOAD_{AUDIENCE,ISSUER,SUBJECT,KEY_ID,PRIVATE_KEY} and the same SCHOOL_PLATFORM_PROJECT_ID. Apply migration 000009 and grant audit.search at TENANT scope with delegation for each allowed tenant. The signed request is bound to POST /audit/restricted/search and the verified session tenant, and Identity RBAC still authorizes access; tenant-wide search requires AuditView. Static Audit search credentials are rejected. The former SCHOOL_WORKLOAD_* variables are retired. No static fallback is used.
+
+## Mail reconciliation
+
+Migration 000010 registers integration.mail.reconciliation.read at PLATFORM scope. Provision a dedicated Registry workload with no project association and independent Ed25519 key, plus the exact nondelegating grant. The HTTP caller signs POST /integrations/restricted/mail/reconciliation/search with PLATFORM target claims. No project workload, browser proof or static credential can authorize this cross-tenant diagnostic endpoint. The local DB-name-verified identity-mail-reconcile operator command is separate and unchanged. The generated HTTP client still requires the caller to supply an authenticated transport.

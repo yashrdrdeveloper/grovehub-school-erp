@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"grovehub/libs/platform/scope"
 	"grovehub/services/integration/client/mail"
 	controller "grovehub/services/integration/internal/app/controller/mail/restricted/impl"
 	"grovehub/services/integration/internal/app/routes"
@@ -30,5 +31,23 @@ func TestReconciliationRejectsAnonymousRequests(t *testing.T) {
 		if w.Code != http.StatusNotFound {
 			t.Fatalf("unexpected alias %s: %d", path, w.Code)
 		}
+	}
+}
+
+func TestReconciliationRequiresRegistryPlatformExecution(t *testing.T) {
+	for _, tc := range []struct{ caller,capability string; want int }{
+		{"",mail.ReconciliationScope,http.StatusServiceUnavailable},
+		{"11111111-1111-4111-8111-111111111111",mail.ReconciliationScope,http.StatusForbidden},
+		{"","internal.integration.catalog.read",http.StatusForbidden},
+	}{
+		r:=httptest.NewRequest(http.MethodPost,mail.ReconciliationPath,strings.NewReader(`{"tenantId":"school","limit":10}`))
+		ctx,err:=scope.WithVerifiedExecution(r.Context(),scope.Execution{
+			Target:scope.Target{Level:scope.Platform},Capability:tc.capability,CallerProjectID:tc.caller,
+			PrincipalType:scope.Workload,PrincipalID:"workload",WorkloadID:"workload",
+		})
+		if err!=nil{t.Fatal(err)}
+		w:=httptest.NewRecorder()
+		controller.New(nil).Search(w,r.WithContext(ctx))
+		if w.Code!=tc.want{t.Fatalf("got %d want %d",w.Code,tc.want)}
 	}
 }

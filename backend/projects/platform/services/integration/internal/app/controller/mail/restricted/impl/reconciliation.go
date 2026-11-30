@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	coregateway "grovehub/libs/core/gateway"
+	"grovehub/libs/platform/scope"
 	corehttp "grovehub/libs/core/http"
 	"grovehub/services/integration/client/mail"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
@@ -23,8 +23,8 @@ func New(client mail.Client) restricted.MailReconciliationController {
 
 func (c *controller) Search(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	claims, ok := coregateway.WorkloadFrom(r.Context())
-	if !ok || claims.Subject != mail.ReconciliationSubject || len(claims.Scopes) != 1 || claims.Scopes[0] != mail.ReconciliationScope || claims.ActorGID != "" || claims.TenantID != "" || claims.SessionID != "" {
+	execution, err := scope.Require(r.Context(), scope.Target{Level: scope.Platform}, mail.ReconciliationScope)
+	if err != nil || execution.PrincipalType != scope.Workload || execution.CallerProjectID != "" {
 		_ = corehttp.WriteErrorContext(r.Context(), w, http.StatusForbidden, integrationerrors.Forbidden)
 		return
 	}

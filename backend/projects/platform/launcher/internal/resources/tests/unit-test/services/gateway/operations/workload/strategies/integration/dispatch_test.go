@@ -43,7 +43,7 @@ func TestRegistryIntegrationDispatch(t *testing.T) {
 		{"callback revoked", "GET", integration.CallbackPattern, callback, "", integration.CallbackCapability, scope.Project, true, false, true},
 		{"unknown Integration", "GET", "GET /integrations/restricted/unknown", "/integrations/restricted/unknown", "", "", "", true, false, false},
 		{"webhook", "POST", "POST /integrations/restricted/webhooks/gmail", "/integrations/restricted/webhooks/gmail", "", "", "", false, true, false},
-		{"reconciliation", "POST", "POST "+mail.ReconciliationPath, mail.ReconciliationPath, "", "", "", false, true, false},
+		{"reconciliation foreign project", "POST", "POST "+mail.ReconciliationPath, mail.ReconciliationPath, "", mail.ReconciliationScope, scope.Platform, true, false, false},
 		{"audit", "POST", "POST /audit/restricted/search", "/audit/restricted/search", "", "", "", false, true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

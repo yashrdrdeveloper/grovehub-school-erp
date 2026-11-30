@@ -1,37 +1,28 @@
 package workload_test
 
 import (
+	"encoding/json"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	fixture "grovehub/launcher/internal/resources/tests/helpers/workload"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
-	core "grovehub/libs/core/gateway"
 )
 
 // @Testing suite=LauncherWorkloads
 func StrategyFailureSpecs() {
-	Describe("Registry-only Integration routes", func() {
-		It("rejects every retired static Integration grant", func() {
+	Describe("Registry-only workload routes", func() {
+		It("rejects any retired static route configuration", func() {
 			for _, pattern := range []string{
 				"POST /integrations/restricted/connections",
-				"GET /integrations/restricted/connections/{id}",
-				"GET /integrations/restricted/connections",
-				"DELETE /integrations/restricted/connections/{id}",
-				"POST /integrations/restricted/connections/{id}/oauth/start",
-				"POST /integrations/restricted/connections/{id}/test",
-				"GET /integrations/restricted/connections/{id}/tests",
-				"POST /integrations/restricted/connections/{id}/watch",
-				"POST /integrations/restricted/connections/system-mail/sender",
-				"POST /integrations/restricted/connections/{id}/actions/{action}",
 				"GET /integrations/restricted/providers",
-				"GET /integrations/restricted/providers/{provider}",
 				"GET /integrations/restricted/connections/oauth/{provider}/callback",
+				"POST /audit/restricted/search",
+				"POST /integrations/restricted/mail/reconciliation/search",
 			} {
-				routes := workloadRoutes(pattern)
-				key, _, err := fixture.Key("school", "school", "school", workloadScopes(routes))
+				raw, err := json.Marshal(map[string]any{"Routes":map[string]any{pattern:map[string]any{"Scope":"old"}}})
 				Expect(err).NotTo(HaveOccurred())
-				_, err = workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{key}, Routes: routes}), delegated, nil)
-				Expect(err).To(MatchError(ContainSubstring("invalid workload route policy")))
+				_, err = workload.NewPlatformWorkloads(string(raw), delegated, nil)
+				Expect(err).To(MatchError(ContainSubstring("static Platform workload configuration")))
 			}
 		})
 	})

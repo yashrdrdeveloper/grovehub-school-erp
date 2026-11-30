@@ -17,13 +17,14 @@ const webhookPattern = "POST /integrations/restricted/webhooks/gmail"
 // WithRegistry owns the Integration business boundary. The shared catalog
 // path selects exactly one authorization mode by proof presence. Failed
 // authorization never falls through to another strategy or to static keys.
-// The independently authenticated webhook and reconciliation operator retain
-// their own verification boundaries.
+// Reconciliation has its own PLATFORM grant; only the provider-authenticated
+// Gmail webhook reaches the next verifier.
 func WithRegistry(registry authorization.Verifier, actors session.AccessVerifier, next core.WorkloadVerifier) core.WorkloadVerifier {
 	return &registryVerifier{
 		delegated: NewDelegated(registry, actors),
 		callback:  NewCallback(registry),
 		catalog:   NewCatalog(registry),
+		reconciliation: NewReconciliation(registry),
 		next:      next,
 	}
 }
@@ -33,6 +34,7 @@ type registryVerifier struct {
 	delegated *Delegated
 	callback  *Callback
 	catalog   *Catalog
+	reconciliation *Reconciliation
 	next      core.WorkloadVerifier
 }
 
@@ -50,8 +52,10 @@ func (v *registryVerifier) VerifyWorkload(ctx context.Context, r *http.Request) 
 			return v.catalog.VerifyWorkload(ctx, r)
 		}
 		return v.delegated.VerifyWorkload(ctx, r)
-	case webhookPattern, "POST " + mail.ReconciliationPath:
-		// Dedicated verifiers remain isolated from Integration business grants.
+	case "POST " + mail.ReconciliationPath:
+		return v.reconciliation.VerifyWorkload(ctx, r)
+	case webhookPattern:
+		// Provider verification remains isolated from Registry workload grants.
 	default:
 		if policies.IsIntegrationActorRoute(r.Pattern) {
 			return v.delegated.VerifyWorkload(ctx, r)
