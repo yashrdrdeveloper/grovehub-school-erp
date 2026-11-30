@@ -108,7 +108,7 @@ func (writer *Bootstrap) verifyBackfill(ctx context.Context, reviewed rbacmigrat
 	}
 	before.Roles = existing
 	before.NormalizedAssignments = 0
-	rebuilt, err := plan.Build(before)
+	rebuilt, err := plan.Build(before, plan.Definitions(reviewed))
 	if err != nil {
 		return err
 	}

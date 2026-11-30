@@ -21,7 +21,7 @@ func NormalizeDraft(draft role.Draft) (role.Draft, error) {
 	}
 	draft.Name = strings.TrimSpace(draft.Name)
 	draft.Description = strings.TrimSpace(draft.Description)
-	if draft.Name == "" || len(draft.Personas) == 0 || len(draft.Personas) > len(persona.Catalog()) {
+	if draft.Name == "" || len(draft.Personas) == 0 || len(draft.Personas) > persona.MaxPerRole {
 		return role.Draft{}, role.ErrInvalidDraft
 	}
 	seen := make(map[persona.Code]bool, len(draft.Personas))

@@ -1,0 +1,26 @@
+[
+  {
+    "code": "SCHOOL_ADMINISTRATION",
+    "name": "School administration"
+  },
+  {
+    "code": "TEACHER",
+    "name": "Teacher"
+  },
+  {
+    "code": "COORDINATOR",
+    "name": "Coordinator"
+  },
+  {
+    "code": "ACCOUNTANT",
+    "name": "Accountant"
+  },
+  {
+    "code": "LIBRARIAN",
+    "name": "Librarian"
+  },
+  {
+    "code": "RECEPTIONIST",
+    "name": "Receptionist"
+  }
+]

@@ -22,6 +22,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 
 	migrationimpl "grovehub/services/identity/internal/app/repository/rbacmigration/impl"
+	"grovehub/services/identity/internal/app/constants/persona"
 	"grovehub/services/identity/internal/app/services/rbacmigration"
 	"grovehub/services/identity/internal/app/services/rbacmigration/operations/cli/helpers"
 	"grovehub/services/identity/internal/app/services/rbacmigration/operations/plan"
@@ -35,6 +36,8 @@ type options struct {
 	input     string
 	digest    string
 	confirm   bool
+	catalog string
+	catalogDigest string
 }
 
 func Run(args []string, output io.Writer, diagnostics io.Writer) error {
@@ -72,7 +75,15 @@ func Run(args []string, output io.Writer, diagnostics io.Writer) error {
 		if err != nil {
 			return err
 		}
-		result, err := plan.Build(inventory)
+		data, err := helpers.ReadReviewed(opts.catalog, opts.catalogDigest)
+		if err != nil {
+			return err
+		}
+		var definitions []persona.Definition
+		if err := helpers.Decode(data, &definitions); err != nil {
+			return err
+		}
+		result, err := plan.Build(inventory, definitions)
 		if err != nil {
 			return err
 		}
@@ -94,6 +105,8 @@ func parse(args []string, diagnostics io.Writer) (options, error) {
 	flags.StringVar(&opts.database, "database", "", "Expected PostgreSQL database name")
 	flags.StringVar(&opts.operator, "operator-id", "", "Operator audit UUID")
 	flags.StringVar(&opts.input, "input", "", "Reviewed plan or manifest JSON")
+	flags.StringVar(&opts.catalog, "catalog", "", "Project-owned persona definitions JSON (plan only)")
+	flags.StringVar(&opts.catalogDigest, "catalog-sha256", "", "SHA-256 of project catalog bytes (plan only)")
 	flags.StringVar(&opts.digest, "sha256", "", "SHA-256 of reviewed input bytes")
 	flags.BoolVar(&opts.confirm, "confirm-offline-maintenance", false, "Confirm all application writers stopped and backup verified")
 	if err := flags.Parse(args[1:]); err != nil {
@@ -106,7 +119,13 @@ func parse(args []string, diagnostics io.Writer) (options, error) {
 		if opts.confirm || opts.operator != "" || opts.input != "" || opts.digest != "" {
 			return options{}, errors.New("plan is read-only and does not accept write flags")
 		}
+		if opts.catalog == "" || opts.catalogDigest == "" {
+			return options{}, errors.New("plan requires --catalog and --catalog-sha256")
+		}
 		return opts, nil
+	}
+	if opts.catalog != "" || opts.catalogDigest != "" {
+		return options{}, errors.New("write operations use only the reviewed plan catalog")
 	}
 	id, err := uuid.Parse(opts.operator)
 	if err != nil || id == uuid.Nil || id.String() != opts.operator || !opts.confirm || opts.input == "" || opts.digest == "" {

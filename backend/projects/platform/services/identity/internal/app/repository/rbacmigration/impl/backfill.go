@@ -50,7 +50,7 @@ func (writer *Backfill) Apply(ctx context.Context, reviewed rbacmigration.Plan, 
 		if err := loadInventory(db, reviewed.TenantID, &inventory); err != nil {
 			return err
 		}
-		current, err := plan.Build(inventory)
+		current, err := plan.Build(inventory, plan.Definitions(reviewed))
 		if err != nil {
 			return err
 		}

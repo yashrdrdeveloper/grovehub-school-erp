@@ -26,7 +26,7 @@ func NormalizeCreateDraft(request roledto.CreateDraft) (roledto.CreateDraft, err
 	if utf8.RuneCountInString(request.Name) > MaxNameLength || utf8.RuneCountInString(request.Description) > MaxDescriptionLength {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
-	if len(request.Personas) == 0 || len(request.Personas) > len(persona.Catalog()) {
+	if len(request.Personas) == 0 || len(request.Personas) > persona.MaxPerRole {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
 	seen := make(map[persona.Code]bool, len(request.Personas))

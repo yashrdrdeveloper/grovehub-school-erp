@@ -22,7 +22,13 @@ func RoleID(tenantID string, code persona.Code) string {
 
 // Build is deliberately strict: an existing normalized assignment, role ID or
 // name collision blocks migration rather than silently adopting existing data.
-func Build(inventory rbacmigration.Inventory) (rbacmigration.Plan, error) {
+func Build(inventory rbacmigration.Inventory, catalogs ...[]persona.Definition) (rbacmigration.Plan, error) {
+	if len(catalogs) != 1 || len(catalogs[0]) == 0 || len(catalogs[0]) > persona.MaxPerRole {
+		return rbacmigration.Plan{}, rbacmigration.ErrInvalidInventory
+	}
+	definitions := slices.Clone(catalogs[0])
+	slices.SortFunc(definitions, func(a, b persona.Definition) int { return strings.Compare(string(a.Code), string(b.Code)) })
+	names := make(map[string]bool)
 	tenant := inventory.TenantID
 	if strings.TrimSpace(tenant) == "" || strings.TrimSpace(tenant) != tenant {
 		return rbacmigration.Plan{}, rbacmigration.ErrScopeRequired
@@ -32,7 +38,12 @@ func Build(inventory rbacmigration.Inventory) (rbacmigration.Plan, error) {
 	}
 	result := rbacmigration.Plan{TenantID: tenant, Roles: []rbacmigration.RolePlan{}, Assignments: []rbacmigration.AssignmentPlan{}, UnassignedAccountIDs: []string{}}
 	codes := make(map[string]string)
-	for _, definition := range persona.Catalog() {
+	for _, definition := range definitions {
+		name := strings.ToLower(strings.TrimSpace(definition.Name))
+		if !persona.Known(definition.Code) || name == "" || definition.Name != strings.TrimSpace(definition.Name) || len(definition.Name) > 120 || strings.ContainsRune(definition.Name, 0) || names[name] || codes[string(definition.Code)] != "" {
+			return rbacmigration.Plan{}, rbacmigration.ErrInvalidInventory
+		}
+		names[name] = true
 		id := RoleID(tenant, definition.Code)
 		for _, existing := range inventory.Roles {
 			if existing.RoleID == id || existing.NormalizedName == strings.ToLower(definition.Name) {
@@ -78,4 +89,14 @@ func Build(inventory rbacmigration.Inventory) (rbacmigration.Plan, error) {
 	})
 	slices.Sort(result.UnassignedAccountIDs)
 	return result, nil
+}
+
+// Definitions reconstructs the project catalog from a reviewed plan.
+// Build still validates the catalog and derives role identifiers independently.
+func Definitions(reviewed rbacmigration.Plan) []persona.Definition {
+	definitions := make([]persona.Definition, 0, len(reviewed.Roles))
+	for _, role := range reviewed.Roles {
+		definitions = append(definitions, persona.Definition{Code: role.Persona, Name: role.Name})
+	}
+	return definitions
 }

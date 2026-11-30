@@ -1,38 +1,20 @@
-// Package persona owns the fixed school job categories, not authorization grants.
+// Package persona defines project-owned classification metadata, not authorization grants.
 package persona
+
+import "regexp"
 
 type Code string
 
-const (
-	SchoolAdministration Code = "SCHOOL_ADMINISTRATION"
-	Teacher              Code = "TEACHER"
-	Coordinator          Code = "COORDINATOR"
-	Accountant           Code = "ACCOUNTANT"
-	Librarian            Code = "LIBRARIAN"
-	Receptionist         Code = "RECEPTIONIST"
-)
+const MaxPerRole = 64
+
+var pattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
 
 type Definition struct {
-	Code Code
-	Name string
+	Code Code `json:"code"`
+	Name string `json:"name"`
 }
 
-func Catalog() []Definition {
-	return []Definition{
-		{Code: SchoolAdministration, Name: "School administration"},
-		{Code: Teacher, Name: "Teacher"},
-		{Code: Coordinator, Name: "Coordinator"},
-		{Code: Accountant, Name: "Accountant"},
-		{Code: Librarian, Name: "Librarian"},
-		{Code: Receptionist, Name: "Receptionist"},
-	}
-}
-
+// Known validates the portable code format. The consuming project owns the vocabulary.
 func Known(code Code) bool {
-	for _, item := range Catalog() {
-		if item.Code == code {
-			return true
-		}
-	}
-	return false
+	return pattern.MatchString(string(code))
 }

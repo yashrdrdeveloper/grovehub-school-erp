@@ -3,6 +3,9 @@ package helpers
 import (
 	"errors"
 	"strings"
+	"slices"
+
+	"grovehub/services/identity/internal/app/constants/persona"
 
 	roles "grovehub/services/identity/internal/app/constants/role"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
@@ -13,8 +16,7 @@ func NormalizeRoleAssignment(input accountdto.RoleAssignment) (accountdto.RoleAs
 	if !roles.IsAssignable(primary) {
 		return accountdto.RoleAssignment{}, errors.New("invalid primary role")
 	}
-	catalog := roles.Catalog()
-	if len(input.SecondaryRoleIDs) >= len(catalog) {
+	if len(input.SecondaryRoleIDs) >= persona.MaxPerRole {
 		return accountdto.RoleAssignment{}, errors.New("invalid secondary roles")
 	}
 	seen := map[string]bool{primary: true}
@@ -28,11 +30,6 @@ func NormalizeRoleAssignment(input accountdto.RoleAssignment) (accountdto.RoleAs
 		secondary = append(secondary, id)
 	}
 	// The secondary role set is order-independent, including in idempotency hashes.
-	ordered := make([]string, 0, len(secondary))
-	for _, item := range catalog {
-		if item.ID != primary && seen[item.ID] {
-			ordered = append(ordered, item.ID)
-		}
-	}
-	return accountdto.RoleAssignment{PrimaryRoleID: primary, SecondaryRoleIDs: ordered}, nil
+	slices.Sort(secondary)
+	return accountdto.RoleAssignment{PrimaryRoleID: primary, SecondaryRoleIDs: secondary}, nil
 }
