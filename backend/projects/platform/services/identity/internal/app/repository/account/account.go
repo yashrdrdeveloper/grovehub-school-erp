@@ -26,7 +26,7 @@ type Repository interface {
 	Search(ctx context.Context, tenantID string, query coresearch.Query[string]) (coresearch.QueryResult[entity.Account], error)
 }
 
-// Reader is the account projection boundary. Normalized readers never write legacy columns.
+// Reader is the read-only account projection boundary.
 type Reader interface {
 	FindByID(ctx context.Context, accountID string) (entity.Account, error)
 	Search(ctx context.Context, tenantID string, query coresearch.Query[string]) (coresearch.QueryResult[entity.Account], error)

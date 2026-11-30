@@ -62,7 +62,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	invitations := invitation.New(repositories.tokens, repositories.mail, cfg)
 	accountEvents := b.newEvents()
 
-	reader := accountread.NewNormalizedReader(b.db)
+	reader := repositories.accounts
 	accountValidator := validator.NewNormalized()
 
 	reads := accountimpl.New(reader, mapper.New(), accountValidator)
@@ -74,7 +74,6 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		invitations,
 		mapper.New(),
 		repositories.unit,
-		reader,
 	)
 
 	var worker *invitation.Worker
