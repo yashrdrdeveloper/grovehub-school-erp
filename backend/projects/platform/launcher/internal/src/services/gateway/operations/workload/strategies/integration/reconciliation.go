@@ -41,5 +41,5 @@ func (s *Reconciliation) VerifyWorkload(ctx context.Context, r *http.Request) (c
 	if err != nil || execution.PrincipalType != scope.Workload || execution.CallerProjectID != "" {
 		return nil, core.ErrWorkloadDenied
 	}
-	return verified,nil
+	return verified, nil
 }

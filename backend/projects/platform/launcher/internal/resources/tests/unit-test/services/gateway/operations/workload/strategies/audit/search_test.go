@@ -2,6 +2,7 @@ package audit_test
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -15,53 +16,85 @@ import (
 const project = "11111111-1111-4111-8111-111111111111"
 const tenant = "22222222-2222-4222-8222-222222222222"
 
-type actor struct { deny bool }
-func (a actor) VerifyAccess(_ context.Context, proof string)(session.Principal,error){
-	if proof!="secret" {return session.Principal{},core.ErrWorkloadDenied}
-	return session.Principal{ProjectID:project,TenantID:tenant,AccountID:"account",SessionID:"session",SessionGeneration:1},nil
+type actor struct{ deny bool }
+
+func (a actor) VerifyAccess(_ context.Context, proof string) (session.Principal, error) {
+	if proof != "secret" {
+		return session.Principal{}, core.ErrWorkloadDenied
+	}
+	return session.Principal{ProjectID: project, TenantID: tenant, AccountID: "account", SessionID: "session", SessionGeneration: 1}, nil
 }
-func (a actor) AuthorizeProtectedRoute(_ context.Context,pattern string)error{
-	if a.deny || pattern!="POST /audit/protected/search" {return core.ErrWorkloadDenied}
+
+func (a actor) AuthorizeProtectedRoute(_ context.Context, pattern string) error {
+	if a.deny || pattern != "POST /audit/protected/search" {
+		return core.ErrWorkloadDenied
+	}
 	return nil
 }
-type grants struct { deny,foreign bool; calls int }
-func (g *grants) Verify(ctx context.Context,r authorization.Request)(context.Context,error){
-	g.calls++
-	if g.deny || r.Target!=(scope.Target{Level:scope.Tenant,ProjectID:project,TenantID:tenant}) ||
-		r.Capability!="audit.search" || !r.RequireDelegation || r.Method!="POST" || r.RequestURI!=audit.SearchPath {return nil,core.ErrWorkloadDenied}
-	caller:=project
-	if g.foreign {caller="33333333-3333-4333-8333-333333333333"}
-	return scope.WithVerifiedExecution(ctx,scope.Execution{Target:r.Target,Capability:r.Capability,CallerProjectID:caller,PrincipalType:scope.Workload,PrincipalID:"workload",WorkloadID:"workload"})
+
+type grants struct {
+	deny, foreign bool
+	calls         int
 }
-type fallback struct{calls int}
-func (f *fallback) VerifyWorkload(ctx context.Context,_ *http.Request)(context.Context,error){f.calls++;return ctx,nil}
-func TestRegistryAuditSearch(t *testing.T){
-	for _,tc:=range []struct{name,proof string; grantDenied,foreign,rbacDenied,disabled,stale,allowed bool}{
-		{"valid","secret",false,false,false,false,false,true},
-		{"bad proof","bad",false,false,false,false,false,false},
-		{"revoked grant","secret",true,false,false,false,false,false},
-		{"foreign project","secret",false,true,false,false,false,false},
-		{"RBAC denied","secret",false,false,true,false,false,false},
-		{"disabled","secret",false,false,false,true,false,false},
-		{"stale","secret",false,false,false,false,true,false},
+
+func (g *grants) Verify(ctx context.Context, r authorization.Request) (context.Context, error) {
+	g.calls++
+	if g.deny || r.Target != (scope.Target{Level: scope.Tenant, ProjectID: project, TenantID: tenant}) ||
+		r.Capability != "audit.search" || !r.RequireDelegation || r.Method != "POST" || r.RequestURI != audit.SearchPath {
+		return nil, core.ErrWorkloadDenied
+	}
+	caller := project
+	if g.foreign {
+		caller = "33333333-3333-4333-8333-333333333333"
+	}
+	return scope.WithVerifiedExecution(ctx, scope.Execution{Target: r.Target, Capability: r.Capability, CallerProjectID: caller, PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload"})
+}
+
+type fallback struct{ calls int }
+
+func (f *fallback) VerifyWorkload(ctx context.Context, _ *http.Request) (context.Context, error) {
+	f.calls++
+	return ctx, nil
+}
+
+func TestRegistryAuditSearch(t *testing.T) {
+	for _, tc := range []struct {
+		name,        proof                                             string
+		grantDenied, foreign, rbacDenied, disabled, stale, allowed bool
 	}{
-		t.Run(tc.name,func(t *testing.T){
-			g:=&grants{deny:tc.grantDenied,foreign:tc.foreign}
-			f:=&fallback{}
-			r:=httptest.NewRequest("POST",audit.SearchPath,nil)
-			r.Pattern=audit.SearchPattern
-			r.Header.Set("Authorization","Bearer token")
-			r.Header.Set("X-GH-Identity-Proof",tc.proof)
-			ctx:=session.WithTenantCheck(r.Context(),func(context.Context,string)(int64,error){
-				if tc.disabled{return 0,session.ErrTenantDenied}
-				if tc.stale{return 2,nil}
-				return 1,nil
+		{"valid", "secret", false, false, false, false, false, true},
+		{"bad proof", "bad", false, false, false, false, false, false},
+		{"revoked grant", "secret", true, false, false, false, false, false},
+		{"foreign project", "secret", false, true, false, false, false, false},
+		{"RBAC denied", "secret", false, false, true, false, false, false},
+		{"disabled", "secret", false, false, false, true, false, false},
+		{"stale", "secret", false, false, false, false, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := &grants{deny: tc.grantDenied, foreign: tc.foreign}
+			f := &fallback{}
+			r := httptest.NewRequest("POST", audit.SearchPath, nil)
+			r.Pattern = audit.SearchPattern
+			r.Header.Set("Authorization", "Bearer token")
+			r.Header.Set("X-GH-Identity-Proof", tc.proof)
+			ctx := session.WithTenantCheck(r.Context(), func(context.Context, string) (int64, error) {
+				if tc.disabled {
+					return 0, session.ErrTenantDenied
+				}
+				if tc.stale {
+					return 2, nil
+				}
+				return 1, nil
 			})
-			result,err:=audit.WithRegistry(g,actor{tc.rbacDenied},f).VerifyWorkload(ctx,r)
-			if (err==nil)!=tc.allowed || f.calls!=0{t.Fatal("unexpected authorization or fallback",err)}
-			if tc.allowed{
-				execution,err:=scope.Require(result,scope.Target{Level:scope.Tenant,ProjectID:project,TenantID:tenant},"audit.search")
-				if err!=nil || execution.PrincipalType!=scope.User || execution.PrincipalID!="account" || r.Header.Get("X-GH-Identity-Proof")!=""{t.Fatal("missing verified user",err)}
+			result, err := audit.WithRegistry(g, actor{tc.rbacDenied}, f).VerifyWorkload(ctx, r)
+			if (err == nil) != tc.allowed || f.calls != 0 {
+				t.Fatal("unexpected authorization or fallback", err)
+			}
+			if tc.allowed {
+				execution, err := scope.Require(result, scope.Target{Level: scope.Tenant, ProjectID: project, TenantID: tenant}, "audit.search")
+				if err != nil || execution.PrincipalType != scope.User || execution.PrincipalID != "account" || r.Header.Get("X-GH-Identity-Proof") != "" {
+					t.Fatal("missing verified user", err)
+				}
 			}
 		})
 	}

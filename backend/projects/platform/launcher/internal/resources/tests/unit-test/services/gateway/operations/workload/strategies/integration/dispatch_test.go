@@ -31,7 +31,7 @@ func TestRegistryIntegrationDispatch(t *testing.T) {
 	for _, tc := range []struct {
 		name, method, pattern, path, proof, capability string
 		level scope.Level
-		deny, fallback, revoked bool
+		deny, fallback, revoked                        bool
 	}{
 		{"catalog workload", "GET", integration.CatalogPattern, integration.CatalogPath, "", integration.CatalogCapability, scope.Platform, false, false, false},
 		{"catalog user", "GET", integration.CatalogPattern, integration.CatalogPath, "secret", "integration.providers", scope.Tenant, false, false, false},
@@ -52,13 +52,19 @@ func TestRegistryIntegrationDispatch(t *testing.T) {
 			r := httptest.NewRequest(tc.method, tc.path, nil)
 			r.Pattern = tc.pattern
 			r.Header.Set("Authorization", "Bearer token")
-			if tc.proof != "" { r.Header.Set("X-GH-Identity-Proof", tc.proof) }
-			if tc.pattern == integration.CallbackPattern { r.Header.Set(integration.ProjectHeader, project) }
+			if tc.proof != "" {
+				r.Header.Set("X-GH-Identity-Proof", tc.proof)
+			}
+			if tc.pattern == integration.CallbackPattern {
+				r.Header.Set(integration.ProjectHeader, project)
+			}
 			ctx, err := integration.WithRegistry(grants, actor, next).VerifyWorkload(r.Context(), r)
 			if (err != nil) != tc.deny || (ctx == nil) != tc.deny {
 				t.Fatalf("unexpected decision: %v", err)
 			}
-			if (next.calls == 1) != tc.fallback { t.Fatal("unexpected fallback") }
+			if (next.calls == 1) != tc.fallback {
+				t.Fatal("unexpected fallback")
+			}
 			if tc.capability != "" && (grants.request.Capability != tc.capability || grants.request.Target.Level != tc.level) {
 				t.Fatalf("incorrect Registry request: %+v", grants.request)
 			}

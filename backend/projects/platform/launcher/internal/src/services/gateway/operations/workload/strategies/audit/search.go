@@ -23,8 +23,8 @@ type ActorVerifier interface {
 // @Strategy
 type search struct {
 	registry authorization.Verifier
-	actors ActorVerifier
-	next core.WorkloadVerifier
+	actors   ActorVerifier
+	next     core.WorkloadVerifier
 }
 
 var _ core.WorkloadVerifier = (*search)(nil)

@@ -2,7 +2,7 @@
 
 Platform: 8080 private; School: 8081 private behind School ingress; Internal Tool: 8082 private behind its own ingress; Swagger: 8090 development only. Use independent credentials for each project and separate PostgreSQL databases. Existing Platform DATABASE_URL and AUDIT_DATABASE_URL remain authoritative. School and Internal Tool open independently owned pools at startup using SCHOOL_DATABASE_URL and INTERNAL_TOOL_DATABASE_URL respectively. Internal Tool has explicit business migrations; School has an explicit registry migration. The nginx example is not a complete TLS configuration. No production deployment is enabled by this change.
 
-Generate local School workload credentials from `backend/projects/school` with `GOWORK=off go run ./cmd/workload-config /absolute/path/to/new-private-directory`. Source the resulting platform.env in the Platform process environment and school.env in School's process environment. Never commit these files. The generator creates independent forward and reverse workload keys, enables mandatory tenant access verification, and intentionally grants no global Foundation access. Register canonical School UUIDs and align Identity tenant IDs before login. School readiness checks its database and Platform readiness; it does not validate every workload grant.
+Generate local School workload credentials from `backend/projects/school` with `GOWORK=off go run ./cmd/workload-config /absolute/path/to/new-private-directory PROJECT_UUID TENANT_UUID` after creating the active Registry project and tenant. Apply Registry migrations through 000010, review and apply identity-grants.sql, integration-grants.sql and audit-grants.sql to Platform, and source school.env only in School. No static platform.env is generated. Never commit private keys. The generator grants only the specified project and tenant; global Foundation access is not included. School readiness checks its database and Platform readiness, not every grant.
 
 ## Database provisioning
 
@@ -97,3 +97,5 @@ On the target host, complete these operator-owned gates:
 - Record trusted artifact digests, migration versions, rollback compatibility and operator sign-off. Do not activate production if any applicable gate fails.
 
 No production host, live database, OAuth account or backup destination was provisioned by repository changes. Publishing independent libraries and splitting repositories, if desired, require a separate release decision; the existing monorepo packages independently deployable applications.
+
+The dependency guard checks both the complete declared module graph and the resolved production/test package graph. School and Internal Tool may depend only on their own project code and Core among repository modules; Platform may depend on Core and the generic Platform library; neither shared library may import a project. The guard runs with GOWORK=off, with generated clients/annotations available where required.

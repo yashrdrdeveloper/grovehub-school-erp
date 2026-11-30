@@ -28,7 +28,10 @@ func TestRegistryIntegrationCatalog(t *testing.T) {
 		{"query", func(r *http.Request, _ *grantVerifier) { r.URL.RawQuery = "tenant=other" }, true},
 		{"empty query", func(r *http.Request, _ *grantVerifier) { r.URL.ForceQuery = true }, true},
 		{"encoded path", func(r *http.Request, _ *grantVerifier) { r.URL.RawPath = "/integrations/restricted/%70roviders" }, true},
-		{"body", func(r *http.Request, _ *grantVerifier) { r.Body = http.NoBody; r.ContentLength = 10 }, true},
+		{"body", func(r *http.Request, _ *grantVerifier) {
+			r.Body = http.NoBody
+			r.ContentLength = 10
+		}, true},
 		{"body reader", func(r *http.Request, _ *grantVerifier) { r.Body = httptest.NewRequest("POST", "/", strings.NewReader("x")).Body }, true},
 		{"wrong method", func(r *http.Request, _ *grantVerifier) { r.Method = http.MethodPost }, true},
 		{"other route", func(r *http.Request, _ *grantVerifier) { r.Pattern = "GET /integrations/restricted/connections" }, true},

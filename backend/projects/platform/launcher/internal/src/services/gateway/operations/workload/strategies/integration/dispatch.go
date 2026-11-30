@@ -21,21 +21,21 @@ const webhookPattern = "POST /integrations/restricted/webhooks/gmail"
 // Gmail webhook reaches the next verifier.
 func WithRegistry(registry authorization.Verifier, actors session.AccessVerifier, next core.WorkloadVerifier) core.WorkloadVerifier {
 	return &registryVerifier{
-		delegated: NewDelegated(registry, actors),
-		callback:  NewCallback(registry),
-		catalog:   NewCatalog(registry),
+		delegated:      NewDelegated(registry, actors),
+		callback:       NewCallback(registry),
+		catalog:        NewCatalog(registry),
 		reconciliation: NewReconciliation(registry),
-		next:      next,
+		next:           next,
 	}
 }
 
 // @Strategy
 type registryVerifier struct {
-	delegated *Delegated
-	callback  *Callback
-	catalog   *Catalog
+	delegated      *Delegated
+	callback       *Callback
+	catalog        *Catalog
 	reconciliation *Reconciliation
-	next      core.WorkloadVerifier
+	next           core.WorkloadVerifier
 }
 
 var _ core.WorkloadVerifier = (*registryVerifier)(nil)

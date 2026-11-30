@@ -4,17 +4,53 @@ set -euo pipefail
 export GOWORK=off
 module="$(go list -m)"
 root="github.com/yashrdrdeveloper/grovehub-school-erp"
-case "$module" in
-  "$root/backend/projects/school"|"$root/backend/projects/internal-tool") ;;
-  *) echo "Unexpected consumer module: $module" >&2; exit 1 ;;
-esac
 core="grovehub/libs/core"
+platform="grovehub/libs/platform"
 
-# Include test imports and transitives; generated SDKs belong to the consumer.
-deps="$(go list -mod=mod -deps -test -f '{{if .Module}}{{.Module.Path}}{{end}}' ./... | sort -u)"
-while IFS= read -r dep; do
+case "$module" in
+  "$root/backend/projects/school"|"$root/backend/projects/internal-tool"|grovehub|"$core"|"$platform") ;;
+  *) echo "Unexpected project/library module: $module" >&2; exit 1 ;;
+esac
+
+allowed() {
+  local dep="$1"
   case "$dep" in
-    ""|"$module"|"$core") ;;
-    grovehub|grovehub/*|"$root"|"$root/"*) echo "Forbidden project dependency: $dep" >&2; exit 1 ;;
+    ""|"$module") return 0 ;;
   esac
-done <<< "$deps"
+  case "$module:$dep" in
+    "$root/backend/projects/school:$core"|"$root/backend/projects/internal-tool:$core"|grovehub:"$core"|grovehub:"$platform") return 0 ;;
+  esac
+  case "$dep" in
+    grovehub|grovehub/*|"$root"|"$root/"*) return 1 ;;
+  esac
+  return 0
+}
+
+# Audit the entire module graph, including unused requirements, then the
+# resolved production and test dependency graph. The latter requires the
+# generated provider overlay or consumer SDKs to exist before invocation.
+check() {
+  local dep failed=0
+  while IFS= read -r dep; do
+    if ! allowed "$dep"; then
+      echo "$module: forbidden dependency: $dep" >&2
+      failed=1
+    fi
+  done <<< "$1"
+  return "$failed"
+}
+
+# Validate the declared graph before package resolution can add requirements.
+modules="$(go list -mod=mod -m -f '{{.Path}}' all)"
+check "$modules"
+flags=()
+if [[ "$module" == grovehub ]]; then
+  test -s .generated/overlay.json
+fi
+if [[ -s .generated/overlay.json ]]; then
+  flags+=(-overlay=.generated/overlay.json)
+fi
+deps="$(go list -mod=mod "${flags[@]}" -deps -test -f '{{if .Module}}{{.Module.Path}}{{end}}' ./... | sort -u)"
+check "$deps"
+check "$(go list -mod=mod -m -f '{{.Path}}' all)"
+printf '%s: independent module and package graphs verified\n' "$module"
