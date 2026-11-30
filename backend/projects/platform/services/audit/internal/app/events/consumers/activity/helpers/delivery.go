@@ -3,6 +3,7 @@ package helpers
 import (
 	"strings"
 
+	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
 )
 
@@ -14,11 +15,17 @@ func MatchesDelivery(entry entity.Activity, metadata map[string]string) bool {
 	}
 	for key := range metadata {
 		switch strings.ToLower(key) {
-		case "scope-level", "project-id", "tenant-id", "event-id":
+		case "scope-level", "project-id", "tenant-id", "event-id", "source":
 			if key != strings.ToLower(key) {
 				return false
 			}
 		}
+	}
+	// Occurrence publication supplies a source checked against its configured
+	// producer policy. Reject missing or inconsistent provenance metadata.
+	if entry.AuditType == events.ActivityOccurred &&
+		(entry.Source == "" || metadata["source"] != entry.Source) {
+		return false
 	}
 	return metadata["scope-level"] == "TENANT" &&
 		metadata["project-id"] == entry.ProjectID &&

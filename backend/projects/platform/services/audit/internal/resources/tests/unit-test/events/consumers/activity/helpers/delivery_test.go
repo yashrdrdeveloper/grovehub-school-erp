@@ -3,6 +3,7 @@ package helpers_test
 import (
 	"testing"
 
+	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
 )
@@ -36,5 +37,32 @@ func TestMatchesDelivery(t *testing.T) {
 		if helpers.MatchesDelivery(entry, metadata) {
 			t.Fatalf("ambiguous %s accepted", alias)
 		}
+	}
+}
+
+func TestOccurrenceDeliveryRequiresMatchingSource(t *testing.T) {
+	entry := entity.Activity{
+		ProjectID: "project", TenantID: "tenant", SourceEventID: "event",
+		AuditType: events.ActivityOccurred, Source: "identity",
+	}
+	metadata := map[string]string{
+		"scope-level": "TENANT", "project-id": "project",
+		"tenant-id": "tenant", "event-id": "event", "source": "identity",
+	}
+	if !helpers.MatchesDelivery(entry, metadata) {
+		t.Fatal("matching occurrence source rejected")
+	}
+	metadata["source"] = "foundation"
+	if helpers.MatchesDelivery(entry, metadata) {
+		t.Fatal("foreign occurrence source accepted")
+	}
+	delete(metadata, "source")
+	if helpers.MatchesDelivery(entry, metadata) {
+		t.Fatal("missing occurrence source accepted")
+	}
+	metadata["source"] = "identity"
+	metadata["Source"] = "identity"
+	if helpers.MatchesDelivery(entry, metadata) {
+		t.Fatal("ambiguous occurrence source accepted")
 	}
 }
