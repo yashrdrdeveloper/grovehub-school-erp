@@ -25,6 +25,12 @@ func WithIdentityProof(ctx context.Context, proof string) context.Context {
 	return context.WithValue(ctx, proofKey{}, proof)
 }
 
+// IdentityProof returns only the proof installed by the consumer SDK adapter.
+func IdentityProof(ctx context.Context) string {
+	proof, _ := ctx.Value(proofKey{}).(string)
+	return proof
+}
+
 func WithBody(ctx context.Context, raw json.RawMessage) context.Context {
 	return context.WithValue(ctx, bodyKey{}, append(json.RawMessage(nil),raw...))
 }

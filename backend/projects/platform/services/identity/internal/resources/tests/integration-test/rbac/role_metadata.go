@@ -101,7 +101,7 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	response = httptest.NewRecorder()
 	api.CreateDraft(response, httptest.NewRequest(http.MethodPost, "/identity/protected/roles", strings.NewReader(`{"name":"Another draft","personas":["TEACHER"]}`)).WithContext(requesterCtx))
 	Expect(response.Code).To(Equal(http.StatusCreated))
-	discovery, err := capabilityimpl.New(capabilityrepo.New(db), locker, authorizer, "").Discover(requesterCtx)
+	discovery, err := capabilityimpl.New(capabilityrepo.New(db), locker, authorizer, nil).Discover(requesterCtx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(discovery.Actions["roleCreate"]).To(BeTrue())
 	Expect(discovery.Actions["roleUpdate"]).To(BeTrue())
