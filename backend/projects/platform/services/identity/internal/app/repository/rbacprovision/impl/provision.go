@@ -46,12 +46,14 @@ func validate(m rbacprovision.Manifest, operator, digest string) error {
 		}
 		accounts[a.AccountID] = true
 	}
-	codes := make(map[permission.Code]bool)
+	codes, valid := permission.DelegationSet(m.Permissions)
+	if !valid {
+		return rbacprovision.ErrInvalid
+	}
 	for _, code := range m.Permissions {
-		if !permission.CanDelegateToTenant(code) || codes[code] {
+		if !permission.CanDelegateToTenant(code) {
 			return rbacprovision.ErrInvalid
 		}
-		codes[code] = true
 	}
 	for _, code := range permission.AdministratorRecoveryCapabilities() {
 		if !codes[code] { return rbacprovision.ErrInvalid }

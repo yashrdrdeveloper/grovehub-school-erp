@@ -55,8 +55,11 @@ func Evaluate(current repo.Assignment, request dto.Replace, candidates []repo.Ca
 		if (id == request.PrimaryRoleID || slices.Contains(request.SecondaryRoleIDs, id)) && (candidate.Status != entity.RoleActive || len(candidate.Codes) == 0) {
 			return dto.Preview{}, repo.ErrIneligible
 		}
+		if _, valid := permission.DelegationSet(candidate.Codes); !valid {
+			return dto.Preview{}, authorization.ErrForbidden
+		}
 		for _, code := range candidate.Codes {
-			if !permission.IsDelegationCandidate(code) || !slices.Contains(effective, code) {
+			if !slices.Contains(effective, code) {
 				return dto.Preview{}, authorization.ErrForbidden
 			}
 		}

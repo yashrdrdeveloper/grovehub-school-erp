@@ -69,6 +69,9 @@ func (writer *Writer) Replace(ctx context.Context, request accountrole.Replaceme
 			if candidate.RoleID != request.PrimaryRoleID && !slices.Contains(request.SecondaryRoleIDs, candidate.RoleID) {
 				continue
 			}
+			if _, valid := permission.DelegationSet(candidate.Codes); !valid {
+				return accountrole.ErrInvalidAssignment
+			}
 			dynamic := make([]permission.Code, 0)
 			for _, code := range candidate.Codes {
 				if !permission.CanDelegateToTenant(code) {

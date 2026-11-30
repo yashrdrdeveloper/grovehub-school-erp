@@ -16,15 +16,12 @@ import (
 
 func NormalizePermissions(intent dto.PermissionIntent) (dto.PermissionIntent, error) {
 	id, err := NormalizeID(intent.RoleID)
-	if err != nil || intent.Version < 1 || intent.Codes == nil || len(intent.Codes) > permission.MaxRolePermissions {
+	if err != nil || intent.Version < 1 || intent.Codes == nil {
 		return dto.PermissionIntent{}, repo.ErrInvalid
 	}
-	codes := append([]permission.Code{}, intent.Codes...)
-	slices.Sort(codes)
-	for index, code := range codes {
-		if !permission.IsDelegationCandidate(code) || (index > 0 && codes[index-1] == code) {
-			return dto.PermissionIntent{}, repo.ErrInvalid
-		}
+	codes, valid := permission.NormalizeDelegationSet(intent.Codes)
+	if !valid {
+		return dto.PermissionIntent{}, repo.ErrInvalid
 	}
 	intent.RoleID = id
 	intent.Codes = codes

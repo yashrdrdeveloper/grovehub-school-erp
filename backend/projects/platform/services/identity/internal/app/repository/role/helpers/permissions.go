@@ -2,7 +2,6 @@ package helpers
 
 import (
 	"context"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -30,20 +29,16 @@ func NormalizePermissionUpdate(update role.DraftPermissionUpdate) (role.DraftPer
 	if update.Version < 1 {
 		return role.DraftPermissionUpdate{}, role.ErrVersionConflict
 	}
-	if update.Codes == nil || len(update.Codes) > permission.MaxRolePermissions {
+	if update.Codes == nil {
 		return role.DraftPermissionUpdate{}, role.ErrInvalidPermissions
 	}
-	seen := make(map[permission.Code]bool, len(update.Codes))
-	for _, code := range update.Codes {
-		if !permission.IsDelegationCandidate(code) || seen[code] {
-			return role.DraftPermissionUpdate{}, role.ErrInvalidPermissions
-		}
-		seen[code] = true
+	codes, valid := permission.NormalizeDelegationSet(update.Codes)
+	if !valid {
+		return role.DraftPermissionUpdate{}, role.ErrInvalidPermissions
 	}
 	update.ActorID = actorID.String()
 	update.RoleID = roleID.String()
-	update.Codes = slices.Clone(update.Codes)
-	slices.Sort(update.Codes)
+	update.Codes = codes
 	return update, nil
 }
 
@@ -69,14 +64,14 @@ func ResolveTenantPermissionIDs(ctx context.Context, db *gorm.DB, tenantID strin
 }
 
 func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []permission.Code) ([]string, error) {
-	if db == nil || len(codes) > permission.MaxRolePermissions {
+	if db == nil {
+		return nil, role.ErrInvalidPermissions
+	}
+	if _, valid := permission.DelegationSet(codes); !valid {
 		return nil, role.ErrInvalidPermissions
 	}
 	ids := make([]string, 0, len(codes))
 	for _, code := range codes {
-		if !permission.IsDelegationCandidate(code) {
-			return nil, role.ErrInvalidPermissions
-		}
 		definition, known := permission.Find(code)
 		if !known && tenantID == "" {
 			return nil, role.ErrInvalidPermissions
