@@ -10,7 +10,7 @@ import (
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 const (

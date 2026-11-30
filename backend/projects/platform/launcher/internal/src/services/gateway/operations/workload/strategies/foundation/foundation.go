@@ -8,7 +8,7 @@ import (
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 // WithRegistry routes global Foundation operations exclusively through live

@@ -9,7 +9,7 @@ import (
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
 	principal "grovehub/services/integration/client/principal"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 // Delegated authenticates Integration's tenant operations through live Registry

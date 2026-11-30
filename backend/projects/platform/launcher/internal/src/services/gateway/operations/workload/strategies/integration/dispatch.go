@@ -9,7 +9,7 @@ import (
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
 	mail "grovehub/services/integration/client/mail"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 const webhookPattern = "POST /integrations/restricted/webhooks/gmail"

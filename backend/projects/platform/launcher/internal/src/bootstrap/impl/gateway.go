@@ -6,7 +6,7 @@ import (
 	"grovehub/launcher/internal/src/services/gateway"
 	gatewayimpl "grovehub/launcher/internal/src/services/gateway/impl"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 func (b *builder) newGateway(mux *http.ServeMux, modules serviceModules, registry authorization.Verifier) gateway.Gateway {

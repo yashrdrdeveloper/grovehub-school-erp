@@ -7,7 +7,7 @@ import (
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/integration/client/mail"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 // Reconciliation authorizes the platform-owned, cross-tenant diagnostic

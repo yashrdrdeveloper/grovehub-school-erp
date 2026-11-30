@@ -11,7 +11,7 @@ import (
 	integrationstrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/integration"
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 // ActorVerifier independently authenticates user sessions and authorizes
