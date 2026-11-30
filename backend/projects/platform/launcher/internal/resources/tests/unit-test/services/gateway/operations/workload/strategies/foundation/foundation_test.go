@@ -106,3 +106,18 @@ func TestFoundationHasNoStaticGrantFallback(t *testing.T) {
 		t.Fatal("legacy gateway authorized Foundation")
 	}
 }
+
+func TestFoundationInvalidDispatch(t *testing.T) {
+	v := foundation.WithRegistry(nil, nil)
+	ctx := context.Background()
+	for _, r := range []*http.Request{nil, {}, httptest.NewRequest("GET", "/unknown", nil)} {
+		if _, err := v.VerifyWorkload(ctx, r); !errors.Is(err, core.ErrWorkloadDenied) {
+			t.Fatal("invalid dispatch accepted")
+		}
+	}
+	r := httptest.NewRequest("GET", "/foundation/restricted/persons", nil)
+	r.Pattern = "POST /foundation/restricted/persons"
+	if _, err := v.VerifyWorkload(ctx, r); !errors.Is(err, core.ErrWorkloadDenied) {
+		t.Fatal("wrong method accepted")
+	}
+}

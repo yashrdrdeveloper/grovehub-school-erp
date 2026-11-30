@@ -2,6 +2,8 @@ package tenant
 
 import (
 	"context"
+
+	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session/internal/src/contracts"
 )
 
@@ -30,6 +32,13 @@ func WithTenantCheck(ctx context.Context, check contracts.TenantCheck) context.C
 // TenantGeneration is called only with trusted tenant identity. Zero is
 // reserved for isolated module/test use where no registry policy is configured.
 func TenantGeneration(ctx context.Context, tenant string) (int64, error) {
+	if execution, ok := scope.From(ctx); ok && execution.Target.Level == scope.Project {
+		state, err := ResolveTenantState(ctx, tenant)
+		if err != nil || !state.Active {
+			return 0, contracts.ErrTenantDenied
+		}
+		return state.Generation, nil
+	}
 	check, _ := ctx.Value(tenantCheckKey{}).(contracts.TenantCheck)
 	if check == nil {
 		return 0, nil
@@ -100,6 +109,12 @@ func ResolveTenantState(ctx context.Context, tenantID string) (contracts.TenantS
 	state, err := lookup(ctx, tenantID)
 	if err != nil || state.ProjectID == "" || state.Generation < 1 || ctx.Err() != nil {
 		return contracts.TenantState{}, contracts.ErrTenantDenied
+	}
+	if execution, ok := scope.From(ctx); ok && execution.Target.Level == scope.Project {
+		if scope.ValidateExecution(execution) != nil || execution.PrincipalType != scope.Workload ||
+			execution.CallerProjectID != execution.Target.ProjectID || state.ProjectID != execution.Target.ProjectID {
+			return contracts.TenantState{}, contracts.ErrTenantDenied
+		}
 	}
 	return state, nil
 }

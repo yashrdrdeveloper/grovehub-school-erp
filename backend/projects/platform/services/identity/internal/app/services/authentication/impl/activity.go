@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/authentication"
+	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"time"
 
 	"github.com/google/uuid"
@@ -67,7 +68,7 @@ func (service *RecoveryGuard) recordRejectedLogin(ctx context.Context,account en
 	err:=service.locker.Run(bounded,tenant,func(tx context.Context) error {
 		current,err:=service.accounts.FindByID(tx,account.AccountID)
 		if err!=nil { return err }
-		if current.TenantID==nil || *current.TenantID!=tenant || current.Email!=identifier { return nil }
+		if current.TenantID==nil || *current.TenantID!=tenant || current.Email!=identifier || secrets.CheckProjectAccount(tx, current.TenantID) != nil { return nil }
 		if service.audit==nil { return errors.New("authentication audit producer unavailable") }
 		tx, err = execution.AccountOperation(tx, &tenant, "identity.authentication.rejected-login")
 		if err != nil { return err }

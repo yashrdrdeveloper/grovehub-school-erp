@@ -38,7 +38,7 @@ func (operation *LoginOperation) Execute(ctx context.Context, input authdto.Logi
 	}
 
 	account, err := operation.accounts.FindByEmail(ctx, identifier)
-	if err != nil || account.Status != entity.Active {
+	if err != nil || account.Status != entity.Active || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
 		return auth.SessionResult{}, auth.ErrInvalidCredentials
 	}
 

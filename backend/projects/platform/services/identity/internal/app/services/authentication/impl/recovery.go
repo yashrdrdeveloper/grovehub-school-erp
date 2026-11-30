@@ -41,7 +41,7 @@ func (service *RecoveryGuard) Forgot(ctx context.Context, email string) error {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if !strings.Contains(email, "@") { return nil }
 	account, err := service.accounts.FindByEmail(ctx, email)
-	if err != nil || account.Status != entity.Active || account.TenantID == nil || *account.TenantID == "" { return nil }
+	if err != nil || account.Status != entity.Active || account.TenantID == nil || *account.TenantID == "" || secrets.CheckProjectAccount(ctx, account.TenantID) != nil { return nil }
 	tenant := *account.TenantID
 	return service.locker.Run(ctx, tenant, func(tx context.Context) error {
 		current, err := service.accounts.FindByID(tx, account.AccountID)
@@ -61,7 +61,7 @@ func (service *RecoveryGuard) withProof(ctx context.Context, secret string, purp
 	proof, err := service.tokens.Inspect(ctx, hash, purpose, time.Now().UTC())
 	if err != nil { return tokenrepo.ErrInvalidToken }
 	account, err := service.accounts.FindByID(ctx, proof.AccountID)
-	if err != nil || account.TenantID == nil || *account.TenantID == "" { return tokenrepo.ErrInvalidToken }
+	if err != nil || account.TenantID == nil || *account.TenantID == "" || secrets.CheckProjectAccount(ctx, account.TenantID) != nil { return tokenrepo.ErrInvalidToken }
 	tenant := *account.TenantID
 	return service.locker.Run(ctx, tenant, func(tx context.Context) error {
 		currentProof, err := service.tokens.Inspect(tx, hash, purpose, time.Now().UTC())
@@ -130,7 +130,7 @@ func (service *RecoveryGuard) ResetPassword(ctx context.Context, secret string, 
 func (service *RecoveryGuard) Login(ctx context.Context, input dto.Login, userAgent string) (authentication.SessionResult, error) {
 	email := strings.ToLower(strings.TrimSpace(input.Identifier))
 	account, err := service.accounts.FindByEmail(ctx, email)
-	if err != nil { return authentication.SessionResult{}, authentication.ErrInvalidCredentials }
+	if err != nil || secrets.CheckProjectAccount(ctx, account.TenantID) != nil { return authentication.SessionResult{}, authentication.ErrInvalidCredentials }
 	if account.Status != entity.Active {
 		service.recordRejectedLogin(ctx,account,email)
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials

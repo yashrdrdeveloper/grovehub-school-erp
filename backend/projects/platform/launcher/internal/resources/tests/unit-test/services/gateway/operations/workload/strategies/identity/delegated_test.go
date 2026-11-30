@@ -95,6 +95,10 @@ func TestDelegatedIdentityAuthorization(t *testing.T) {
 	}{
 		{"foreign project", func(_ *http.Request, v *registry, _ *actors) { v.project = "project-b" }},
 		{"revoked grant", func(_ *http.Request, v *registry, _ *actors) { v.err = errors.New("denied") }},
+		{"missing bearer", func(r *http.Request, _ *registry, _ *actors) { r.Header.Del("Authorization") }},
+		{"wrong scheme", func(r *http.Request, _ *registry, _ *actors) { r.Header.Set("Authorization", "Basic token") }},
+		{"invalid bearer token", func(r *http.Request, _ *registry, _ *actors) { r.Header.Set("Authorization", "Bearer invalid token") }},
+		{"invalid account identifier", func(_ *http.Request, _ *registry, a *actors) { a.actor.AccountID = " account" }},
 		{"invalid proof", func(r *http.Request, _ *registry, _ *actors) { r.Header.Set("X-GH-Identity-Proof", "bad") }},
 		{"duplicate proof", func(r *http.Request, _ *registry, _ *actors) { r.Header.Add("X-GH-Identity-Proof", "secret") }},
 		{"browser cookie", func(r *http.Request, _ *registry, _ *actors) { r.Header.Set("Cookie", "session=x") }},
@@ -115,5 +119,14 @@ func TestDelegatedIdentityAuthorization(t *testing.T) {
 				t.Fatalf("request accepted: %v", err)
 			}
 		})
+	}
+}
+
+func TestDelegatedMissingDependencies(t *testing.T) {
+	ctx := context.Background()
+	for _, s := range []*identity.Delegated{identity.NewDelegated(nil, &actors{}), identity.NewDelegated(&registry{}, nil)} {
+		if _, err := s.VerifyWorkload(ctx, request()); !errors.Is(err, core.ErrWorkloadDenied) {
+			t.Fatal("missing dependency accepted")
+		}
 	}
 }
