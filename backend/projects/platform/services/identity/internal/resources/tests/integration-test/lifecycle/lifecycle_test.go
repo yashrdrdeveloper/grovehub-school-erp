@@ -247,7 +247,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	for _, v := range []string{"GROVEHUB_GMAIL_CLIENT_ID", "GROVEHUB_OUTLOOK_CLIENT_ID", "GROVEHUB_GMAIL_PUBSUB_TOPIC", "GROVEHUB_GMAIL_PUBSUB_AUDIENCE", "GROVEHUB_GMAIL_PUBSUB_SERVICE_ACCOUNT"} {
 		t.Setenv(v, "")
 	}
-	integrationModule, err := integration.Bootstrap().Build(integration.Dependencies{DB: db, Events: idleBroker{}, TenantState: []schoolgateway.TenantStateLookup{lookup}})
+	integrationModule, err := integration.Bootstrap().Build(integration.Dependencies{DB: db, Events: idleBroker{}, Audit: producer, TenantState: []schoolgateway.TenantStateLookup{lookup}})
 	must(t, err)
 	defer integrationModule.Close()
 	auditModule, err := audit.Bootstrap().Build(audit.Dependencies{DB: db, Events: idleBroker{}, Access: actor})

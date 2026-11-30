@@ -16,8 +16,8 @@ import (
 
 type liveRegistry struct {
 	request authorization.Request
-	calls int
-	err error
+	calls   int
+	err     error
 }
 
 func (v *liveRegistry) Verify(ctx context.Context, request authorization.Request) (context.Context, error) {
@@ -33,7 +33,7 @@ func (v *liveRegistry) Verify(ctx context.Context, request authorization.Request
 	})
 }
 
-type fallback struct { calls int }
+type fallback struct{ calls int }
 
 func (f *fallback) VerifyWorkload(ctx context.Context, _ *http.Request) (context.Context, error) {
 	f.calls++
@@ -43,7 +43,7 @@ func (f *fallback) VerifyWorkload(ctx context.Context, _ *http.Request) (context
 func TestRegistryFoundationRoutes(t *testing.T) {
 	registry, next := &liveRegistry{}, &fallback{}
 	verifier := foundation.WithRegistry(registry, next)
-	for _, tc := range []struct { method, pattern, path, capability string }{
+	for _, tc := range []struct{ method, pattern, path, capability string }{
 		{"POST", "/foundation/restricted/persons", "/foundation/restricted/persons", "foundation.persons.create"},
 		{"GET", "/foundation/restricted/persons/{gid}", "/foundation/restricted/persons/id", "foundation.persons.get"},
 		{"PATCH", "/foundation/restricted/persons/{gid}", "/foundation/restricted/persons/id", "foundation.persons.update"},
@@ -99,7 +99,9 @@ func TestFoundationHasNoStaticGrantFallback(t *testing.T) {
 		t.Fatal("missing Registry allowed Foundation")
 	}
 	v, err := workload.NewPlatformWorkloads("", nil, nil)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := v.VerifyWorkload(r.Context(), r); err == nil {
 		t.Fatal("legacy gateway authorized Foundation")
 	}

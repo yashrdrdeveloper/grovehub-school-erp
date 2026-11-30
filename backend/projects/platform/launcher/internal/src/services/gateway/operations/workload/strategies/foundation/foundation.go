@@ -41,7 +41,7 @@ func (s *strategy) VerifyWorkload(ctx context.Context, r *http.Request) (context
 		return nil, core.ErrWorkloadDenied
 	}
 	verified, err := authorization.AuthorizeHTTP(ctx, r, s.registry, authorization.HTTPPolicy{
-		Target: scope.Target{Level: scope.Platform},
+		Target:     scope.Target{Level: scope.Platform},
 		Capability: policy.Scope,
 	})
 	if err != nil {

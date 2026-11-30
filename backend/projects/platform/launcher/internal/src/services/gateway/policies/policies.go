@@ -3,14 +3,15 @@ package policies
 import core "grovehub/libs/core/gateway"
 
 var (
-	foundation = foundationPolicies()
+	foundation  = foundationPolicies()
 	integration = integrationPolicies()
-	registry = build()
+	identity    = identityPolicies()
+	registry    = build()
 )
 
 func build() map[string]core.RoutePolicy {
 	result := make(map[string]core.RoutePolicy)
-	for _, group := range []map[string]core.RoutePolicy{identityPolicies(), integration, foundation, auditPolicies()} {
+	for _, group := range []map[string]core.RoutePolicy{identity, integration, foundation, auditPolicies()} {
 		for pattern, policy := range group {
 			result[pattern] = policy
 		}

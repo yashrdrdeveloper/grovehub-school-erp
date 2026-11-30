@@ -8,8 +8,8 @@ import (
 	gatewayimpl "grovehub/launcher/internal/src/services/gateway/impl"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/foundation"
-	"grovehub/services/registry/client/authorization"
 	"grovehub/libs/platform/session"
+	"grovehub/services/registry/client/authorization"
 )
 
 func (b *builder) newGateway(mux *http.ServeMux, modules serviceModules, tenantCheck session.TenantCheck, registry authorization.Verifier) (gateway.Gateway, error) {

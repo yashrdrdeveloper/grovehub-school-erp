@@ -8,8 +8,8 @@ import (
 
 func TestRouteOwnershipRequiresExactRegisteredPolicy(t *testing.T) {
 	for _, tc := range []struct {
-		pattern string
-		foundation bool
+		pattern          string
+		foundation       bool
 		integrationActor bool
 	}{
 		{"POST /foundation/restricted/persons", true, false},
