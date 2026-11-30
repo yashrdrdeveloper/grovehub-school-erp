@@ -1,0 +1,53 @@
+package impl_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	coresearch "grovehub/libs/core/search"
+	dto "grovehub/services/identity/internal/app/dto/account"
+	"grovehub/services/identity/internal/app/services/account/impl"
+	"grovehub/services/identity/internal/app/services/authorization"
+)
+
+type readOperations struct {
+	calls int
+}
+
+func (r *readOperations) Get(context.Context, string) (dto.Account, error) {
+	r.calls++
+	return dto.Account{}, nil
+}
+
+func (r *readOperations) Search(context.Context, coresearch.Request) (coresearch.Result[dto.Account], error) {
+	r.calls++
+	return coresearch.Result[dto.Account]{}, nil
+}
+
+func TestNormalizedAccountComposition(t *testing.T) {
+	ctx := context.Background()
+	reader := &readOperations{}
+	service := impl.NewOnboarding(reader, nil, nil, nil, nil, nil)
+	if _, err := service.Get(ctx, "account"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Search(ctx, coresearch.Request{}); err != nil {
+		t.Fatal(err)
+	}
+	if reader.calls != 2 {
+		t.Fatal("read operations not dispatched")
+	}
+	for _, action := range []string{"activate", "suspend", "deactivate", "unknown"} {
+		if _, err := service.Transition(ctx, "account", action); !errors.Is(err, authorization.ErrForbidden) {
+			t.Fatalf("direct lifecycle operation accepted: %s", action)
+		}
+	}
+	missing := impl.NewOnboarding(nil, nil, nil, nil, nil, nil)
+	if _, err := missing.Get(ctx, "account"); !errors.Is(err, authorization.ErrUnavailable) {
+		t.Fatal("missing reader accepted")
+	}
+	if _, err := missing.Search(ctx, coresearch.Request{}); !errors.Is(err, authorization.ErrUnavailable) {
+		t.Fatal("missing search reader accepted")
+	}
+}

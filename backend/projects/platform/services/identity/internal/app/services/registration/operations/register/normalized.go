@@ -22,8 +22,7 @@ import (
 	validator "grovehub/services/identity/internal/app/validators/account"
 )
 
-// Normalized is staged until invitation issuance and setup are authority-aware.
-// It never calls the legacy account writer or assigns privileges.
+// Normalized registers a pending account without assigning privileges.
 type Normalized struct {
 	writer repo.RegistrationWriter
 	foundation foundation.Client
@@ -72,8 +71,7 @@ func (operation *Normalized) Execute(ctx context.Context, request dto.Create, ke
 			return err
 		}
 		flow := &flows.Register{Request: request}
-		resolver := &RegisterOperation{foundation: operation.foundation}
-		if err := resolver.resolve(tx, flow); err != nil {
+		if err := resolvePerson(tx, operation.foundation, flow); err != nil {
 			return err
 		}
 		personID, err := uuid.Parse(flow.Person.GID)

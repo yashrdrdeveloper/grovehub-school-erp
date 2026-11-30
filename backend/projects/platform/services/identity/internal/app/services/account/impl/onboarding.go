@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	coresearch "grovehub/libs/core/search"
 	"time"
 
 	dto "grovehub/services/identity/internal/app/dto/account"
@@ -18,7 +19,7 @@ import (
 )
 
 type Onboarding struct {
-	account.Service
+	reader ReadOperations
 	gate *cutover.Gate
 	registration register.Operation
 	resend resend.Operation
@@ -29,8 +30,13 @@ type Onboarding struct {
 
 var _ account.Service = (*Onboarding)(nil)
 
-func NewOnboarding(base account.Service, gate *cutover.Gate, registration register.Operation, resend resend.Operation, setup setup.Operation, proofs *eligibility.ProofGuard, updates ...update.Operation) account.Service {
-	service := &Onboarding{Service: base, gate: gate, registration: registration, resend: resend, setup: setup, proofs: proofs}
+type ReadOperations interface {
+	Get(context.Context, string) (dto.Account, error)
+	Search(context.Context, coresearch.Request) (coresearch.Result[dto.Account], error)
+}
+
+func NewOnboarding(base ReadOperations, gate *cutover.Gate, registration register.Operation, resend resend.Operation, setup setup.Operation, proofs *eligibility.ProofGuard, updates ...update.Operation) account.Service {
+	service := &Onboarding{reader: base, gate: gate, registration: registration, resend: resend, setup: setup, proofs: proofs}
 	if len(updates) == 1 { service.update = updates[0] }
 	return service
 }
@@ -78,4 +84,23 @@ func (service *Onboarding) Update(ctx context.Context, id string, request dto.Up
 		return dto.Account{}, authorization.ErrUnavailable
 	}
 	return service.update.Execute(ctx, id, request)
+}
+
+func (service *Onboarding) Get(ctx context.Context, id string) (dto.Account, error) {
+	if service.reader == nil {
+		return dto.Account{}, authorization.ErrUnavailable
+	}
+	return service.reader.Get(ctx, id)
+}
+
+func (service *Onboarding) Search(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Account], error) {
+	if service.reader == nil {
+		return coresearch.Result[dto.Account]{}, authorization.ErrUnavailable
+	}
+	return service.reader.Search(ctx, request)
+}
+
+// Account lifecycle mutations must be applied through reviewed approvals.
+func (service *Onboarding) Transition(context.Context, string, string) (dto.Account, error) {
+	return dto.Account{}, authorization.ErrForbidden
 }

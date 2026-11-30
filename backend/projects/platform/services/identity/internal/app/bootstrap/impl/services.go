@@ -33,7 +33,6 @@ import (
 	authorization "grovehub/services/identity/internal/app/services/authorization"
 	authorizationimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
-	registrationimpl "grovehub/services/identity/internal/app/services/registration/impl"
 	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	registry "grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
@@ -62,23 +61,11 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	credentials := credentialimpl.New(repositories.credentials)
 	invitations := invitation.New(repositories.tokens, repositories.mail, cfg)
 	accountEvents := b.newEvents()
-	registrations := registrationimpl.New(repositories.accounts, b.foundation, validator.NewNormalized(), invitations, repositories.unit, accountEvents)
 
 	reader := accountread.NewNormalizedReader(b.db)
 	accountValidator := validator.NewNormalized()
 
-	accounts := accountimpl.New(
-		repositories.accounts,
-		repositories.tokens,
-		repositories.sessions,
-		credentials,
-		registrations,
-		mapper.New(),
-		accountValidator,
-		repositories.unit,
-		accountEvents,
-		reader,
-	)
+	reads := accountimpl.New(reader, mapper.New(), accountValidator)
 	authentication := authimpl.New(
 		repositories.accounts,
 		repositories.sessions,
@@ -101,7 +88,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	readiness := policyimpl.NewReadiness(b.db)
 	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 	approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
-	accounts = accountimpl.NewOnboarding(accounts, gate,
+	accounts := accountimpl.NewOnboarding(reads, gate,
 		register.NewNormalized(accountread.NewRegistrationWriter(b.db), b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),
 		resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, mailrepo.NewCooldownReader(b.db)),
 		setupimpl.NewNormalized(reader, accountread.NewSetupWriter(b.db), repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs,
