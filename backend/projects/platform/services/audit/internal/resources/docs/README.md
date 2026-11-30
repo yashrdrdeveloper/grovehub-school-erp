@@ -30,8 +30,10 @@ different content using the same project, tenant and execution ID conflicts.
 Reads use the full composite ownership key and recheck the returned record.
 Search requires a tenant target, supports resource type, resource ID and operation
 filters, and uses bounded pagination. All three routes and in-process client
-methods are annotation-generated. Construct the client using audit.NewReceiptClient
-with an explicitly authenticated handler.
+methods are annotation-generated. Construct the client using `audit.NewClient(handler).Receipt()` with an
+explicitly authenticated handler. Project activity uses
+`audit.NewClient(handler).ProjectActivity()`. The transactional producer remains
+available through `audit.NewProducer(store)`.
 A receipt records an authenticated workload assertion, not independent proof
 that the underlying resource mutation actually occurred.
 

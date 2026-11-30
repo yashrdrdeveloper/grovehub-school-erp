@@ -3,24 +3,39 @@ package impl
 import (
 	"net/http"
 
-	projectclient "grovehub/services/audit/client/projectactivity"
-	receiptclient "grovehub/services/audit/client/receipt"
+	"grovehub/services/audit/client"
+	"grovehub/services/audit/client/producer"
+	"grovehub/services/audit/client/projectactivity"
+	"grovehub/services/audit/client/receipt"
+	producerimpl "grovehub/services/audit/internal/app/client/producer/impl"
 	projectclientimpl "grovehub/services/audit/internal/app/client/projectactivity/impl"
 	receiptclientimpl "grovehub/services/audit/internal/app/client/receipt/impl"
-	client "grovehub/services/audit/client/producer"
-	clientimpl "grovehub/services/audit/internal/app/client/producer/impl"
 	serviceimpl "grovehub/services/audit/internal/app/services/producer/impl"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
-func NewProducer(store messaging.EventStore) client.Client {
-	return clientimpl.NewProducerClient(serviceimpl.New(store))
+type httpClient struct {
+	projectActivity projectactivity.Client
+	receipt         receipt.Client
 }
 
-func NewReceiptClient(handler http.Handler) receiptclient.Client {
-	return receiptclientimpl.New(handler)
+var _ client.Client = (*httpClient)(nil)
+
+func NewClient(handler http.Handler) client.Client {
+	return &httpClient{
+		projectActivity: projectclientimpl.New(handler),
+		receipt:         receiptclientimpl.New(handler),
+	}
 }
 
-func NewProjectActivityClient(handler http.Handler) projectclient.Client {
-	return projectclientimpl.New(handler)
+func (c *httpClient) ProjectActivity() projectactivity.Client {
+	return c.projectActivity
+}
+
+func (c *httpClient) Receipt() receipt.Client {
+	return c.receipt
+}
+
+func NewProducer(store messaging.EventStore) producer.Client {
+	return producerimpl.NewProducerClient(serviceimpl.New(store))
 }

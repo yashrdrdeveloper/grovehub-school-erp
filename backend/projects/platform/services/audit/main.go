@@ -4,12 +4,13 @@ package audit
 import (
 	"context"
 	"net/http"
+
 	"gorm.io/gorm"
+
+	"grovehub/services/audit/client"
 	producer "grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
-	projectclient "grovehub/services/audit/client/projectactivity"
-	receiptclient "grovehub/services/audit/client/receipt"
 	"grovehub/services/registry/client/authorization"
 	"grovehub/services/audit/internal/app/services/replay"
 	"grovehub/services/infrastructure/client/messaging"
@@ -41,10 +42,7 @@ func RegisterScopedHTTP(mux *http.ServeMux, db *gorm.DB, verifier authorization.
 	return bootstrapimpl.RegisterScopedHTTP(mux, db, verifier)
 }
 
-func NewReceiptClient(handler http.Handler) receiptclient.Client {
-	return bootstrapimpl.NewReceiptClient(handler)
-}
-
-func NewProjectActivityClient(handler http.Handler) projectclient.Client {
-	return bootstrapimpl.NewProjectActivityClient(handler)
+// NewClient constructs Audit HTTP clients using an explicitly authenticated handler.
+func NewClient(handler http.Handler) client.Client {
+	return bootstrapimpl.NewClient(handler)
 }
