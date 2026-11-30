@@ -14,7 +14,7 @@ import (
 	"grovehub/services/audit/internal/app/routes"
 	projectservice "grovehub/services/audit/internal/app/services/projectactivity/impl"
 	receiptservice "grovehub/services/audit/internal/app/services/receipt/impl"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 // RegisterHTTP composes protected and independently authorized restricted routes.

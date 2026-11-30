@@ -11,6 +11,8 @@ import (
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/registry/client/authorization"
+	platformauthorization "grovehub/libs/platform/authorization"
+	repositorycontract "grovehub/services/registry/internal/app/repository/authorization"
 	"grovehub/services/registry/internal/app/services/authorization/impl"
 )
 
@@ -20,16 +22,16 @@ const tenantID = "20000000-0000-4000-8000-000000000001"
 const workloadID = "30000000-0000-4000-8000-000000000001"
 
 type repository struct {
-	value authorization.Credential
+	value repositorycontract.Credential
 	state authorization.TenantState
 	err error
 	calls int
 }
 
-func (r *repository) Resolve(_ context.Context, keyID string, target scope.Target, capability string, inactive bool) (authorization.Credential, error) {
+func (r *repository) Resolve(_ context.Context, keyID string, target scope.Target, capability string, inactive bool) (repositorycontract.Credential, error) {
 	r.calls++
 	if keyID != "key-one" || target.Level != scope.Tenant || target.ProjectID != projectID || target.TenantID != tenantID || capability != "audit.read" || inactive {
-		return authorization.Credential{}, scope.ErrDenied
+		return repositorycontract.Credential{}, scope.ErrDenied
 	}
 	return r.value, r.err
 }
@@ -42,7 +44,7 @@ func TestLiveVerification(t *testing.T) {
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil { t.Fatal(err) }
 	now := time.Now()
-	repo := &repository{value: authorization.Credential{
+	repo := &repository{value: repositorycontract.Credential{
 		WorkloadID: workloadID, CallerProjectID: callerID, Issuer: "issuer",
 		Subject: "executor", PublicKey: public,
 		ValidFrom: now.Add(-time.Hour), ValidUntil: now.Add(time.Hour),
@@ -61,7 +63,7 @@ func TestLiveVerification(t *testing.T) {
 		if err != nil { t.Fatal(err) }
 		return token
 	}
-	request := authorization.Request{
+	request := platformauthorization.Request{
 		Token: sign(claims), Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID},
 		Capability: "audit.read", Method: claims.RequestMethod, RequestURI: claims.RequestURI,
 	}

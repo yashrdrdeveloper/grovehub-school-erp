@@ -10,7 +10,7 @@ import (
 	"grovehub/services/audit/internal/app/controller/receipt/restricted/helpers"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/services/receipt"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 type controller struct {

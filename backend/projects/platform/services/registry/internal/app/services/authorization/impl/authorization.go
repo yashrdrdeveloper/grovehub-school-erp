@@ -6,6 +6,7 @@ import (
 	"time"
 
 	coregateway "grovehub/libs/core/gateway"
+	platformauthorization "grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/scope"
 	client "grovehub/services/registry/client/authorization"
 	repository "grovehub/services/registry/internal/app/repository/authorization"
@@ -24,7 +25,7 @@ func NewAuthorizationService(repo repository.AuthorizationRepository, audience s
 	return &AuthorizationService{repository: repo, audience: audience}
 }
 
-func (s *AuthorizationService) Verify(ctx context.Context, request client.Request) (context.Context, error) {
+func (s *AuthorizationService) Verify(ctx context.Context, request platformauthorization.Request) (context.Context, error) {
 	if ctx == nil || ctx.Err() != nil || s.audience == "" || s.repository == nil ||
 		scope.ValidateTarget(request.Target) != nil || validator.ValidateIdentifier(request.Capability) != nil ||
 		request.Method == "" || request.RequestURI == "" ||

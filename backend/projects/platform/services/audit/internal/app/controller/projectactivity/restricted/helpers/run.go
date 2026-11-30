@@ -10,7 +10,7 @@ import (
 	"grovehub/libs/platform/scope"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/controller/projectactivity/restricted/constants"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 func Run[Q request.Contract, R any](w http.ResponseWriter, r *http.Request, verifier authorization.Verifier, permission string, config pipeline.StructConfig[Q, R]) {

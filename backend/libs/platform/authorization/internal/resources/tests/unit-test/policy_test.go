@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 type verifyFunc func(context.Context, authorization.Request) (context.Context, error)

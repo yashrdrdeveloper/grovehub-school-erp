@@ -21,14 +21,14 @@ func NewAuthorizationRepository(db *gorm.DB) authorization.AuthorizationReposito
 	return &AuthorizationRepository{db: db}
 }
 
-func (r *AuthorizationRepository) Resolve(ctx context.Context, keyID string, target scope.Target, capability string, allowInactiveTarget bool) (client.Credential, error) {
-	var value client.Credential
+func (r *AuthorizationRepository) Resolve(ctx context.Context, keyID string, target scope.Target, capability string, allowInactiveTarget bool) (authorization.Credential, error) {
+	var value authorization.Credential
 	result := coredatabase.TransactionDB(ctx, r.db).Raw(queries.Resolve, keyID, target.Level, capability, target.ProjectID, target.TenantID, allowInactiveTarget).Scan(&value)
 	if result.Error != nil {
-		return client.Credential{}, result.Error
+		return authorization.Credential{}, result.Error
 	}
 	if result.RowsAffected != 1 {
-		return client.Credential{}, constants.ErrNotFound
+		return authorization.Credential{}, constants.ErrNotFound
 	}
 	return value, nil
 }

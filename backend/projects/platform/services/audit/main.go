@@ -11,7 +11,7 @@ import (
 	producer "grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 	"grovehub/services/audit/internal/app/services/replay"
 	"grovehub/services/infrastructure/client/messaging"
 )
