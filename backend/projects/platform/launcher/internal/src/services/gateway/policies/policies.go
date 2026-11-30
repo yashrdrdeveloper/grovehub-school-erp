@@ -39,6 +39,12 @@ func IsFoundationRoute(pattern string) bool {
 // IsIntegrationActorRoute identifies registered Integration operations whose
 // resource controllers enforce actor ownership after live session verification.
 func IsIntegrationActorRoute(pattern string) bool {
+	_, ok := IntegrationActorPolicy(pattern)
+	return ok
+}
+
+// IntegrationActorPolicy resolves the owning service's policy in one lookup.
+func IntegrationActorPolicy(pattern string) (core.RoutePolicy, bool) {
 	policy, ok := integration[pattern]
-	return ok && policy.RequireActor
+	return policy, ok && policy.RequireActor
 }

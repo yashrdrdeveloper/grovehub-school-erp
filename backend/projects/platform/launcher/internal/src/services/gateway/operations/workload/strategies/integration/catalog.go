@@ -37,14 +37,12 @@ func (s *Catalog) VerifyWorkload(ctx context.Context, r *http.Request) (context.
 		return nil, core.ErrWorkloadDenied
 	}
 	target := scope.Target{Level: scope.Platform}
+	// AuthorizeHTTP already requires a valid workload execution matching
+	// this exact target and capability.
 	verified, err := authorization.AuthorizeHTTP(ctx, r, s.registry, authorization.HTTPPolicy{
 		Target: target, Capability: CatalogCapability,
 	})
 	if err != nil {
-		return nil, core.ErrWorkloadDenied
-	}
-	execution, err := scope.Require(verified, target, CatalogCapability)
-	if err != nil || execution.PrincipalType != scope.Workload {
 		return nil, core.ErrWorkloadDenied
 	}
 	return verified, nil

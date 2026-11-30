@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/integration"
+	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	mail "grovehub/services/integration/client/mail"
@@ -68,5 +69,34 @@ func TestRegistryIntegrationDispatch(t *testing.T) {
 				t.Fatalf("incorrect Registry request: %+v", grants.request)
 			}
 		})
+	}
+}
+
+func TestRegistryIntegrationDispatchRejectsInvalidInputs(t *testing.T) {
+	registry := &grantVerifier{}
+	next := &nextVerifier{}
+	v := integration.WithRegistry(registry, nil, next)
+	ctx := context.Background()
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	r := httptest.NewRequest(http.MethodGet, integration.CatalogPath, nil)
+	r.Pattern = integration.CatalogPattern
+	for _, input := range []context.Context{nil, cancelled} {
+		if result, err := v.VerifyWorkload(input, r); result != nil || err != core.ErrWorkloadDenied {
+			t.Fatal("invalid context accepted")
+		}
+	}
+	for _, request := range []*http.Request{nil, {}} {
+		if result, err := v.VerifyWorkload(ctx, request); result != nil || err != core.ErrWorkloadDenied {
+			t.Fatal("invalid request accepted")
+		}
+	}
+	other := httptest.NewRequest(http.MethodGet, "/audit/restricted/search", nil)
+	other.Pattern = "GET /audit/restricted/search"
+	if result, err := integration.WithRegistry(registry, nil, nil).VerifyWorkload(ctx, other); result != nil || err != core.ErrWorkloadDenied {
+		t.Fatal("missing downstream verifier accepted")
+	}
+	if next.calls != 0 || registry.request.Capability != "" {
+		t.Fatal("invalid input reached a dependency")
 	}
 }
