@@ -1,15 +1,18 @@
 package helpers_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
 	fixture "grovehub/launcher/internal/resources/tests/helpers/workload"
 	"grovehub/launcher/internal/src/services/gateway/operations/external/helpers"
+	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 )
 
@@ -76,4 +79,50 @@ func IdentityProofSpecs() {
 			Expect(request.Header.Get("X-GH-Identity-Proof")).To(Equal("valid-proof"))
 		})
 	})
+}
+
+func TestRegistryIdentityProof(t *testing.T) {
+	for _, tc := range []struct {
+		level      scope.Level
+		caller     string
+		capability string
+		principal  scope.PrincipalType
+		want       bool
+	}{
+		{scope.Project, "project-a", "identity.auth.refresh", scope.Workload, true},
+		{scope.Project, "project-b", "identity.auth.refresh", scope.Workload, false},
+		{scope.Project, "project-a", "identity.auth.login", scope.Workload, false},
+		{scope.Tenant, "project-a", "identity.auth.refresh", scope.Workload, false},
+		{scope.Project, "project-a", "identity.auth.refresh", scope.User, false},
+	} {
+		target := scope.Target{Level: tc.level, ProjectID: "project-a"}
+		if tc.level == scope.Tenant {
+			target.TenantID = "tenant"
+		}
+		execution := scope.Execution{
+			Target: target, Capability: tc.capability, CallerProjectID: tc.caller,
+			PrincipalType: tc.principal, PrincipalID: "workload", WorkloadID: "workload",
+		}
+		if tc.principal == scope.User {
+			execution.SessionID = "session"
+		}
+		ctx, err := scope.WithVerifiedExecution(context.Background(), execution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest(http.MethodPost, "/identity/restricted/auth/refresh", nil).WithContext(ctx)
+		r.Pattern = "POST /identity/restricted/auth/refresh"
+		r.Header.Set("X-GH-Identity-Proof", "refresh-secret")
+		r.Header.Set("Authorization", "Bearer token")
+		if got := helpers.AdaptIdentityProof(r); got != tc.want {
+			t.Fatalf("unexpected proof adaptation: %+v", tc)
+		}
+		if tc.want {
+			cookie, err := r.Cookie(session.RefreshCookie)
+			if err != nil || cookie.Value != "refresh-secret" || r.Header.Get("Authorization") != "" ||
+				r.Header.Get("X-GH-Identity-Proof") != "" {
+				t.Fatal("proof not isolated to intended cookie")
+			}
+		}
+	}
 }

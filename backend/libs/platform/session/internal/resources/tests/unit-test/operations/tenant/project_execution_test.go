@@ -35,7 +35,7 @@ func TestProjectExecutionTenantGeneration(t *testing.T) {
 				})
 			}
 			ctx, err := scope.WithVerifiedExecution(ctx, scope.Execution{
-				Target: scope.Target{Level: scope.Project, ProjectID: "project-a"},
+				Target:     scope.Target{Level: scope.Project, ProjectID: "project-a"},
 				Capability: "identity.auth.login", CallerProjectID: tc.caller,
 				PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
 			})

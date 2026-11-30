@@ -4,39 +4,31 @@ import (
 	"net/http"
 	"strings"
 
+	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
+	"grovehub/libs/platform/scope"
 )
 
-// Only the explicitly scoped School workload may supply an identity proof.
-// Never interpret browser-supplied identity headers before workload verification.
+// Never interpret forwarded proofs before verifying the workload and exact
+// route capability. Legacy callers remain until the coordinated Registry cutover.
 func AdaptIdentityProof(r *http.Request) bool {
-	var cookie, prefix string
-	switch r.Pattern {
-	case "POST /identity/restricted/auth/refresh":
-		cookie, prefix = "__Secure-gh_refresh", ""
-	case "GET /identity/restricted/auth/recovery/validate":
-		cookie, prefix = "", "Recovery"
-	case "GET /identity/restricted/auth/invitations/validate":
-		cookie, prefix = "", "Invitation"
-	case "POST /identity/restricted/auth/recovery/exchange":
-		cookie, prefix = "", "Recovery"
-	case "POST /identity/restricted/auth/invitations/exchange":
-		cookie, prefix = "", "Invitation"
-	case "GET /identity/restricted/auth/reset-password/status":
-		cookie, prefix = "__Secure-gh_reset", ""
-	case "POST /identity/restricted/auth/reset-password":
-		cookie, prefix = "__Secure-gh_reset", ""
-	case "GET /identity/restricted/accounts/setup/status":
-		cookie, prefix = "__Secure-gh_setup", ""
-	case "POST /identity/restricted/accounts/setup":
-		cookie, prefix = "__Secure-gh_setup", ""
-	default:
+	cookie, prefix, required := policies.IdentityProofFormat(r.Pattern)
+	if !required {
 		return true
 	}
 
-	claims, ok := core.WorkloadFrom(r.Context())
-	if !ok || claims.Subject != "school" {
-		return false
+	if execution, ok := scope.From(r.Context()); ok {
+		capability, level, found := policies.IdentityRegistryPolicy(r.Pattern)
+		if !found || level != scope.Project || scope.ValidateExecution(execution) != nil ||
+			execution.Target.Level != scope.Project || execution.PrincipalType != scope.Workload ||
+			execution.CallerProjectID != execution.Target.ProjectID || execution.Capability != capability {
+			return false
+		}
+	} else {
+		claims, ok := core.WorkloadFrom(r.Context())
+		if !ok || claims.Subject != "school" {
+			return false
+		}
 	}
 
 	values := r.Header.Values("X-GH-Identity-Proof")
