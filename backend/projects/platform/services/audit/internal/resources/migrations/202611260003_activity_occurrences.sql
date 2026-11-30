@@ -17,7 +17,7 @@ $$;
 ALTER TABLE audit.activities ADD CONSTRAINT activities_identity_check CHECK (
     (asset_version > 0 AND occurrence_id IS NULL) OR (asset_version = 0 AND occurrence_id IS NOT NULL)
 );
-CREATE UNIQUE INDEX idx_audit_version_identity ON audit.activities(project_id,tenant_id,asset_type,asset_id,audit_type,operation,asset_version) WHERE occurrence_id IS NULL;
+CREATE UNIQUE INDEX idx_audit_version_identity ON audit.activities(project_id,tenant_id,source,asset_type,asset_id,audit_type,operation,asset_version) WHERE occurrence_id IS NULL;
 CREATE UNIQUE INDEX idx_audit_occurrence_identity ON audit.activities(project_id,tenant_id,source,asset_type,asset_id,audit_type,operation,occurrence_id) WHERE occurrence_id IS NOT NULL;
 
 -- +goose Down

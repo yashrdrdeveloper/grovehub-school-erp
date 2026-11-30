@@ -10,10 +10,10 @@ type Event struct {
 	Payload []byte
 }
 
-// Activity describes a registered auditable operation. For versioned assets,
+// Activity describes an auditable operation owned by its publishing service. For versioned assets,
 // supply AssetVersion and omit OccurrenceID; Audit derives the event identity.
 // Otherwise generate OccurrenceID once per action and reuse it on retries.
-// The registered operation determines which metadata may be persisted.
+// The owning service validates operation-specific business rules before publication.
 type Activity struct {
 	OccurrenceID string    `json:"occurrenceId"`
 	TenantID     string    `json:"tenantId"`

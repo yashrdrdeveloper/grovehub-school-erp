@@ -1,6 +1,7 @@
 package occurrence
 
 import (
+	"regexp"
 	"strings"
 
 	coreevents "grovehub/libs/core/events"
@@ -9,6 +10,39 @@ import (
 	client "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/validators/events"
 	"grovehub/services/audit/internal/app/validators/events/helpers"
+)
+
+var (
+	sourcePattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,79}package occurrence
+
+import (
+	"regexp"
+	"strings"
+
+	coreevents "grovehub/libs/core/events"
+	"grovehub/libs/core/utils"
+	eventtypes "grovehub/services/audit/internal/app/constants/events"
+	client "grovehub/services/audit/internal/app/dto/producer"
+	"grovehub/services/audit/internal/app/validators/events"
+	"grovehub/services/audit/internal/app/validators/events/helpers"
+)
+
+)
+	activityTokenPattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,127}package occurrence
+
+import (
+	"regexp"
+	"strings"
+
+	coreevents "grovehub/libs/core/events"
+	"grovehub/libs/core/utils"
+	eventtypes "grovehub/services/audit/internal/app/constants/events"
+	client "grovehub/services/audit/internal/app/dto/producer"
+	"grovehub/services/audit/internal/app/validators/events"
+	"grovehub/services/audit/internal/app/validators/events/helpers"
+)
+
+)
 )
 
 func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
@@ -24,7 +58,9 @@ func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
 		data.AssetVersion < 0 || data.TenantID == "" ||
 		strings.TrimSpace(data.TenantID) != data.TenantID || len(data.TenantID) > 128 ||
 		data.OccurredAt.IsZero() || !event.OccurredAt.Equal(data.OccurredAt) ||
-		!helpers.RegisteredOccurrence(data) {
+		!sourcePattern.MatchString(data.Source) ||
+		!activityTokenPattern.MatchString(data.AssetType) ||
+		!activityTokenPattern.MatchString(data.Operation) {
 		return event, events.ErrInvalidEvent
 	}
 

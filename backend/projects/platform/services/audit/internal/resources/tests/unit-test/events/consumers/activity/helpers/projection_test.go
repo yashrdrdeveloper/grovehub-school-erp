@@ -94,9 +94,9 @@ func TestOccurrenceProjection(t *testing.T) {
 		} else if got.OccurrenceID != nil || got.SubjectAccountID != nil || got.PersonID == nil {
 			t.Fatal("versioned person occurrence has incorrect identity")
 		}
-		event.Data.Operation = "UNREGISTERED"
+		event.Data.Operation = "invalid operation"
 		if _, err := helpers.Project(context.Background(), event.EventType, marshalEvent(t, event)); err == nil {
-			t.Fatal("unregistered occurrence accepted")
+			t.Fatal("malformed occurrence operation accepted")
 		}
 	}
 }
