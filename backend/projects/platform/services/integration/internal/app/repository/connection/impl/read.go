@@ -12,6 +12,9 @@ import (
 
 func (r *ConnectionRepository) Get(ctx context.Context, tenantID, id string) (entity.Connection, error) {
 	var c entity.Connection
+	if err := checkOwner(ctx, tenantID, false); err != nil {
+		return c, err
+	}
 	err := coredatabase.TransactionDB(ctx, r.db).Where(constants.TenantConnection, tenantID, id).Take(&c).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return c, integrationrepository.ErrConnectionNotFound
@@ -25,10 +28,19 @@ func (r *ConnectionRepository) GetByID(ctx context.Context, id string) (entity.C
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return c, integrationrepository.ErrConnectionNotFound
 	}
-	return c, err
+	if err != nil {
+		return entity.Connection{}, err
+	}
+	if err := checkOwner(ctx, c.TenantID, true); err != nil {
+		return entity.Connection{}, err
+	}
+	return c, nil
 }
 
 func (r *ConnectionRepository) List(ctx context.Context, tenantID, ownerGID string) ([]entity.Connection, error) {
+	if err := checkOwner(ctx, tenantID, false); err != nil {
+		return nil, err
+	}
 	rows := make([]entity.Connection, 0)
 	err := coredatabase.TransactionDB(ctx, r.db).Where(constants.TenantOwner, tenantID, ownerGID).Order(constants.ConnectionOrder).Limit(constants.ConnectionListLimit).Find(&rows).Error
 	return rows, err

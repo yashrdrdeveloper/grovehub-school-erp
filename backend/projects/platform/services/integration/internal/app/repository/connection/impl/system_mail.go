@@ -12,6 +12,9 @@ import (
 )
 
 func (r *ConnectionRepository) SystemMailSender(ctx context.Context, tenantID string) (entity.Connection, error) {
+	if err := checkOwner(ctx, tenantID, false); err != nil {
+		return entity.Connection{}, err
+	}
 	var sender entity.Connection
 	err := coredatabase.TransactionDB(ctx, r.db).
 		Table(constants.SenderTable).
@@ -25,6 +28,9 @@ func (r *ConnectionRepository) SystemMailSender(ctx context.Context, tenantID st
 }
 
 func (r *ConnectionRepository) ConfigureSystemMailSender(ctx context.Context, tenantID string, connectionID string) error {
+	if err := checkOwner(ctx, tenantID, false); err != nil {
+		return err
+	}
 	return coredatabase.RunTransaction(ctx, r.db, func(tx context.Context) error {
 		result := coredatabase.TransactionDB(tx, r.db).Exec(
 			constants.ConfigureSender,
