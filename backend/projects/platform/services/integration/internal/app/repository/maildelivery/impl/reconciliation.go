@@ -20,6 +20,9 @@ func NewReceiptReader(db *gorm.DB) maildelivery.ReceiptReader {
 }
 
 func (r *receiptReader) ListReceiptPage(ctx context.Context, tenantID, after string, limit int) ([]maildelivery.Receipt, error) {
+	if err := authorizeReceiptRead(ctx, tenantID); err != nil {
+		return nil, err
+	}
 	id, err := uuid.Parse(after)
 	if r.db == nil || tenantID == "" || err != nil || id.String() != after || limit < 1 || limit > constants.MaxReceiptPageSize {
 		return nil, errors.New("invalid receipt page")

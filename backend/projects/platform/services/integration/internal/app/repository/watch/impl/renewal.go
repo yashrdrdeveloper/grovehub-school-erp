@@ -17,6 +17,9 @@ func (r *WatchRepository) ExpiringWatches(ctx context.Context, before time.Time)
 
 // ExpiringWatchesAfter filters eligible connections before applying LIMIT.
 func (r *WatchRepository) ExpiringWatchesAfter(ctx context.Context, before time.Time, after string, limit int) ([]entity.Connection, error) {
+	if err := authorizeRenewal(ctx); err != nil {
+		return nil, err
+	}
 	if limit < 1 || limit > constants.MaxPageSize {
 		return nil, errors.New("invalid watch page size")
 	}
