@@ -8,7 +8,7 @@ import (
 	"grovehub/libs/core/pipeline"
 	"grovehub/libs/core/request"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 	definitions "grovehub/services/registry/internal/app/constants/error"
 	"grovehub/services/registry/internal/app/controller/constants"
 )

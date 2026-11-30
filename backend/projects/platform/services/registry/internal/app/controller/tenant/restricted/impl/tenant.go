@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"grovehub/libs/core/pipeline"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 	"grovehub/services/registry/internal/app/constants/capability"
 	"grovehub/services/registry/internal/app/controller/helpers"
 	"grovehub/services/registry/internal/app/controller/tenant/restricted"
@@ -15,10 +15,10 @@ import (
 
 type Controller struct {
 	service tenant.TenantService
-	verifier authorization.Client
+	verifier authorization.Verifier
 }
 
-func New(service tenant.TenantService, verifier authorization.Client) restricted.TenantController {
+func New(service tenant.TenantService, verifier authorization.Verifier) restricted.TenantController {
 	return &Controller{service: service, verifier: verifier}
 }
 

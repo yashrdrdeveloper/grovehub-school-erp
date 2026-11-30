@@ -6,7 +6,7 @@ import (
 
 	"grovehub/libs/core/pipeline"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 	"grovehub/services/registry/internal/app/constants/capability"
 	"grovehub/services/registry/internal/app/controller/helpers"
 	"grovehub/services/registry/internal/app/controller/workload/restricted"
@@ -16,10 +16,10 @@ import (
 
 type Controller struct {
 	service workload.WorkloadService
-	verifier authorization.Client
+	verifier authorization.Verifier
 }
 
-func New(service workload.WorkloadService, verifier authorization.Client) restricted.WorkloadController {
+func New(service workload.WorkloadService, verifier authorization.Verifier) restricted.WorkloadController {
 	return &Controller{service: service, verifier: verifier}
 }
 

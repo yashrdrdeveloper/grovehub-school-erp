@@ -6,7 +6,7 @@ import (
 
 	"grovehub/libs/core/pipeline"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 	"grovehub/services/registry/internal/app/constants/capability"
 	"grovehub/services/registry/internal/app/controller/helpers"
 	"grovehub/services/registry/internal/app/controller/project/restricted"
@@ -16,10 +16,10 @@ import (
 
 type Controller struct {
 	service project.ProjectService
-	verifier authorization.Client
+	verifier authorization.Verifier
 }
 
-func New(service project.ProjectService, verifier authorization.Client) restricted.ProjectController {
+func New(service project.ProjectService, verifier authorization.Verifier) restricted.ProjectController {
 	return &Controller{service: service, verifier: verifier}
 }
 
