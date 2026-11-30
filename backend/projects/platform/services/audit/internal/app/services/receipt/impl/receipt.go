@@ -3,10 +3,6 @@ package impl
 import (
 	"context"
 	"errors"
-	"net/http"
-	"strconv"
-	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -15,40 +11,32 @@ import (
 	"grovehub/libs/platform/scope"
 	capability "grovehub/services/audit/internal/app/constants/capability"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
-	"grovehub/services/audit/internal/app/entity"
+	definitions "grovehub/services/audit/internal/app/constants/error"
+	mapper "grovehub/services/audit/internal/app/mappers/receipt"
 	repository "grovehub/services/audit/internal/app/repository/receipt"
 	"grovehub/services/audit/internal/app/services/receipt"
-)
-
-var (
-	invalid = coreerrors.NewDefinition("AUDIT_RECEIPT_INVALID", "Invalid receipt", http.StatusBadRequest)
-	denied = coreerrors.NewDefinition("AUDIT_RECEIPT_DENIED", "Access denied", http.StatusForbidden)
-	conflict = coreerrors.NewDefinition("AUDIT_RECEIPT_CONFLICT", "Receipt conflict", http.StatusConflict)
-	notFound = coreerrors.NewDefinition("AUDIT_RECEIPT_NOT_FOUND", "Receipt not found", http.StatusNotFound)
-	unavailable = coreerrors.NewDefinition("AUDIT_RECEIPT_UNAVAILABLE", "Receipt storage unavailable", http.StatusServiceUnavailable)
+	validator "grovehub/services/audit/internal/app/validators/receipt"
+	validatorimpl "grovehub/services/audit/internal/app/validators/receipt/impl"
 )
 
 type service struct {
-	repo repository.Repository
+	repo      repository.Repository
+	validator validator.ReceiptValidator
 }
 
 func New(repo repository.Repository) receipt.Service {
-	return &service{repo: repo}
+	return &service{repo: repo, validator: validatorimpl.New()}
 }
 
 func authorize(ctx context.Context, target scope.Target, capability string) (scope.Execution, error) {
 	execution, err := scope.Require(ctx, target, capability)
 	if ctx == nil || ctx.Err() != nil || err != nil || target.Level != scope.Tenant ||
 		execution.PrincipalType != scope.Workload || scope.ValidateExecution(execution) != nil ||
-		utils.ValidateUUID(target.ProjectID) != nil || utils.ValidateUUID(target.TenantID) != nil ||
-		utils.ValidateUUID(execution.WorkloadID) != nil {
-		return scope.Execution{}, coreerrors.NewError(denied)
+		utils.IsInvalidUUID(target.ProjectID) || utils.IsInvalidUUID(target.TenantID) ||
+		utils.IsInvalidUUID(execution.WorkloadID) {
+		return scope.Execution{}, coreerrors.NewError(definitions.ReceiptDenied)
 	}
 	return execution, nil
-}
-
-func validText(value string, max int) bool {
-	return value != "" && len(value) <= max && strings.TrimSpace(value) == value && !strings.ContainsAny(value, "\x00\r\n\t")
 }
 
 func (s *service) Write(ctx context.Context, target scope.Target, input dto.Input) error {
@@ -56,24 +44,15 @@ func (s *service) Write(ctx context.Context, target scope.Target, input dto.Inpu
 	if err != nil {
 		return err
 	}
-	if utils.ValidateUUID(input.ExecutionID) != nil || !validText(input.ResourceType, 128) ||
-		!validText(input.ResourceID, 256) || !validText(input.Operation, 128) ||
-		input.PreviousVersion < 0 || input.OccurredAt.IsZero() ||
-		(input.CorrelationID != nil && utils.ValidateUUID(*input.CorrelationID) != nil) {
-		return coreerrors.NewError(invalid)
+	if err := s.validator.WriteRules().Validate(input); err != nil {
+		return err
 	}
-	err = s.repo.Insert(ctx, entity.MutationReceipt{
-		ProjectID: target.ProjectID, TenantID: target.TenantID,
-		ExecutionID: input.ExecutionID, WorkloadID: execution.WorkloadID,
-		ResourceType: input.ResourceType, ResourceID: input.ResourceID,
-		Operation: input.Operation, PreviousVersion: input.PreviousVersion,
-		CorrelationID: input.CorrelationID, OccurredAt: input.OccurredAt.UTC().Truncate(time.Microsecond),
-	})
+	err = s.repo.Insert(ctx, mapper.ToEntity(target, execution.WorkloadID, input))
 	if errors.Is(err, repository.ErrConflict) {
-		return coreerrors.NewError(conflict)
+		return coreerrors.NewError(definitions.ReceiptConflict)
 	}
 	if err != nil {
-		return coreerrors.Wrap(unavailable, err)
+		return coreerrors.Wrap(definitions.ReceiptUnavailable, err)
 	}
 	return nil
 }
@@ -82,50 +61,38 @@ func (s *service) Get(ctx context.Context, target scope.Target, executionID stri
 	if _, err := authorize(ctx, target, capability.ReceiptRead); err != nil {
 		return dto.Response{}, err
 	}
-	if utils.ValidateUUID(executionID) != nil {
-		return dto.Response{}, coreerrors.NewError(invalid)
+	if err := s.validator.GetRules().Validate(dto.GetParams{ExecutionID: executionID}); err != nil {
+		return dto.Response{}, err
 	}
 	value, err := s.repo.Get(ctx, target, executionID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return dto.Response{}, coreerrors.NewError(notFound)
+		return dto.Response{}, coreerrors.NewError(definitions.ReceiptNotFound)
 	}
 	if err != nil {
-		return dto.Response{}, coreerrors.Wrap(unavailable, err)
+		return dto.Response{}, coreerrors.Wrap(definitions.ReceiptUnavailable, err)
 	}
 	if value.ProjectID != target.ProjectID || value.TenantID != target.TenantID || value.ExecutionID != executionID {
-		return dto.Response{}, coreerrors.NewError(denied)
+		return dto.Response{}, coreerrors.NewError(definitions.ReceiptDenied)
 	}
-	return response(value), nil
-}
-
-func response(value entity.MutationReceipt) dto.Response {
-	return dto.Response{
-		ProjectID: value.ProjectID, TenantID: value.TenantID, WorkloadID: value.WorkloadID,
-		ExecutionID: value.ExecutionID, ResourceType: value.ResourceType,
-		ResourceID: value.ResourceID, Operation: value.Operation, PreviousVersion: strconv.FormatInt(value.PreviousVersion, 10),
-		CorrelationID: value.CorrelationID, OccurredAt: value.OccurredAt,
-	}
+	return mapper.ToResponse(value), nil
 }
 
 func (s *service) Search(ctx context.Context, target scope.Target, input dto.SearchInput) (dto.SearchPage, error) {
 	if _, err := authorize(ctx, target, capability.ReceiptRead); err != nil {
 		return dto.SearchPage{}, err
 	}
-	if input.PageNumber < 1 || input.PageNumber > 10000 || input.RowSize < 1 || input.RowSize > 100 ||
-		(input.ResourceType != "" && !validText(input.ResourceType, 128)) ||
-		(input.ResourceID != "" && !validText(input.ResourceID, 256)) ||
-		(input.Operation != "" && !validText(input.Operation, 128)) {
-		return dto.SearchPage{}, coreerrors.NewError(invalid)
+	if err := s.validator.SearchRules().Validate(input); err != nil {
+		return dto.SearchPage{}, err
 	}
 
 	values, err := s.repo.Search(ctx, target, input)
 	if err != nil {
-		return dto.SearchPage{}, coreerrors.Wrap(unavailable, err)
+		return dto.SearchPage{}, coreerrors.Wrap(definitions.ReceiptUnavailable, err)
 	}
 	// Reject an ownership mismatch even on the lookahead row.
 	for _, value := range values {
 		if value.ProjectID != target.ProjectID || value.TenantID != target.TenantID {
-			return dto.SearchPage{}, coreerrors.NewError(denied)
+			return dto.SearchPage{}, coreerrors.NewError(definitions.ReceiptDenied)
 		}
 	}
 	page := dto.SearchPage{
@@ -136,7 +103,7 @@ func (s *service) Search(ctx context.Context, target scope.Target, input dto.Sea
 		values = values[:input.RowSize]
 	}
 	for _, value := range values {
-		page.Records = append(page.Records, response(value))
+		page.Records = append(page.Records, mapper.ToResponse(value))
 	}
 	return page, nil
 }

@@ -50,6 +50,16 @@ func ValidateUUID(value string) error {
 	return normalize.ValidateUUID(value)
 }
 
+// IsValidUUID reports whether value is a canonical, nonzero UUID.
+func IsValidUUID(value string) bool {
+	return ValidateUUID(value) == nil
+}
+
+// IsInvalidUUID is the inverse of IsValidUUID.
+func IsInvalidUUID(value string) bool {
+	return !IsValidUUID(value)
+}
+
 func NormalizeText(value string, maxBytes int) (string, error) {
 	return normalize.NormalizeText(value, maxBytes)
 }
