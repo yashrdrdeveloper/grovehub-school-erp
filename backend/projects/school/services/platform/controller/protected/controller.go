@@ -12,6 +12,7 @@ import (
  auth "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/identity/client/authentication"
  client "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/platform/client"
  integration "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/integration/client/connection"
+ core "grovehub/libs/core/gateway"
 )
 
 // Register exposes only explicitly enumerated operations. Platform remains
@@ -60,6 +61,7 @@ func Register(mux *http.ServeMux,platform *auth.Client,activity *audit.Client,co
     }
     result,err:=platform.Business(r.Context(),op.Scope,id,input,token.Value,key)
     if errors.Is(err,auth.ErrInvalidBusinessRequest){http.Error(w,"invalid identity request",400);return}
+    if errors.Is(err,core.ErrWorkloadDenied){http.Error(w,"forbidden",403);return}
     if err!=nil{http.Error(w,"service unavailable",503);return}
     w.Header().Set("Content-Type","application/json")
     w.WriteHeader(result.Status)

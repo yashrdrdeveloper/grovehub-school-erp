@@ -86,7 +86,10 @@ func registryIdentityPolicy(config IdentityRegistryConfig) workloadPolicy {
 			return core.WorkloadClaims{}, core.ErrWorkloadDenied
 		}
 		tenant, err := config.ResolveTenant(r.Context(), proof)
-		if err != nil || utils.ValidateUUID(tenant) != nil || r.Context().Err() != nil {
+		if err != nil {
+			return core.WorkloadClaims{}, err
+		}
+		if utils.ValidateUUID(tenant) != nil || r.Context().Err() != nil {
 			return core.WorkloadClaims{}, core.ErrWorkloadDenied
 		}
 		claims.TargetScope = "TENANT"

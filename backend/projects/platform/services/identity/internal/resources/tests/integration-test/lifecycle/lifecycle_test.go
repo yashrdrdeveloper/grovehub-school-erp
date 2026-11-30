@@ -33,6 +33,8 @@ import (
 	"grovehub/services/identity/internal/app/config"
 	protected "grovehub/services/identity/internal/app/controller/authentication/protected/impl"
 	public "grovehub/services/identity/internal/app/controller/authentication/public/impl"
+	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
+	identityroutes "grovehub/services/identity/internal/app/routes"
 	"grovehub/services/identity/internal/app/entity"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	accounts "grovehub/services/identity/internal/app/repository/account/impl"
@@ -199,15 +201,6 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{DB: db, Audience: "platform"})
 	must(t, err)
 	routes := map[string]core.RoutePolicy{
-		"POST /identity/restricted/auth/login":                {Scope: "identity.auth.login"},
-		"POST /identity/restricted/auth/refresh":              {Scope: "identity.auth.refresh"},
-		"POST /identity/restricted/auth/forgot-password":      {Scope: "identity.auth.forgot"},
-		"GET /identity/restricted/auth/recovery/validate":     {Scope: "identity.auth.recovery.validate"},
-		"POST /identity/restricted/auth/recovery/exchange":    {Scope: "identity.auth.recovery.exchange"},
-		"GET /identity/restricted/auth/reset-password/status": {Scope: "identity.auth.reset.status"},
-		"POST /identity/restricted/auth/reset-password":       {Scope: "identity.auth.reset"},
-		"GET /identity/restricted/auth/me":                    {Scope: "identity.auth.me", RequireActor: true},
-		"POST /identity/restricted/auth/logout":               {Scope: "identity.auth.logout", RequireActor: true},
 		"GET /integrations/restricted/connections":            {Scope: "integration.list", RequireActor: true},
 	}
 	var scopes []string
@@ -215,6 +208,20 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		scopes = append(scopes, policy.Scope)
 	}
 	schoolKey := newKey(t, "lifecycle-school", "school", "school", scopes...)
+	identityKey := newKey(t, "lifecycle-identity", "fixture-identity", "fixture-identity")
+	identityWorkload := uuid.NewString()
+	must(t, db.Exec("INSERT INTO registry.workloads(workload_id,project_id,issuer,subject,status,updated_at) VALUES(?,?,?,?,'ACTIVE',now()-interval '1 minute')", identityWorkload, projectID, identityKey.config.Issuer, identityKey.config.Subject).Error)
+	identityPublic, err := base64.RawURLEncoding.DecodeString(identityKey.config.PublicKey)
+	must(t, err)
+	must(t, db.Exec("INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until) VALUES(?,?,?,now()-interval '1 minute',now()+interval '1 hour')", identityKey.config.KeyID, identityWorkload, identityPublic).Error)
+	for _, capability := range []string{"identity.auth.login", "identity.auth.refresh", "identity.auth.forgot", "identity.auth.recovery.validate", "identity.auth.recovery.exchange", "identity.auth.reset.status", "identity.auth.reset", "identity.auth.session.resolve"} {
+		must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,scope,capability,created_at) VALUES(?,?,?,'PROJECT',?,now()-interval '1 minute')", uuid.NewString(), identityWorkload, projectID, capability).Error)
+	}
+	for _, tenant := range []string{school, other} {
+		for _, capability := range []string{"identity.auth.me", "identity.auth.logout"} {
+			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,allow_delegation,created_at) VALUES(?,?,?,?,'TENANT',?,true,now()-interval '1 minute')", uuid.NewString(), identityWorkload, projectID, tenant, capability).Error)
+		}
+	}
 	// School's real command owns registry migrations and the HTTP listener.
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	must(t, err)
@@ -265,6 +272,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	mux.HandleFunc("POST /identity/restricted/auth/reset-password", pub.ResetPassword)
 	mux.HandleFunc("GET /identity/restricted/auth/me", prot.Me)
 	mux.HandleFunc("POST /identity/restricted/auth/logout", prot.Logout)
+	identityroutes.RegisterSessionResolution(mux, sessioncontroller.New(actor))
 	integrationModule.RegisterHTTP(mux)
 	auditModule.RegisterHTTP(mux)
 	scopedMux := http.NewServeMux()
@@ -276,7 +284,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	workloads, err := gateway.NewWorkloadVerifier(configJSON, actor, integrationModule, check)
 	must(t, err)
 	const browserOrigin = "http://127.0.0.1:4173"
-	runtime := gateway.NewExternalGateway(mux, actor, workloads, browserOrigin)
+	runtime := gateway.NewExternalGateway(mux, actor, gateway.WithRegistryIdentity(registryRuntime.Authorization(), actor, workloads), browserOrigin)
 	restricted := core.RestrictedOnly(mux, runtime)
 	var receiptAttempts atomic.Int32
 	var lostAcknowledgment atomic.Bool
@@ -321,6 +329,11 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		"SCHOOL_ALLOWED_ORIGIN=" + browserOrigin,
 		"SCHOOL_WORKLOAD_KEY_ID=" + schoolKey.config.KeyID,
 		"SCHOOL_WORKLOAD_PRIVATE_KEY=" + schoolKey.secret(),
+		"SCHOOL_IDENTITY_WORKLOAD_AUDIENCE=platform",
+		"SCHOOL_IDENTITY_WORKLOAD_ISSUER=" + identityKey.config.Issuer,
+		"SCHOOL_IDENTITY_WORKLOAD_SUBJECT=" + identityKey.config.Subject,
+		"SCHOOL_IDENTITY_WORKLOAD_KEY_ID=" + identityKey.config.KeyID,
+		"SCHOOL_IDENTITY_WORKLOAD_PRIVATE_KEY=" + identityKey.secret(),
 		"SCHOOL_REGISTRY_READ_GRANTS=" + jsonText(t, []any{map[string]any{"key": directoryKey.config, "schoolIds": []string{school, other}}}),
 		"SCHOOL_REGISTRY_RENAME_KEYS=",
 		"SCHOOL_PLATFORM_PROJECT_ID=" + projectID,

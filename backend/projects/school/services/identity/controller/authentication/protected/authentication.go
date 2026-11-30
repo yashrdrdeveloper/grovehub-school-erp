@@ -3,11 +3,13 @@ package protected
 import (
  "crypto/subtle"
  "encoding/json"
+ "errors"
  "io"
  "net/http"
  "strings"
 
  client "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/identity/client/authentication"
+ core "grovehub/libs/core/gateway"
 )
 
 type Controller struct{ platform *client.Client; origin string }
@@ -39,6 +41,7 @@ func decode(w http.ResponseWriter,r *http.Request,out any)bool{
  return true
 }
 func write(w http.ResponseWriter,result client.Result,err error){
+ if errors.Is(err,core.ErrWorkloadDenied){http.Error(w,"forbidden",403);return}
  if err!=nil{http.Error(w,"authentication unavailable",503);return}
  // Protected endpoints may only clear existing session cookies.
  if result.Status>=200&&result.Status<300{

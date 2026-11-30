@@ -12,6 +12,7 @@ import (
 
 	fixture "grovehub/launcher/internal/resources/tests/helpers/workload"
 	"grovehub/launcher/internal/src/services/gateway/operations/external/helpers"
+	"grovehub/launcher/internal/src/services/gateway/policies"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 )
@@ -19,9 +20,7 @@ import (
 // @Testing suite=LauncherExternalHelpers
 func IdentityProofSpecs() {
 	Describe("AdaptIdentityProof", func() {
-		It("maps every verified School identity-proof route to its credential format", func() {
-			ctx, err := fixture.VerifiedContext("school")
-			Expect(err).NotTo(HaveOccurred())
+		It("maps every Registry-verified identity-proof route to its credential format", func() {
 			for _, tc := range []struct{ pattern, cookie, prefix string }{
 				{"POST /identity/restricted/auth/refresh", session.RefreshCookie, ""},
 				{"GET /identity/restricted/auth/recovery/validate", "", "Recovery"},
@@ -33,6 +32,8 @@ func IdentityProofSpecs() {
 				{"GET /identity/restricted/accounts/setup/status", session.SetupCookie, ""},
 				{"POST /identity/restricted/accounts/setup", session.SetupCookie, ""},
 			} {
+				capability, _, _ := policies.IdentityRegistryPolicy(tc.pattern)
+				ctx := projectProofContext(capability)
 				method, path, _ := strings.Cut(tc.pattern, " ")
 				request := httptest.NewRequest(method, path, nil).WithContext(ctx)
 				request.Pattern = tc.pattern
@@ -62,10 +63,12 @@ func IdentityProofSpecs() {
 			foreign, err := fixture.VerifiedContext("internal-tool")
 			Expect(err).NotTo(HaveOccurred())
 			Expect(helpers.AdaptIdentityProof(request.WithContext(foreign))).To(BeFalse())
-			school, err := fixture.VerifiedContext("school")
+			legacy, err := fixture.VerifiedContext("school")
 			Expect(err).NotTo(HaveOccurred())
+			Expect(helpers.AdaptIdentityProof(request.WithContext(legacy))).To(BeFalse())
+			verified := projectProofContext("identity.auth.refresh")
 			for _, values := range [][]string{nil, {""}, {"a", "b"}, {strings.Repeat("x", 2049)}, {"a b"}, {"a,b"}, {"a;b"}} {
-				r := request.Clone(school)
+				r := request.Clone(verified)
 				r.Header.Del("X-GH-Identity-Proof")
 				for _, value := range values {
 					r.Header.Add("X-GH-Identity-Proof", value)
@@ -125,4 +128,13 @@ func TestRegistryIdentityProof(t *testing.T) {
 			}
 		}
 	}
+}
+
+func projectProofContext(capability string) context.Context {
+	ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
+		Target: scope.Target{Level: scope.Project, ProjectID: "project-a"}, Capability: capability,
+		CallerProjectID: "project-a", PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
+	})
+	Expect(err).NotTo(HaveOccurred())
+	return ctx
 }

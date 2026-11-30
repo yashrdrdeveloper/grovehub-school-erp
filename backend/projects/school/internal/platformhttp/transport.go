@@ -5,9 +5,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+
+	core "grovehub/libs/core/gateway"
 )
 
 const MaxResponseBytes = 1 << 20
@@ -83,7 +86,10 @@ func(t boundedTransport) RoundTrip(req *http.Request)(*http.Response,error){
 }
 
 func SDKResult(resp *http.Response, callErr error)(Result,error){
-	if resp==nil||resp.Body==nil{return Result{},fmt.Errorf("platform unavailable")}
+	if resp==nil||resp.Body==nil{
+		if errors.Is(callErr, core.ErrWorkloadDenied) { return Result{}, core.ErrWorkloadDenied }
+		return Result{},fmt.Errorf("platform unavailable")
+	}
 	defer resp.Body.Close()
 	if resp.StatusCode<300&&callErr!=nil{return Result{},fmt.Errorf("invalid platform success response")}
 	body,err:=io.ReadAll(io.LimitReader(resp.Body,MaxResponseBytes+1))

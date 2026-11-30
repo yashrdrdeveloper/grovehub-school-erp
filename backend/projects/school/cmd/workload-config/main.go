@@ -6,6 +6,9 @@ import (
  "crypto/rand"
  "encoding/base64"
  "encoding/json"
+ "encoding/hex"
+ "strings"
+ "grovehub/libs/core/utils"
  "fmt"
  "log"
  "os"
@@ -16,37 +19,51 @@ import (
 type policy struct { Scope string; RequireActor bool }
 type keyConfig struct { KeyID, PublicKey, Issuer, Subject string; Scopes []string; AllowDelegation bool }
 type config struct { Keys []keyConfig; Routes map[string]policy }
-func run(dir string)error{
+func run(dir, project, tenant string)error{
+ if utils.ValidateUUID(project)!=nil || utils.ValidateUUID(tenant)!=nil {return fmt.Errorf("existing project and tenant UUIDs required") }
  if err:=os.Mkdir(dir,0700);err!=nil{return err}
  pub,priv,err:=ed25519.GenerateKey(rand.Reader);if err!=nil{return err}
  routes:=map[string]policy{
  "GET /integrations/restricted/connections/oauth/{provider}/callback":{"integration.oauth.callback",false},
- "POST /identity/restricted/auth/login":{"identity.auth.login",false},
- "POST /identity/restricted/auth/forgot-password":{"identity.auth.forgot",false},
- "POST /identity/restricted/auth/refresh":{"identity.auth.refresh",false},
- "GET /identity/restricted/auth/recovery/validate":{"identity.auth.recovery.validate",false},
- "GET /identity/restricted/auth/invitations/validate":{"identity.auth.invitation.validate",false},
- "POST /identity/restricted/auth/recovery/exchange":{"identity.auth.recovery.exchange",false},
- "POST /identity/restricted/auth/invitations/exchange":{"identity.auth.invitation.exchange",false},
- "GET /identity/restricted/auth/reset-password/status":{"identity.auth.reset.status",false},
- "POST /identity/restricted/auth/reset-password":{"identity.auth.reset",false},
- "GET /identity/restricted/accounts/setup/status":{"identity.auth.setup.status",false},
- "POST /identity/restricted/accounts/setup":{"identity.auth.setup",false},
- "POST /identity/restricted/auth/logout":{"identity.auth.logout",true},
- "POST /identity/restricted/auth/logout-all":{"identity.auth.logout.all",true},
- "POST /identity/restricted/auth/change-password":{"identity.auth.change.password",true},
- "POST /identity/restricted/auth/reauthenticate":{"identity.auth.reauthenticate",true},
- "GET /identity/restricted/auth/sessions":{"identity.auth.sessions",true},
- "DELETE /identity/restricted/auth/sessions/{sessionId}":{"identity.auth.sessions.revoke",true},
- "GET /identity/restricted/auth/me":{"identity.auth.me",true},
  }
- for _,op:=range business.Operations(){routes[op.Method+" "+op.RestrictedPath()]=policy{op.Scope,true}}
+ for _,op:=range business.Operations(){if !strings.HasPrefix(op.Scope,"identity."){routes[op.Method+" "+op.RestrictedPath()]=policy{op.Scope,true}}}
  scopes:=make([]string,0,len(routes));for _,p:=range routes{scopes=append(scopes,p.Scope)};sort.Strings(scopes)
  const id="school-dev"
  raw,err:=json.Marshal(config{Keys:[]keyConfig{{KeyID:id,PublicKey:base64.RawURLEncoding.EncodeToString(pub),Issuer:"school",Subject:"school",Scopes:scopes}},Routes:routes});if err!=nil{return err}
  platform:="PLATFORM_WORKLOAD_CONFIG='"+string(raw)+"'\n"
  if err:=os.WriteFile(filepath.Join(dir,"platform.env"),[]byte(platform),0600);err!=nil{return err}
  school:="PLATFORM_ORIGIN=http://127.0.0.1:8080\nSCHOOL_ALLOWED_ORIGIN=http://127.0.0.1:4173\nSCHOOL_WORKLOAD_KEY_ID="+id+"\nSCHOOL_WORKLOAD_PRIVATE_KEY="+base64.RawURLEncoding.EncodeToString(priv)+"\n"
- return os.WriteFile(filepath.Join(dir,"school.env"),[]byte(school),0600)
+ identityPub,identityPriv,err:=ed25519.GenerateKey(rand.Reader)
+ if err!=nil{return err}
+ const identityID="school-identity-dev"
+ school+="SCHOOL_PLATFORM_PROJECT_ID="+project+"\nSCHOOL_IDENTITY_WORKLOAD_AUDIENCE=platform\nSCHOOL_IDENTITY_WORKLOAD_ISSUER=school-identity-dev\nSCHOOL_IDENTITY_WORKLOAD_SUBJECT=school-identity-dev\nSCHOOL_IDENTITY_WORKLOAD_KEY_ID="+identityID+"\nSCHOOL_IDENTITY_WORKLOAD_PRIVATE_KEY="+base64.RawURLEncoding.EncodeToString(identityPriv)+"\n"
+ if err:=os.WriteFile(filepath.Join(dir,"school.env"),[]byte(school),0600);err!=nil{return err}
+ return os.WriteFile(filepath.Join(dir,"identity-grants.sql"),[]byte(identityGrants(project,tenant,hex.EncodeToString(identityPub))),0600)
 }
-func main(){if len(os.Args)!=2{log.Fatal("usage: workload-config NEW_DIRECTORY")};if err:=run(os.Args[1]);err!=nil{log.Fatal(err)};fmt.Println("Development configuration created in",os.Args[1])}
+func main(){if len(os.Args)!=4{log.Fatal("usage: workload-config NEW_DIRECTORY PROJECT_UUID TENANT_UUID")};if err:=run(os.Args[1],os.Args[2],os.Args[3]);err!=nil{log.Fatal(err)};fmt.Println("Development configuration created in",os.Args[1])}
+
+ // identityGrants produces a reviewable, one-time transaction containing only
+ // public material and explicit grants for an existing development tenant.
+ func identityGrants(project,tenant,publicHex string)string{
+  return fmt.Sprintf(`BEGIN;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM registry.tenants t JOIN registry.projects p ON p.project_id=t.project_id WHERE p.project_id='%s' AND t.tenant_id='%s' AND p.status='ACTIVE' AND t.status='ACTIVE') THEN
+  RAISE EXCEPTION 'active project and tenant required';
+ END IF;
+END $$;
+INSERT INTO registry.workloads(workload_id,project_id,issuer,subject,status)
+VALUES(gen_random_uuid(),'%s','school-identity-dev','school-identity-dev','ACTIVE');
+INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until)
+SELECT 'school-identity-dev',workload_id,decode('%s','hex'),now(),now()+interval '30 days'
+FROM registry.workloads WHERE issuer='school-identity-dev' AND subject='school-identity-dev';
+INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,scope,capability)
+SELECT gen_random_uuid(),w.workload_id,w.project_id,'PROJECT',c.capability
+FROM registry.workloads w CROSS JOIN unnest(ARRAY['identity.auth.login', 'identity.auth.forgot', 'identity.auth.refresh', 'identity.auth.recovery.validate', 'identity.auth.invitation.validate', 'identity.auth.recovery.exchange', 'identity.auth.invitation.exchange', 'identity.auth.reset.status', 'identity.auth.reset', 'identity.auth.setup.status', 'identity.auth.setup', 'identity.auth.session.resolve']) AS c(capability)
+WHERE w.issuer='school-identity-dev' AND w.subject='school-identity-dev';
+INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,allow_delegation)
+SELECT gen_random_uuid(),w.workload_id,w.project_id,'%s','TENANT',c.capability,true
+FROM registry.workloads w CROSS JOIN unnest(ARRAY['identity.auth.logout', 'identity.auth.logout.all', 'identity.auth.change.password', 'identity.auth.reauthenticate', 'identity.auth.sessions', 'identity.auth.sessions.revoke', 'identity.auth.me', 'identity.accounts.create', 'identity.accounts.search', 'identity.accounts.roles', 'identity.accounts.get', 'identity.accounts.person', 'identity.accounts.update', 'identity.accounts.suspend', 'identity.accounts.activate', 'identity.accounts.deactivate', 'identity.accounts.resend', 'identity.accountroles.get', 'identity.accountroles.preview', 'identity.approvals.history', 'identity.approvals.inbox', 'identity.approvals.count', 'identity.approvals.get', 'identity.approvals.lifecycle', 'identity.approvals.permissions', 'identity.approvals.assignments', 'identity.approvals.approve', 'identity.approvals.reject', 'identity.approvals.cancel', 'identity.approvals.execute', 'identity.capabilities.me', 'identity.capabilities.permissions', 'identity.roles.create', 'identity.roles.update', 'identity.roles.search', 'identity.roles.get', 'identity.roles.permissions', 'identity.roles.preview']) AS c(capability)
+WHERE w.issuer='school-identity-dev' AND w.subject='school-identity-dev';
+COMMIT;
+`,project,tenant,project,publicHex,tenant)
+ }

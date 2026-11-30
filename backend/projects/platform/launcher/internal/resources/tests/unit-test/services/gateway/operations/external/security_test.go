@@ -10,9 +10,9 @@ import (
 	. "github.com/onsi/gomega"
 	"go.uber.org/mock/gomock"
 
-	fixture "grovehub/launcher/internal/resources/tests/helpers/workload"
 	mock "grovehub/launcher/internal/resources/tests/mocks/gateway/external"
 	external "grovehub/launcher/internal/src/services/gateway/operations/external/impl"
+	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 )
 
@@ -108,7 +108,10 @@ func SecuritySpecs() {
 				Expect(cookie.Value).To(Equal("proof"))
 				w.WriteHeader(204)
 			})
-			verified, err := fixture.VerifiedContext("school")
+			verified, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
+				Target: scope.Target{Level: scope.Project, ProjectID: "project-a"}, Capability: "identity.auth.refresh",
+				CallerProjectID: "project-a", PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
+			})
 			Expect(err).NotTo(HaveOccurred())
 			workload := mock.NewMockWorkloadVerifier(gomock.NewController(GinkgoT()))
 			gomock.InOrder(
