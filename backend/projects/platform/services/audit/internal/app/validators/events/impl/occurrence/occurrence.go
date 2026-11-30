@@ -1,7 +1,6 @@
 package occurrence
 
 import (
-	"encoding/json"
 	"strings"
 
 	coreevents "grovehub/libs/core/events"
@@ -9,20 +8,17 @@ import (
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
 	client "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/validators/events"
-	"grovehub/services/audit/internal/app/validators/events/constants"
 	"grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
-	var event coreevents.Envelope[client.Activity]
-	if len(raw) > constants.MaxPayloadBytes || json.Unmarshal(raw, &event) != nil ||
-		event.EventType != eventtypes.ActivityOccurred || event.Version != constants.EnvelopeVersion {
-		return event, events.ErrInvalidEvent
+	event, err := helpers.DecodeEnvelope[client.Activity](raw, eventtypes.ActivityOccurred)
+	if err != nil {
+		return event, err
 	}
 
 	data := event.Data
-	if utils.IsInvalidUUID(event.ProjectID) || utils.IsInvalidUUID(data.OccurrenceID) || event.EventID != data.OccurrenceID ||
-		utils.IsInvalidUUID(data.AssetID) || event.AggregateID != data.AssetID ||
+	if event.EventID != data.OccurrenceID || event.AggregateID != data.AssetID ||
 		(data.ActorID != "" && utils.IsInvalidUUID(data.ActorID)) ||
 		(data.PersonID != "" && utils.IsInvalidUUID(data.PersonID)) ||
 		data.AssetVersion < 0 || data.TenantID == "" ||

@@ -8,11 +8,10 @@ import (
 	"regexp"
 	"strings"
 
-	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/entity"
 	validator "grovehub/services/audit/internal/app/validators/events"
-	"grovehub/services/audit/internal/app/validators/events/constants"
+	"grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 type Projector func(context.Context, []byte) (entity.Activity, error)
@@ -97,12 +96,9 @@ func (c *Catalog) Project(ctx context.Context, kind string, raw []byte) (entity.
 		return entity.Activity{}, validator.ErrInvalidEvent
 	}
 
-	var envelope coreevents.Envelope[json.RawMessage]
-	if len(raw) > constants.MaxPayloadBytes || json.Unmarshal(raw, &envelope) != nil ||
-		envelope.EventType != kind || envelope.Version != constants.EnvelopeVersion ||
-		utils.ValidateUUID(envelope.ProjectID) != nil || utils.ValidateUUID(envelope.EventID) != nil || utils.ValidateUUID(envelope.AggregateID) != nil ||
-		envelope.OccurredAt.IsZero() {
-		return entity.Activity{}, validator.ErrInvalidEvent
+	envelope, err := helpers.DecodeEnvelope[json.RawMessage](raw, kind)
+	if err != nil {
+		return entity.Activity{}, err
 	}
 
 	value, err := registration.Project(ctx, raw)
@@ -114,7 +110,7 @@ func (c *Catalog) Project(ctx context.Context, kind string, raw []byte) (entity.
 	}
 	if value.ProjectID != envelope.ProjectID || value.SourceEventID != envelope.EventID || value.AssetID != envelope.AggregateID ||
 		value.AuditType != kind || !value.OccurredAt.Equal(envelope.OccurredAt) ||
-		utils.ValidateUUID(value.AuditID) != nil || value.TenantID == "" ||
+		utils.IsInvalidUUID(value.AuditID) || value.TenantID == "" ||
 		strings.TrimSpace(value.TenantID) != value.TenantID || len(value.TenantID) > 128 ||
 		value.Source == "" || value.AssetType == "" || value.Operation == "" {
 		return entity.Activity{}, validator.ErrInvalidEvent

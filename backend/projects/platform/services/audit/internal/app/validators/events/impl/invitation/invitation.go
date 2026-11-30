@@ -1,7 +1,6 @@
 package invitation
 
 import (
-	"encoding/json"
 	"strings"
 
 	coreevents "grovehub/libs/core/events"
@@ -9,15 +8,13 @@ import (
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
 	client "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/validators/events"
-	"grovehub/services/audit/internal/app/validators/events/constants"
+	"grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 func Invitation(raw []byte) (coreevents.Envelope[client.InvitationEvent], error) {
-	var event coreevents.Envelope[client.InvitationEvent]
-	if len(raw) > constants.MaxPayloadBytes || json.Unmarshal(raw, &event) != nil ||
-		event.EventType != eventtypes.InvitationDelivery || event.Version != constants.EnvelopeVersion ||
-		utils.IsInvalidUUID(event.ProjectID) || utils.IsInvalidUUID(event.EventID) || utils.IsInvalidUUID(event.AggregateID) || event.OccurredAt.IsZero() {
-		return event, events.ErrInvalidEvent
+	event, err := helpers.DecodeEnvelope[client.InvitationEvent](raw, eventtypes.InvitationDelivery)
+	if err != nil {
+		return event, err
 	}
 
 	data := event.Data

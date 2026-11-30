@@ -1,22 +1,20 @@
 package identity
 
 import (
-	"encoding/json"
 	"strings"
 
 	coreevents "grovehub/libs/core/events"
-	"grovehub/libs/core/utils"
 	dto "grovehub/services/audit/internal/app/dto/events"
 	"grovehub/services/audit/internal/app/validators/events"
-	"grovehub/services/audit/internal/app/validators/events/constants"
+	"grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 func Identity(expectedType, assetType string, raw []byte) (coreevents.Envelope[dto.Payload], string, error) {
-	var event coreevents.Envelope[dto.Payload]
-	if len(raw) > constants.MaxPayloadBytes || json.Unmarshal(raw, &event) != nil ||
-		event.EventType != expectedType || event.Version != constants.EnvelopeVersion ||
-		utils.IsInvalidUUID(event.ProjectID) || utils.IsInvalidUUID(event.EventID) || utils.IsInvalidUUID(event.AggregateID) ||
-		event.OccurredAt.IsZero() || event.Data.New == nil || event.Data.New.Version < 1 {
+	event, err := helpers.DecodeEnvelope[dto.Payload](raw, expectedType)
+	if err != nil {
+		return event, "", err
+	}
+	if event.Data.New == nil || event.Data.New.Version < 1 {
 		return event, "", events.ErrInvalidEvent
 	}
 
