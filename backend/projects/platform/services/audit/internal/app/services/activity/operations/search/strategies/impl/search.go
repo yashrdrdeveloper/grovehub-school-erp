@@ -11,6 +11,7 @@ import (
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	mapper "grovehub/services/audit/internal/app/mappers/activity"
+	mapperimpl "grovehub/services/audit/internal/app/mappers/activity/impl"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/activity"
 	"grovehub/services/audit/internal/app/services/activity/helpers"
@@ -26,12 +27,13 @@ type Searcher struct {
 	repository repo.Repository
 	access     session.ProtectedRouteAuthorizer
 	validator  validator.ActivityValidator
+	mapper     mapper.ActivityMapper
 }
 
 var _ strategies.SearchStrategy = (*Searcher)(nil)
 
 func New(repository repo.Repository, access session.ProtectedRouteAuthorizer, rules validator.ActivityValidator) strategies.SearchStrategy {
-	return &Searcher{repository: repository, access: access, validator: rules}
+	return &Searcher{repository: repository, access: access, validator: rules, mapper: mapperimpl.NewActivityMapper()}
 }
 
 func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) corepipeline.Outcome[dto.Page] {
@@ -73,7 +75,7 @@ func (strategy *Searcher) Query(ctx context.Context, state *flows.Search) corepi
 func (strategy *Searcher) MapResponse(_ context.Context, state *flows.Search) corepipeline.Outcome[dto.Page] {
 	rows := state.Rows
 	result := dto.Page{
-		Items:    mapper.ToResponses(rows.Items),
+		Items:    strategy.mapper.ToResponses(rows.Items),
 		PageInfo: coresearch.NewPageResponse(state.Query, rows),
 	}
 	if rows.HasNext && len(rows.Items) > 0 {

@@ -13,6 +13,7 @@ import (
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	mapper "grovehub/services/audit/internal/app/mappers/receipt"
+	mapperimpl "grovehub/services/audit/internal/app/mappers/receipt/impl"
 	repository "grovehub/services/audit/internal/app/repository/receipt"
 	"grovehub/services/audit/internal/app/services/receipt"
 	validator "grovehub/services/audit/internal/app/validators/receipt"
@@ -22,10 +23,11 @@ import (
 type service struct {
 	repo      repository.Repository
 	validator validator.ReceiptValidator
+	mapper    mapper.ReceiptMapper
 }
 
 func New(repo repository.Repository) receipt.Service {
-	return &service{repo: repo, validator: validatorimpl.New()}
+	return &service{repo: repo, validator: validatorimpl.New(), mapper: mapperimpl.NewReceiptMapper()}
 }
 
 func authorize(ctx context.Context, target scope.Target, capability string) (scope.Execution, error) {
@@ -47,7 +49,7 @@ func (s *service) Write(ctx context.Context, target scope.Target, input dto.Inpu
 	if err := s.validator.WriteRules().Validate(input); err != nil {
 		return err
 	}
-	err = s.repo.Insert(ctx, mapper.ToEntity(target, execution.WorkloadID, input))
+	err = s.repo.Insert(ctx, s.mapper.ToEntity(target, execution.WorkloadID, input))
 	if errors.Is(err, repository.ErrConflict) {
 		return coreerrors.NewError(definitions.ReceiptConflict)
 	}
@@ -74,7 +76,7 @@ func (s *service) Get(ctx context.Context, target scope.Target, executionID stri
 	if value.ProjectID != target.ProjectID || value.TenantID != target.TenantID || value.ExecutionID != executionID {
 		return dto.Response{}, coreerrors.NewError(definitions.ReceiptDenied)
 	}
-	return mapper.ToResponse(value), nil
+	return s.mapper.ToResponse(value), nil
 }
 
 func (s *service) Search(ctx context.Context, target scope.Target, input dto.SearchInput) (dto.SearchPage, error) {
@@ -103,7 +105,7 @@ func (s *service) Search(ctx context.Context, target scope.Target, input dto.Sea
 		values = values[:input.RowSize]
 	}
 	for _, value := range values {
-		page.Records = append(page.Records, mapper.ToResponse(value))
+		page.Records = append(page.Records, s.mapper.ToResponse(value))
 	}
 	return page, nil
 }

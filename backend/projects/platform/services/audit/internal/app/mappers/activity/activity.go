@@ -5,33 +5,23 @@ import (
 	"grovehub/services/audit/internal/app/entity"
 )
 
-func ToResponse(value entity.Activity) dto.ActivityResponse {
-	return dto.ActivityResponse{
-		AuditID:          value.AuditID,
-		SourceEventID:    value.SourceEventID,
-		AssetType:        value.AssetType,
-		AssetID:          value.AssetID,
-		AuditType:        value.AuditType,
-		Operation:        value.Operation,
-		Source:           value.Source,
-		OccurrenceID:     value.OccurrenceID,
-		AssetVersion:     value.AssetVersion,
-		ActorID:          value.ActorID,
-		SubjectAccountID: value.SubjectAccountID,
-		PersonID:         value.PersonID,
-		Data:             value.Data,
-		OccurredAt:       value.OccurredAt,
-		IngestedAt:       value.IngestedAt,
-	}
-}
-
-func ToResponses(values []entity.Activity) []dto.ActivityResponse {
-	if values == nil {
-		return nil
-	}
-	result := make([]dto.ActivityResponse, 0, len(values))
-	for _, value := range values {
-		result = append(result, ToResponse(value))
-	}
-	return result
+// @Mapper ActivityMapper
+type ActivityMapper interface {
+	// @Mapping AuditID=value.AuditID
+	// @Mapping SourceEventID=value.SourceEventID
+	// @Mapping AssetType=value.AssetType
+	// @Mapping AssetID=value.AssetID
+	// @Mapping AuditType=value.AuditType
+	// @Mapping Operation=value.Operation
+	// @Mapping Source=value.Source
+	// @Mapping OccurrenceID=value.OccurrenceID
+	// @Mapping AssetVersion=value.AssetVersion
+	// @Mapping ActorID=value.ActorID
+	// @Mapping SubjectAccountID=value.SubjectAccountID
+	// @Mapping PersonID=value.PersonID
+	// @Mapping Data=value.Data
+	// @Mapping OccurredAt=value.OccurredAt
+	// @Mapping IngestedAt=value.IngestedAt
+	ToResponse(value entity.Activity) dto.ActivityResponse
+	ToResponses(values []entity.Activity) []dto.ActivityResponse
 }
