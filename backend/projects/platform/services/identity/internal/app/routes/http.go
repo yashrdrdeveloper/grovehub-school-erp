@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	sessionrestricted "grovehub/services/identity/internal/app/controller/session/restricted"
 	capabilityprotected "grovehub/services/identity/internal/app/controller/capability/protected"
 	roleprotected "grovehub/services/identity/internal/app/controller/role/protected"
 	accountroleprotected "grovehub/services/identity/internal/app/controller/accountrole/protected"
@@ -25,4 +26,8 @@ func RegisterHTTP(mux *http.ServeMux, publicAuth authpublic.AuthenticationContro
 	registerProtectedAccountRoleRoutes(mux, accountroleController)
 	registerProtectedApprovalRoutes(mux, approvalController)
 	registerProtectedCapabilityRoutes(mux, capabilityController)
+}
+
+func RegisterSessionResolution(mux *http.ServeMux, controller sessionrestricted.SessionController) {
+	registerRestrictedSessionRoutes(mux, controller)
 }

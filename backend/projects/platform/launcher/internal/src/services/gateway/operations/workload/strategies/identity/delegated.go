@@ -20,7 +20,6 @@ type ActorVerifier interface {
 }
 
 // Delegated verifies exact tenant grants for actor-required Identity routes.
-// It is a standalone strategy until project clients sign tenant-bound calls.
 // No static credential or asserted actor is accepted by this strategy.
 type Delegated struct {
 	registry authorization.Verifier

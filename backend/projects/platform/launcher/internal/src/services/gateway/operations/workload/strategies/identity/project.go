@@ -16,8 +16,8 @@ import (
 // The Registry must verify the same target in the signed credential and grant.
 const ProjectHeader = "X-GH-Project-ID"
 
-// Project verifies the pre-session Identity workload operations. It remains
-// standalone until consuming project clients sign project-bound requests.
+// Project verifies the pre-session Identity workload operations. It requires a
+// signed project-bound credential on every request.
 type Project struct {
 	registry authorization.Verifier
 }

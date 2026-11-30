@@ -34,7 +34,18 @@ func registerIdentity(mux *http.ServeMux) error {
 	newClient := func(policy workloadPolicy) (*http.Client, error) {
 		return core.NewWorkloadHTTPClient(&core.WorkloadTransport{Origin: origin, KeyID: os.Getenv("SCHOOL_WORKLOAD_KEY_ID"), Issuer: "school", Subject: "school", Audience: "platform", PrivateKey: ed25519.PrivateKey(key), Base: platformhttp.ProofTransport{}, Policy: policy})
 	}
-	identityHTTP, err := newClient(identityPolicy)
+	identityKey, err := base64.RawURLEncoding.DecodeString(os.Getenv("SCHOOL_IDENTITY_WORKLOAD_PRIVATE_KEY"))
+	if err != nil || len(identityKey) != ed25519.PrivateKeySize {
+		return fmt.Errorf("invalid Registry Identity workload key")
+	}
+	identityHTTP, err := NewRegistryIdentityClient(IdentityRegistryConfig{
+		Origin: origin, ProjectID: os.Getenv("SCHOOL_PLATFORM_PROJECT_ID"),
+		Audience: os.Getenv("SCHOOL_IDENTITY_WORKLOAD_AUDIENCE"),
+		Issuer: os.Getenv("SCHOOL_IDENTITY_WORKLOAD_ISSUER"),
+		Subject: os.Getenv("SCHOOL_IDENTITY_WORKLOAD_SUBJECT"),
+		KeyID: os.Getenv("SCHOOL_IDENTITY_WORKLOAD_KEY_ID"),
+		PrivateKey: ed25519.PrivateKey(identityKey),
+	})
 	if err != nil {
 		return err
 	}

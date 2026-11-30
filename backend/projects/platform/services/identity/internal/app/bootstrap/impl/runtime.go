@@ -9,6 +9,8 @@ import (
 
 	schoolgateway "grovehub/libs/platform/session"
 	accountclient "grovehub/services/identity/client/account"
+	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
+	"grovehub/services/identity/internal/app/routes"
 	"grovehub/services/identity/internal/app/bootstrap"
 	security "grovehub/services/identity/internal/app/services/security"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
@@ -29,6 +31,7 @@ var _ bootstrap.Runtime = (*runtime)(nil)
 
 func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
 	module.routes.RegisterHTTP(mux)
+	routes.RegisterSessionResolution(mux, sessioncontroller.New(module.verifier))
 }
 
 func (module *runtime) VerifyAccess(ctx context.Context, secret string) (schoolgateway.Principal, error) {

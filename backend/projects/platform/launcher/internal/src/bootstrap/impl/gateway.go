@@ -19,6 +19,5 @@ func (b *builder) newGateway(mux *http.ServeMux, modules serviceModules, tenantC
 		return nil, fmt.Errorf("initialize workload gateway: %w", err)
 	}
 
-	identitystrategy.RegisterSessionResolution(mux, modules.identity)
-	return gatewayimpl.New(mux, modules.identity, foundation.WithRegistry(registry, identitystrategy.WithSessionResolution(registry, workloads)), b.config.AllowedOrigin, nil, modules.identity.RouteLimits()), nil
+	return gatewayimpl.New(mux, modules.identity, foundation.WithRegistry(registry, identitystrategy.WithRegistry(registry, modules.identity, workloads)), b.config.AllowedOrigin, nil, modules.identity.RouteLimits()), nil
 }
