@@ -10,11 +10,11 @@ Pinned source commit: 00c797e93f3593afd61f09c74c1d785205f17fb3. Generated from r
 | Infrastructure | 61 | 47 | 6 | 7 | 1 | 0 | 0 | 0 |
 | Integration | 254 | 197 | 42 | 8 | 6 | 1 | 0 | 0 |
 | Registry | 119 | 90 | 13 | 1 | 14 | 1 | 0 | 0 |
-| Core Utils | 18 | 18 | 10 | 1 | 0 | 0 | 0 | 8 |
-| Core HTTP | 41 | 15 | 26 | 1 | 0 | 0 | 0 | 2 |
-| Core Errors | 21 | 21 | 12 | 1 | 0 | 0 | 0 | 2 |
-| Platform Scope | 5 | 5 | 1 | 1 | 0 | 0 | 0 | 0 |
-| Platform Session | 17 | 17 | 9 | 1 | 0 | 0 | 0 | 0 |
+| Core Utils | 18 | 7 | 10 | 1 | 0 | 0 | 0 | 18 |
+| Core HTTP | 41 | 14 | 26 | 1 | 0 | 0 | 0 | 15 |
+| Core Errors | 21 | 8 | 12 | 1 | 0 | 0 | 0 | 21 |
+| Platform Scope | 5 | 3 | 1 | 1 | 0 | 0 | 0 | 5 |
+| Platform Session | 17 | 7 | 9 | 1 | 0 | 0 | 0 | 17 |
 
 Remaining shared libraries, launcher, cmd, and project consumer reference inventory is pending; see [audit ledger](REFACTOR_AUDIT_LEDGER.md).
 
