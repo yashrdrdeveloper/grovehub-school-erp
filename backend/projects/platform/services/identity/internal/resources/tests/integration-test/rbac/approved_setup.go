@@ -6,6 +6,7 @@ import (
 	"crypto/cipher"
 	"encoding/json"
 	"errors"
+	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
 	"net/url"
@@ -131,10 +132,31 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	proof := query.Get("proof")
 	exchangeOperation := exchangeimpl.New(accountimpl.New(db), tokens, coredatabase.NewUnitOfWork(db))
-	proofs := eligibility.NewProofGuard(tenant, accounts, tokens, locker, readiness, assignments, snapshots)
-	disabledProofs := eligibility.NewProofGuard("", accounts, tokens, locker, readiness, assignments, snapshots)
+	// The verified execution supplies the tenant, not a configured cutover tenant.
+	proofs := eligibility.NewProofGuard("", accounts, tokens, locker, readiness, assignments, snapshots)
+	disabledProofs := eligibility.NewProofGuard("", accounts, tokens, locker, nil, assignments, snapshots)
 	disabledAuth := authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, disabledProofs)
 	_, err = disabledAuth.Exchange(ctx, proof, "invitation")
+	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
+	// Neither an unscoped caller nor a foreign verified tenant can exchange the proof.
+	unscoped := context.Background()
+	_, err = authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, proofs).Exchange(unscoped, proof, "invitation")
+	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
+	foreign := scopedSystem(ctx, "foreign-tenant")
+	_, err = authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, proofs).Exchange(foreign, proof, "invitation")
+	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
+	// A live Registry lookup must agree with the verified project, even
+	// when the proof is valid for a tenant of a different project.
+	projectCtx := schoolgateway.WithTenantStateLookup(context.Background(), func(context.Context, string) (schoolgateway.TenantState, error) {
+		return schoolgateway.TenantState{ProjectID: testProjectID, Active: true, Generation: 1}, nil
+	})
+	projectCtx, err = scope.WithVerifiedExecution(projectCtx, scope.Execution{
+		Target: scope.Target{Level: scope.Project, ProjectID: "22222222-2222-4222-8222-222222222222"},
+		Capability: "identity.auth.invitation.exchange", CallerProjectID: "22222222-2222-4222-8222-222222222222",
+		PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
+	})
+	Expect(err).NotTo(HaveOccurred())
+	_, err = authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, proofs).Exchange(projectCtx, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	enabledAuth := authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, proofs)
 	grant, err := enabledAuth.Exchange(ctx, proof, "invitation")

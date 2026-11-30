@@ -54,7 +54,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	initial, err := operation.accounts.FindByID(ctx, proof.AccountID)
-	if err != nil || initial.TenantID == nil || *initial.TenantID == "" {
+	if err != nil || initial.AccountID != proof.AccountID || initial.TenantID == nil || *initial.TenantID == "" || initial.Status != entity.PendingSetup || initial.Version != *proof.AccountVersion {
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	tenantID := *initial.TenantID
@@ -71,7 +71,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err != nil {
 			return err
 		}
-		if current.TenantID == nil || *current.TenantID != tenantID || current.Version != *proof.AccountVersion {
+		if current.AccountID != proof.AccountID || current.TenantID == nil || *current.TenantID != tenantID || current.Version != *proof.AccountVersion {
 			return tokens.ErrInvalidToken
 		}
 		if schoolgateway.CheckTenantSession(tx, tenantID, proof.SessionGeneration) != nil { return tokens.ErrInvalidToken }
