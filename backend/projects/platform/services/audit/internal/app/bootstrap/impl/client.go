@@ -37,5 +37,5 @@ func (c *httpClient) Receipt() receipt.Client {
 }
 
 func NewProducer(store messaging.EventStore, policy producer.Policy) producer.Client {
-	return producerimpl.NewProducerClient(serviceimpl.New(store, policy))
+	return producerimpl.NewProducerClient(serviceimpl.New(messaging.BindEventSource(store, policy.Source), policy))
 }

@@ -46,6 +46,14 @@ type EventStore interface {
 	Enqueue(ctx context.Context, event Event) error
 }
 
+// BindEventSource binds an event store to a source chosen at service composition.
+// The Infrastructure repository derives reserved provenance from this adapter.
+func BindEventSource(store EventStore, source string) EventStore {
+	return helpers.BindSource(store, source)
+}
+
+const ProducerSourceMetadata = constants.ProducerSource
+
 type Publisher interface {
 	Publish(ctx context.Context, topic string, payload []byte, metadata map[string]string) error
 }

@@ -47,7 +47,7 @@ func TestOccurrenceDeliveryRequiresMatchingSource(t *testing.T) {
 	}
 	metadata := map[string]string{
 		"scope-level": "TENANT", "project-id": "project",
-		"tenant-id": "tenant", "event-id": "event", "source": "identity",
+		"tenant-id": "tenant", "event-id": "event", "source": "identity", "producer-source": "identity",
 	}
 	if !helpers.MatchesDelivery(entry, metadata) {
 		t.Fatal("matching occurrence source rejected")
@@ -61,6 +61,15 @@ func TestOccurrenceDeliveryRequiresMatchingSource(t *testing.T) {
 		t.Fatal("missing occurrence source accepted")
 	}
 	metadata["source"] = "identity"
+	delete(metadata, "producer-source")
+	if helpers.MatchesDelivery(entry, metadata) {
+		t.Fatal("missing bound producer source accepted")
+	}
+	metadata["producer-source"] = "integration"
+	if helpers.MatchesDelivery(entry, metadata) {
+		t.Fatal("foreign bound producer source accepted")
+	}
+	metadata["producer-source"] = "identity"
 	metadata["Source"] = "identity"
 	if helpers.MatchesDelivery(entry, metadata) {
 		t.Fatal("ambiguous occurrence source accepted")

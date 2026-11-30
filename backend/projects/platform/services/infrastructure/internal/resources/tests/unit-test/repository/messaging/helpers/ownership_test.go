@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"grovehub/libs/platform/scope"
+	"grovehub/services/infrastructure/client/messaging"
 	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
 	"grovehub/services/infrastructure/internal/app/repository/messaging/helpers"
 )
@@ -56,5 +57,45 @@ func TestBindExecution(t *testing.T) {
 				t.Fatalf("mismatched %s accepted: %v", key, err)
 			}
 		}
+	}
+}
+
+type sourceSink struct {
+	event dto.Event
+}
+
+func (sink *sourceSink) Enqueue(ctx context.Context, event dto.Event) error {
+	bound, err := helpers.BindExecution(ctx, event)
+	sink.event = bound
+	return err
+}
+
+func TestProducerSourceBinding(t *testing.T) {
+	ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
+		Target: scope.Target{Level: scope.Tenant, ProjectID: "project", TenantID: "tenant"},
+		Capability: "test.publish", PrincipalType: scope.Workload,
+		PrincipalID: "workload", WorkloadID: "workload",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := messaging.ProducerSourceMetadata
+	sink := &sourceSink{}
+	store := messaging.BindEventSource(sink, "identity")
+	event := dto.Event{EventID: "event", Topic: "topic", Payload: []byte("data")}
+	if err := store.Enqueue(ctx, event); err != nil || sink.event.Metadata[key] != "identity" {
+		t.Fatalf("configured producer source missing: %v", err)
+	}
+	for _, metadata := range []map[string]string{
+		{key: "foundation"}, {"Producer-Source": "identity"},
+	} {
+		event.Metadata = metadata
+		if err := store.Enqueue(ctx, event); !errors.Is(err, scope.ErrDenied) {
+			t.Fatalf("forged source accepted: %v", err)
+		}
+	}
+	event.Metadata = map[string]string{key: "identity"}
+	if _, err := helpers.BindExecution(ctx, event); !errors.Is(err, scope.ErrDenied) {
+		t.Fatalf("unbound provenance accepted: %v", err)
 	}
 }
