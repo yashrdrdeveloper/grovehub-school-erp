@@ -1,4 +1,4 @@
-package rbacmigration
+package rbacprovision
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 
 var ErrNotReady = errors.New("tenant RBAC provisioning is not ready")
 
-// Readiness is a necessary provisioning gate, not authorization or proof that
-// every tenant account has its final role configuration.
+// Readiness confirms the initial normalized tenant RBAC provisioning receipt.
+// It does not establish a user principal or grant permissions.
 type Readiness interface {
 	Require(ctx context.Context, tenantID string) error
 }

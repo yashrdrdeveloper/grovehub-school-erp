@@ -14,24 +14,24 @@ import (
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/constants"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
-	migrationimpl "grovehub/services/identity/internal/app/repository/rbacmigration/impl"
+	"grovehub/services/identity/internal/app/repository/rbacprovision"
+	provisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 	approvalhelpers "grovehub/services/identity/internal/app/services/approval/helpers"
 )
 
 type Readiness struct {
 	db             *gorm.DB
 	locker         authority.Locker
-	migration      rbacmigration.Readiness
+	provisioning   rbacprovision.Readiness
 	administrators authority.AdministratorReader
 }
 
-var _ rbacmigration.Readiness = (*Readiness)(nil)
+var _ approvalpolicy.Readiness = (*Readiness)(nil)
 
-// NewReadiness composes migration and policy readiness. It is not a cutover
-// authorization or a substitute for per-effect permission and version checks.
-func NewReadiness(db *gorm.DB) rbacmigration.Readiness {
-	return &Readiness{db: db, locker: authorityimpl.New(db), migration: migrationimpl.NewReadiness(db), administrators: authorityimpl.NewAdministratorReader(db)}
+// NewReadiness composes tenant provisioning and live approval policy checks.
+// Per-effect permission and version checks remain independently required.
+func NewReadiness(db *gorm.DB) approvalpolicy.Readiness {
+	return &Readiness{db: db, locker: authorityimpl.New(db), provisioning: provisionimpl.NewReadiness(db), administrators: authorityimpl.NewAdministratorReader(db)}
 }
 
 func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
@@ -39,7 +39,7 @@ func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
 		return coredatabase.ErrMissingDatabase
 	}
 	return reader.locker.Run(ctx, tenantID, func(tx context.Context) error {
-		if err := reader.migration.Require(tx, tenantID); err != nil {
+		if err := reader.provisioning.Require(tx, tenantID); err != nil {
 			return err
 		}
 		count, err := reader.administrators.Count(tx, tenantID)
@@ -47,7 +47,7 @@ func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
 			return err
 		}
 		if count < 1 {
-			return rbacmigration.ErrNotReady
+			return approvalpolicy.ErrNotReady
 		}
 		return reader.requirePolicies(tx, tenantID)
 	})
@@ -62,12 +62,12 @@ func (reader *Readiness) requirePolicies(ctx context.Context, tenantID string) e
 	}
 	var receipt approvalpolicy.Receipt
 	if result.RowsAffected != 1 || json.Unmarshal([]byte(payload), &receipt) != nil || len(receipt.Policies) != 4 {
-		return rbacmigration.ErrNotReady
+		return approvalpolicy.ErrNotReady
 	}
 	expected := map[kind.RequestType]bool{kind.AccountLifecycleChange: true, kind.RoleLifecycleChange: true, kind.RolePermissionChange: true, kind.RoleAssignmentChange: true}
 	for _, revision := range receipt.Policies {
 		if !expected[revision.Type] || revision.Version < 1 {
-			return rbacmigration.ErrNotReady
+			return approvalpolicy.ErrNotReady
 		}
 		delete(expected, revision.Type)
 		if err := requireRevision(db, tenantID, revision); err != nil {
@@ -84,26 +84,26 @@ func requireRevision(db *gorm.DB, tenantID string, revision approvalpolicy.Activ
 		return result.Error
 	}
 	if result.RowsAffected != 1 || active != revision {
-		return rbacmigration.ErrNotReady
+		return approvalpolicy.ErrNotReady
 	}
 	policy := approval.Policy{PolicyID: active.PolicyID}
 	if err := db.Raw(constants.ActiveSteps, tenantID, active.PolicyID).Scan(&policy.Steps).Error; err != nil {
 		return err
 	}
 	if err := approvalhelpers.ValidatePolicy(policy); err != nil {
-		return rbacmigration.ErrNotReady
+		return approvalpolicy.ErrNotReady
 	}
 	for _, step := range policy.Steps {
 		definition, known := permission.Find(step.Permission)
 		if !known {
-			return rbacmigration.ErrNotReady
+			return approvalpolicy.ErrNotReady
 		}
 		var count int64
 		if err := db.Raw(constants.Eligible, tenantID, step.Permission, definition.Feature, definition.Feature, step.RoleID, step.RoleID).Scan(&count).Error; err != nil {
 			return err
 		}
 		if count < 2 {
-			return rbacmigration.ErrNotReady
+			return approvalpolicy.ErrNotReady
 		}
 	}
 	return nil

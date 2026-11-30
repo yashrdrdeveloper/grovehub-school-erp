@@ -12,7 +12,7 @@ import (
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/authority"
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 )
 
@@ -22,12 +22,12 @@ type ProofGuard struct {
 	accounts     accountrepo.Reader
 	tokens       tokens.Repository
 	locker       authority.Locker
-	readiness    rbacmigration.Readiness
+	readiness    approvalpolicy.Readiness
 	assignments  accountrole.Repository
 	snapshots    authrepo.Repository
 }
 
-func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker authority.Locker, readiness rbacmigration.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository) *ProofGuard {
+func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker authority.Locker, readiness approvalpolicy.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository) *ProofGuard {
 	return &ProofGuard{
 		accounts: accounts, tokens: tokens,
 		locker: locker, readiness: readiness, assignments: assignments, snapshots: snapshots,

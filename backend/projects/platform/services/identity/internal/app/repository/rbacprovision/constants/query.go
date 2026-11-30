@@ -30,3 +30,5 @@ const Assignment = `INSERT INTO identity.account_roles(tenant_id, account_id, ro
 const Advance = `UPDATE identity.accounts SET version = version + 1, updated_at = now() WHERE tenant_id = ? AND account_id = ? AND version = ?`
 const Receipt = `INSERT INTO identity.tenant_rbac_provision_receipts (receipt_id, tenant_id, operator_id, input_sha256, result)
 VALUES (?, ?, ?, ?, CAST(? AS jsonb))`
+
+const Provisioned = `SELECT EXISTS (SELECT 1 FROM identity.tenant_rbac_provision_receipts WHERE tenant_id = ?)`

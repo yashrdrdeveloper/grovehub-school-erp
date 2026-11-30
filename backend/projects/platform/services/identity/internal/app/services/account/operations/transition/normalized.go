@@ -13,7 +13,7 @@ import (
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/authority"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	"grovehub/services/identity/internal/app/services/account/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -28,7 +28,7 @@ type Request struct {
 
 type Normalized struct {
 	guard authority.Guard
-	readiness rbacmigration.Readiness
+	readiness approvalpolicy.Readiness
 	authorizer authorization.Service
 	accounts accountrepo.Reader
 	writer accountrepo.StatusWriter
@@ -40,7 +40,7 @@ type Normalized struct {
 
 // NewNormalized is intentionally not wired into live routes. The approval
 // executor must bind this operation to the reviewed request and independent decision.
-func NewNormalized(guard authority.Guard, readiness rbacmigration.Readiness, authorizer authorization.Service, accounts accountrepo.Reader, writer accountrepo.StatusWriter, assignments accountrole.Repository, sessions sessionrepo.Repository, mapper accountmapper.Mapper, events accountproducer.ChangedProducer) *Normalized {
+func NewNormalized(guard authority.Guard, readiness approvalpolicy.Readiness, authorizer authorization.Service, accounts accountrepo.Reader, writer accountrepo.StatusWriter, assignments accountrole.Repository, sessions sessionrepo.Repository, mapper accountmapper.Mapper, events accountproducer.ChangedProducer) *Normalized {
 	return &Normalized{guard: guard, readiness: readiness, authorizer: authorizer, accounts: accounts, writer: writer, assignments: assignments, sessions: sessions, mapper: mapper, events: events}
 }
 

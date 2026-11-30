@@ -14,7 +14,7 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/account/operations/transition"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
@@ -51,13 +51,13 @@ type Effects struct {
 type Executor struct {
 	service   *Service
 	guard     authority.Guard
-	readiness rbacmigration.Readiness
+	readiness approvalpolicy.Readiness
 	effects   Effects
 }
 
 // NewExecutor constructs the transactional effect executor. HTTP callers must
 // pass the explicit tenant cutover gate and use composite policy readiness.
-func NewExecutor(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness rbacmigration.Readiness, authorizer authorization.Service, snapshots authrepo.Repository, accounts accountrepo.Reader, roles rolerepo.Repository, assignments accountrole.Repository, effects Effects) *Executor {
+func NewExecutor(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, authorizer authorization.Service, snapshots authrepo.Repository, accounts accountrepo.Reader, roles rolerepo.Repository, assignments accountrole.Repository, effects Effects) *Executor {
 	return &Executor{service: &Service{repository: repository, locker: locker, authorizer: authorizer, snapshots: snapshots, accounts: accounts, roles: roles, assignments: assignments}, guard: guard, readiness: readiness, effects: effects}
 }
 

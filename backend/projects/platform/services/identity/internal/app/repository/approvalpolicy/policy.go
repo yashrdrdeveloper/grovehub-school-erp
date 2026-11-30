@@ -46,3 +46,12 @@ type Receipt struct {
 type Provisioner interface {
 	Apply(ctx context.Context, manifest Manifest, operatorID string, digest string) (Receipt, error)
 }
+
+// ErrNotReady indicates that the tenant's approval infrastructure is not usable.
+var ErrNotReady = errors.New("tenant approval policy is not ready")
+
+// Readiness checks initial provisioning, recovery authority and active policies.
+// It does not replace operation-specific permission or approval validation.
+type Readiness interface {
+	Require(ctx context.Context, tenantID string) error
+}

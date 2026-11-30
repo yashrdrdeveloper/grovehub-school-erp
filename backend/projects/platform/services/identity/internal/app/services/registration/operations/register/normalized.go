@@ -14,7 +14,7 @@ import (
 	producer "grovehub/services/identity/internal/app/events/producers/registration"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/authority"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/flows"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/helpers"
@@ -28,14 +28,14 @@ type Normalized struct {
 	foundation foundation.Client
 	validator validator.Validator
 	locker authority.Locker
-	readiness rbacmigration.Readiness
+	readiness approvalpolicy.Readiness
 	authorizer authorization.Service
 	events producer.Producer
 }
 
 var _ Operation = (*Normalized)(nil)
 
-func NewNormalized(writer repo.RegistrationWriter, foundationClient foundation.Client, validator validator.Validator, locker authority.Locker, readiness rbacmigration.Readiness, authorizer authorization.Service, events producer.Producer) Operation {
+func NewNormalized(writer repo.RegistrationWriter, foundationClient foundation.Client, validator validator.Validator, locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, events producer.Producer) Operation {
 	return &Normalized{writer: writer, foundation: foundationClient, validator: validator, locker: locker, readiness: readiness, authorizer: authorizer, events: events}
 }
 

@@ -5,7 +5,8 @@ import (
 	accountrole "grovehub/services/identity/internal/app/repository/accountrole"
 	approvalrepo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/authority"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
+	"grovehub/services/identity/internal/app/repository/rbacprovision"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -43,7 +44,7 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.ApprovalStateConflict)
 	case errors.Is(err, authority.ErrLastAdministrator):
 		return coreerrors.NewError(definitions.ApprovalLastAdministrator)
-	case errors.Is(err, authority.ErrBootstrapRequired), errors.Is(err, rbacmigration.ErrNotReady), errors.Is(err, rolerepo.ErrAssigned), errors.Is(err, rolerepo.ErrLiveRole), errors.Is(err, rolerepo.ErrNotReady), errors.Is(err, rolerepo.ErrInvalidTransition):
+	case errors.Is(err, authority.ErrBootstrapRequired), errors.Is(err, approvalpolicy.ErrNotReady), errors.Is(err, rbacprovision.ErrNotReady), errors.Is(err, rolerepo.ErrAssigned), errors.Is(err, rolerepo.ErrLiveRole), errors.Is(err, rolerepo.ErrNotReady), errors.Is(err, rolerepo.ErrInvalidTransition):
 		return coreerrors.NewError(definitions.RBACConflict)
 	case errors.Is(err, state.ErrForbidden), errors.Is(err, authorization.ErrForbidden):
 		return coreerrors.NewError(definitions.Forbidden)

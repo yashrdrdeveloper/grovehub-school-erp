@@ -14,7 +14,6 @@ import (
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	readiness "grovehub/services/identity/internal/app/repository/rbacmigration/impl"
 	"grovehub/services/identity/internal/app/repository/rbacprovision"
 	provisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 	"grovehub/services/identity/internal/app/services/rbacprovision/operations/cli/helpers"
@@ -64,7 +63,7 @@ func Run(args []string, output, diagnostics io.Writer) error {
 	var manifest approvalpolicy.Manifest
 	if err := helpers.Decode(data, &manifest); err != nil { return err }
 	if manifest.TenantID != tenant { return errors.New("manifest tenant mismatch") }
-	result, err := policyimpl.New(db, readiness.NewReadiness(db), authorityimpl.NewAdministratorReader(db)).Apply(ctx, manifest, operator, digest)
+	result, err := policyimpl.New(db, provisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db)).Apply(ctx, manifest, operator, digest)
 	if err != nil { return err }
 	return json.NewEncoder(output).Encode(result)
 }

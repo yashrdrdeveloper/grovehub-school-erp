@@ -14,18 +14,18 @@ import (
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/helpers"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authorityconstants "grovehub/services/identity/internal/app/repository/authority/constants"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/rbacprovision"
 )
 
 type Provisioner struct {
 	db             *gorm.DB
-	readiness      rbacmigration.Readiness
+	readiness      rbacprovision.Readiness
 	administrators authority.AdministratorReader
 }
 
 var _ approvalpolicy.Provisioner = (*Provisioner)(nil)
 
-func New(db *gorm.DB, readiness rbacmigration.Readiness, administrators authority.AdministratorReader) approvalpolicy.Provisioner {
+func New(db *gorm.DB, readiness rbacprovision.Readiness, administrators authority.AdministratorReader) approvalpolicy.Provisioner {
 	return &Provisioner{db: db, readiness: readiness, administrators: administrators}
 }
 

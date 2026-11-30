@@ -14,7 +14,7 @@ import (
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/authority"
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/account/operations/setup"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
@@ -28,13 +28,13 @@ type Normalized struct {
 	tokens tokens.Repository
 	credentials credential.Service
 	locker authority.Locker
-	readiness rbacmigration.Readiness
+	readiness approvalpolicy.Readiness
 	assignments accountrole.Repository
 	snapshots authrepo.Repository
 	events producer.ChangedProducer
 }
 
-func NewNormalized(accounts repo.Reader, writer repo.SetupWriter, tokens tokens.Repository, credentials credential.Service, locker authority.Locker, readiness rbacmigration.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository, events producer.ChangedProducer) setup.Operation {
+func NewNormalized(accounts repo.Reader, writer repo.SetupWriter, tokens tokens.Repository, credentials credential.Service, locker authority.Locker, readiness approvalpolicy.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository, events producer.ChangedProducer) setup.Operation {
 	return &Normalized{accounts: accounts, writer: writer, tokens: tokens, credentials: credentials, locker: locker, readiness: readiness, assignments: assignments, snapshots: snapshots, events: events}
 }
 

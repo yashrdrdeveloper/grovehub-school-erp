@@ -7,32 +7,33 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/rbacprovision"
+	"grovehub/services/identity/internal/app/repository/rbacprovision/constants"
 )
 
 type Readiness struct {
 	db *gorm.DB
 }
 
-var _ rbacmigration.Readiness = (*Readiness)(nil)
+var _ rbacprovision.Readiness = (*Readiness)(nil)
 
-func NewReadiness(db *gorm.DB) rbacmigration.Readiness {
+func NewReadiness(db *gorm.DB) rbacprovision.Readiness {
 	return &Readiness{db: db}
 }
 
 func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
 	if reader.db == nil || strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID {
-		return rbacmigration.ErrNotReady
+		return rbacprovision.ErrNotReady
 	}
 	var ready bool
 	err := coredatabase.TransactionDB(ctx, reader.db).Raw(
-		"SELECT EXISTS (SELECT 1 FROM identity.tenant_rbac_provision_receipts WHERE tenant_id = ?)", tenantID,
+		constants.Provisioned, tenantID,
 	).Scan(&ready).Error
 	if err != nil {
 		return err
 	}
 	if !ready {
-		return rbacmigration.ErrNotReady
+		return rbacprovision.ErrNotReady
 	}
 	return nil
 }

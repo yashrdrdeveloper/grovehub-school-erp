@@ -11,7 +11,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/invitation"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/resend"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -23,14 +23,14 @@ type ApprovedSender interface {
 
 type Normalized struct {
 	locker authority.Locker
-	readiness rbacmigration.Readiness
+	readiness approvalpolicy.Readiness
 	authorizer authorization.Service
 	assignments accountrole.Repository
 	sender ApprovedSender
 	cooldown invitation.CooldownReader
 }
 
-func NewNormalized(locker authority.Locker, readiness rbacmigration.Readiness, authorizer authorization.Service, assignments accountrole.Repository, sender ApprovedSender, cooldown invitation.CooldownReader) resend.Operation {
+func NewNormalized(locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, assignments accountrole.Repository, sender ApprovedSender, cooldown invitation.CooldownReader) resend.Operation {
 	return &Normalized{locker: locker, readiness: readiness, authorizer: authorizer, assignments: assignments, sender: sender, cooldown: cooldown}
 }
 
