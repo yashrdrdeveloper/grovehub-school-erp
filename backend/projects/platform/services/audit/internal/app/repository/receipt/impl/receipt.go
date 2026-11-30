@@ -18,7 +18,7 @@ type repository struct {
 	db *gorm.DB
 }
 
-func New(db *gorm.DB) receipt.Repository {
+func New(db *gorm.DB) receipt.Storage {
 	return &repository{db: db}
 }
 

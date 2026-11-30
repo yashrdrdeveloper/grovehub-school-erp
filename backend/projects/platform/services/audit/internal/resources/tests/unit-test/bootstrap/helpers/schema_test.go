@@ -23,11 +23,12 @@ func (r *schemaRepository) check() error {
 	return nil
 }
 
-func (r *schemaRepository) CheckActivity() error      { return r.check() }
-func (r *schemaRepository) CheckRejection() error     { return r.check() }
-func (r *schemaRepository) CheckReceipt() error       { return r.check() }
-func (r *schemaRepository) CheckProjectActivity() error      { return r.check() }
-func (r *schemaRepository) CheckMutationReceipt() error { return r.check() }
+func (r *schemaRepository) checks() helpers.SchemaChecks {
+	return helpers.SchemaChecks{
+		Activity: r.check, Rejection: r.check, EventReceipts: r.check,
+		ProjectActivity: r.check, MutationReceipt: r.check,
+	}
+}
 
 func TestCheckSchema(t *testing.T) {
 	cause := errors.New("missing column")
@@ -42,7 +43,7 @@ func TestCheckSchema(t *testing.T) {
 	for i, definition := range definitions {
 		t.Run(string(definition.Code()), func(t *testing.T) {
 			repository := &schemaRepository{failAt: i + 1, cause: cause}
-			err := helpers.CheckSchema(repository)
+			err := helpers.CheckSchema(repository.checks())
 			var application *coreerrors.Error
 			if !errors.As(err, &application) || application.Definition().Code() != definition.Code() {
 				t.Fatalf("wrong error: %v", err)
@@ -54,7 +55,7 @@ func TestCheckSchema(t *testing.T) {
 	}
 
 	repository := &schemaRepository{}
-	if err := helpers.CheckSchema(repository); err != nil || repository.calls != len(definitions) {
+	if err := helpers.CheckSchema(repository.checks()); err != nil || repository.calls != len(definitions) {
 		t.Fatalf("schema check: %v, calls=%d", err, repository.calls)
 	}
 }

@@ -17,7 +17,7 @@ import (
 
 type Repository struct{ db *gorm.DB }
 
-func New(db *gorm.DB) activity.Repository {
+func New(db *gorm.DB) activity.Storage {
 	return &Repository{db: db}
 }
 

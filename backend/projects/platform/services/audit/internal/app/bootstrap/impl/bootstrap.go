@@ -9,7 +9,7 @@ import (
 
 	"gorm.io/gorm"
 	coreerrors "grovehub/libs/core/errors"
-	schoolgateway "grovehub/libs/platform/session"
+	session "grovehub/libs/platform/session"
 
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
@@ -20,7 +20,8 @@ import (
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
 	repository "grovehub/services/audit/internal/app/repository/activity/impl"
 	rejection "grovehub/services/audit/internal/app/repository/rejection/impl"
-	schemarepo "grovehub/services/audit/internal/app/repository/schema/impl"
+	projectrepo "grovehub/services/audit/internal/app/repository/projectactivity/impl"
+	receiptrepo "grovehub/services/audit/internal/app/repository/receipt/impl"
 	"grovehub/services/audit/internal/app/routes"
 	service "grovehub/services/audit/internal/app/services/activity/impl"
 	"grovehub/services/audit/internal/app/services/monitoring"
@@ -31,10 +32,10 @@ type builder struct {
 	logger    *slog.Logger
 	db        *gorm.DB
 	messaging messaging.MessagingClient
-	access    schoolgateway.ProtectedRouteAuthorizer
+	access    session.ProtectedRouteAuthorizer
 }
 
-func New(logger *slog.Logger, db *gorm.DB, client messaging.MessagingClient, access schoolgateway.ProtectedRouteAuthorizer) bootstrap.Bootstrap {
+func New(logger *slog.Logger, db *gorm.DB, client messaging.MessagingClient, access session.ProtectedRouteAuthorizer) bootstrap.Bootstrap {
 	return &builder{logger: logger, db: db, messaging: client, access: access}
 }
 
@@ -55,12 +56,21 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		b.logger = slog.Default()
 	}
 
-	if err := helpers.CheckSchema(schemarepo.New(b.db)); err != nil {
+	repo := repository.New(b.db)
+	rejected := rejection.New(b.db)
+	project := projectrepo.New(b.db)
+	receipts := receiptrepo.New(b.db)
+	if err := helpers.CheckSchema(helpers.SchemaChecks{
+		Activity:        repo.Check,
+		Rejection:       rejected.Check,
+		EventReceipts:   repo.CheckEventReceipts,
+		ProjectActivity: project.Check,
+		MutationReceipt: receipts.Check,
+	}); err != nil {
 		return nil, err
 	}
 
-	repo := repository.New(b.db)
-	handler := consumer.New(repo, rejection.New(b.db))
+	handler := consumer.New(repo, rejected)
 	topics := eventcatalog.Catalog().Topics()
 	monitor, err := monitoring.New(topics)
 	if err != nil {

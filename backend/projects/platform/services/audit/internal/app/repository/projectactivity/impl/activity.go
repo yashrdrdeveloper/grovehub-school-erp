@@ -13,7 +13,7 @@ import (
 
 type repository struct { db *gorm.DB }
 
-func New(db *gorm.DB) projectactivity.Repository { return &repository{db:db} }
+func New(db *gorm.DB) projectactivity.Storage { return &repository{db:db} }
 
 func (r *repository) Insert(ctx context.Context, value entity.ProjectActivity) error {
 	if utils.ValidateUUID(value.ProjectID) != nil || utils.ValidateUUID(value.WorkloadID) != nil {

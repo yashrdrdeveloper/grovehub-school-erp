@@ -12,7 +12,7 @@ import (
 
 type Repository struct{ db *gorm.DB }
 
-func New(db *gorm.DB) rejection.Repository {
+func New(db *gorm.DB) rejection.Storage {
 	return &Repository{db: db}
 }
 

@@ -17,3 +17,9 @@ type Repository interface {
 	Get(context.Context, scope.Target, string) (entity.MutationReceipt, error)
 	Search(context.Context, scope.Target, dto.SearchInput) ([]entity.MutationReceipt, error)
 }
+
+// Storage adds startup checks without expanding the business repository contract.
+type Storage interface {
+	Repository
+	Check() error
+}
