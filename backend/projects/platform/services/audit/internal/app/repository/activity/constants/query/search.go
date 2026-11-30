@@ -1,9 +1,9 @@
-package search
+package query
 
 import coresearch "grovehub/libs/core/search"
 
 // Search metadata only: never search raw payload, digest or tenant identifier.
-var Config = coresearch.Config{
+var SearchConfig = coresearch.Config{
 	SearchExpression: "(a.asset_type || ' ' || a.asset_id::text || ' ' || a.audit_type || ' ' || a.operation || ' ' || a.source || ' ' || a.audit_id::text)",
 	CursorExpression: "a.audit_id",
 	ScalarFields: map[string]coresearch.ScalarField{

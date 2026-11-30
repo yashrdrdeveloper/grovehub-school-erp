@@ -1,4 +1,4 @@
-package constants
+package query
 
 const Insert = `INSERT INTO audit.project_activities(project_id,event_id,workload_id,actor_id,resource_id,operation,occurred_at,correlation_id)
 VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(project_id,event_id) DO NOTHING`

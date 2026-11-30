@@ -12,7 +12,6 @@ import (
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/repository/activity"
 	queries "grovehub/services/audit/internal/app/repository/activity/constants/query"
-	searchconfig "grovehub/services/audit/internal/app/repository/activity/helpers/search"
 )
 
 type Repository struct{ db *gorm.DB }
@@ -67,5 +66,5 @@ func (repository *Repository) Search(ctx context.Context, projectID string, tena
 	if selfAccountID != "" {
 		db = db.Where(queries.SelfScope, selfAccountID, selfAccountID)
 	}
-	return coresearch.Execute[string, entity.Activity](db, query, searchconfig.Config)
+	return coresearch.Execute[string, entity.Activity](db, query, queries.SearchConfig)
 }

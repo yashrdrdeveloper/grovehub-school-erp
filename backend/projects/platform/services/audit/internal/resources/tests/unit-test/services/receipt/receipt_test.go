@@ -9,7 +9,7 @@ import (
 
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/platform/scope"
-	capability "grovehub/services/audit/internal/app/constants/receipt"
+	capability "grovehub/services/audit/internal/app/constants/capability"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
 	repository "grovehub/services/audit/internal/app/repository/receipt"
@@ -73,13 +73,13 @@ func TestScopedReceiptWriteAndRead(t *testing.T) {
 		ExecutionID: executionID, ResourceType: "configuration", ResourceID: "resource-1",
 		Operation: "UPDATE", PreviousVersion: 2, OccurredAt: time.Now(),
 	}
-	if err := service.Write(verified(t, target, capability.WriteCapability), target, input); err != nil {
+	if err := service.Write(verified(t, target, capability.ReceiptWrite), target, input); err != nil {
 		t.Fatal(err)
 	}
 	if r.value.ProjectID != projectID || r.value.TenantID != tenantID || r.value.WorkloadID != workloadID {
 		t.Fatalf("receipt ownership not derived from execution: %+v", r.value)
 	}
-	result, err := service.Get(verified(t, target, capability.ReadCapability), target, executionID)
+	result, err := service.Get(verified(t, target, capability.ReceiptRead), target, executionID)
 	if err != nil || result.ExecutionID != executionID || result.ResourceType != "configuration" {
 		t.Fatalf("unexpected receipt: %+v, %v", result, err)
 	}
@@ -87,27 +87,27 @@ func TestScopedReceiptWriteAndRead(t *testing.T) {
 	calls := r.calls
 	other := target
 	other.ProjectID = "018e1234-1234-7123-8123-123456789ab0"
-	expectStatus(t, service.Write(verified(t, target, capability.WriteCapability), other, input), http.StatusForbidden)
+	expectStatus(t, service.Write(verified(t, target, capability.ReceiptWrite), other, input), http.StatusForbidden)
 	expectStatus(t, service.Write(context.Background(), target, input), http.StatusForbidden)
-	expectStatus(t, service.Write(verified(t, target, capability.ReadCapability), target, input), http.StatusForbidden)
+	expectStatus(t, service.Write(verified(t, target, capability.ReceiptRead), target, input), http.StatusForbidden)
 	if r.calls != calls {
 		t.Fatal("unauthorized write reached storage")
 	}
-	_, err = service.Get(verified(t, other, capability.ReadCapability), other, executionID)
+	_, err = service.Get(verified(t, other, capability.ReceiptRead), other, executionID)
 	expectStatus(t, err, http.StatusForbidden)
 	r.err = repository.ErrConflict
-	expectStatus(t, service.Write(verified(t, target, capability.WriteCapability), target, input), http.StatusConflict)
+	expectStatus(t, service.Write(verified(t, target, capability.ReceiptWrite), target, input), http.StatusConflict)
 	r.err = errors.New("unavailable")
-	expectStatus(t, service.Write(verified(t, target, capability.WriteCapability), target, input), http.StatusServiceUnavailable)
+	expectStatus(t, service.Write(verified(t, target, capability.ReceiptWrite), target, input), http.StatusServiceUnavailable)
 	input.PreviousVersion = -1
-	expectStatus(t, service.Write(verified(t, target, capability.WriteCapability), target, input), http.StatusBadRequest)
+	expectStatus(t, service.Write(verified(t, target, capability.ReceiptWrite), target, input), http.StatusBadRequest)
 }
 
 func TestScopedReceiptSearch(t *testing.T) {
 	target := scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID}
 	r := &repo{value: entity.MutationReceipt{ProjectID: projectID, TenantID: tenantID, ExecutionID: executionID}}
 	service := impl.New(r)
-	ctx := verified(t, target, capability.ReadCapability)
+	ctx := verified(t, target, capability.ReceiptRead)
 	input := dto.SearchInput{PageNumber: 1, RowSize: 10}
 	page, err := service.Search(ctx, target, input)
 	if err != nil || len(page.Records) != 1 || page.HasMore {

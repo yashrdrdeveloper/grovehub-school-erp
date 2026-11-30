@@ -9,7 +9,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	definitions "grovehub/services/audit/internal/app/constants/error"
-	capability "grovehub/services/audit/internal/app/constants/projectactivity"
+	capability "grovehub/services/audit/internal/app/constants/capability"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/entity"
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"
@@ -33,7 +33,7 @@ func authorize(ctx context.Context,projectID,permission string) (scope.Execution
 }
 
 func (s *service) Write(ctx context.Context,projectID string,input dto.Input) error {
-	execution,err := authorize(ctx,projectID,capability.WriteCapability)
+	execution,err := authorize(ctx,projectID,capability.ProjectActivityWrite)
 	if err != nil { return err }
 	if !validator.ValidInput(input) { return coreerrors.NewError(definitions.ProjectActivityInvalid) }
 	err = s.repo.Insert(ctx,entity.ProjectActivity{
@@ -46,7 +46,7 @@ func (s *service) Write(ctx context.Context,projectID string,input dto.Input) er
 }
 
 func (s *service) Search(ctx context.Context,projectID string,input dto.SearchInput) (dto.SearchPage,error) {
-	if _,err := authorize(ctx,projectID,capability.ReadCapability); err != nil { return dto.SearchPage{},err }
+	if _,err := authorize(ctx,projectID,capability.ProjectActivityRead); err != nil { return dto.SearchPage{},err }
 	if !validator.ValidSearch(input) { return dto.SearchPage{},coreerrors.NewError(definitions.ProjectActivityInvalid) }
 	values,err := s.repo.Search(ctx,projectID,input.RowSize+1,(input.PageNumber-1)*input.RowSize)
 	if err != nil { return dto.SearchPage{},coreerrors.Wrap(definitions.ProjectActivityUnavailable,err) }

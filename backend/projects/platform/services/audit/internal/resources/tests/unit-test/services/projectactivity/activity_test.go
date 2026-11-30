@@ -9,7 +9,7 @@ import (
 
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/platform/scope"
-	capability "grovehub/services/audit/internal/app/constants/projectactivity"
+	capability "grovehub/services/audit/internal/app/constants/capability"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/entity"
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"
@@ -53,8 +53,8 @@ func status(t *testing.T,err error,expected int) {
 
 func TestProjectActivityService(t *testing.T) {
 	target:=scope.Target{Level:scope.Project,ProjectID:projectID}
-	write:=execution(t,capability.WriteCapability,target)
-	read:=execution(t,capability.ReadCapability,target)
+	write:=execution(t,capability.ProjectActivityWrite,target)
+	read:=execution(t,capability.ProjectActivityRead,target)
 	repo:=&fakeRepository{}
 	svc:=impl.New(repo)
 	input:=dto.Input{EventID:eventID,ActorID:workloadID,ResourceID:eventID,Operation:"RESOURCE_UPDATED",OccurredAt:time.Now()}
@@ -64,7 +64,7 @@ func TestProjectActivityService(t *testing.T) {
 	status(t,svc.Write(write,otherProject,input),http.StatusForbidden)
 	status(t,svc.Write(read,projectID,input),http.StatusForbidden)
 	status(t,svc.Write(context.Background(),projectID,input),http.StatusForbidden)
-	tenant:=execution(t,capability.WriteCapability,scope.Target{Level:scope.Tenant,ProjectID:projectID,TenantID:otherProject})
+	tenant:=execution(t,capability.ProjectActivityWrite,scope.Target{Level:scope.Tenant,ProjectID:projectID,TenantID:otherProject})
 	status(t,svc.Write(tenant,projectID,input),http.StatusForbidden)
 	invalid:=input;invalid.Operation="invalid operation"
 	status(t,svc.Write(write,projectID,invalid),http.StatusBadRequest)

@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"grovehub/libs/core/pipeline"
-	capability "grovehub/services/audit/internal/app/constants/projectactivity"
+	capability "grovehub/services/audit/internal/app/constants/capability"
 	"grovehub/services/audit/internal/app/controller/projectactivity/restricted"
 	"grovehub/services/audit/internal/app/controller/projectactivity/restricted/helpers"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
@@ -23,7 +23,7 @@ func New(service projectactivity.Service, verifier authorization.Verifier) restr
 }
 
 func (c *controller) Write(w http.ResponseWriter, r *http.Request) {
-	helpers.Run(w, r, c.verifier, capability.WriteCapability, pipeline.StructConfig[dto.WriteRequest, pipeline.Empty]{
+	helpers.Run(w, r, c.verifier, capability.ProjectActivityWrite, pipeline.StructConfig[dto.WriteRequest, pipeline.Empty]{
 		Service: func(ctx context.Context, input dto.WriteRequest) (pipeline.Result[pipeline.Empty], error) {
 			return pipeline.NoContent(), c.service.Write(ctx, input.Params.ProjectID, input.RequestBody)
 		},
@@ -31,7 +31,7 @@ func (c *controller) Write(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *controller) Search(w http.ResponseWriter, r *http.Request) {
-	helpers.Run(w, r, c.verifier, capability.ReadCapability, pipeline.StructConfig[dto.SearchRequest, dto.SearchPage]{
+	helpers.Run(w, r, c.verifier, capability.ProjectActivityRead, pipeline.StructConfig[dto.SearchRequest, dto.SearchPage]{
 		Service: func(ctx context.Context, input dto.SearchRequest) (pipeline.Result[dto.SearchPage], error) {
 			page, err := c.service.Search(ctx, input.Params.ProjectID, input.RequestBody)
 			return pipeline.OK(page), err

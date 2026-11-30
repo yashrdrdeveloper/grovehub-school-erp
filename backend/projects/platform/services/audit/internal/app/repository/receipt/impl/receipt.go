@@ -11,7 +11,7 @@ import (
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/repository/receipt"
-	"grovehub/services/audit/internal/app/repository/receipt/constants"
+	queries "grovehub/services/audit/internal/app/repository/receipt/constants/query"
 )
 
 type repository struct {
@@ -27,7 +27,7 @@ func (r *repository) Insert(ctx context.Context, value entity.MutationReceipt) e
 		value.ResourceType, value.ResourceID, value.Operation, value.PreviousVersion,
 		value.CorrelationID, value.OccurredAt}
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		result := tx.Exec(constants.Insert, args...)
+		result := tx.Exec(queries.Insert, args...)
 		if result.Error != nil {
 			return result.Error
 		}
@@ -35,7 +35,7 @@ func (r *repository) Insert(ctx context.Context, value entity.MutationReceipt) e
 			return nil
 		}
 		var identical bool
-		if err := tx.Raw(constants.Identical, args...).Scan(&identical).Error; err != nil {
+		if err := tx.Raw(queries.Identical, args...).Scan(&identical).Error; err != nil {
 			return err
 		}
 		if !identical {
@@ -50,7 +50,7 @@ func (r *repository) Get(ctx context.Context, target scope.Target, executionID s
 	if target.Level != scope.Tenant || scope.ValidateTarget(target) != nil {
 		return value, scope.ErrDenied
 	}
-	err := r.db.WithContext(ctx).Raw(constants.Get, target.ProjectID, target.TenantID, executionID).Row().Scan(
+	err := r.db.WithContext(ctx).Raw(queries.Get, target.ProjectID, target.TenantID, executionID).Row().Scan(
 		&value.ProjectID, &value.TenantID, &value.ExecutionID, &value.WorkloadID,
 		&value.ResourceType, &value.ResourceID, &value.Operation, &value.PreviousVersion,
 		&value.CorrelationID, &value.OccurredAt,
@@ -66,21 +66,21 @@ func (r *repository) Search(ctx context.Context, target scope.Target, input dto.
 		input.PageNumber < 1 || input.PageNumber > 10000 || input.RowSize < 1 || input.RowSize > 100 {
 		return nil, scope.ErrDenied
 	}
-	query := constants.Search
+	query := queries.Search
 	args := []any{target.ProjectID, target.TenantID}
 	if input.ResourceType != "" {
-		query += constants.ResourceTypeFilter
+		query += queries.ResourceTypeFilter
 		args = append(args, input.ResourceType)
 	}
 	if input.ResourceID != "" {
-		query += constants.ResourceIDFilter
+		query += queries.ResourceIDFilter
 		args = append(args, input.ResourceID)
 	}
 	if input.Operation != "" {
-		query += constants.OperationFilter
+		query += queries.OperationFilter
 		args = append(args, input.Operation)
 	}
-	query += constants.SearchOrder
+	query += queries.SearchOrder
 	args = append(args, input.RowSize+1, (input.PageNumber-1)*input.RowSize)
 
 	rows, err := r.db.WithContext(ctx).Raw(query, args...).Rows()

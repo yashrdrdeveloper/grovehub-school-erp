@@ -13,7 +13,7 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
-	capability "grovehub/services/audit/internal/app/constants/receipt"
+	capability "grovehub/services/audit/internal/app/constants/capability"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
 	repository "grovehub/services/audit/internal/app/repository/receipt"
@@ -52,7 +52,7 @@ func validText(value string, max int) bool {
 }
 
 func (s *service) Write(ctx context.Context, target scope.Target, input dto.Input) error {
-	execution, err := authorize(ctx, target, capability.WriteCapability)
+	execution, err := authorize(ctx, target, capability.ReceiptWrite)
 	if err != nil {
 		return err
 	}
@@ -79,7 +79,7 @@ func (s *service) Write(ctx context.Context, target scope.Target, input dto.Inpu
 }
 
 func (s *service) Get(ctx context.Context, target scope.Target, executionID string) (dto.Response, error) {
-	if _, err := authorize(ctx, target, capability.ReadCapability); err != nil {
+	if _, err := authorize(ctx, target, capability.ReceiptRead); err != nil {
 		return dto.Response{}, err
 	}
 	if utils.ValidateUUID(executionID) != nil {
@@ -108,7 +108,7 @@ func response(value entity.MutationReceipt) dto.Response {
 }
 
 func (s *service) Search(ctx context.Context, target scope.Target, input dto.SearchInput) (dto.SearchPage, error) {
-	if _, err := authorize(ctx, target, capability.ReadCapability); err != nil {
+	if _, err := authorize(ctx, target, capability.ReceiptRead); err != nil {
 		return dto.SearchPage{}, err
 	}
 	if input.PageNumber < 1 || input.PageNumber > 10000 || input.RowSize < 1 || input.RowSize > 100 ||
