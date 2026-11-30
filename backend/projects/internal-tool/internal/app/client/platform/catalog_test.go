@@ -31,7 +31,11 @@ func TestCatalogAdapter(t *testing.T) {
 			t.Error("unexpected outbound request")
 		}
 		claims, err := creds.VerifyCredential(r.Context(), strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
-		if err != nil || claims.Subject != "internal-tool" || len(claims.Scopes) != 1 || claims.Scopes[0] != catalogScope {
+		if err != nil || claims.Subject != "internal-tool" || claims.Audience != "platform" ||
+			len(claims.Scopes) != 1 || claims.Scopes[0] != catalogScope ||
+			claims.TargetScope != "PLATFORM" || claims.TargetProjectID != "" || claims.TargetTenantID != "" ||
+			claims.RequestMethod != http.MethodGet || claims.RequestURI != catalogPath ||
+			claims.ActorGID != "" || claims.SessionID != "" || claims.TenantID != "" {
 			t.Error("incorrect workload credential", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -61,5 +65,34 @@ func TestCatalogAdapter(t *testing.T) {
 	call.Path = "/identity/restricted/accounts"
 	if _, err := adapter(context.Background(), call); err == nil || calls != 1 {
 		t.Fatal("unbound request dispatched")
+	}
+}
+
+func TestCatalogPolicy(t *testing.T) {
+	valid := httptest.NewRequest(http.MethodGet, catalogPath, nil)
+	claims, err := catalogPolicy(valid)
+	if err != nil || claims.TargetScope != "PLATFORM" || claims.RequestMethod != http.MethodGet || claims.RequestURI != catalogPath {
+		t.Fatal("valid platform request denied", err)
+	}
+	cases := map[string]*http.Request{
+		"nil": nil,
+		"post": httptest.NewRequest(http.MethodPost, catalogPath, nil),
+		"wrong path": httptest.NewRequest(http.MethodGet, "/identity/restricted/accounts", nil),
+		"query": httptest.NewRequest(http.MethodGet, catalogPath+"?x=1", nil),
+		"empty query": httptest.NewRequest(http.MethodGet, catalogPath+"?", nil),
+		"encoded path": httptest.NewRequest(http.MethodGet, "/integrations/restricted/%70roviders", nil),
+		"body": httptest.NewRequest(http.MethodGet, catalogPath, strings.NewReader("{}")),
+	}
+	for _, header := range []string{"Cookie", "X-GH-Identity-Proof", "X-GH-Project-ID", "Authorization"} {
+		request := httptest.NewRequest(http.MethodGet, catalogPath, nil)
+		request.Header.Set(header, "forged")
+		cases[header] = request
+	}
+	for name, request := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := catalogPolicy(request); err == nil {
+				t.Fatal("invalid request accepted")
+			}
+		})
 	}
 }

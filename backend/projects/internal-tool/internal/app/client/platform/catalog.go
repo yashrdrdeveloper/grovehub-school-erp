@@ -2,6 +2,7 @@
 package platform
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
@@ -34,14 +35,16 @@ func Bindings(c Config) (map[workflow.BindingKey]workflow.Adapter, error) {
 		return nil, errors.New("incomplete internal tool catalog binding")
 	}
 	origin, err := url.Parse(c.Origin)
-	if err != nil || origin.Host == "" || origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" || (origin.Path != "" && origin.Path != "/") || (origin.Scheme != "https" && !(origin.Scheme == "http" && (origin.Hostname() == "127.0.0.1" || origin.Hostname() == "::1"))) {
+	if err != nil || origin.Hostname() == "" || origin.User != nil || origin.Opaque != "" || origin.RawQuery != "" || origin.ForceQuery || origin.Fragment != "" || origin.RawFragment != "" || origin.RawPath != "" || (origin.Path != "" && origin.Path != "/") || (origin.Scheme != "https" && !(origin.Scheme == "http" && (origin.Hostname() == "127.0.0.1" || origin.Hostname() == "::1"))) {
 		return nil, errors.New("invalid internal tool Platform origin")
 	}
-	key, err := base64.RawURLEncoding.DecodeString(c.PrivateKey)
-	if err != nil || len(key) != ed25519.PrivateKeySize {
+	key, err := base64.RawURLEncoding.Strict().DecodeString(c.PrivateKey)
+	if err != nil || len(key) != ed25519.PrivateKeySize || !bytes.Equal(key, ed25519.NewKeyFromSeed(key[:ed25519.SeedSize])) {
 		return nil, errors.New("invalid internal tool workload key")
 	}
-	transport := &core.WorkloadTransport{Origin: origin, KeyID: c.KeyID, Issuer: "internal-tool", Subject: "internal-tool", Audience: "platform", PrivateKey: ed25519.PrivateKey(key), Policy: catalogPolicy}
+	base := http.DefaultTransport.(*http.Transport).Clone()
+	base.Proxy = nil
+	transport := &core.WorkloadTransport{Origin: origin, KeyID: c.KeyID, Issuer: "internal-tool", Subject: "internal-tool", Audience: "platform", PrivateKey: ed25519.PrivateKey(key), Base: base, Policy: catalogPolicy}
 	client, err := core.NewWorkloadHTTPClient(transport)
 	if err != nil {
 		return nil, err
@@ -76,10 +79,19 @@ func validInvocation(call workflow.Invocation) bool {
 	return json.Unmarshal(call.Input, &in) == nil && in != nil && len(in) == 0
 }
 func catalogPolicy(r *http.Request) (core.WorkloadClaims, error) {
-	if r == nil || r.URL == nil || r.Method != "GET" || r.URL.Path != catalogPath || r.URL.RawQuery != "" || r.URL.RawPath != "" || r.Body != nil && r.Body != http.NoBody {
+	if r == nil || r.URL == nil || r.Method != http.MethodGet || r.URL.Path != catalogPath ||
+		r.URL.RawQuery != "" || r.URL.RawPath != "" || r.URL.ForceQuery || r.URL.Fragment != "" ||
+		(r.Body != nil && r.Body != http.NoBody) || r.ContentLength != 0 || len(r.TransferEncoding) != 0 ||
+		len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("X-GH-Identity-Proof")) != 0 ||
+		len(r.Header.Values("X-GH-Project-ID")) != 0 || len(r.Header.Values("Authorization")) != 0 {
 		return core.WorkloadClaims{}, core.ErrWorkloadDenied
 	}
-	return core.WorkloadClaims{Scopes: []string{catalogScope}}, nil
+	return core.WorkloadClaims{
+		Scopes:        []string{catalogScope},
+		TargetScope:   "PLATFORM",
+		RequestMethod: r.Method,
+		RequestURI:    r.URL.RequestURI(),
+	}, nil
 }
 
 type boundedTransport struct{ base http.RoundTripper }

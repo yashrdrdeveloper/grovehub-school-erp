@@ -73,6 +73,14 @@ func Run() error {
 	if receiptReader != nil && directory != nil && (receiptConfig.KeyID == directoryConfig.KeyID || receiptConfig.PrivateKey == directoryConfig.PrivateKey) {
 		return errors.New("receipt reader key must be independent")
 	}
+	if len(bindings) > 0 {
+		for _, prefix := range []string{"INTERNAL_TOOL_AUDIT", "INTERNAL_TOOL_AUDIT_READ"} {
+			if os.Getenv("INTERNAL_TOOL_WORKLOAD_KEY_ID") == os.Getenv(prefix+"_KEY_ID") ||
+				os.Getenv("INTERNAL_TOOL_WORKLOAD_PRIVATE_KEY") == os.Getenv(prefix+"_PRIVATE_KEY") {
+				return errors.New("catalog workload key must be independent")
+			}
+		}
+	}
 	reserved := []platform.ReservedCredential{{KeyID: directoryConfig.KeyID, PrivateKey: directoryConfig.PrivateKey}, {KeyID: receiptConfig.KeyID, PrivateKey: receiptConfig.PrivateKey}}
 	for _, prefix := range []string{"INTERNAL_TOOL_WORKLOAD", "INTERNAL_TOOL_AUDIT", "INTERNAL_TOOL_AUDIT_READ"} {
 		if directory != nil && (directoryConfig.KeyID == os.Getenv(prefix+"_KEY_ID") || directoryConfig.PrivateKey == os.Getenv(prefix+"_PRIVATE_KEY")) {
