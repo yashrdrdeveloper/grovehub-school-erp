@@ -107,7 +107,8 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 	}
 
 	for pattern, policy := range cfg.Routes {
-		if policies.IsFoundationRoute(pattern) || !policies.Validate(pattern, policy) {
+		_, _, identityRoute := policies.IdentityRegistryPolicy(pattern)
+		if identityRoute || policies.IsFoundationRoute(pattern) || !policies.Validate(pattern, policy) {
 			return nil, fmt.Errorf("invalid workload route policy: %s", pattern)
 		}
 		if policy.RequireActor && identity == nil {
@@ -202,13 +203,8 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 	if err != nil || actor.SessionID == "" || actor.AccountID == "" {
 		return nil, core.ErrWorkloadDenied
 	}
-	// Logout and revocation remain available to disabled users.
-	switch r.Pattern {
-	case "POST /identity/restricted/auth/logout", "POST /identity/restricted/auth/logout-all", "DELETE /identity/restricted/auth/sessions/{sessionId}":
-	default:
-		if session.CheckTenantSession(verified, actor.TenantID, actor.SessionGeneration) != nil {
-			return nil, core.ErrWorkloadDenied
-		}
+	if session.CheckTenantSession(verified, actor.TenantID, actor.SessionGeneration) != nil {
+		return nil, core.ErrWorkloadDenied
 	}
 
 	r.Header.Del("X-GH-Identity-Proof")

@@ -89,6 +89,17 @@ func GenericWorkloadSpecs() {
 				Expect(err).To(HaveOccurred())
 			}
 
+			// A valid key and actor verifier must not revive Registry-owned routes.
+			for _, pattern := range []string{"GET /identity/restricted/auth/me", "POST /identity/restricted/auth/login", policies.SessionResolutionPattern, "POST /foundation/restricted/persons"} {
+				policy, found := policies.Find(pattern)
+				if !found {
+					policy = core.RoutePolicy{Scope: policies.SessionResolutionCapability}
+				}
+				_, err := workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{
+					Keys: []core.WorkloadKeyConfig{key}, Routes: map[string]core.RoutePolicy{pattern: policy},
+				}), delegated, nil)
+				Expect(err).To(MatchError(ContainSubstring("invalid workload route policy")))
+			}
 			key.Scopes = []string{mail.ReconciliationScope}
 			_, err = workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{key}, Routes: workloadRoutes("POST " + mail.ReconciliationPath)}), nil, nil)
 			Expect(err).To(HaveOccurred())
@@ -114,10 +125,10 @@ func GenericWorkloadSpecs() {
 	})
 	Describe("Generic route authorization", func() {
 		It("requires separate School and reconciliation workload identities", func() {
-			loginPattern := "POST /identity/restricted/auth/login"
+			callbackPattern := "GET /integrations/restricted/connections/oauth/{provider}/callback"
 			mailPattern := "POST " + mail.ReconciliationPath
-			routes := workloadRoutes(loginPattern, mailPattern)
-			school, schoolPrivate, err := fixture.Key("school", "school", "school", []string{routes[loginPattern].Scope})
+			routes := workloadRoutes(callbackPattern, mailPattern)
+			school, schoolPrivate, err := fixture.Key("school", "school", "school", []string{routes[callbackPattern].Scope})
 			Expect(err).NotTo(HaveOccurred())
 			school.AllowDelegation = true
 			operator, operatorPrivate, err := fixture.Key("mail", mail.ReconciliationSubject, mail.ReconciliationSubject, []string{mail.ReconciliationScope})
@@ -133,9 +144,9 @@ func GenericWorkloadSpecs() {
 				headers       map[string][]string
 				allowed       bool
 			}{
-				{loginPattern, "/identity/restricted/auth/login", school, schoolPrivate, []string{routes[loginPattern].Scope}, "", nil, true},
-				{loginPattern, "/identity/restricted/auth/login", school, schoolPrivate, []string{routes[loginPattern].Scope}, "asserted-session", nil, false},
-				{loginPattern, "/identity/restricted/auth/login", school, schoolPrivate, []string{routes[loginPattern].Scope, routes[loginPattern].Scope}, "", nil, false},
+				{callbackPattern, "/integrations/restricted/connections/oauth/gmail/callback", school, schoolPrivate, []string{routes[callbackPattern].Scope}, "", nil, true},
+				{callbackPattern, "/integrations/restricted/connections/oauth/gmail/callback", school, schoolPrivate, []string{routes[callbackPattern].Scope}, "asserted-session", nil, false},
+				{callbackPattern, "/integrations/restricted/connections/oauth/gmail/callback", school, schoolPrivate, []string{routes[callbackPattern].Scope, routes[callbackPattern].Scope}, "", nil, false},
 				{mailPattern, mail.ReconciliationPath, operator, operatorPrivate, operator.Scopes, "", nil, true},
 				{mailPattern, mail.ReconciliationPath + "?unexpected=1", operator, operatorPrivate, operator.Scopes, "", nil, false},
 				{mailPattern, mail.ReconciliationPath, operator, operatorPrivate, operator.Scopes, "", map[string][]string{"Cookie": {"untrusted=1"}}, false},
@@ -185,9 +196,9 @@ func GenericWorkloadSpecs() {
 			_, err = signedCall(v, patterns[0], "/integrations/restricted/connections", key, private, core.WorkloadClaims{Scopes: []string{routes[patterns[0]].Scope}}, map[string][]string{"X-GH-Identity-Proof": {"incomplete"}})
 			Expect(err).To(MatchError(core.ErrWorkloadDenied))
 		})
-		It("rejects invalid delegated proof, untrusted actor assertions, incomplete principals and denied protected routes", func() {
-			pattern := "GET /identity/restricted/auth/me"
-			path := "/identity/restricted/auth/me"
+		It("rejects invalid Audit delegated proof, untrusted actor assertions, incomplete principals and denied protected routes", func() {
+			pattern := "POST /audit/restricted/search"
+			path := "/audit/restricted/search"
 			routes := workloadRoutes(pattern)
 			scope := routes[pattern].Scope
 			key, private, err := fixture.Key("school", "school", "school", []string{scope})
@@ -212,9 +223,9 @@ func GenericWorkloadSpecs() {
 				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-session").Return(session.Principal{AccountID: "account"}, nil),
 				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-account").Return(session.Principal{SessionID: "session"}, nil),
 				delegated.EXPECT().VerifyAccess(gomock.Any(), "denied").Return(actor, nil),
-				delegated.EXPECT().AuthorizeProtectedRoute(gomock.Any(), "GET /identity/protected/auth/me").Return(errors.New("denied")),
+				delegated.EXPECT().AuthorizeProtectedRoute(gomock.Any(), "POST /audit/protected/search").Return(errors.New("denied")),
 				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-project").Return(session.Principal{AccountID: "account", SessionID: "session", TenantID: "tenant"}, nil),
-				delegated.EXPECT().AuthorizeProtectedRoute(gomock.Any(), "GET /identity/protected/auth/me").Return(nil),
+				delegated.EXPECT().AuthorizeProtectedRoute(gomock.Any(), "POST /audit/protected/search").Return(nil),
 			)
 			for _, proof := range []string{"bad", "missing-session", "missing-account", "denied", "missing-project"} {
 				_, err := signedCall(v, pattern, path, key, private, core.WorkloadClaims{Scopes: []string{scope}}, map[string][]string{"X-GH-Identity-Proof": {proof}})

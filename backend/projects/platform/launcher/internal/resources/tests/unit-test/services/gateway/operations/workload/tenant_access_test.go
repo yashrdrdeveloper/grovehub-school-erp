@@ -42,10 +42,10 @@ func verifyActorTenantEnforcement() {
 	}
 
 	id := uuid.NewString()
-	scopes := []string{"identity.auth.me", "identity.auth.logout", "identity.auth.login"}
+	scopes := []string{"integration.list", "audit.search", "integration.oauth.callback"}
 	key := core.WorkloadKeyConfig{KeyID: "school", PublicKey: base64.RawURLEncoding.EncodeToString(pub), Issuer: "school", Subject: "school", Scopes: scopes}
 	routes := map[string]core.RoutePolicy{}
-	for _, pattern := range []string{"GET /identity/restricted/auth/me", "POST /identity/restricted/auth/logout", "POST /identity/restricted/auth/login"} {
+	for _, pattern := range []string{"GET /integrations/restricted/connections", "POST /audit/restricted/search", "GET /integrations/restricted/connections/oauth/{provider}/callback"} {
 		routes[pattern], _ = policies.Find(pattern)
 	}
 
@@ -76,38 +76,38 @@ func verifyActorTenantEnforcement() {
 		}
 
 		pieces := strings.SplitN(pattern, " ", 2)
-		r := httptest.NewRequest(pieces[0], pieces[1], nil)
+		r := httptest.NewRequest(pieces[0], strings.ReplaceAll(pieces[1], "{provider}", "gmail"), nil)
 		r.Pattern = pattern
 		r.Header.Set("Authorization", "Bearer "+token)
 		r.Header.Set("X-GH-Identity-Proof", "opaque-proof")
 		r.Header.Set("X-Tenant-ID", uuid.NewString())
 		return v.VerifyWorkload(context.Background(), r)
 	}
-	if _, err = call("GET /identity/restricted/auth/me"); err == nil {
+	if _, err = call("GET /integrations/restricted/connections"); err == nil {
 		t.Fatal("disabled actor accepted")
 	}
 
-	if _, err = call("POST /identity/restricted/auth/logout"); err != nil {
-		t.Fatal("logout blocked", err)
+	if _, err = call("POST /audit/restricted/search"); err == nil {
+		t.Fatal("disabled Audit actor accepted")
 	}
 
-	ctx, err := call("POST /identity/restricted/auth/login")
+	ctx, err := call("GET /integrations/restricted/connections/oauth/{provider}/callback")
 	if err != nil || school.CheckTenant(ctx, id) == nil {
-		t.Fatal("login policy not propagated", err)
+		t.Fatal("callback tenant policy not propagated", err)
 	}
 
 	active = true
-	if _, err = call("GET /identity/restricted/auth/me"); err != nil {
+	if _, err = call("GET /integrations/restricted/connections"); err != nil {
 		t.Fatal("active actor denied", err)
 	}
 
 	generationNumber = 2
-	if _, err = call("GET /identity/restricted/auth/me"); err == nil {
+	if _, err = call("GET /integrations/restricted/connections"); err == nil {
 		t.Fatal("old session restored after reactivation")
 	}
 
-	if _, err = call("POST /identity/restricted/auth/logout"); err != nil {
-		t.Fatal("stale session logout blocked", err)
+	if _, err = call("POST /audit/restricted/search"); err == nil {
+		t.Fatal("stale Audit session accepted")
 	}
 }
 

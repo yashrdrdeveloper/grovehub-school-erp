@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/launcher"
+	core "grovehub/libs/core/gateway"
 )
 
 // @Testing suite=LauncherFacade
@@ -36,6 +37,11 @@ func LauncherSpecs() {
 			verifier, err := launcher.NewWorkloadVerifier("", nil, nil)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(verifier).NotTo(BeNil())
+			registryIdentity := launcher.WithRegistryIdentity(nil, nil, verifier)
+			request := httptest.NewRequest("POST", "/identity/restricted/auth/login", nil)
+			request.Pattern = "POST /identity/restricted/auth/login"
+			_, err = registryIdentity.VerifyWorkload(request.Context(), request)
+			Expect(err).To(MatchError(core.ErrWorkloadDenied))
 			mux := http.NewServeMux()
 			mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(204)
