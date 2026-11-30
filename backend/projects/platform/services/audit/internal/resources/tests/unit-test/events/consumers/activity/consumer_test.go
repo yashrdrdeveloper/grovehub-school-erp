@@ -1,0 +1,102 @@
+package activity_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+	"time"
+
+	coresearch "grovehub/libs/core/search"
+	"grovehub/services/audit/internal/app/constants/events"
+	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/events/consumers/activity"
+	"grovehub/services/audit/internal/app/events/consumers/activity/constants"
+	repo "grovehub/services/audit/internal/app/repository/activity"
+	"grovehub/services/infrastructure/client/messaging"
+)
+
+type activities struct {
+	calls int
+	err   error
+}
+
+func (a *activities) Insert(context.Context, entity.Activity) error {
+	a.calls++
+	return a.err
+}
+
+func (*activities) Search(context.Context, string, string, string, coresearch.Query[string]) (coresearch.QueryResult[entity.Activity], error) {
+	return coresearch.QueryResult[entity.Activity]{}, nil
+}
+
+type rejected struct {
+	calls  int
+	reason string
+	err    error
+}
+
+func (r *rejected) Record(_ context.Context, _ string, _ []byte, reason string) error {
+	r.calls++
+	r.reason = reason
+	return r.err
+}
+
+func TestConsumerDeliveryOutcomes(t *testing.T) {
+	const project = "11111111-1111-4111-8111-111111111111"
+	const account = "22222222-2222-4222-8222-222222222222"
+	const id = "33333333-3333-4333-8333-333333333333"
+	kind := events.AccountChanged
+	raw, err := json.Marshal(map[string]any{
+		"projectId": project, "eventId": id, "eventType": kind, "version": 1,
+		"aggregateId": account, "occurredAt": time.Now().UTC(),
+		"data": map[string]any{"tenantId": "tenant", "operation": "UPDATED", "new": map[string]any{"accountId": account, "version": 1}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	failure := errors.New("storage unavailable")
+	for _, tc := range []struct {
+		name, outcome, reason string
+		change                func(*messaging.Message)
+		insertErr             error
+		rejectErr             error
+		wantErr               error
+		inserts               int
+	}{
+		{"accepted", constants.Accepted, "", nil, nil, nil, nil, 1},
+		{"malformed", constants.InvalidEvent, constants.InvalidEventReason, func(m *messaging.Message) { m.Payload = []byte("invalid") }, nil, nil, nil, 0},
+		{"foreign delivery", constants.InvalidEvent, constants.InvalidEventReason, func(m *messaging.Message) { m.Metadata["project-id"] = account }, nil, nil, nil, 0},
+		{"identity conflict", constants.IdentityConflict, constants.IdentityConflictReason, nil, repo.ErrConflict, nil, nil, 1},
+		{"insert failure", constants.Accepted, "", nil, failure, nil, failure, 1},
+		{"quarantine failure", constants.IdentityConflict, constants.IdentityConflictReason, nil, repo.ErrConflict, failure, failure, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := messaging.Message{Payload: raw, Metadata: map[string]string{
+				"scope-level": "TENANT", "project-id": project, "tenant-id": "tenant", "event-id": id,
+			}}
+			if tc.change != nil {
+				tc.change(&m)
+			}
+			a := &activities{err: tc.insertErr}
+			r := &rejected{err: tc.rejectErr}
+			outcome, err := activity.New(a, r).Process(context.Background(), kind, m)
+			if outcome != tc.outcome || !errors.Is(err, tc.wantErr) || a.calls != tc.inserts || r.reason != tc.reason {
+				t.Fatalf("unexpected outcome=%s error=%v inserts=%d rejection=%s", outcome, err, a.calls, r.reason)
+			}
+			if (tc.reason != "") != (r.calls == 1) {
+				t.Fatal("incorrect quarantine calls")
+			}
+		})
+	}
+	a := &activities{}
+	if err := activity.New(a, nil).Handle(context.Background(), kind, messaging.Message{}); err == nil || a.calls != 0 {
+		t.Fatal("invalid event without quarantine was acknowledged")
+	}
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	outcome, err := activity.New(a, &rejected{}).Process(cancelled, kind, messaging.Message{Payload: raw})
+	if outcome != constants.Retry || !errors.Is(err, context.Canceled) || a.calls != 0 {
+		t.Fatal("cancelled processing did not retry")
+	}
+}
