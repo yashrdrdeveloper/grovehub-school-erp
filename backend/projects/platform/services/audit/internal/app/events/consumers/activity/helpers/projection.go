@@ -8,6 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"grovehub/libs/core/utils"
+
 	dto "grovehub/services/audit/internal/app/dto/events"
 	"grovehub/services/audit/internal/app/entity"
 	validator "grovehub/services/audit/internal/app/validators/events"
@@ -18,14 +20,14 @@ var ErrInvalidEvent = validator.ErrInvalidEvent
 var namespace = uuid.MustParse(validationhelpers.NamespaceID)
 
 func optionalID(value string) *string {
-	if !validationhelpers.ValidID(value) {
+	if utils.IsInvalidUUID(value) {
 		return nil
 	}
 	return &value
 }
 
 func projectIdentity(_ context.Context, expectedType, assetType string, raw []byte) (entity.Activity, error) {
-	event, tenant, err := validator.Identity(expectedType, assetType, raw)
+	event, tenant, err := eventValidator.Identity(expectedType, assetType, raw)
 	if err != nil {
 		return entity.Activity{}, err
 	}

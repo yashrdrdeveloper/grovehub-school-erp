@@ -6,7 +6,10 @@ import (
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/events/catalog"
+	validatorimpl "grovehub/services/audit/internal/app/validators/events/impl"
 )
+
+var eventValidator = validatorimpl.New()
 
 func registrations() []catalog.Registration {
 	identity:=func(kind,topic,assetType string)catalog.Registration {

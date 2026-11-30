@@ -9,11 +9,10 @@ import (
 	"github.com/google/uuid"
 
 	"grovehub/services/audit/internal/app/entity"
-	validator "grovehub/services/audit/internal/app/validators/events"
 )
 
 func projectInvitation(_ context.Context, raw []byte) (entity.Activity, error) {
-	event, err := validator.Invitation(raw)
+	event, err := eventValidator.Invitation(raw)
 	if err != nil {
 		return entity.Activity{}, err
 	}

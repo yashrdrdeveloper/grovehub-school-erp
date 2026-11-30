@@ -9,12 +9,11 @@ import (
 
 	client "grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/entity"
-	validator "grovehub/services/audit/internal/app/validators/events"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 func projectOccurrence(raw []byte) (entity.Activity, error) {
-	event, err := validator.Occurrence(raw)
+	event, err := eventValidator.Occurrence(raw)
 	if err != nil {
 		return entity.Activity{}, err
 	}

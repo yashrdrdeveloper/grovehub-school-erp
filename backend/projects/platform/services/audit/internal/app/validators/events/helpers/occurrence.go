@@ -1,6 +1,9 @@
 package helpers
 
-import client "grovehub/services/audit/internal/app/dto/producer"
+import (
+	"grovehub/libs/core/utils"
+	client "grovehub/services/audit/internal/app/dto/producer"
+)
 
 func RegisteredOccurrence(data client.Activity) bool {
 	switch data.Source {
@@ -27,7 +30,7 @@ func RegisteredOccurrence(data client.Activity) bool {
 			return true
 		}
 	case "integration":
-		if data.AssetType != "CONNECTION" || data.AssetVersion != 0 || !ValidID(data.PersonID) {
+		if data.AssetType != "CONNECTION" || data.AssetVersion != 0 || utils.IsInvalidUUID(data.PersonID) {
 			return false
 		}
 		switch data.Operation {

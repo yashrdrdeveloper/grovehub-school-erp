@@ -11,6 +11,7 @@ import (
 	"grovehub/services/audit/internal/app/dto/producer"
 	validator "grovehub/services/audit/internal/app/validators/events"
 	"grovehub/services/audit/internal/app/validators/events/helpers"
+	validatorimpl "grovehub/services/audit/internal/app/validators/events/impl"
 )
 
 func TestOccurrenceVersionIdentity(t *testing.T) {
@@ -33,7 +34,7 @@ func TestOccurrenceVersionIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := validator.Occurrence(raw); err != nil {
+	if _, err := validatorimpl.New().Occurrence(raw); err != nil {
 		t.Fatal(err)
 	}
 
@@ -43,11 +44,11 @@ func TestOccurrenceVersionIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := validator.Occurrence(raw); !errors.Is(err, validator.ErrInvalidEvent) {
+	if _, err := validatorimpl.New().Occurrence(raw); !errors.Is(err, validator.ErrInvalidEvent) {
 		t.Fatalf("invalid deterministic ID accepted: %v", err)
 	}
 
-	if _, err := validator.Occurrence([]byte("bad JSON")); !errors.Is(err, validator.ErrInvalidEvent) {
+	if _, err := validatorimpl.New().Occurrence([]byte("bad JSON")); !errors.Is(err, validator.ErrInvalidEvent) {
 		t.Fatalf("malformed payload accepted: %v", err)
 	}
 }
