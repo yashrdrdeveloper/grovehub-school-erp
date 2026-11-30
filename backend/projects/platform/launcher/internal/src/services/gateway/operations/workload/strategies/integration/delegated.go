@@ -27,7 +27,9 @@ func NewDelegated(registry authorization.Verifier, actors session.AccessVerifier
 }
 
 func (s *Delegated) VerifyWorkload(ctx context.Context, r *http.Request) (context.Context, error) {
-	if r == nil || !policies.IsIntegrationActorRoute(r.Pattern) {
+	if r == nil || r.URL == nil || !policies.IsIntegrationActorRoute(r.Pattern) ||
+		r.URL.RawQuery != "" || r.URL.ForceQuery || r.URL.RawPath != "" ||
+		len(r.Header.Values(ProjectHeader)) != 0 {
 		return nil, core.ErrWorkloadDenied
 	}
 	policy, ok := policies.Find(r.Pattern)
