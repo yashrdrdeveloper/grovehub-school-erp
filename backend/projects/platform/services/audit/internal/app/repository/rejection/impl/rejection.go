@@ -2,11 +2,12 @@ package impl
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 
 	"gorm.io/gorm"
+	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/repository/rejection"
+	"grovehub/services/audit/internal/app/repository/rejection/constants/query"
+	"grovehub/services/audit/internal/app/repository/rejection/helpers"
 )
 
 type Repository struct{ db *gorm.DB }
@@ -16,11 +17,13 @@ func New(db *gorm.DB) rejection.Repository {
 }
 
 func (repository *Repository) Record(ctx context.Context, eventType string, payload []byte, reason string) error {
-	hash := sha256.New()
-	hash.Write([]byte(eventType))
-	hash.Write([]byte{0})
-	hash.Write([]byte(reason))
-	hash.Write([]byte{0})
-	hash.Write(payload)
-	return repository.db.WithContext(ctx).Exec("INSERT INTO audit.rejected_events(fingerprint,event_type,reason,payload_bytes) VALUES (?,?,?,?) ON CONFLICT (fingerprint) DO NOTHING", hex.EncodeToString(hash.Sum(nil)), eventType, reason, len(payload)).Error
+	entry := entity.RejectedEvent{
+		Fingerprint:  helpers.Fingerprint(eventType, payload, reason),
+		EventType:    eventType,
+		Reason:       reason,
+		PayloadBytes: int64(len(payload)),
+	}
+	return repository.db.WithContext(ctx).Exec(
+		query.Insert, entry.Fingerprint, entry.EventType, entry.Reason, entry.PayloadBytes,
+	).Error
 }
