@@ -21,19 +21,9 @@ func Load() (config.Config, error) {
 		AllowedOrigin: os.Getenv("IDENTITY_ALLOWED_ORIGIN"),
 	}
 
-	switch os.Getenv("IDENTITY_RBAC_MODE") {
-	case "", "strict":
-	case "legacy-development":
-		settings.LegacyRBACDevelopment = true
-	default:
-		return config.Config{}, errors.New("invalid IDENTITY_RBAC_MODE")
-	}
-
-	if settings.LegacyRBACDevelopment {
-		origin, err := url.Parse(settings.AllowedOrigin)
-		if err != nil || origin.Scheme != "http" || !trustedOriginScheme(origin) || os.Getenv("OTEL_DEPLOYMENT_ENVIRONMENT") != "development" {
-			return config.Config{}, errors.New("legacy-development requires explicit development environment and HTTP loopback origin")
-		}
+	// RBAC is mandatory in every environment. Reject obsolete bypass settings.
+	if mode := os.Getenv("IDENTITY_RBAC_MODE"); mode != "" && mode != "strict" {
+		return config.Config{}, errors.New("Identity requires strict RBAC")
 	}
 
 	for _, entry := range strings.Split(os.Getenv("IDENTITY_ADMIN_ACCOUNT_IDS"), ",") {

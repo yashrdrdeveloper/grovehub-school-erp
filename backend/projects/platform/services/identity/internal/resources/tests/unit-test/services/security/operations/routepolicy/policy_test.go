@@ -40,7 +40,7 @@ var _ = Describe("Authorize", func() {
 	It("requires live permissions for management reads and denies unknown and unsafe writes", func() {
 		ctx := schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", Admin: true})
 		auth := &authorizer{err: authorization.ErrForbidden}
-		policy := routepolicy.New(auth, false)
+		policy := routepolicy.New(auth)
 		Expect(policy.Authorize(ctx, "GET /identity/protected/accounts/{accountId}")).To(MatchError(authorization.ErrForbidden))
 		Expect(auth.code).To(Equal(permission.AccountView))
 		auth.err = nil
@@ -49,14 +49,14 @@ var _ = Describe("Authorize", func() {
 		Expect(policy.Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
 		Expect(policy.Authorize(ctx, "GET /identity/protected/unknown")).To(MatchError(authorization.ErrForbidden))
 		Expect(policy.Authorize(ctx, "GET /identity/protected/auth/me")).To(Succeed())
-		Expect(routepolicy.New(nil, false).Authorize(ctx, "POST /identity/protected/accounts/search")).To(MatchError(authorization.ErrUnavailable))
+		Expect(routepolicy.New(nil).Authorize(ctx, "POST /identity/protected/accounts/search")).To(MatchError(authorization.ErrUnavailable))
 	})
-	It("requires authentication even for self-service and explicit development compatibility", func() {
-		policy := routepolicy.New(nil, true)
+	It("requires authentication and never bypasses onboarding authorization", func() {
+		policy := routepolicy.New(nil)
 		Expect(policy.Authorize(context.Background(), "GET /identity/protected/auth/me")).NotTo(Succeed())
 		Expect(policy.Authorize(context.Background(), "POST /identity/protected/accounts")).NotTo(Succeed())
 		ctx := schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session"})
-		Expect(policy.Authorize(ctx, "POST /identity/protected/accounts")).To(Succeed())
+		Expect(policy.Authorize(ctx, "POST /identity/protected/accounts")).To(MatchError(authorization.ErrForbidden))
 		Expect(policy.Authorize(ctx, "POST /identity/protected/unknown")).To(MatchError(authorization.ErrForbidden))
 	})
 })
@@ -65,7 +65,7 @@ var _ = Describe("RBAC read routes", func() {
 	It("requires the exact capability for role and assignment reads and previews", func() {
 		ctx := schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", Admin: true})
 		auth := &authorizer{}
-		policy := routepolicy.New(auth, false)
+		policy := routepolicy.New(auth)
 		for pattern, code := range map[string]permission.Code{
 			"AUDIT tenant search": permission.AuditView,
 			"POST /identity/protected/roles/search": permission.RoleView,
@@ -77,14 +77,14 @@ var _ = Describe("RBAC read routes", func() {
 		} {
 			Expect(policy.Authorize(ctx, pattern)).To(Succeed())
 			Expect(auth.code).To(Equal(code))
-			Expect(routepolicy.New(auth, true).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+
 		}
 		Expect(policy.Authorize(ctx, "POST /identity/protected/roles")).To(Succeed())
 		Expect(auth.code).To(Equal(permission.RoleCreate))
 		Expect(policy.Authorize(ctx, "PATCH /identity/protected/roles/{roleId}")).To(Succeed())
 		Expect(auth.code).To(Equal(permission.RoleUpdate))
-		Expect(routepolicy.New(auth, true).Authorize(ctx, "POST /identity/protected/roles")).To(MatchError(authorization.ErrForbidden))
-		Expect(routepolicy.New(auth, true).Authorize(ctx, "PATCH /identity/protected/roles/{roleId}")).To(MatchError(authorization.ErrForbidden))
+
+
 		Expect(policy.Authorize(ctx, "DELETE /identity/protected/roles/{roleId}")).To(MatchError(authorization.ErrForbidden))
 	})
 	It("requires tenant authentication and service-level visibility for approval reads", func() {
@@ -96,11 +96,11 @@ var _ = Describe("RBAC read routes", func() {
 			"GET /identity/protected/approvals/inbox/count",
 			"GET /identity/protected/approvals/{requestId}",
 		} {
-			Expect(routepolicy.New(nil, false).Authorize(ctx, pattern)).To(Succeed())
-			Expect(routepolicy.New(nil, false).Authorize(context.Background(), pattern)).NotTo(Succeed())
-			Expect(routepolicy.New(nil, true).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+			Expect(routepolicy.New(nil).Authorize(ctx, pattern)).To(Succeed())
+			Expect(routepolicy.New(nil).Authorize(context.Background(), pattern)).NotTo(Succeed())
+
 		}
-		Expect(routepolicy.New(nil, false).Authorize(ctx, "POST /identity/protected/approvals/{requestId}/execute")).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.New(nil).Authorize(ctx, "POST /identity/protected/approvals/{requestId}/execute")).To(MatchError(authorization.ErrForbidden))
 	})
 })
 
@@ -108,19 +108,19 @@ var _ = Describe("Approval mutation routes", func() {
 	It("allows strict authenticated request-specific operations, but keeps execution blocked", func() {
 		ctx := schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session"})
 		auth := &authorizer{}
-		policy := routepolicy.New(auth, false)
+		policy := routepolicy.New(auth)
 		for _, path := range []string{"/lifecycle", "/{requestId}/approve", "/{requestId}/reject", "/{requestId}/cancel"} {
 			pattern := "POST /identity/protected/approvals"+path
 			Expect(policy.Authorize(ctx, pattern)).To(Succeed())
 			Expect(policy.Authorize(context.Background(), pattern)).NotTo(Succeed())
-			Expect(routepolicy.New(auth, true).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+
 		}
 		Expect(policy.Authorize(ctx, "POST /identity/protected/approvals/permissions")).To(Succeed())
 		Expect(auth.code).To(Equal(permission.RolePermissionManage))
 		Expect(policy.Authorize(ctx, "POST /identity/protected/approvals/assignments")).To(Succeed())
 		Expect(auth.code).To(Equal(permission.AccountRoleAssign))
 		Expect(policy.Authorize(ctx, "POST /identity/protected/approvals/{requestId}/execute")).To(MatchError(authorization.ErrForbidden))
-		Expect(routepolicy.New(auth, true).Authorize(ctx, "POST /identity/protected/approvals/{requestId}/execute")).To(MatchError(authorization.ErrForbidden))
+
 	})
 })
 
@@ -130,13 +130,13 @@ var _ = Describe("Execution cutover", func() {
 		now := time.Now().UTC()
 		actor := schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", AuthenticatedAt: now}
 		ctx := verifiedActor(actor)
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(nil)).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
-		Expect(routepolicy.NewWithExecution(nil, true, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(nil)).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+
 		actor.AuthenticatedAt = now.Add(-10*time.Minute)
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(testTenantLookup("school"))).Authorize(verifiedActor(actor), pattern)).To(MatchError(principal.ErrRecentAuthenticationRequired))
-		Expect(routepolicy.NewWithExecution(nil, false, cutover.New(testTenantLookup("school"))).Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school"))).Authorize(verifiedActor(actor), pattern)).To(MatchError(principal.ErrRecentAuthenticationRequired))
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school"))).Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
 	})
 })
 
@@ -150,10 +150,10 @@ var _ = Describe("Onboarding cutover", func() {
    "POST /identity/protected/accounts/{accountId}/resend-invitation": permission.AccountResendInvitation,
    "PATCH /identity/protected/accounts/{accountId}": permission.AccountUpdate,
   } {
-   Expect(routepolicy.NewWithExecution(auth, false, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
+   Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
    Expect(auth.code).To(Equal(code))
-   Expect(routepolicy.NewWithExecution(auth, false, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
-   Expect(routepolicy.New(auth, false).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+   Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+   Expect(routepolicy.New(auth).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
   }
  })
 })
@@ -162,7 +162,7 @@ func TestConfiguredTenantPolicyForDirectCallers(t *testing.T) {
  active, available := true, true
  generation := int64(2)
  calls := 0
- policy := routepolicy.NewWithExecution(&authorizer{}, false, cutover.New(testTenantLookup("school")), func(_ context.Context, tenant string)(int64,error){
+ policy := routepolicy.NewWithExecution(&authorizer{}, cutover.New(testTenantLookup("school")), func(_ context.Context, tenant string)(int64,error){
   calls++
   if tenant!="school" || !active || !available { return 0,schoolgateway.ErrTenantDenied }
   return generation,nil

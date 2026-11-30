@@ -21,7 +21,6 @@ import (
 	"grovehub/services/identity/internal/app/services/approval"
 	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
 	"grovehub/services/identity/internal/app/config"
-	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountread "grovehub/services/identity/internal/app/repository/account/impl"
 	roleread "grovehub/services/identity/internal/app/repository/role/impl"
 	catalog "grovehub/services/identity/internal/app/services/account/operations/roles"
@@ -63,14 +62,10 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	credentials := credentialimpl.New(repositories.credentials)
 	invitations := invitation.New(repositories.tokens, repositories.mail, cfg)
 	accountEvents := b.newEvents()
-	registrations := registrationimpl.New(repositories.accounts, b.foundation, validator.New(), invitations, repositories.unit, accountEvents)
+	registrations := registrationimpl.New(repositories.accounts, b.foundation, validator.NewNormalized(), invitations, repositories.unit, accountEvents)
 
-	var reader accountrepo.Reader = repositories.accounts
-	accountValidator := validator.New()
-	if !cfg.LegacyRBACDevelopment {
-		reader = accountread.NewNormalizedReader(b.db)
-		accountValidator = validator.NewNormalized()
-	}
+	reader := accountread.NewNormalizedReader(b.db)
+	accountValidator := validator.NewNormalized()
 
 	accounts := accountimpl.New(
 		repositories.accounts,
@@ -102,19 +97,17 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 
 	authorizer := authorizationimpl.New(repositories.authorization)
 	gate := cutover.New(b.tenantState)
-	policy := routepolicy.NewWithExecution(authorizer, cfg.LegacyRBACDevelopment, gate, schoolgateway.ActiveTenantCheck(b.tenantState))
-	if !cfg.LegacyRBACDevelopment {
-		readiness := policyimpl.NewReadiness(b.db)
-		proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
-		approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
-		accounts = accountimpl.NewOnboarding(accounts, gate,
-			register.NewNormalized(accountread.NewRegistrationWriter(b.db), b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),
-			resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, mailrepo.NewCooldownReader(b.db)),
-			setupimpl.NewNormalized(reader, accountread.NewSetupWriter(b.db), repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs,
-			updateimpl.NewNormalized(reader, accountread.NewMetadataWriter(b.db), repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, mapper.New(), accountValidator, accountmetadataevent.New(b.audit)))
-		authentication = authimpl.NewOnboarding(authentication, proofs)
-		authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, b.audit)
-	}
+	policy := routepolicy.NewWithExecution(authorizer, gate, schoolgateway.ActiveTenantCheck(b.tenantState))
+	readiness := policyimpl.NewReadiness(b.db)
+	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
+	approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
+	accounts = accountimpl.NewOnboarding(accounts, gate,
+		register.NewNormalized(accountread.NewRegistrationWriter(b.db), b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),
+		resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, mailrepo.NewCooldownReader(b.db)),
+		setupimpl.NewNormalized(reader, accountread.NewSetupWriter(b.db), repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs,
+		updateimpl.NewNormalized(reader, accountread.NewMetadataWriter(b.db), repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, mapper.New(), accountValidator, accountmetadataevent.New(b.audit)))
+	authentication = authimpl.NewOnboarding(authentication, proofs)
+	authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, b.audit)
 	return serviceGraph{
 		capabilities: capabilityimpl.New(capabilityrepo.New(b.db), repositories.authority, authorizer, gate),
 		approvalExecutor: b.newApprovalExecutor(repositories, cfg, reader, authorizer, gate),
@@ -122,7 +115,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		approvalReads: approvalimpl.NewReader(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),
 		approvalMutations: approvalimpl.New(repositories.approval, repositories.authority, authorizer, repositories.authorization, reader, repositories.roles, repositories.accountRoles),
 		account: accountimpl.NewGuarded(accounts, policy), auth: authentication, worker: worker,
-		policy: policy, catalog: catalog.New(roleread.NewCatalogReader(b.db), policy, cfg.LegacyRBACDevelopment),
+		policy: policy, catalog: catalog.New(roleread.NewCatalogReader(b.db), policy),
 		authorization: authorizer, registry: registryimpl.New(repositories.registry),
 		roles: roleimpl.NewAudited(repositories.roles, authorizer, repositories.authority, roleread.NewDraftInspector(b.db), metadataproducer.New(b.audit)),
 	}

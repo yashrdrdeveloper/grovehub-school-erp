@@ -18,34 +18,33 @@ type Rule struct {
 	BlockedUntilCutover bool
 	ScopedRead bool
 	ScopedMutation bool
-	StrictOnly bool
 }
 
 func Lookup(pattern string) (Rule, bool) {
 	rules := map[string]Rule{
-		"POST /audit/protected/search": {ScopedRead: true, StrictOnly: true},
-		"AUDIT tenant search": {Permission: permission.AuditView, StrictOnly: true},
-		"POST /identity/protected/roles": {Permission: permission.RoleCreate, StrictOnly: true},
-		"PATCH /identity/protected/roles/{roleId}": {Permission: permission.RoleUpdate, StrictOnly: true},
-		"GET /identity/protected/capabilities/me": {ScopedRead: true, StrictOnly: true},
-		"GET /identity/protected/capabilities/permissions": {Permission: permission.PermissionView, StrictOnly: true},
-		"POST /identity/protected/approvals/lifecycle": {ScopedMutation: true, StrictOnly: true},
-		"POST /identity/protected/approvals/permissions": {Permission: permission.RolePermissionManage, StrictOnly: true},
-		"POST /identity/protected/approvals/assignments": {Permission: permission.AccountRoleAssign, StrictOnly: true},
-		"POST /identity/protected/approvals/{requestId}/approve": {ScopedMutation: true, StrictOnly: true},
-		"POST /identity/protected/approvals/{requestId}/reject": {ScopedMutation: true, StrictOnly: true},
-		"POST /identity/protected/approvals/{requestId}/cancel": {ScopedMutation: true, StrictOnly: true},
-		"POST /identity/protected/approvals/{requestId}/execute": {BlockedUntilCutover: true, StrictOnly: true},
-		"POST /identity/protected/roles/search": {Permission: permission.RoleView, StrictOnly: true},
-		"GET /identity/protected/roles/{roleId}": {Permission: permission.RoleView, StrictOnly: true},
-		"GET /identity/protected/roles/{roleId}/permissions": {Permission: permission.RolePermissionView, StrictOnly: true},
-		"POST /identity/protected/roles/{roleId}/permissions/preview": {Permission: permission.RolePermissionManage, StrictOnly: true},
-		"GET /identity/protected/account-roles/{accountId}": {Permission: permission.AccountRoleView, StrictOnly: true},
-		"POST /identity/protected/account-roles/{accountId}/preview": {Permission: permission.AccountRoleAssign, StrictOnly: true},
-		"POST /identity/protected/approvals/history/search": {ScopedRead: true, StrictOnly: true},
-		"POST /identity/protected/approvals/inbox/search": {ScopedRead: true, StrictOnly: true},
-		"GET /identity/protected/approvals/inbox/count": {ScopedRead: true, StrictOnly: true},
-		"GET /identity/protected/approvals/{requestId}": {ScopedRead: true, StrictOnly: true},
+		"POST /audit/protected/search": {ScopedRead: true},
+		"AUDIT tenant search": {Permission: permission.AuditView},
+		"POST /identity/protected/roles": {Permission: permission.RoleCreate},
+		"PATCH /identity/protected/roles/{roleId}": {Permission: permission.RoleUpdate},
+		"GET /identity/protected/capabilities/me": {ScopedRead: true},
+		"GET /identity/protected/capabilities/permissions": {Permission: permission.PermissionView},
+		"POST /identity/protected/approvals/lifecycle": {ScopedMutation: true},
+		"POST /identity/protected/approvals/permissions": {Permission: permission.RolePermissionManage},
+		"POST /identity/protected/approvals/assignments": {Permission: permission.AccountRoleAssign},
+		"POST /identity/protected/approvals/{requestId}/approve": {ScopedMutation: true},
+		"POST /identity/protected/approvals/{requestId}/reject": {ScopedMutation: true},
+		"POST /identity/protected/approvals/{requestId}/cancel": {ScopedMutation: true},
+		"POST /identity/protected/approvals/{requestId}/execute": {BlockedUntilCutover: true},
+		"POST /identity/protected/roles/search": {Permission: permission.RoleView},
+		"GET /identity/protected/roles/{roleId}": {Permission: permission.RoleView},
+		"GET /identity/protected/roles/{roleId}/permissions": {Permission: permission.RolePermissionView},
+		"POST /identity/protected/roles/{roleId}/permissions/preview": {Permission: permission.RolePermissionManage},
+		"GET /identity/protected/account-roles/{accountId}": {Permission: permission.AccountRoleView},
+		"POST /identity/protected/account-roles/{accountId}/preview": {Permission: permission.AccountRoleAssign},
+		"POST /identity/protected/approvals/history/search": {ScopedRead: true},
+		"POST /identity/protected/approvals/inbox/search": {ScopedRead: true},
+		"GET /identity/protected/approvals/inbox/count": {ScopedRead: true},
+		"GET /identity/protected/approvals/{requestId}": {ScopedRead: true},
 		"POST /identity/protected/accounts": {Permission: permission.AccountCreate, BlockedUntilCutover: true},
 		"POST /identity/protected/accounts/search": {Permission: permission.AccountSearch},
 		"GET /identity/protected/accounts/roles": {Permission: permission.RoleView},
@@ -70,17 +69,16 @@ func Lookup(pattern string) (Rule, bool) {
 
 type Policy struct {
 	authorizer authorization.Service
-	legacyDevelopment bool
 	execution *cutover.Gate
 	tenantCheck schoolgateway.TenantCheck
 }
 
-func New(authorizer authorization.Service, legacyDevelopment bool) *Policy {
-	return NewWithExecution(authorizer, legacyDevelopment, nil)
+func New(authorizer authorization.Service) *Policy {
+	return NewWithExecution(authorizer, nil)
 }
 
-func NewWithExecution(authorizer authorization.Service, legacyDevelopment bool, gate *cutover.Gate, checks ...schoolgateway.TenantCheck) *Policy {
-	policy := &Policy{authorizer: authorizer, legacyDevelopment: legacyDevelopment, execution: gate}
+func NewWithExecution(authorizer authorization.Service, gate *cutover.Gate, checks ...schoolgateway.TenantCheck) *Policy {
+	policy := &Policy{authorizer: authorizer, execution: gate}
 	if len(checks) == 1 { policy.tenantCheck = checks[0] }
 	return policy
 }
@@ -105,12 +103,6 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 	}
 	if rule.SelfService { return nil }
 	if actor.TenantID == "" { return principal.ErrTenantForbidden }
-	if policy.legacyDevelopment {
-		if rule.StrictOnly {
-			return authorization.ErrForbidden
-		}
-		return nil
-	}
 	if rule.BlockedUntilCutover {
 		if policy.execution == nil {
 			return authorization.ErrForbidden

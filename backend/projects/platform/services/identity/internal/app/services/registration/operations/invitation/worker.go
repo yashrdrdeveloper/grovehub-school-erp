@@ -169,7 +169,7 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	}
 	if err != nil || reason != "" { return reason, err }
 	if purpose == entity.PasswordReset {
-		if account.Status != entity.Active || (!worker.config.LegacyRBACDevelopment && (proof.AccountVersion == nil || *proof.AccountVersion != account.Version)) {
+		if account.Status != entity.Active || proof.AccountVersion == nil || *proof.AccountVersion != account.Version {
 			return "ACCOUNT_INELIGIBLE", nil
 		}
 		return "", nil
@@ -177,13 +177,11 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if account.Status != entity.PendingSetup || proof.AccountVersion == nil || *proof.AccountVersion != account.Version {
 		return "ACCOUNT_INELIGIBLE", nil
 	}
-	if !worker.config.LegacyRBACDevelopment {
-		if err := eligibility.Require(ctx, account, worker.assignments, worker.snapshots); err != nil {
-			if errors.Is(err, accountrole.ErrIneligible) {
-				return "ACCOUNT_INELIGIBLE", nil
-			}
-			return "", err
+	if err := eligibility.Require(ctx, account, worker.assignments, worker.snapshots); err != nil {
+		if errors.Is(err, accountrole.ErrIneligible) {
+			return "ACCOUNT_INELIGIBLE", nil
 		}
+		return "", err
 	}
 	return "", nil
 }

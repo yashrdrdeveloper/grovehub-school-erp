@@ -4,32 +4,66 @@ import (
 	"context"
 	"testing"
 
-	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/libs/platform/session"
+	"grovehub/services/identity/internal/app/constants/permission"
+	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/services/account/operations/roles"
+	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 )
 
-func TestRoleCatalogRequiresAuthenticatedTenant(t *testing.T) {
-	if _, err := roles.List(context.Background()); err == nil {
-		t.Fatal("anonymous role catalog accepted")
+type catalogPermission struct {
+	allowed bool
+}
+
+func (p catalogPermission) Require(_ context.Context, code permission.Code) error {
+	if !p.allowed || code != permission.RoleView {
+		return authorization.ErrForbidden
 	}
-	noTenant := schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{
-		AccountID: "account",
-		SessionID: "session",
-		Admin:     true,
+	return nil
+}
+
+func (p catalogPermission) Effective(context.Context) ([]permission.Code, error) {
+	return nil, nil
+}
+
+type catalogReader struct {
+	tenant string
+	calls int
+}
+
+func (r *catalogReader) ListActive(_ context.Context, tenant string) ([]dto.Role, error) {
+	r.calls++
+	r.tenant = tenant
+	return []dto.Role{{}}, nil
+}
+
+func TestRoleCatalogRequiresLivePermissionAndTenant(t *testing.T) {
+	reader := &catalogReader{}
+	op := roles.New(reader, routepolicy.New(catalogPermission{allowed: true}))
+	if _, err := op.Execute(context.Background()); err == nil {
+		t.Fatal("anonymous catalog accepted")
+	}
+	noTenant := session.WithPrincipal(context.Background(), session.Principal{
+		AccountID: "account", SessionID: "session", Admin: true,
 	})
-	if _, err := roles.List(noTenant); err == nil {
-		t.Fatal("tenantless role catalog accepted")
+	if _, err := op.Execute(noTenant); err == nil {
+		t.Fatal("tenantless catalog accepted")
 	}
 	for _, admin := range []bool{false, true} {
-		ctx := schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{
-			AccountID: "account",
-			SessionID: "session",
-			TenantID:  "tenant",
-			Admin:     admin,
+		ctx := session.WithPrincipal(context.Background(), session.Principal{
+			AccountID: "account", SessionID: "session", TenantID: "tenant", Admin: admin,
 		})
-		result, err := roles.List(ctx)
-		if err != nil || len(result) == 0 {
-			t.Fatalf("authenticated tenant role catalog failed: %v", err)
+		denied := roles.New(reader, routepolicy.New(catalogPermission{}))
+		if _, err := denied.Execute(ctx); err != authorization.ErrForbidden {
+			t.Fatalf("missing RoleView accepted: %v", err)
 		}
+		result, err := op.Execute(ctx)
+		if err != nil || len(result) != 1 || reader.tenant != "tenant" {
+			t.Fatalf("live tenant catalog failed: %v", err)
+		}
+	}
+	if reader.calls != 2 {
+		t.Fatalf("unexpected reads: %d", reader.calls)
 	}
 }

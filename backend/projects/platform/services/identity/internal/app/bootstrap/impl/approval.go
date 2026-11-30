@@ -22,7 +22,7 @@ import (
 )
 
 func (b *builder) newApprovalExecutor(repositories repositories, cfg config.Config, reader accountrepo.Reader, authorizer authorization.Service, gate *cutover.Gate) approval.Executor {
-	if cfg.LegacyRBACDevelopment || b.tenantState == nil {
+	if b.tenantState == nil {
 		return nil
 	}
 	guard := protect.New(repositories.authority, authorityimpl.NewAdministratorReader(b.db))

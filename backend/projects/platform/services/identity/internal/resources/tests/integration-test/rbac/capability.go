@@ -71,9 +71,8 @@ func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, 
 	Expect(response.Code).To(Equal(http.StatusOK))
 	Expect(response.Header().Get("Cache-Control")).To(Equal("no-store"))
 	Expect(response.Body.String()).To(ContainSubstring("executionConfigured"))
-	policy := routepolicy.New(authorizer, false)
+	policy := routepolicy.New(authorizer)
 	Expect(policy.Authorize(requesterCtx, "GET /identity/protected/capabilities/me")).To(Succeed())
 	Expect(policy.Authorize(requesterCtx, "GET /identity/protected/capabilities/permissions")).To(Succeed())
 	Expect(policy.Authorize(reviewerCtx, "GET /identity/protected/capabilities/permissions")).To(MatchError(authorization.ErrForbidden))
-	Expect(routepolicy.New(authorizer, true).Authorize(requesterCtx, "GET /identity/protected/capabilities/me")).To(MatchError(authorization.ErrForbidden))
 }

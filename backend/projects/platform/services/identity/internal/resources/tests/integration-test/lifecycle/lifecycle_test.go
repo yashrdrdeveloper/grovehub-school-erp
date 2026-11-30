@@ -247,7 +247,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	sender := invitation.New(tr, mailrepo.New(db, producer), config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"})
 	base := authimpl.New(ar, sr, tr, cred, sender, mapper.New(), coredatabase.NewUnitOfWork(db))
 	auth := authimpl.NewRecoveryGuard(base, ar, tr, sr, authority.New(db), sender, producer)
-	actor := identityBoundary{AccessVerifier: access.New(ar, sr, nil), policy: routepolicy.NewWithExecution(nil, false, nil, check)}
+	actor := identityBoundary{AccessVerifier: access.New(ar, sr, nil), policy: routepolicy.NewWithExecution(nil, nil, check)}
 	t.Setenv("GROVEHUB_INTEGRATION_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	// No real provider or message broker is required for mailbox listing or
 	// the synchronous receipt ledger. Consumer loops stop on cancellation.
