@@ -26,8 +26,8 @@ func Bootstrap() Service {
 }
 
 // NewProducer constructs the Audit producer without starting its runtime.
-func NewProducer(store messaging.EventStore) producer.Client {
-	return bootstrapimpl.NewProducer(store)
+func NewProducer(store messaging.EventStore, policy producer.Policy) producer.Client {
+	return bootstrapimpl.NewProducer(store, policy)
 }
 
 type ReplayRequest = replay.Request

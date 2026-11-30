@@ -7,6 +7,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/platform/scope"
+	client "grovehub/services/audit/client/producer"
 	eventhelpers "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/constants"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/flows"
@@ -17,13 +18,14 @@ import (
 
 // @Strategy
 type Producer struct {
-	store messaging.EventStore
+	store  messaging.EventStore
+	policy client.Policy
 }
 
 var _ strategies.ProduceStrategy = (*Producer)(nil)
 
-func New(store messaging.EventStore) strategies.ProduceStrategy {
-	return &Producer{store: store}
+func New(store messaging.EventStore, policy client.Policy) strategies.ProduceStrategy {
+	return &Producer{store: store, policy: policy}
 }
 
 func (strategy *Producer) Prepare(ctx context.Context, state *flows.Produce) corepipeline.Outcome[corepipeline.Empty] {
@@ -43,6 +45,18 @@ func (strategy *Producer) Project(ctx context.Context, state *flows.Produce) cor
 	entry, err := eventhelpers.Project(ctx, state.Event.Type, state.Event.Payload)
 	if err != nil {
 		return corepipeline.Fail[corepipeline.Empty](err)
+	}
+	// A caller cannot select another service's source through its payload.
+	if strategy.policy.Source == "" || entry.Source != strategy.policy.Source || strategy.policy.ValidateActivity == nil {
+		return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
+	}
+	if state.Event.Type == client.ActivityOccurred {
+		var envelope struct {
+			Data client.Activity `json:"data"`
+		}
+		if json.Unmarshal(state.Event.Payload, &envelope) != nil || !strategy.policy.ValidateActivity(envelope.Data) {
+			return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
+		}
 	}
 	state.Entry = entry
 	return corepipeline.Next[corepipeline.Empty]()

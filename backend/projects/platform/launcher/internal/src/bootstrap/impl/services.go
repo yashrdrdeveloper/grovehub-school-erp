@@ -10,6 +10,7 @@ import (
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/libs/platform/session"
 	"grovehub/services/audit"
+	"grovehub/services/integration/client/auditpolicy"
 	"grovehub/services/foundation"
 	"grovehub/services/identity"
 	"grovehub/services/infrastructure"
@@ -57,7 +58,7 @@ func (b *builder) newServices(ctx context.Context, db *gorm.DB, tenantState sess
 		Logger:      b.logger,
 		DB:          db,
 		Events:      modules.infrastructure.MessagingClient(),
-		Audit:       audit.NewProducer(modules.infrastructure.EventStore()),
+		Audit:       audit.NewProducer(modules.infrastructure.EventStore(), auditpolicy.Policy()),
 		TenantState: []session.TenantStateLookup{tenantState},
 	})
 	if err != nil {

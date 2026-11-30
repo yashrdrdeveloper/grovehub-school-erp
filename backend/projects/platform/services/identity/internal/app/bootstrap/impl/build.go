@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 	"grovehub/services/audit"
+	"grovehub/services/identity/client/auditpolicy"
 	auditclient "grovehub/services/audit/client/producer"
 
 	foundationclient "grovehub/services/foundation/client/person"
@@ -33,7 +34,7 @@ type builder struct {
 var _ bootstrap.Bootstrap = (*builder)(nil)
 
 func New(logger *slog.Logger, db *gorm.DB, foundation foundationclient.Client, integration integrationclient.Client, events infrastructure.EventStore, lookups ...schoolgateway.TenantStateLookup) bootstrap.Bootstrap {
-	b := &builder{logger: logger, db: db, foundation: foundation, integration: integration, events: events, audit: audit.NewProducer(events)}
+	b := &builder{logger: logger, db: db, foundation: foundation, integration: integration, events: events, audit: audit.NewProducer(events, auditpolicy.Policy())}
 	if len(lookups) == 1 { b.tenantState = lookups[0] }
 	return b
 }

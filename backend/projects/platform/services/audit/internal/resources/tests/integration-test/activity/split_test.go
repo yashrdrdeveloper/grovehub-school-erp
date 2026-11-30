@@ -64,7 +64,12 @@ func TestSeparateAuditDatabase(t *testing.T) {
 	projectID := uuid.NewString()
 	ctx, err = scope.WithVerifiedExecution(ctx, scope.Execution{Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenant}, PrincipalType: scope.Workload, PrincipalID: account, WorkloadID: account, Capability: "audit.event.write"})
 	if err != nil { t.Fatal(err) }
-	producer := audit.NewProducer(infrastructure.NewEventStore(business))
+	producer := audit.NewProducer(infrastructure.NewEventStore(business), client.Policy{
+		Source: "identity",
+		ValidateActivity: func(activity client.Activity) bool {
+			return activity.Source == "identity" && activity.Operation == "LOGIN_SUCCEEDED"
+		},
+	})
 	activity := client.Activity{OccurrenceID: event, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, ActorID: account, Operation: "LOGIN_SUCCEEDED", OccurredAt: time.Now().UTC()}
 	rollback := errors.New("injected rollback")
 	if err := coredatabase.RunTransaction(ctx, business, func(tx context.Context) error {
