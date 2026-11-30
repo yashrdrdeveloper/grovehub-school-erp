@@ -30,7 +30,7 @@ func TestRegistryIntegrationDispatch(t *testing.T) {
 	callback := "/integrations/restricted/connections/oauth/gmail/callback?code=code&state=" + base64.RawURLEncoding.EncodeToString(make([]byte, 32))
 	for _, tc := range []struct {
 		name, method, pattern, path, proof, capability string
-		level scope.Level
+		level                                          scope.Level
 		deny, fallback, revoked                        bool
 	}{
 		{"catalog workload", "GET", integration.CatalogPattern, integration.CatalogPath, "", integration.CatalogCapability, scope.Platform, false, false, false},

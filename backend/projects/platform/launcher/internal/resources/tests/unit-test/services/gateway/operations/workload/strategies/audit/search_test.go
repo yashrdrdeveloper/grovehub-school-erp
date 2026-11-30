@@ -59,7 +59,7 @@ func (f *fallback) VerifyWorkload(ctx context.Context, _ *http.Request) (context
 
 func TestRegistryAuditSearch(t *testing.T) {
 	for _, tc := range []struct {
-		name,        proof                                             string
+		name, proof                                                string
 		grantDenied, foreign, rbacDenied, disabled, stale, allowed bool
 	}{
 		{"valid", "secret", false, false, false, false, false, true},
