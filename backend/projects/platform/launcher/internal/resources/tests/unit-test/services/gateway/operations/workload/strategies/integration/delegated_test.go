@@ -12,7 +12,7 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	"grovehub/services/integration/client/principal"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 type actorVerifier struct {

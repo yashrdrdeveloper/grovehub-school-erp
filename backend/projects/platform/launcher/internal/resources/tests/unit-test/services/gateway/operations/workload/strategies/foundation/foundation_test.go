@@ -11,7 +11,7 @@ import (
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/foundation"
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 type liveRegistry struct {

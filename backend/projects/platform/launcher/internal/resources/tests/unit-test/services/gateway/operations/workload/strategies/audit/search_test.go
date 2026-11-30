@@ -10,7 +10,7 @@ import (
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
-	"grovehub/services/registry/client/authorization"
+	"grovehub/libs/platform/authorization"
 )
 
 const project = "11111111-1111-4111-8111-111111111111"
