@@ -9,7 +9,7 @@ Pinned source commit: 00c797e93f3593afd61f09c74c1d785205f17fb3. Generated from r
 | Identity | 453 | 353 | 65 | 6 | 27 | 2 | 0 | 0 |
 | Infrastructure | 61 | 47 | 6 | 7 | 1 | 0 | 0 | 0 |
 | Integration | 254 | 197 | 42 | 8 | 6 | 1 | 0 | 0 |
-| Registry | 119 | 90 | 13 | 1 | 14 | 1 | 0 | 7 |
+| Registry | 119 | 90 | 13 | 1 | 14 | 1 | 0 | 9 |
 | Core Utils | 18 | 7 | 10 | 1 | 0 | 0 | 0 | 18 |
 | Core HTTP | 41 | 14 | 26 | 1 | 0 | 0 | 0 | 41 |
 | Core Errors | 21 | 8 | 12 | 1 | 0 | 0 | 0 | 21 |
@@ -19,8 +19,10 @@ Pinned source commit: 00c797e93f3593afd61f09c74c1d785205f17fb3. Generated from r
 | Core Gateway | 29 | 10 | 18 | 1 | 0 | 0 | 0 | 11 |
 | Core Telemetry | 26 | 9 | 16 | 1 | 0 | 0 | 0 | 10 |
 | Core root test resources | 78 | 0 | 78 | 0 | 0 | 0 | 0 | 0 |
+| Platform Launcher | 146 | 74 | 65 | 7 | 0 | 0 | 0 | 16 |
+| Platform CMD | 9 | 5 | 2 | 2 | 0 | 0 | 0 | 7 |
 
-Remaining shared libraries, launcher, cmd, and project consumer reference inventory is pending; see [audit ledger](REFACTOR_AUDIT_LEDGER.md).
+Remaining shared libraries and project consumer reference inventory is pending; see [audit ledger](REFACTOR_AUDIT_LEDGER.md).
 
 ## Audit
 
@@ -1131,7 +1133,7 @@ INVENTORIED | go        | client/project/project.go
 INVENTORIED | go        | client/tenant/tenant.go
 INVENTORIED | go        | client/workload/workload.go
 INVENTORIED | go        | internal/app/bootstrap/administrator/administrator.go
-INVENTORIED | go        | internal/app/bootstrap/bootstrap.go
+READ        | go        | internal/app/bootstrap/bootstrap.go
 INVENTORIED | go        | internal/app/bootstrap/constants/service.go
 INVENTORIED | go        | internal/app/bootstrap/dependencies.go
 INVENTORIED | go        | internal/app/bootstrap/impl/bootstrap.go
@@ -1241,7 +1243,7 @@ INVENTORIED | test      | internal/resources/tests/unit-test/services/project/im
 INVENTORIED | test      | internal/resources/tests/unit-test/services/tenant/impl/tenant_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/services/workload/impl/workload_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/validators/workload/workload_test.go
-INVENTORIED | go        | main.go
+READ        | go        | main.go
 ```
 
 ## Core Utils
@@ -1575,4 +1577,175 @@ INVENTORIED | test      | unit-test/utils/normalize_test.go
 INVENTORIED | test      | unit-test/utils/suite_test.go
 INVENTORIED | test      | unit-test/utils/time_test.go
 INVENTORIED | test      | unit-test/utils/utils_test.go
+```
+
+## Platform Launcher
+
+Root: `backend/projects/platform/launcher`  
+Internal tree: `97307e409932e2feeef946d909bee634bb9955c4`; root entry included from pinned baseline.
+
+```text
+INVENTORIED | docs      | internal/resources/docs/README.md
+INVENTORIED | docs      | internal/resources/docs/engineering/FOUNDATION_BOUNDARY.md
+INVENTORIED | docs      | internal/resources/docs/engineering/WORKLOAD_CONFIGURATION.md
+INVENTORIED | docs      | internal/resources/docs/engineering/architecture.md
+INVENTORIED | docs      | internal/resources/docs/engineering/gateway.md
+INVENTORIED | docs      | internal/resources/docs/engineering/session.md
+INVENTORIED | docs      | internal/resources/docs/product/gateway.md
+INVENTORIED | test      | internal/resources/tests/helpers/workload/signed.go
+INVENTORIED | test      | internal/resources/tests/mocks/bootstrap/modules.go
+INVENTORIED | test      | internal/resources/tests/mocks/command/command.go
+INVENTORIED | test      | internal/resources/tests/mocks/gateway/external/verifiers.go
+INVENTORIED | test      | internal/resources/tests/mocks/gateway/inprocess/authorizer.go
+INVENTORIED | test      | internal/resources/tests/mocks/server/lifecycle.go
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/helpers/cleanup_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/impl/build_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/impl/composition_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/impl/database_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/impl/dependencies_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/impl/workers_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/logger_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/config/config_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/config/database/helpers/database_pool_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/errorcode/route_code_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/constants/errorcode/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/controller/health_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/execute_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/launcher_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/middleware/helpers/observability_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/middleware/helpers/recorder_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/middleware/helpers/route_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/middleware/observability_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/middleware/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/command/bootstrap/bootstrap_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/command/bootstrap/registration_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/command/database/impl/database_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/command/registry/impl/registry_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/routes/fallback_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/routes/suite_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/server/impl/server_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/impl/gateway_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/external/external_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/external/helpers/csrf_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/external/helpers/identityproof_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/external/helpers/response_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/external/security_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/external/tier_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/inprocess/inprocess_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/inprocess/internal_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/owned/owned_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/ratelimit/impl/ratelimit_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/tenant/access/registry_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/audit/search_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/delegation/delegation_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/foundation/foundation_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/identity/delegated_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/identity/project_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/identity/resolution_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/integration/callback_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/integration/catalog_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/integration/delegated_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/integration/dispatch_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/integration/reconciliation_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/strategies/integration/webhook_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/operations/workload/workload_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/policies/identity_registry_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/policies/ownership_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/gateway/policies/policy_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/services/health/impl/health_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/session/session_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/strategies/migrate/migrate_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/strategies/serve/serve_test.go
+INVENTORIED | go        | internal/src/bootstrap/bootstrap.go
+READ        | go        | internal/src/bootstrap/dependencies.go
+INVENTORIED | go        | internal/src/bootstrap/helpers/cleanup.go
+READ        | go        | internal/src/bootstrap/impl/build.go
+INVENTORIED | go        | internal/src/bootstrap/impl/database.go
+READ        | go        | internal/src/bootstrap/impl/dependencies.go
+READ        | go        | internal/src/bootstrap/impl/gateway.go
+READ        | go        | internal/src/bootstrap/impl/logger.go
+READ        | go        | internal/src/bootstrap/impl/middleware.go
+READ        | go        | internal/src/bootstrap/impl/routes.go
+INVENTORIED | go        | internal/src/bootstrap/impl/runtime.go
+READ        | go        | internal/src/bootstrap/impl/services.go
+READ        | go        | internal/src/bootstrap/impl/workers.go
+INVENTORIED | go        | internal/src/config/config.go
+INVENTORIED | go        | internal/src/config/database/helpers/pool.go
+INVENTORIED | go        | internal/src/constants/errorcode/route_code.go
+INVENTORIED | go        | internal/src/controller/health.go
+INVENTORIED | go        | internal/src/controller/impl/health.go
+INVENTORIED | go        | internal/src/middleware/helpers/logging.go
+INVENTORIED | go        | internal/src/middleware/helpers/metrics.go
+INVENTORIED | go        | internal/src/middleware/helpers/recorder.go
+INVENTORIED | go        | internal/src/middleware/helpers/route.go
+INVENTORIED | go        | internal/src/middleware/helpers/tracing.go
+INVENTORIED | go        | internal/src/middleware/middleware.go
+INVENTORIED | go        | internal/src/middleware/observability/impl/observability.go
+INVENTORIED | go        | internal/src/operations/command/bootstrap/bootstrap.go
+INVENTORIED | go        | internal/src/operations/command/database/impl/database.go
+INVENTORIED | go        | internal/src/operations/command/registry/impl/registry.go
+INVENTORIED | go        | internal/src/operations/command/registry/registry.go
+INVENTORIED | go        | internal/src/routes/fallback.go
+INVENTORIED | go        | internal/src/routes/http.go
+INVENTORIED | go        | internal/src/server/impl/lifecycle.go
+INVENTORIED | go        | internal/src/server/impl/server.go
+INVENTORIED | go        | internal/src/server/server.go
+INVENTORIED | go        | internal/src/services/gateway/gateway.go
+INVENTORIED | go        | internal/src/services/gateway/impl/gateway.go
+INVENTORIED | go        | internal/src/services/gateway/operations/external/external.go
+INVENTORIED | go        | internal/src/services/gateway/operations/external/helpers/csrf.go
+INVENTORIED | go        | internal/src/services/gateway/operations/external/helpers/errors.go
+INVENTORIED | go        | internal/src/services/gateway/operations/external/helpers/identityproof.go
+INVENTORIED | go        | internal/src/services/gateway/operations/external/helpers/origin.go
+INVENTORIED | go        | internal/src/services/gateway/operations/external/helpers/response.go
+READ        | go        | internal/src/services/gateway/operations/external/impl/external.go
+INVENTORIED | go        | internal/src/services/gateway/operations/inprocess/call.go
+INVENTORIED | go        | internal/src/services/gateway/operations/inprocess/impl/inprocess.go
+READ        | go        | internal/src/services/gateway/operations/owned/owned.go
+INVENTORIED | go        | internal/src/services/gateway/operations/ratelimit/impl/ratelimit.go
+INVENTORIED | go        | internal/src/services/gateway/operations/ratelimit/ratelimit.go
+READ        | go        | internal/src/services/gateway/operations/tenant/access/registry.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/audit/search.go
+READ        | go        | internal/src/services/gateway/operations/workload/strategies/delegation/delegation.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/foundation/foundation.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/identity/delegated.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/identity/project.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/identity/resolution.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/integration/callback.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/integration/catalog.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/integration/delegated.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/integration/dispatch.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/integration/reconciliation.go
+INVENTORIED | go        | internal/src/services/gateway/operations/workload/strategies/integration/webhook.go
+READ        | go        | internal/src/services/gateway/operations/workload/workload.go
+INVENTORIED | go        | internal/src/services/gateway/policies/audit.go
+INVENTORIED | go        | internal/src/services/gateway/policies/foundation.go
+INVENTORIED | go        | internal/src/services/gateway/policies/identity.go
+INVENTORIED | go        | internal/src/services/gateway/policies/identity_proof.go
+INVENTORIED | go        | internal/src/services/gateway/policies/identity_registry.go
+INVENTORIED | go        | internal/src/services/gateway/policies/integration.go
+INVENTORIED | go        | internal/src/services/gateway/policies/policies.go
+INVENTORIED | go        | internal/src/services/health/health.go
+INVENTORIED | go        | internal/src/services/health/impl/health.go
+INVENTORIED | go        | internal/src/strategies/migrate/migrate.go
+READ        | go        | internal/src/strategies/serve/serve.go
+READ        | go        | launcher.go
+```
+
+## Platform CMD
+
+Root: `backend/projects/platform/cmd`  
+Internal tree: `d88161177a94453adf85fc1d3ff842d51a817ae0`; root entry included from pinned baseline.
+
+```text
+READ        | docs      | internal/resources/docs/README.md
+READ        | docs      | internal/resources/docs/engineering/architecture.md
+INVENTORIED | test      | internal/resources/tests/unit-test/bootstrap/bootstrap_test.go
+INVENTORIED | test      | internal/resources/tests/unit-test/operations/execution/execution_test.go
+READ        | go        | internal/src/bootstrap/bootstrap.go
+READ        | go        | internal/src/bootstrap/impl/bootstrap.go
+READ        | go        | internal/src/operations/execution/execution.go
+READ        | go        | internal/src/operations/execution/impl/execution.go
+READ        | go        | main.go
 ```

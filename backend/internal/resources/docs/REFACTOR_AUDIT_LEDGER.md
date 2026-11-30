@@ -5,7 +5,7 @@ References: [Refactor audit plan](REFACTOR_AUDIT_PLAN.md), [Architecture plan](A
 
 ## Progress
 
-R0 is IN PROGRESS; R1–R9 remain pending. All six Platform service trees are inventoried (1,174 tracked files). Across nine shared-library and test-resource scopes, 134/261 files have been read. All maintained Go source and READMEs in the seven shared capability packages listed below plus Platform Scope have been read (eight capabilities total). Seven Registry authorization and wiring files have also been read, giving 141 explicitly recorded file reviews across the shared and service inventories. Existing test sources are read for contracts only, not executed. Remaining library, service, launcher, consumer and test-resource review is pending.
+R0 is IN PROGRESS; R1–R9 remain pending. All six Platform service trees are inventoried (1,174 tracked files). Nine initial shared-library/test-resource scopes: 134/261 files read. Registry: 9/119 read. Launcher and CMD now inventoried: 146 and 9 files, respectively; 16 Launcher and seven CMD files read. Total explicitly recorded file reviews: 166. The CMD production source and docs are reviewed, but its two existing test files remain unread. No tests executed. Other libraries, service sources and caller inventory remain pending.
 
 | Component | Inventory | Content review | Refactor |
 | --- | --- | --- | --- |
@@ -14,14 +14,15 @@ R0 is IN PROGRESS; R1–R9 remain pending. All six Platform service trees are in
 | Core Errors | 21 files | 21/21 read | Pending |
 | Platform Scope | 5 files | 5/5 read | Pending |
 | Platform Session | 17 files | 17/17 read | Pending |
-| Core HeaderContext | 26 files | 11/26 read; production source and README | Pending |
-| Core Gateway | 29 files | 11/29 read; production source and README | Pending |
-| Core Telemetry | 26 files | 10/26 read; production source and README | Pending |
+| Core HeaderContext | 26 files | 11/26 read | Pending |
+| Core Gateway | 29 files | 11/29 read | Pending |
+| Core Telemetry | 26 files | 10/26 read | Pending |
 | Core root test resources | 78 files | 0/78 read | Pending |
-| Registry | 119 files | 7/119 read | Pending |
+| Registry | 119 files | 9/119 read | Pending |
+| Platform Launcher | 146 files | 16/146 read | Pending |
+| Platform CMD | 9 files | 7/9 read | Pending |
 | Other Platform services (5) | Full path inventory | Full content review pending | Pending |
-| Other Core/Platform libraries | Top-level listing only | Pending | Pending |
-| Platform launcher/cmd and project consumers | Top-level listing only | Pending | Pending |
+| Other shared libraries and project consumers | Top-level listing only | Pending | Pending |
 
 ## Initial source findings
 
@@ -61,14 +62,29 @@ All findings are OPEN; exact consumer impact and final changes require the owner
 | R0-TEL-003 | P1 review | backend/libs/core/telemetry/internal/src/config/validation.go — TraceSampleRatio | ParseFloat accepts NaN and the existing comparisons do not reject it; explicitly reject non-finite ratios when refactoring configuration. | Finite ratio in [0,1]; retain documented fallback and invalid-configuration logging. |
 | R0-REG-002 | P1 | backend/projects/platform/services/registry/client/authorization/{authorization,handler,policy,remote}.go; internal/app/services/authorization/impl/authorization.go; internal/app/bootstrap/impl/client.go | Ownership confirmed: Request, Verifier, HTTPPolicy, RoutePolicy, Protect and generic AuthenticatedHandler have no Registry persistence dependency; move to Platform authorization facade. Registry-owned Credential lookup and live Verify, Registry remotePolicies/routeClaims and project/tenant/workload client wiring stay Registry-owned. Do not move Registry-specific capability strings to Core. | No shared-library import of Registry internals; explicit contract ownership; exact audience/method/URI/target, key and grant time fences and workload-only proof semantics unchanged. |
 | R0-REG-003 | P1 | backend/projects/platform/services/registry/internal/app/repository/authorization/impl/tenant_state.go — NewTenantStateLookup | Inline SQL joins Registry tenant/project active state and returns authoritative owner/generation. Extract query constants and use this lookup when tracing session wiring; do not expose DB lookup result as an HTTP client or make tenant IDs alone authorization. | Owner-local query and narrow authoritative lookup contract, unchanged active/generation/UUID validation. |
+| R0-LAUNCH-001 | P1 | backend/projects/platform/launcher/internal/src/bootstrap/{dependencies.go,impl/dependencies.go,impl/build.go} | Five service builders are injectable, but Registry is constructed directly in Build; its tenant-state factory also bypasses the dependency contract. Include Registry runtime and authoritative lookup in typed composition, preserving mandatory audience and live DB verification. | Uniform dependency ownership and lifecycle; no implicit fallback. |
+| R0-LAUNCH-002 | P1 | backend/projects/platform/launcher/internal/src/bootstrap/impl/{routes,build}.go | Launcher directly constructs Integration reconciliation and scoped Audit routes with DB dependencies. Move service-specific wiring into provider-owned bootstrap/runtime contracts; retain distinct owner-authenticated mux and exact route registration. | Launcher composes typed registrations, not concrete service repository dependencies. |
+| R0-LAUNCH-003 | P1 | backend/projects/platform/launcher/internal/src/services/gateway/operations/{owned/owned.go,workload/workload.go,workload/strategies/delegation/delegation.go,external/impl/external.go}; bootstrap/impl/middleware.go | Duplicate route classification and proof/header validation across Core, Platform and Launcher. Consolidate generic primitives; keep exact service route policies at their owner. Delegation's 2048-byte and semicolon restrictions differ from generic Bearer validation and must not be silently relaxed. | No browser credential propagation; exact method/path, independently authenticated actor, live Registry and owner mux checks retained. |
+| R0-LAUNCH-004 | P1 | backend/projects/platform/launcher/internal/src/strategies/serve/serve.go; bootstrap/impl/middleware.go; Core telemetry runtime | Actual production telemetry Initialize caller is the serve strategy; explicit Launcher edge identity also used in middleware. Migrate to caller-owned typed service catalog, preserving startup/shutdown and labels; inspect other project consumers before changing public API. | All configured service runtimes registered and shutdown; no shared-library dependency on project service definitions. |
+| R0-LAUNCH-005 | P1 | backend/projects/platform/launcher/internal/src/bootstrap/impl/{services,workers}.go; services/gateway/operations/tenant/access/registry.go | Identity and Integration receive a local Registry-backed TenantStateLookup, edge installs it on request contexts, and reconciler receives it. Fixed-project adapter independently validates IDs and binds returned project. Verify all non-edge entry points and workers before removing permissive isolated fallback; worker start currently conditional on lookup. | Production scoped operations fail closed without authoritative state; explicit offline/isolated behavior only where warranted. |
+| R0-LAUNCH-006 | P2 | backend/projects/platform/launcher/internal/src/services/gateway/operations/external/impl/external.go; strategies/serve/serve.go; launcher.go | Generic session package aliased schoolgateway; hardcoded usage/version and route strings need owner constants where meaningful. Root facade re-exports session contracts: inventory consumers before eliminating redundant aliases. | Generic naming, minimal deliberate public facade, unchanged transport behavior. |
+| R0-CMD-001 | P2 review | backend/projects/platform/cmd/main.go; internal/src/bootstrap/impl/bootstrap.go; internal/src/operations/execution/impl/execution.go | CMD already thin and delegates strategies to Launcher. Retain structure; inspect two existing tests and generated annotation ownership before deciding whether additional wrapper simplification is justified. | No service/database policy in CMD; existing exit/argument behavior preserved. |
 
 The previous user-provided Audit/Foundation/Integration review remains incorporated in the refactoring plan; those examples require exact source verification in each service batch rather than marking them fixed or fully audited now.
 
+## Confirmed production bindings (partial caller inventory)
+
+- CMD main -> CMD bootstrap -> Launcher.Execute -> serve strategy; serve initializes Core telemetry.
+- Launcher Build -> Registry.Bootstrap().Build + Registry.NewTenantStateLookup(db); authoritative lookup passed into Identity, Integration, worker and edge contexts.
+- Launcher newGateway -> workload.NewRegistry(registryRuntime.Authorization(), identity, integration); live Registry strategies compose over denyAll, with a specific integration webhook verifier only. Static Core ScopedWorkloadVerifier is not used in this inspected production composition. Other project and alternate entry points still require review.
+- Launcher newEdgeHandler -> RestrictedOnly (except explicit health endpoints) -> owned mux for matching owner-authenticated restricted routes, otherwise external gateway with live workload chain. Existing public/protected controller names do not establish external exposure.
+- Registry generic authorization package remains a shared dependency of Launcher and provider policy code; migrate consumers together.
+
 ## Next batch
 
-1. Enumerate launcher/cmd and inspect actual Registry live authorization and session lookup bindings, static verifier callsites and telemetry Initialize callers. GitHub code search is default-branch-only; use pinned branch tree and file reads for evidence.
-2. Continue full resource-level production source review, then account for outstanding test/resource references without executing tests. Do not mistake reviewed packages for refactored packages.
-3. Confirm Core/Platform shared-library boundaries and build a concrete consumer migration inventory before R1; prioritize P0 review findings. No new architecture functionality until R9 gate.
+1. Read remaining Launcher source, including gateway policy and operation strategies; finish CMD's two existing test references. Inspect Registry actual bootstrap implementation by inventory (the guessed impl/build.go path was absent; no tracked file marked read for that failed lookup).
+2. Inventory remaining shared libraries and inspect project consumers. Map static verifier, telemetry and scoped session calls before changes.
+3. Continue the six-service source review and prioritize concrete P0 findings. R0 remains open, not a completed refactor.
 
 ## Verification
 
