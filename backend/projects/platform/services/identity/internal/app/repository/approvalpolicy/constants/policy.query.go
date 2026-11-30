@@ -20,8 +20,8 @@ JOIN identity.permissions p ON p.permission_id = rp.permission_id
 LEFT JOIN identity.features f ON f.feature_id = p.feature_id
 LEFT JOIN identity.tenant_features tf ON tf.tenant_id = a.tenant_id AND tf.feature_id = f.feature_id
 WHERE a.tenant_id = ? AND a.status = 'ACTIVE' AND r.status = 'ACTIVE'
-AND p.active AND p.module = 'IDENTITY' AND p.code = ?
-AND ((? = '' AND p.feature_id IS NULL) OR (f.code = ? AND f.active AND tf.enabled))
+AND p.project_id IS NULL AND p.active AND p.module = 'IDENTITY' AND p.code = ?
+AND ((? = '' AND p.feature_id IS NULL) OR (f.code = ? AND f.project_id IS NULL AND f.module = p.module AND f.active AND tf.enabled))
 AND (CAST(? AS text) IS NULL OR r.role_id::text = CAST(? AS text))`
 
 const Deactivate = `UPDATE identity.approval_policies SET active = false WHERE tenant_id = ? AND request_type = ? AND active`
