@@ -13,36 +13,8 @@ import (
 )
 
 var (
-	sourcePattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,79}package occurrence
-
-import (
-	"regexp"
-	"strings"
-
-	coreevents "grovehub/libs/core/events"
-	"grovehub/libs/core/utils"
-	eventtypes "grovehub/services/audit/internal/app/constants/events"
-	client "grovehub/services/audit/internal/app/dto/producer"
-	"grovehub/services/audit/internal/app/validators/events"
-	"grovehub/services/audit/internal/app/validators/events/helpers"
-)
-
-)
-	activityTokenPattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,127}package occurrence
-
-import (
-	"regexp"
-	"strings"
-
-	coreevents "grovehub/libs/core/events"
-	"grovehub/libs/core/utils"
-	eventtypes "grovehub/services/audit/internal/app/constants/events"
-	client "grovehub/services/audit/internal/app/dto/producer"
-	"grovehub/services/audit/internal/app/validators/events"
-	"grovehub/services/audit/internal/app/validators/events/helpers"
-)
-
-)
+	sourcePattern        = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,79}$`)
+	activityTokenPattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,127}$`)
 )
 
 func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {

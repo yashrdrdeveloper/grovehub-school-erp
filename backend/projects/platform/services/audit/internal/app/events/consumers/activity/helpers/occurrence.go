@@ -1,11 +1,7 @@
 package helpers
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
-
-	"github.com/google/uuid"
 
 	client "grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/entity"
@@ -27,19 +23,13 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		occurrence = nil
 	}
 
-	key, _ := json.Marshal([]any{event.ProjectID, data.TenantID, data.Source, data.AssetType, data.AssetID, client.ActivityOccurred, data.Operation, identity})
-	id := uuid.NewSHA1(namespace, key).String()
-	semantic, _ := json.Marshal([]any{string(key), data.ActorID, data.PersonID, data.OccurredAt.UTC()})
-	digest := sha256.Sum256(semantic)
-
 	var subject *string
 	if data.AssetType == "ACCOUNT" {
 		subject = &data.AssetID
 	}
 
-	return entity.Activity{
+	entry := entity.Activity{
 		ProjectID:        event.ProjectID,
-		AuditID:          id,
 		SourceEventID:    event.EventID,
 		TenantID:         data.TenantID,
 		AssetType:        data.AssetType,
@@ -53,9 +43,14 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		PersonID:         optionalID(data.PersonID),
 		SubjectAccountID: subject,
 		Data:             json.RawMessage("{}"),
-		SemanticHash:     hex.EncodeToString(digest[:]),
 		OccurredAt:       data.OccurredAt.UTC(),
-	}, nil
+	}
+
+	key := []any{
+		event.ProjectID, data.TenantID, data.Source, data.AssetType,
+		data.AssetID, client.ActivityOccurred, data.Operation, identity,
+	}
+	return finalizeProjection(entry, key, data.ActorID, data.PersonID, entry.OccurredAt)
 }
 
 // VersionEventID preserves the producer-facing deterministic ID helper.

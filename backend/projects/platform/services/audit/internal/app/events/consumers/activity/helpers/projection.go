@@ -1,7 +1,6 @@
 package helpers
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -9,8 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"grovehub/libs/core/utils"
-
-	dto "grovehub/services/audit/internal/app/dto/events"
 	"grovehub/services/audit/internal/app/entity"
 	validator "grovehub/services/audit/internal/app/validators/events"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
@@ -26,46 +23,31 @@ func optionalID(value string) *string {
 	return &value
 }
 
-func projectIdentity(_ context.Context, expectedType, assetType string, raw []byte) (entity.Activity, error) {
-	event, tenant, err := eventValidator.Identity(expectedType, assetType, raw)
-	if err != nil {
-		return entity.Activity{}, err
+// versionedKey preserves the logical identity of registered domain event types.
+// The event type already identifies the owning service for these registrations.
+func versionedKey(entry entity.Activity) []any {
+	return []any{
+		entry.ProjectID, entry.TenantID, entry.AssetType, entry.AssetID,
+		entry.AuditType, entry.Operation, entry.AssetVersion,
 	}
+}
 
-	data := event.Data
-	for _, value := range []*dto.Snapshot{data.Old, data.New} {
-		if value != nil {
-			value.TenantID = ""
-		}
-	}
-	projected, err := json.Marshal(struct {
-		Old         *dto.Snapshot `json:"old"`
-		New         *dto.Snapshot `json:"new"`
-		RequestID   *string       `json:"requestId,omitempty"`
-		RequestType string        `json:"requestType,omitempty"`
-	}{data.Old, data.New, optionalID(data.RequestID), data.RequestType})
+// finalizeProjection computes storage identity only after schema validation and
+// redaction. Projectors supply their own canonical semantic fields; the original
+// delivery event ID is deliberately excluded from logical identity.
+func finalizeProjection(entry entity.Activity, keyFields []any, semanticFields ...any) (entity.Activity, error) {
+	key, err := json.Marshal(keyFields)
 	if err != nil {
 		return entity.Activity{}, ErrInvalidEvent
 	}
-	key, _ := json.Marshal([]any{event.ProjectID, tenant, assetType, event.AggregateID, expectedType, data.Operation, data.New.Version})
-	auditID := uuid.NewSHA1(namespace, key).String()
-	semantic, _ := json.Marshal([]any{string(key), optionalID(data.ActorID), json.RawMessage(projected)})
+
+	semantic, err := json.Marshal(append([]any{string(key)}, semanticFields...))
+	if err != nil {
+		return entity.Activity{}, ErrInvalidEvent
+	}
+
 	digest := sha256.Sum256(semantic)
-	return entity.Activity{
-		ProjectID:     event.ProjectID,
-		AuditID:       auditID,
-		SourceEventID: event.EventID,
-		TenantID:      tenant,
-		AssetType:     assetType,
-		AssetID:       event.AggregateID,
-		AuditType:     expectedType,
-		Operation:     data.Operation,
-		Source:        "identity",
-		AssetVersion:  data.New.Version,
-		ActorID:       optionalID(data.ActorID),
-		PersonID:      optionalID(data.New.PersonGID),
-		Data:          projected,
-		SemanticHash:  hex.EncodeToString(digest[:]),
-		OccurredAt:    event.OccurredAt.UTC(),
-	}, nil
+	entry.AuditID = uuid.NewSHA1(namespace, key).String()
+	entry.SemanticHash = hex.EncodeToString(digest[:])
+	return entry, nil
 }
