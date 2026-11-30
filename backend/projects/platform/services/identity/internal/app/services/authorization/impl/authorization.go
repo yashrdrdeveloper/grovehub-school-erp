@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
@@ -28,7 +29,7 @@ func (service *Service) Require(ctx context.Context, requested permission.Code) 
 	if _, err := principal.RequireTenant(ctx); err != nil {
 		return err
 	}
-	if _, known := permission.Find(requested); !known {
+	if !permission.IsDelegationCandidate(requested) {
 		return authorization.ErrForbidden
 	}
 	snapshot, err := service.load(ctx)
@@ -47,11 +48,12 @@ func (service *Service) Effective(ctx context.Context) ([]permission.Code, error
 		return nil, err
 	}
 	result := make([]permission.Code, 0)
-	for _, definition := range permission.Catalog() {
-		if evaluate.Allowed(ctx, definition.Code, snapshot) {
-			result = append(result, definition.Code)
+	for code := range snapshot.Permissions {
+		if evaluate.Allowed(ctx, code, snapshot) {
+			result = append(result, code)
 		}
 	}
+	slices.Sort(result)
 	return result, nil
 }
 

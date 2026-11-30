@@ -14,6 +14,7 @@ type RoleGrant struct {
 }
 
 type PermissionState struct {
+	ProjectID string
 	Active  bool
 	Feature feature.Code
 }
@@ -26,6 +27,7 @@ type FeatureState struct {
 // Snapshot is the authoritative account and its registered role grants from one database read.
 // It must not be populated from an untrusted request.
 type Snapshot struct {
+	ProjectID string
 	AccountID   string
 	TenantID    string
 	Status      entity.AccountStatus

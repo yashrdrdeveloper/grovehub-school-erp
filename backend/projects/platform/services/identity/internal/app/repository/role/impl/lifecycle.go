@@ -64,7 +64,7 @@ func (writer *LifecycleWriter) Transition(ctx context.Context, request role.Tran
 			if err != nil {
 				return err
 			}
-			if err := helpers.CheckActivation(db, current, grants.Codes); err != nil {
+			if err := helpers.CheckTenantActivation(tx, db, current, grants.Codes); err != nil {
 				return err
 			}
 		}

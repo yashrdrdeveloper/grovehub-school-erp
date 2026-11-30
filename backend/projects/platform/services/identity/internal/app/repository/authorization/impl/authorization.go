@@ -8,6 +8,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/authorization/helpers"
+	"grovehub/services/identity/internal/app/repository/ownership"
 )
 
 type Repository struct {
@@ -27,8 +28,12 @@ func (repository *Repository) LoadSnapshot(ctx context.Context, tenantID string,
 	if repository.db == nil {
 		return authorizationrepo.Snapshot{}, coredatabase.ErrMissingDatabase
 	}
+	projectID, err := ownership.Project(ctx, tenantID)
+	if err != nil {
+		return authorizationrepo.Snapshot{}, err
+	}
 	var rows []helpers.SnapshotRow
-	result := coredatabase.TransactionDB(ctx, repository.db).Raw(helpers.SnapshotQuery, tenantID, accountID).Scan(&rows)
+	result := coredatabase.TransactionDB(ctx, repository.db).Raw(helpers.SnapshotQuery, projectID, tenantID, accountID).Scan(&rows)
 	if result.Error != nil {
 		return authorizationrepo.Snapshot{}, result.Error
 	}
@@ -39,5 +44,6 @@ func (repository *Repository) LoadSnapshot(ctx context.Context, tenantID string,
 	if snapshot.AccountID != accountID || snapshot.TenantID != tenantID {
 		return authorizationrepo.Snapshot{}, authorizationrepo.ErrInvalidSnapshot
 	}
+	snapshot.ProjectID = projectID
 	return snapshot, nil
 }

@@ -33,20 +33,25 @@ func AllowedFor(accountID string, tenantID string, requested permission.Code, sn
 		return false
 	}
 
-	definition, known := permission.Find(requested)
-	if !known || definition.Delegation != permission.TenantDelegable {
-		return false
-	}
 	state, registered := snapshot.Permissions[requested]
 	if !registered || !state.Active {
 		return false
 	}
-	if definition.Feature != state.Feature {
-		return false
+	definition, known := permission.Find(requested)
+	if known {
+		if definition.Delegation != permission.TenantDelegable || state.ProjectID != "" || definition.Feature != state.Feature {
+			return false
+		}
+	} else {
+		owner := permission.ProjectCodeOwner(string(requested))
+		if owner == "" || owner != snapshot.ProjectID || owner != state.ProjectID ||
+			permission.ProjectCodeOwner(string(state.Feature)) != owner {
+			return false
+		}
 	}
 	if state.Feature != "" {
 		entitlement, enabled := snapshot.Features[state.Feature]
-		if !feature.Known(state.Feature) || !enabled || !entitlement.Active || !entitlement.Enabled {
+		if (known && !feature.Known(state.Feature)) || !enabled || !entitlement.Active || !entitlement.Enabled {
 			return false
 		}
 	}

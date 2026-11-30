@@ -17,7 +17,12 @@ const SnapshotQuery = `SELECT
     r.tenant_id AS role_tenant_id,
     r.status AS role_status,
     p.code AS permission_code,
-    (p.active AND p.module = 'IDENTITY' AND (p.feature_id IS NULL OR f.module = 'IDENTITY')) AS permission_active,
+    p.project_id::text AS permission_project_id,
+    (p.active AND (
+        (p.project_id IS NULL AND p.module = 'IDENTITY' AND
+            (p.feature_id IS NULL OR (f.project_id IS NULL AND f.module = 'IDENTITY')))
+        OR (p.project_id = CAST(NULLIF(?, '') AS uuid) AND f.project_id = p.project_id AND f.module = p.module)
+    )) AS permission_active,
     f.code AS feature_code,
     f.active AS feature_active,
     tf.enabled AS feature_enabled
@@ -41,6 +46,7 @@ type SnapshotRow struct {
 	RoleStatus *string
 	PermissionCode *permission.Code
 	PermissionActive *bool
+	PermissionProjectID *string
 	FeatureCode *feature.Code
 	FeatureActive *bool
 	FeatureEnabled *bool
@@ -91,6 +97,9 @@ func appendGrant(snapshot *authorizationrepo.Snapshot, indexes map[string]int, r
 		return nil
 	}
 	state := authorizationrepo.PermissionState{Active: isTrue(row.PermissionActive)}
+	if row.PermissionProjectID != nil {
+		state.ProjectID = *row.PermissionProjectID
+	}
 	if row.FeatureCode != nil {
 		state.Feature = *row.FeatureCode
 		entitlement := authorizationrepo.FeatureState{Active: isTrue(row.FeatureActive), Enabled: isTrue(row.FeatureEnabled)}

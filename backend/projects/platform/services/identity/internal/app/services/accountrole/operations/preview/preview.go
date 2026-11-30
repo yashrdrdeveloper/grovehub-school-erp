@@ -56,7 +56,7 @@ func Evaluate(current repo.Assignment, request dto.Replace, candidates []repo.Ca
 			return dto.Preview{}, repo.ErrIneligible
 		}
 		for _, code := range candidate.Codes {
-			if !permission.CanDelegateToTenant(code) || !slices.Contains(effective, code) {
+			if !permission.IsDelegationCandidate(code) || !slices.Contains(effective, code) {
 				return dto.Preview{}, authorization.ErrForbidden
 			}
 		}

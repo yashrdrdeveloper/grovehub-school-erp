@@ -10,6 +10,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/capability"
 	"grovehub/services/identity/internal/app/repository/capability/constants"
+	"grovehub/services/identity/internal/app/repository/ownership"
 )
 
 type Reader struct {
@@ -27,7 +28,11 @@ func (reader *Reader) Available(ctx context.Context, tenantID string) ([]capabil
 	if reader.db == nil {
 		return nil, coredatabase.ErrMissingDatabase
 	}
+	projectID, err := ownership.Project(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
 	rows := make([]capability.Entry, 0)
-	err := coredatabase.TransactionDB(ctx, reader.db).Raw(constants.Available, tenantID).Scan(&rows).Error
+	err = coredatabase.TransactionDB(ctx, reader.db).Raw(constants.Available, tenantID, projectID).Scan(&rows).Error
 	return rows, err
 }

@@ -8,6 +8,8 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/repository/accountrole"
+	"grovehub/services/identity/internal/app/constants/permission"
+	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
 	"grovehub/services/identity/internal/app/repository/accountrole/constants"
 	"grovehub/services/identity/internal/app/repository/accountrole/helpers"
 	"grovehub/services/identity/internal/app/repository/authority"
@@ -60,6 +62,24 @@ func (writer *Writer) Replace(ctx context.Context, request accountrole.Replaceme
 		}
 		if err := helpers.ValidateCandidates(current, request, candidates); err != nil {
 			return err
+		}
+		// Recheck project-owned grants under the tenant authority lock before
+		// assigning roles; an earlier preview cannot authorize stale grants.
+		for _, candidate := range candidates {
+			if candidate.RoleID != request.PrimaryRoleID && !slices.Contains(request.SecondaryRoleIDs, candidate.RoleID) {
+				continue
+			}
+			dynamic := make([]permission.Code, 0)
+			for _, code := range candidate.Codes {
+				if !permission.CanDelegateToTenant(code) {
+					dynamic = append(dynamic, code)
+				}
+			}
+			if len(dynamic) > 0 {
+				if _, err := rolehelpers.ResolveTenantPermissionIDs(tx, db, request.TenantID, dynamic); err != nil {
+					return err
+				}
+			}
 		}
 		if current.PrimaryRoleID == request.PrimaryRoleID && slices.Equal(current.SecondaryRoleIDs, request.SecondaryRoleIDs) {
 			assignment = current

@@ -71,7 +71,7 @@ func (executor *Executor) prepareLifecycle(ctx context.Context, actor principal.
 		return nil, err
 	}
 	for _, grant := range grants.Codes {
-		if !permission.CanDelegateToTenant(grant) || !slices.Contains(effective, grant) {
+		if !permission.IsDelegationCandidate(grant) || !slices.Contains(effective, grant) {
 			return nil, authorization.ErrForbidden
 		}
 	}

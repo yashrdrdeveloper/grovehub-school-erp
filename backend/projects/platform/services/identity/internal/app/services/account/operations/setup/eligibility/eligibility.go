@@ -43,7 +43,7 @@ func Require(ctx context.Context, account entity.Account, assignments accountrol
 		scoped := snapshot
 		scoped.Roles = []authrepo.RoleGrant{role}
 		for _, code := range role.Permissions {
-			if !permission.CanDelegateToTenant(code) || !evaluate.AllowedFor(account.AccountID, tenant, code, scoped) {
+			if !permission.IsDelegationCandidate(code) || !evaluate.AllowedFor(account.AccountID, tenant, code, scoped) {
 				return accountrole.ErrIneligible
 			}
 		}

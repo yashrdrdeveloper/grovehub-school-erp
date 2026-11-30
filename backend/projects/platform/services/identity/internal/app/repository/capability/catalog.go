@@ -8,6 +8,8 @@ import (
 )
 
 type Entry struct {
+	Name string
+	ProjectID string
 	Code permission.Code
 	Feature feature.Code
 }

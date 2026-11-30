@@ -37,7 +37,7 @@ func Preview(effective []permission.Code, current []permission.Code, requested [
 	}
 	change := Change{Added: []permission.Code{}, Removed: []permission.Code{}}
 	for code := range old {
-		if !held[code] || !permission.CanDelegateToTenant(code) {
+		if !held[code] || !permission.IsDelegationCandidate(code) {
 			return Change{}, authorization.ErrForbidden
 		}
 		if !next[code] {
@@ -45,7 +45,7 @@ func Preview(effective []permission.Code, current []permission.Code, requested [
 		}
 	}
 	for code := range next {
-		if !held[code] || !permission.CanDelegateToTenant(code) {
+		if !held[code] || !permission.IsDelegationCandidate(code) {
 			return Change{}, authorization.ErrForbidden
 		}
 		if !old[code] {
@@ -58,12 +58,12 @@ func Preview(effective []permission.Code, current []permission.Code, requested [
 }
 
 func permissionSet(codes []permission.Code) (map[permission.Code]bool, error) {
-	if len(codes) > len(permission.Catalog()) {
+	if len(codes) > permission.MaxRolePermissions {
 		return nil, ErrInvalidSet
 	}
 	set := make(map[permission.Code]bool, len(codes))
 	for _, code := range codes {
-		if _, known := permission.Find(code); !known || set[code] {
+		if !permission.IsDelegationCandidate(code) || set[code] {
 			return nil, ErrInvalidSet
 		}
 		set[code] = true

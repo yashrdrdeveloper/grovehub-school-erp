@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"context"
 	"strings"
 
 	"github.com/google/uuid"
@@ -37,7 +38,22 @@ func NormalizeTransition(request role.Transition) (role.Transition, error) {
 	return request, nil
 }
 
+// CheckActivation supports the offline platform-catalog bootstrap only.
 func CheckActivation(db *gorm.DB, detail role.Detail, codes []permission.Code) error {
+	return checkActivation(db, detail, codes, func() error {
+		_, err := ResolvePermissionIDs(db, codes)
+		return err
+	})
+}
+
+func CheckTenantActivation(ctx context.Context, db *gorm.DB, detail role.Detail, codes []permission.Code) error {
+	return checkActivation(db, detail, codes, func() error {
+		_, err := ResolveTenantPermissionIDs(ctx, db, detail.Role.TenantID, codes)
+		return err
+	})
+}
+
+func checkActivation(db *gorm.DB, detail role.Detail, codes []permission.Code, resolve func() error) error {
 	if len(detail.Personas) == 0 || len(codes) == 0 {
 		return role.ErrNotReady
 	}
@@ -46,34 +62,26 @@ func CheckActivation(db *gorm.DB, detail role.Detail, codes []permission.Code) e
 			return role.ErrNotReady
 		}
 	}
+	if err := resolve(); err != nil {
+		return err
+	}
 	required := make(map[feature.Code]bool)
 	for _, code := range codes {
 		definition, known := permission.Find(code)
-		if !known || !permission.CanDelegateToTenant(code) {
-			return role.ErrInvalidPermissions
-		}
-		if definition.Feature != "" {
+		// Dynamic feature activation and entitlement are checked atomically
+		// by the scoped permission resolver.
+		if known && definition.Feature != "" {
 			required[definition.Feature] = true
 		}
 	}
-	if _, err := ResolvePermissionIDs(db, codes); err != nil {
-		return err
-	}
-	for _, definition := range feature.Catalog() {
-		if !required[definition.Code] {
-			continue
-		}
+	for code := range required {
 		var count int64
-		if err := db.Raw(constants.EnabledFeature, detail.Role.TenantID, definition.Code).Scan(&count).Error; err != nil {
+		if err := db.Raw(constants.EnabledFeature, detail.Role.TenantID, code).Scan(&count).Error; err != nil {
 			return err
 		}
 		if count != 1 {
 			return role.ErrNotReady
 		}
-		delete(required, definition.Code)
-	}
-	if len(required) != 0 {
-		return role.ErrNotReady
 	}
 	return nil
 }

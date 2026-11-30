@@ -49,11 +49,11 @@ func (writer *DraftWriter) ReplaceDraftPermissions(ctx context.Context, update r
 			return err
 		}
 		for _, code := range current.Codes {
-			if !permission.CanDelegateToTenant(code) {
+			if !permission.IsDelegationCandidate(code) {
 				return role.ErrInvalidPermissions
 			}
 		}
-		ids, err := helpers.ResolvePermissionIDs(db, update.Codes)
+		ids, err := helpers.ResolveTenantPermissionIDs(tx, db, update.TenantID, update.Codes)
 		if err != nil {
 			return err
 		}

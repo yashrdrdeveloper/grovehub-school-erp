@@ -47,10 +47,17 @@ func Catalog(rows []repo.Entry, effective []permission.Code) dto.Catalog {
 	canManage := slices.Contains(effective, permission.RolePermissionManage)
 	for _, row := range rows {
 		definition, known := permission.Find(row.Code)
-		if !known || !permission.CanDelegateToTenant(row.Code) || definition.Feature != row.Feature {
+		name := row.Name
+		if known {
+			if row.ProjectID != "" || !permission.CanDelegateToTenant(row.Code) || definition.Feature != row.Feature {
+				continue
+			}
+			name = definition.Name
+		} else if row.ProjectID == "" || permission.ProjectCodeOwner(string(row.Code)) != row.ProjectID ||
+			permission.ProjectCodeOwner(string(row.Feature)) != row.ProjectID || name == "" {
 			continue
 		}
-		result.Permissions = append(result.Permissions, dto.Permission{Code: row.Code, Name: definition.Name, Feature: definition.Feature, CanDelegate: canManage && slices.Contains(effective, row.Code)})
+		result.Permissions = append(result.Permissions, dto.Permission{Code: row.Code, Name: name, Feature: row.Feature, CanDelegate: canManage && slices.Contains(effective, row.Code)})
 	}
 	return result
 }

@@ -14,3 +14,13 @@ func CanDelegateToTenant(code Code) bool {
 	definition, known := Find(code)
 	return known && definition.Delegation == TenantDelegable
 }
+
+
+// MaxRolePermissions bounds input independently of the built-in catalog size.
+const MaxRolePermissions = 500
+
+// IsDelegationCandidate validates a code's shape, not its registration or grant.
+// Dynamic codes must additionally be resolved against authoritative tenant ownership.
+func IsDelegationCandidate(code Code) bool {
+	return CanDelegateToTenant(code) || ProjectCodeOwner(string(code)) != ""
+}
