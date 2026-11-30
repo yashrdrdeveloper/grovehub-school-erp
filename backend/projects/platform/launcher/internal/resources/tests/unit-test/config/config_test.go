@@ -14,14 +14,13 @@ func ConfigSpecs() {
 			t := GinkgoT()
 			t.Setenv("GROOVEHUB_HTTP_ADDR", "")
 			t.Setenv("IDENTITY_ALLOWED_ORIGIN", "https://school.example")
-			t.Setenv("PLATFORM_WORKLOAD_CONFIG", "{}")
 			t.Setenv("PLATFORM_REGISTRY_AUDIENCE", "test-platform")
 			t.Setenv("PLATFORM_SESSION_PROJECT_ID", "")
 			value, err := config.FromEnv()
 			Expect(err).NotTo(HaveOccurred())
 			Expect(value).To(Equal(config.Config{
 				Address: "127.0.0.1:8080", AllowedOrigin: "https://school.example",
-				Workload: "{}", RegistryAudience: "test-platform",
+				RegistryAudience: "test-platform",
 			}))
 		})
 		It("preserves an explicit address and defaults the Registry audience", func() {

@@ -94,7 +94,6 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		return nil, fmt.Errorf("initialize Registry: %w", err)
 	}
 	tenantState := registry.NewTenantStateLookup(db)
-	tenantCheck := session.ActiveTenantCheck(tenantState)
 
 	modules, err := b.newServices(ctx, db, tenantState, cleanup)
 	if err != nil {
@@ -116,10 +115,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	}
 
 	b.startWorkers(ctx, db, tenantState, cleanup)
-	gateway, err := b.newGateway(mux, modules, tenantCheck, registryRuntime.Authorization())
-	if err != nil {
-		return nil, err
-	}
+	gateway := b.newGateway(mux, modules, registryRuntime.Authorization())
 
 	edge := newEdgeHandler(b.logger, mux, owned.New(mux, ownedRoutes, gateway.External()))
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

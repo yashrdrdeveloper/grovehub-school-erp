@@ -219,15 +219,10 @@ func CompositionSpecs() {
 				{"audit database", []string{"identity", "integration", "foundation", "infrastructure"}},
 				{"audit", []string{"audit database", "identity", "integration", "foundation", "infrastructure"}},
 				{"audit pool", []string{"audit", "audit database", "identity", "integration", "foundation", "infrastructure"}},
-				{"gateway", []string{"tenant worker", "audit", "audit database", "identity", "integration", "foundation", "infrastructure"}},
 			} {
 				By(tc.failure)
 				fixture := newCompositionFixture(tc.failure)
 				cfg := config.Config{Address: "127.0.0.1:0", RegistryAudience: "platform"}
-				if tc.failure == "gateway" {
-					cfg.Workload = "{"
-					expectScopedAuditSchema(fixture)
-				}
 
 				runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
 				Expect(err).To(HaveOccurred())

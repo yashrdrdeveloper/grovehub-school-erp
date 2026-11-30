@@ -1,43 +1,45 @@
+// Package workload composes the live Registry authorization strategies.
 package workload
 
 import (
 	"context"
-	"errors"
 	"net/http"
-	"strings"
 
+	auditstrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/audit"
+	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/foundation"
+	identitystrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/identity"
+	integrationstrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/integration"
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
+	"grovehub/services/registry/client/authorization"
 )
 
-const gmailWebhook = "POST /integrations/restricted/webhooks/gmail"
-
-type delegatedIdentity interface {
-	VerifyDelegatedSession(context.Context, string) (session.Principal, error)
-	session.ProtectedRouteAuthorizer
+// ActorVerifier independently authenticates user sessions and authorizes
+// protected operations. It does not accept workload-asserted user identities.
+type ActorVerifier interface {
 	session.AccessVerifier
+	session.ProtectedRouteAuthorizer
 }
 
-// @Service
-type platformWorkloads struct {
-	webhook core.WorkloadVerifier
-}
-
-// NewPlatformWorkloads permits only the provider-authenticated Gmail webhook.
-// Reject old nonempty configuration rather than silently accepting stale keys.
-func NewPlatformWorkloads(raw string, _ delegatedIdentity, webhook core.WorkloadVerifier, _ ...session.TenantCheck) (core.WorkloadVerifier, error) {
-	if strings.TrimSpace(raw) != "" {
-		return nil, errors.New("static Platform workload configuration is no longer supported")
+// NewRegistry composes the same boundary for the launcher and test runtimes.
+// Every business route uses live grants; the final verifier handles only
+// the provider-authenticated Gmail webhook.
+func NewRegistry(registry authorization.Verifier, actors ActorVerifier, webhook core.WorkloadVerifier) core.WorkloadVerifier {
+	if registry == nil || actors == nil {
+		return &denyAll{}
 	}
-	return &platformWorkloads{webhook: webhook}, nil
+	var verifier core.WorkloadVerifier = &denyAll{}
+	if webhook != nil {
+		verifier = integrationstrategy.NewWebhook(webhook)
+	}
+	verifier = auditstrategy.WithRegistry(registry, actors, verifier)
+	verifier = integrationstrategy.WithRegistry(registry, actors, verifier)
+	verifier = identitystrategy.WithRegistry(registry, actors, verifier)
+	return foundation.WithRegistry(registry, verifier)
 }
 
-func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request) (context.Context, error) {
-	if ctx == nil || ctx.Err() != nil || r == nil || r.URL == nil ||
-		r.Pattern != gmailWebhook || r.Method != http.MethodPost ||
-		r.URL.Path != "/integrations/restricted/webhooks/gmail" || r.URL.RawPath != "" ||
-		r.URL.RawQuery != "" || r.URL.ForceQuery || v.webhook == nil {
-		return nil, core.ErrWorkloadDenied
-	}
-	return v.webhook.VerifyWorkload(ctx, r)
+type denyAll struct{}
+
+func (*denyAll) VerifyWorkload(context.Context, *http.Request) (context.Context, error) {
+	return nil, core.ErrWorkloadDenied
 }

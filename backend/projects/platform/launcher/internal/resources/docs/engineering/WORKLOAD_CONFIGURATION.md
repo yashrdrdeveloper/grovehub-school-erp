@@ -4,7 +4,7 @@ Registry is authoritative for Foundation, Identity, Integration business routes,
 
 ## Registry-only authorization
 
-No static Platform workload grants are accepted. Remove PLATFORM_WORKLOAD_CONFIG from the environment; nonempty values fail startup. Only the Gmail webhook is authenticated outside Registry using its dedicated provider verifier.
+Static Platform workload grants and their configuration contract have been deleted. Provision live Registry grants only. The launcher and lifecycle fixtures compose the same Registry workload verifier. Only the Gmail webhook is authenticated outside Registry using its dedicated provider verifier.
 
 ## Registry Integration
 

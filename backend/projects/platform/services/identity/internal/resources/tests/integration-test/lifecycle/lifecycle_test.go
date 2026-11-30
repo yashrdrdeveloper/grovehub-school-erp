@@ -9,7 +9,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -71,9 +70,6 @@ type identityBoundary struct {
 	policy *routepolicy.Policy
 }
 
-func (b identityBoundary) VerifyDelegatedSession(context.Context, string) (schoolgateway.Principal, error) {
-	return schoolgateway.Principal{}, errors.New("delegation not enabled in fixture")
-}
 func (b identityBoundary) AuthorizeProtectedRoute(ctx context.Context, pattern string) error {
 	return b.policy.Authorize(ctx, pattern)
 }
@@ -290,10 +286,9 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	must(t, audit.RegisterScopedHTTP(scopedMux, db, registryRuntime.Authorization()))
 	receiptPath := "/audit/restricted/projects/"+projectID+"/tenants/"+school+"/mutation-receipts"
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
-	workloads, err := gateway.NewWorkloadVerifier("", actor, integrationModule, check)
-	must(t, err)
+	workloads := gateway.NewRegistryWorkloadVerifier(registryRuntime.Authorization(), actor, integrationModule)
 	const browserOrigin = "http://127.0.0.1:4173"
-	runtime := gateway.NewExternalGateway(mux, actor, gateway.WithRegistryIdentity(registryRuntime.Authorization(), actor, gateway.WithRegistryIntegration(registryRuntime.Authorization(), actor, gateway.WithRegistryAudit(registryRuntime.Authorization(), actor, workloads))), browserOrigin)
+	runtime := gateway.NewExternalGateway(mux, actor, workloads, browserOrigin)
 	restricted := core.RestrictedOnly(mux, runtime)
 	var receiptAttempts atomic.Int32
 	var lostAcknowledgment atomic.Bool

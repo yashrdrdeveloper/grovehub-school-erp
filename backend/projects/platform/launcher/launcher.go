@@ -14,9 +14,6 @@ import (
 	"grovehub/launcher/internal/src/operations/command/registry"
 	external "grovehub/launcher/internal/src/services/gateway/operations/external/impl"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
-	auditstrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/audit"
-	identitystrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/identity"
-	integrationstrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/integration"
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
 	"grovehub/services/registry/client/authorization"
@@ -54,15 +51,12 @@ type TenantState = session.TenantState
 
 type TenantStateLookup = session.TenantStateLookup
 
-// DelegatedIdentity is the verified actor boundary for composing the gateway.
-type DelegatedIdentity interface {
-	VerifyDelegatedSession(context.Context, string) (session.Principal, error)
-	session.ProtectedRouteAuthorizer
-	session.AccessVerifier
-}
+// ActorVerifier is the independently authenticated user boundary.
+type ActorVerifier = workload.ActorVerifier
 
-func NewWorkloadVerifier(raw string, identity DelegatedIdentity, webhook coregateway.WorkloadVerifier, checks ...session.TenantCheck) (coregateway.WorkloadVerifier, error) {
-	return workload.NewPlatformWorkloads(raw, identity, webhook, checks...)
+// NewRegistryWorkloadVerifier is the production authorization composition.
+func NewRegistryWorkloadVerifier(registry authorization.Verifier, actors ActorVerifier, webhook coregateway.WorkloadVerifier) coregateway.WorkloadVerifier {
+	return workload.NewRegistry(registry, actors, webhook)
 }
 
 func NewExternalGateway(mux *http.ServeMux, identity session.AccessVerifier, workloads coregateway.WorkloadVerifier, origin string, limits ...map[string]int) http.Handler {
@@ -74,19 +68,4 @@ func Execute(args []string, output, diagnostics io.Writer) int {
 	return commandbootstrap.Dispatch(args, output, diagnostics, func() (registry.Registry, error) {
 		return commandbootstrap.New(Run)
 	})
-}
-
-// WithRegistryIdentity composes the same Identity boundary used by Run.
-func WithRegistryIdentity(registry authorization.Verifier, identity DelegatedIdentity, next coregateway.WorkloadVerifier) coregateway.WorkloadVerifier {
-	return identitystrategy.WithRegistry(registry, identity, next)
-}
-
-// WithRegistryIntegration composes the same Integration boundary used by Run.
-func WithRegistryIntegration(registry authorization.Verifier, identity session.AccessVerifier, next coregateway.WorkloadVerifier) coregateway.WorkloadVerifier {
-	return integrationstrategy.WithRegistry(registry, identity, next)
-}
-
-// WithRegistryAudit composes the same delegated Audit search boundary used by Run.
-func WithRegistryAudit(registry authorization.Verifier, identity DelegatedIdentity, next coregateway.WorkloadVerifier) coregateway.WorkloadVerifier {
-	return auditstrategy.WithRegistry(registry, identity, next)
 }
