@@ -21,6 +21,8 @@ type runtime struct {
 	logger   *slog.Logger
 	routes   controllerGraph
 	projectCatalog http.Handler
+	projectActivation http.Handler
+	projectEntitlement http.Handler
 	client   accountclient.Client
 	verifier security.AccessVerifier
 	policy *routepolicy.Policy
@@ -34,6 +36,8 @@ var _ bootstrap.Runtime = (*runtime)(nil)
 func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
 	module.routes.RegisterHTTP(mux)
 	mux.Handle("POST "+projectcatalog.Path, module.projectCatalog)
+	mux.Handle("POST "+projectcatalog.ActivationPath, module.projectActivation)
+	mux.Handle("POST "+projectcatalog.EntitlementPath, module.projectEntitlement)
 	routes.RegisterSessionResolution(mux, sessioncontroller.New(module.verifier))
 }
 

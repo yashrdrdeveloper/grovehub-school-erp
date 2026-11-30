@@ -45,3 +45,35 @@ type Result struct {
 type Client interface {
 	Register(context.Context, Request) (Result, error)
 }
+
+const (
+	ActivationPath = "/identity/restricted/capabilities/activate"
+	ActivationCapability = "identity.capabilities.activate"
+	EntitlementPath = "/identity/restricted/capabilities/entitlements"
+	EntitlementCapability = "identity.capabilities.entitlements"
+)
+
+type ActivationRequest struct {
+	Features []string `json:"features"`
+	Permissions []string `json:"permissions"`
+}
+
+type ActivationResult struct {
+	FeaturesActivated int `json:"featuresActivated"`
+	PermissionsActivated int `json:"permissionsActivated"`
+}
+
+type EntitlementRequest struct {
+	TenantID string `json:"tenantId"`
+	FeatureCode string `json:"featureCode"`
+	Enabled *bool `json:"enabled"`
+}
+
+type EntitlementResult struct {
+	Changed bool `json:"changed"`
+}
+
+type Lifecycle interface {
+	Activate(context.Context, ActivationRequest) (ActivationResult, error)
+	SetEntitlement(context.Context, EntitlementRequest) (EntitlementResult, error)
+}

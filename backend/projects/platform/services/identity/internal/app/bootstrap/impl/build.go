@@ -61,10 +61,13 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	repositories := b.newRepository()
 	services := b.newServices(repositories, settings)
 	controllers := b.newControllers(services)
+	catalogLifecycle := projectcatalog.NewLifecycle(b.db, b.tenantState)
 	module := &runtime{
 		logger:   b.logger,
 		routes:   controllers,
 		projectCatalog: projectcatalogcontroller.New(projectcatalog.New(b.db)),
+		projectActivation: projectcatalogcontroller.NewActivation(catalogLifecycle),
+		projectEntitlement: projectcatalogcontroller.NewEntitlement(catalogLifecycle),
 		client:   b.newClient(controllers),
 		verifier: securityimpl.New(repositories.accounts, repositories.sessions, settings.AdminIDs),
 		policy: services.policy,

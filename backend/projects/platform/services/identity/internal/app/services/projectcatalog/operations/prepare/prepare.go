@@ -16,6 +16,10 @@ import (
 var codePattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
 
 func Owner(ctx context.Context) (string, error) {
+	return OwnerFor(ctx, projectcatalog.Capability)
+}
+
+func OwnerFor(ctx context.Context, capability string) (string, error) {
 	if ctx == nil || ctx.Err() != nil {
 		return "", scope.ErrDenied
 	}
@@ -24,7 +28,7 @@ func Owner(ctx context.Context) (string, error) {
 	}
 	execution, ok := scope.From(ctx)
 	if !ok || scope.ValidateExecution(execution) != nil ||
-		execution.Target.Level != scope.Project || execution.Capability != projectcatalog.Capability ||
+		execution.Target.Level != scope.Project || execution.Capability != capability ||
 		execution.PrincipalType != scope.Workload || execution.CallerProjectID != execution.Target.ProjectID {
 		return "", scope.ErrDenied
 	}
