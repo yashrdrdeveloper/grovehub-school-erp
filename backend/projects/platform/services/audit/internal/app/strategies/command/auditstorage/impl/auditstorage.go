@@ -7,7 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"grovehub/services/audit/internal/app/services/storage"
+	storageimpl "grovehub/services/audit/internal/app/services/storage/impl"
 	"grovehub/services/audit/internal/app/strategies/command"
 	"grovehub/services/audit/internal/app/strategies/command/auditstorage/helpers"
 	"grovehub/services/audit/internal/app/strategies/command/constants"
@@ -21,7 +21,7 @@ type strategy struct {
 }
 
 func New(db command.Database[*gorm.DB]) command.Command {
-	return NewWithInspector(db, storage.InspectStorage)
+	return NewWithInspector(db, storageimpl.InspectStorage)
 }
 
 func NewWithInspector(db command.Database[*gorm.DB], operation helpers.Inspector) command.Command {
