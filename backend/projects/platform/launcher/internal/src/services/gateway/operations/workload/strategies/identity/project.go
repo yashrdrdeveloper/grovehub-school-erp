@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/delegation"
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
 	"grovehub/libs/core/utils"
@@ -38,7 +39,7 @@ func (s *Project) VerifyWorkload(ctx context.Context, r *http.Request) (context.
 		len(r.Header.Values("Cookie")) != 0 {
 		return nil, core.ErrWorkloadDenied
 	}
-	project, ok := singleSecret(r.Header.Values(ProjectHeader))
+	project, ok := delegation.SingleSecret(r.Header.Values(ProjectHeader))
 	if !ok || utils.ValidateUUID(project) != nil {
 		return nil, core.ErrWorkloadDenied
 	}
@@ -46,7 +47,7 @@ func (s *Project) VerifyWorkload(ctx context.Context, r *http.Request) (context.
 	_, _, required := policies.IdentityProofFormat(r.Pattern)
 	proofs := r.Header.Values("X-GH-Identity-Proof")
 	if required || r.Pattern == policies.SessionResolutionPattern {
-		if _, ok := singleSecret(proofs); !ok {
+		if _, ok := delegation.SingleSecret(proofs); !ok {
 			return nil, core.ErrWorkloadDenied
 		}
 	} else if len(proofs) != 0 {
