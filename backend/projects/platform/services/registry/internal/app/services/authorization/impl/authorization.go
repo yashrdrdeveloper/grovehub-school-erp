@@ -39,7 +39,8 @@ func (s *AuthorizationService) Verify(ctx context.Context, request client.Reques
 	value, err := s.repository.Resolve(ctx, keyID, request.Target, request.Capability, request.AllowInactiveTarget)
 	if err != nil || validator.ValidateID(value.WorkloadID) != nil ||
 		(value.CallerProjectID != "" && validator.ValidateID(value.CallerProjectID) != nil) ||
-		len(value.PublicKey) != ed25519.PublicKeySize {
+		len(value.PublicKey) != ed25519.PublicKeySize ||
+		(request.RequireDelegation && (!value.AllowDelegation || request.Target.Level == scope.Platform)) {
 		return nil, scope.ErrDenied
 	}
 	// Reuse Core's signature, issuer, subject and expiration verification.

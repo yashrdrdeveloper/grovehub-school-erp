@@ -72,6 +72,23 @@ func TestLiveVerification(t *testing.T) {
 	if err != nil || value.CallerProjectID != callerID || value.WorkloadID != workloadID || value.PrincipalType != scope.Workload {
 		t.Fatalf("wrong execution identity: %+v %v", value, err)
 	}
+	delegated := request
+	delegated.RequireDelegation = true
+	if _, err := service.Verify(ctx, delegated); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("nondelegating grant accepted")
+	}
+	repo.value.AllowDelegation = true
+	verified, err = service.Verify(ctx, delegated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if execution, ok := scope.From(verified); !ok || execution.PrincipalType != scope.Workload {
+		t.Fatal("Registry must not manufacture a user principal")
+	}
+	repo.value.AllowDelegation = false
+	if _, err := service.Verify(ctx, delegated); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("delegation revocation was ignored")
+	}
 	for _, change := range []func(*coregateway.WorkloadClaims){
 		func(v *coregateway.WorkloadClaims) { v.Audience = "platform-prod" },
 		func(v *coregateway.WorkloadClaims) { v.TargetScope = "" },

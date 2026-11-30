@@ -17,9 +17,11 @@ type Request struct {
 	Method              string
 	RequestURI          string
 	AllowInactiveTarget bool
+	RequireDelegation   bool
 }
 
-// Client verifies nondelegated workload credentials for one exact operation.
+// Client verifies workload credentials for one exact operation. A delegation
+// grant never authenticates the user; callers must verify the user separately.
 type Client interface {
 	Verify(ctx context.Context, request Request) (context.Context, error)
 	TenantState(ctx context.Context, projectID, tenantID string) (TenantState, error)
@@ -41,4 +43,5 @@ type Credential struct {
 	ValidUntil        time.Time
 	WorkloadUpdatedAt time.Time
 	GrantCreatedAt    time.Time
+	AllowDelegation   bool
 }
