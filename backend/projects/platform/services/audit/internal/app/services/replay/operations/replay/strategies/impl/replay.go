@@ -1,0 +1,91 @@
+package impl
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	coredatabase "grovehub/libs/core/database"
+	corepipeline "grovehub/libs/core/pipeline"
+	dto "grovehub/services/audit/internal/app/dto/replay"
+	"grovehub/services/audit/internal/app/entity"
+	eventhelpers "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	"grovehub/services/audit/internal/app/repository/activity"
+	replayrepo "grovehub/services/audit/internal/app/repository/replay"
+	"grovehub/services/audit/internal/app/services/replay/operations/replay/flows"
+	"grovehub/services/audit/internal/app/services/replay/operations/replay/strategies"
+	validator "grovehub/services/audit/internal/app/validators/replay"
+	"grovehub/services/audit/internal/app/validators/replay/constants"
+	"grovehub/services/infrastructure/client/messaging"
+)
+
+// @Strategy
+type Replayer struct {
+	db         *gorm.DB
+	source     messaging.ReplaySource
+	activities activity.Repository
+	runs       replayrepo.Repository
+	validator  validator.ReplayValidator
+}
+
+var _ strategies.ReplayStrategy = (*Replayer)(nil)
+
+func New(db *gorm.DB, source messaging.ReplaySource, activities activity.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) strategies.ReplayStrategy {
+	return &Replayer{db: db, source: source, activities: activities, runs: runs, validator: rules}
+}
+
+func (strategy *Replayer) Prepare(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
+	if ctx == nil || strategy.db == nil || strategy.source == nil ||
+		strategy.activities == nil || strategy.runs == nil || coredatabase.TransactionActive(ctx) {
+		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
+	}
+	if err := strategy.validator.ReplayRules().Validate(state.Request); err != nil {
+		return corepipeline.Fail[dto.Result](err)
+	}
+	return corepipeline.Next[dto.Result]()
+}
+
+func (strategy *Replayer) Resolve(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
+	input := state.Request
+	event, err := strategy.source.Published(ctx, input.ProjectID, input.TenantID, input.EventID)
+	if err != nil {
+		return corepipeline.Fail[dto.Result](err)
+	}
+	eventType, known := eventhelpers.Catalog().Kind(event.Topic)
+	if !known || event.EventID != input.EventID {
+		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
+	}
+
+	entry, err := eventhelpers.Project(ctx, eventType, event.Payload)
+	if err != nil || entry.ProjectID != input.ProjectID || entry.TenantID != input.TenantID ||
+		entry.SourceEventID != input.EventID || !eventhelpers.MatchesDelivery(entry, event.Metadata) {
+		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
+	}
+	state.Entry = entry
+	state.Result = dto.Result{EventID: input.EventID, AuditID: entry.AuditID, Operation: entry.Operation}
+	if !input.Apply {
+		return corepipeline.Return(state.Result, false)
+	}
+	return corepipeline.Next[dto.Result]()
+}
+
+func (strategy *Replayer) Apply(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
+	input := state.Request
+	replayID := uuid.NewString()
+	err := coredatabase.RunTransaction(ctx, strategy.db, func(tx context.Context) error {
+		if err := strategy.activities.Insert(tx, state.Entry); err != nil {
+			return err
+		}
+		return strategy.runs.Insert(tx, entity.ReplayRun{
+			ReplayID: replayID, ProjectID: input.ProjectID, TenantID: input.TenantID,
+			SourceEventID: input.EventID, AuditID: state.Entry.AuditID, OperatorLabel: input.OperatorLabel,
+		})
+	})
+	if err != nil {
+		return corepipeline.Fail[dto.Result](err)
+	}
+	state.Result.Applied = true
+	state.Result.ReplayID = replayID
+	return corepipeline.Return(state.Result, false)
+}

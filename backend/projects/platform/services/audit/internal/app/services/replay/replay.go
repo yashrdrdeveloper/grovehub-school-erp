@@ -1,22 +1,13 @@
 package replay
 
-import "context"
+import (
+	"context"
 
-type Request struct {
-	ProjectID     string
-	TenantID      string
-	EventID       string
-	OperatorLabel string
-	Apply         bool
-}
+	dto "grovehub/services/audit/internal/app/dto/replay"
+)
 
-type Result struct {
-	EventID   string `json:"eventId"`
-	AuditID   string `json:"auditId"`
-	Operation string `json:"operation"`
-	Applied   bool   `json:"applied"`
-	ReplayID  string `json:"replayId,omitempty"`
-}
+type Request = dto.Request
+type Result = dto.Result
 
 type Service interface {
 	Replay(ctx context.Context, input Request) (Result, error)
