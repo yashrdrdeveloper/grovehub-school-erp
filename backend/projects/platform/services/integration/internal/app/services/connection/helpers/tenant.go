@@ -84,3 +84,26 @@ func RequireSameGeneration(ctx context.Context, tenant string, issued int64) err
 	}
 	return nil
 }
+
+// RequireOAuthCallbackGeneration is the narrow project-scoped callback check.
+// The general tenant guard must not accept project-scoped executions.
+func RequireOAuthCallbackGeneration(ctx context.Context, tenant string, issuedProject *string, issuedGeneration int64) error {
+	if ctx == nil || ctx.Err() != nil {
+		return ErrConnectionInactive
+	}
+	execution, scoped := scope.From(ctx)
+	if !scoped {
+		return RequireSameGeneration(ctx, tenant, issuedGeneration)
+	}
+	if scope.ValidateExecution(execution) != nil || execution.Target.Level != scope.Project ||
+		execution.PrincipalType != scope.Workload || execution.Capability != "integration.oauth.callback" ||
+		execution.CallerProjectID != execution.Target.ProjectID || issuedProject == nil ||
+		*issuedProject != execution.Target.ProjectID || issuedGeneration < 1 {
+		return ErrConnectionInactive
+	}
+	state, err := session.ResolveTenantState(ctx, tenant)
+	if err != nil || !state.Active || state.ProjectID != *issuedProject || state.Generation != issuedGeneration || ctx.Err() != nil {
+		return ErrConnectionInactive
+	}
+	return nil
+}

@@ -43,7 +43,7 @@ func (s *oauthStrategy) loadFinish(ctx context.Context, state *flows.Finish) cor
 	if connection.Provider != state.Provider || connection.Status != entity.StatusPendingSetup {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
 	}
-	if connectionhelpers.RequireSameGeneration(ctx, connection.TenantID, state.OAuthState.SessionGeneration) != nil {
+	if connectionhelpers.RequireOAuthCallbackGeneration(ctx, connection.TenantID, state.OAuthState.ProjectID, state.OAuthState.SessionGeneration) != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
 	}
 	state.Connection = connection
@@ -81,7 +81,7 @@ func (s *oauthStrategy) exchange(ctx context.Context, state *flows.Finish) corep
 func (s *oauthStrategy) activate(ctx context.Context, state *flows.Finish) corepipeline.Outcome[connectiondto.OAuthCompletion] {
 	// A provider round trip may span a tenant disable/reactivate cycle.
 	// Recheck the original generation before storing credentials.
-	if connectionhelpers.RequireSameGeneration(ctx, state.Connection.TenantID, state.OAuthState.SessionGeneration) != nil {
+	if connectionhelpers.RequireOAuthCallbackGeneration(ctx, state.Connection.TenantID, state.OAuthState.ProjectID, state.OAuthState.SessionGeneration) != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
 	}
 	if err := s.repository.Activate(ctx, state.Connection.ID, state.Provider, state.Mailbox, state.Encrypted); err != nil {

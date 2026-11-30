@@ -27,9 +27,9 @@ func (v actorVerifier) VerifyAccess(_ context.Context, proof string) (session.Pr
 }
 
 type grantVerifier struct {
-	caller string
+	caller  string
 	request authorization.Request
-	deny bool
+	deny    bool
 }
 
 func (v *grantVerifier) Verify(ctx context.Context, request authorization.Request) (context.Context, error) {
@@ -47,8 +47,8 @@ func (v *grantVerifier) Verify(ctx context.Context, request authorization.Reques
 func TestIntegrationRegistryDelegation(t *testing.T) {
 	for _, tc := range []struct {
 		name, pattern, method, proof string
-		change func(*session.Principal, *grantVerifier)
-		denied bool
+		change                       func(*session.Principal, *grantVerifier)
+		denied                       bool
 	}{
 		{"connection", "GET /integrations/restricted/connections/{id}", "GET", "secret", nil, false},
 		{"catalog user", "GET /integrations/restricted/providers", "GET", "secret", nil, false},

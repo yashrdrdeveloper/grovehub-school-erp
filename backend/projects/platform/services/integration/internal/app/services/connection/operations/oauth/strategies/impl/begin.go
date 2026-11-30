@@ -7,6 +7,7 @@ import (
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/platform/scope"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
@@ -55,7 +56,13 @@ func (s *oauthStrategy) issueState(ctx context.Context, state *flows.Begin) core
 		return corepipeline.Fail[connectiondto.OAuthStart](err)
 	}
 	raw := base64.RawURLEncoding.EncodeToString(nonce)
+	var projectID *string
+	if execution, ok := scope.From(ctx); ok {
+		project := execution.Target.ProjectID
+		projectID = &project
+	}
 	err := s.repository.SaveOAuthState(ctx, entity.OAuthState{
+		ProjectID: projectID,
 		Hash:              hashState(raw),
 		ConnectionID:      state.ID,
 		SessionGeneration: state.Generation,

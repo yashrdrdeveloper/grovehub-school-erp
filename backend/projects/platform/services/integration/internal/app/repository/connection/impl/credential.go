@@ -6,6 +6,7 @@ import (
 	"time"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"grovehub/libs/platform/scope"
 	"grovehub/services/integration/internal/app/entity"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/repository/connection/constants"
@@ -17,9 +18,17 @@ func (r *ConnectionRepository) SaveOAuthState(ctx context.Context, state entity.
 
 func (r *ConnectionRepository) ConsumeOAuthState(ctx context.Context, hash string, now time.Time) (entity.OAuthState, error) {
 	var state entity.OAuthState
-	err := r.db.WithContext(ctx).Clauses(clause.Returning{}).
-		Where(constants.ValidOAuthState, hash, now).
-		Delete(&state).Error
+	query := r.db.WithContext(ctx).Clauses(clause.Returning{}).
+		Where(constants.ValidOAuthState, hash, now)
+	if execution, ok := scope.From(ctx); ok {
+		if scope.ValidateExecution(execution) != nil || execution.Target.Level != scope.Project ||
+			execution.Capability != "integration.oauth.callback" || execution.PrincipalType != scope.Workload ||
+			execution.CallerProjectID != execution.Target.ProjectID {
+			return entity.OAuthState{}, integrationrepository.ErrOAuthStateInvalid
+		}
+		query = query.Where("project_id = ?", execution.Target.ProjectID)
+	}
+	err := query.Delete(&state).Error
 	if err != nil {
 		return entity.OAuthState{}, err
 	}
