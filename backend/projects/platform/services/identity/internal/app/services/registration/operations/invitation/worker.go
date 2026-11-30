@@ -162,6 +162,9 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if worker.tenantState != nil {
 		state, err := worker.tenantState(ctx, tenant)
 		reason, err := TenantDeliveryDecision(state, err, proof.SessionGeneration)
+		if err == nil && reason == "" && state.ProjectID == "" {
+			return "", errors.New("tenant project ownership unavailable")
+		}
 		if err != nil || reason != "" { return reason, err }
 	}
 	if purpose == entity.PasswordReset {
@@ -174,7 +177,7 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 		return "ACCOUNT_INELIGIBLE", nil
 	}
 	if !worker.config.LegacyRBACDevelopment {
-		if worker.config.ApprovalExecutionTenant != tenant {
+		if worker.tenantState == nil && worker.config.ApprovalExecutionTenant != tenant {
 			return "ACCOUNT_INELIGIBLE", nil
 		}
 		if err := eligibility.Require(ctx, account, worker.assignments, worker.snapshots); err != nil {

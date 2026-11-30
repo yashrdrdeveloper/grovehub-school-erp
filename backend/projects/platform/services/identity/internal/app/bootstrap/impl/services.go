@@ -101,7 +101,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	}
 
 	authorizer := authorizationimpl.New(repositories.authorization)
-	gate := cutover.New(cfg.ApprovalExecutionTenant)
+	gate := cutover.New(cfg.ApprovalExecutionTenant, b.tenantState)
 	policy := routepolicy.NewWithExecution(authorizer, cfg.LegacyRBACDevelopment, gate, schoolgateway.ActiveTenantCheck(b.tenantState))
 	if !cfg.LegacyRBACDevelopment {
 		readiness := policyimpl.NewReadiness(b.db)
@@ -116,7 +116,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, b.audit)
 	}
 	return serviceGraph{
-		capabilities: capabilityimpl.New(capabilityrepo.New(b.db), repositories.authority, authorizer, cfg.ApprovalExecutionTenant),
+		capabilities: capabilityimpl.New(capabilityrepo.New(b.db), repositories.authority, authorizer, gate),
 		approvalExecutor: b.newApprovalExecutor(repositories, cfg, reader, authorizer, gate),
 		accountRoles: accountroleimpl.New(repositories.accountRoles, authorizer),
 		approvalReads: approvalimpl.NewReader(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),

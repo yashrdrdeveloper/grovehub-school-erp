@@ -85,15 +85,15 @@ func (s *Delegated) VerifyWorkload(ctx context.Context, r *http.Request) (contex
 		return nil, core.ErrWorkloadDenied
 	}
 	verified = session.WithPrincipal(verified, actor)
-	// Identity's existing RBAC policy keys are still protected route templates.
-	if err := s.actors.AuthorizeProtectedRoute(verified, strings.Replace(r.Pattern, "/restricted/", "/protected/", 1)); err != nil {
-		return nil, core.ErrWorkloadDenied
-	}
 	execution.PrincipalType = scope.User
 	execution.PrincipalID = actor.AccountID
 	execution.SessionID = actor.SessionID
 	result, err := scope.WithVerifiedExecution(verified, execution)
 	if err != nil {
+		return nil, core.ErrWorkloadDenied
+	}
+	// Identity's existing RBAC policy keys are still protected route templates.
+	if err := s.actors.AuthorizeProtectedRoute(result, strings.Replace(r.Pattern, "/restricted/", "/protected/", 1)); err != nil {
 		return nil, core.ErrWorkloadDenied
 	}
 	r.Header.Del("X-GH-Identity-Proof")

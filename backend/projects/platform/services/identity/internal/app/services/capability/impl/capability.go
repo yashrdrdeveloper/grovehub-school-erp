@@ -19,13 +19,13 @@ type Service struct {
 	reader repo.Reader
 	locker authority.Locker
 	authorizer authorization.Service
-	executionTenant string
+	gate *cutover.Gate
 }
 
 var _ capability.Service = (*Service)(nil)
 
-func New(reader repo.Reader, locker authority.Locker, authorizer authorization.Service, executionTenant string) capability.Service {
-	return &Service{reader: reader, locker: locker, authorizer: authorizer, executionTenant: executionTenant}
+func New(reader repo.Reader, locker authority.Locker, authorizer authorization.Service, gate *cutover.Gate) capability.Service {
+	return &Service{reader: reader, locker: locker, authorizer: authorizer, gate: gate}
 }
 
 func (service *Service) Discover(ctx context.Context) (dto.Discovery, error) {
@@ -44,8 +44,8 @@ func (service *Service) Discover(ctx context.Context) (dto.Discovery, error) {
 		}
 		result.Permissions = append([]permission.Code{}, effective...)
 		result.Actions = helpers.Actions(effective)
-		result.ExecutionConfigured = service.executionTenant != "" && service.executionTenant == actor.TenantID
-		result.ExecutionRequiresReauthentication = result.ExecutionConfigured && cutover.New(service.executionTenant).Require(tx) != nil
+		result.ExecutionConfigured = service.gate.Configured(tx)
+		result.ExecutionRequiresReauthentication = result.ExecutionConfigured && service.gate.Require(tx) != nil
 		result.Actions["accountCreate"] = result.ExecutionConfigured && slices.Contains(effective, permission.AccountCreate)
 		result.Actions["accountUpdate"] = result.ExecutionConfigured && slices.Contains(effective, permission.AccountUpdate)
 		result.Actions["accountResendInvitation"] = result.ExecutionConfigured && slices.Contains(effective, permission.AccountResendInvitation)

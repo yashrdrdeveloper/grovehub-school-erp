@@ -18,6 +18,7 @@ import (
 	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
 	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	capabilityimpl "grovehub/services/identity/internal/app/services/capability/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
@@ -34,7 +35,7 @@ func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, 
 	requesterCtx := schoolgateway.WithPrincipal(ctx, actor)
 	reviewerCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
 	authorizer := authimpl.New(authrepo.New(db))
-	service := capabilityimpl.New(capabilityrepo.New(db), authorityimpl.New(db), authorizer, tenant)
+	service := capabilityimpl.New(capabilityrepo.New(db), authorityimpl.New(db), authorizer, cutover.New(tenant))
 	discovery, err := service.Discover(requesterCtx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(discovery.Permissions).To(ContainElement(permission.RolePermissionManage))
