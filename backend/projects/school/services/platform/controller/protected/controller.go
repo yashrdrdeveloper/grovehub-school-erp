@@ -42,6 +42,7 @@ func Register(mux *http.ServeMux,platform *auth.Client,activity *audit.Client,co
    if op.Method=="POST" && op.Path=="/audit/protected/search" {
     result,err:=activity.Search(r.Context(),input,token.Value)
     if errors.Is(err,audit.ErrInvalidRequest){http.Error(w,"invalid audit request",400);return}
+    if errors.Is(err,core.ErrWorkloadDenied){http.Error(w,"forbidden",403);return}
     if err!=nil{http.Error(w,"service unavailable",503);return}
     w.Header().Set("Content-Type","application/json")
     w.WriteHeader(result.Status)

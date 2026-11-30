@@ -48,7 +48,7 @@ func Run() error {
 	}, os.Getenv("SCHOOL_REGISTRY_REGISTRATION_KEYS"), os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS")); err != nil {
 		return err
 	}
-	configs, err := registry.ConfigureDelivery(os.Getenv("SCHOOL_RECEIPT_PUBLISHERS"), os.Getenv("SCHOOL_WORKLOAD_KEY_ID"), os.Getenv("SCHOOL_WORKLOAD_PRIVATE_KEY"), os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS"))
+	configs, err := registry.ConfigureDelivery(os.Getenv("SCHOOL_RECEIPT_PUBLISHERS"), os.Getenv("SCHOOL_AUDIT_WORKLOAD_KEY_ID"), os.Getenv("SCHOOL_AUDIT_WORKLOAD_PRIVATE_KEY"), os.Getenv("SCHOOL_REGISTRY_READ_GRANTS"), os.Getenv("SCHOOL_REGISTRY_RENAME_KEYS"), os.Getenv("SCHOOL_REGISTRY_STATUS_KEYS"))
 	if err != nil {
 		return err
 	}

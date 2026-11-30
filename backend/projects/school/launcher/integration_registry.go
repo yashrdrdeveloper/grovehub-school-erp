@@ -54,13 +54,13 @@ func schoolIntegrationConfig(origin *url.URL, lookup func(string) string, auditK
 		bytes.Equal(key[ed25519.SeedSize:], auditKey[ed25519.SeedSize:]) ||
 		bytes.Equal(key[ed25519.SeedSize:], identityKey[ed25519.SeedSize:]) ||
 		utils.ValidateUUID(config.ProjectID) != nil ||
-		config.KeyID == "" || config.KeyID == lookup("SCHOOL_WORKLOAD_KEY_ID") ||
+		config.KeyID == "" || config.KeyID == lookup("SCHOOL_AUDIT_WORKLOAD_KEY_ID") ||
 		config.KeyID == lookup("SCHOOL_IDENTITY_WORKLOAD_KEY_ID") ||
 		config.Audience == "" || config.Issuer == "" || config.Subject == "" ||
 		strings.TrimSpace(config.Audience) != config.Audience ||
 		strings.TrimSpace(config.Issuer) != config.Issuer || strings.TrimSpace(config.Subject) != config.Subject ||
 		strings.TrimSpace(config.KeyID) != config.KeyID ||
-		(config.Issuer == "school" && config.Subject == "school") ||
+		(config.Issuer == lookup("SCHOOL_AUDIT_WORKLOAD_ISSUER") && config.Subject == lookup("SCHOOL_AUDIT_WORKLOAD_SUBJECT")) ||
 		(config.Issuer == lookup("SCHOOL_IDENTITY_WORKLOAD_ISSUER") && config.Subject == lookup("SCHOOL_IDENTITY_WORKLOAD_SUBJECT")) {
 		return IntegrationRegistryConfig{}, errors.New("invalid or reused Registry Integration workload credential")
 	}

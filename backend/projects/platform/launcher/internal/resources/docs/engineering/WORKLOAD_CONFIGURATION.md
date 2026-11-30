@@ -1,10 +1,10 @@
 # Platform workload configuration
 
-Registry is authoritative for Foundation, Identity, Integration business routes, Registry management and scoped Audit. Use live grants for the exact PLATFORM, PROJECT or TENANT target and capability. The School application wraps restricted Platform routes; browser identity is independently verified for delegated tenant operations.
+Registry is authoritative for Foundation, Identity, Integration business routes, Registry management and all Audit routes. Use live grants for the exact PLATFORM, PROJECT or TENANT target and capability. The School application wraps restricted Platform routes; browser identity is independently verified for delegated tenant operations.
 
 ## Remaining static configuration
 
-PLATFORM_WORKLOAD_CONFIG accepts only Keys and Routes. Each key has KeyID, PublicKey (unpadded base64url Ed25519), Issuer, Subject, Scopes and AllowDelegation. Static routes are limited to POST /audit/restricted/search and POST /integrations/restricted/mail/reconciliation/search; each must match its registered policy. The reconciliation operator has a dedicated nondelegating single-capability key. The Gmail webhook uses its separate provider verifier. The audience of the remaining static credentials is platform. Empty configuration denies static workload requests. InternalToolKeys and static business Integration grants are rejected, not ignored.
+PLATFORM_WORKLOAD_CONFIG accepts only Keys and Routes. Each key has KeyID, PublicKey (unpadded base64url Ed25519), Issuer, Subject, Scopes and AllowDelegation. Static routes are limited to POST /integrations/restricted/mail/reconciliation/search; each must match its registered policy. The reconciliation operator has a dedicated nondelegating single-capability key. The Gmail webhook uses its separate provider verifier. The audience of the remaining static credentials is platform. Empty configuration denies static workload requests. InternalToolKeys and static business Integration grants are rejected, not ignored.
 
 ## Registry Integration
 
@@ -14,10 +14,14 @@ Internal Tool uses an independent workload with issuer and subject internal-tool
 
 ## Development provisioning
 
-From backend/projects/school run `GOWORK=off go run ./cmd/workload-config NEW_DIRECTORY PROJECT_UUID TENANT_UUID` after creating the active project and tenant. Apply Registry migrations through 000008 and Integration migrations, then review and apply identity-grants.sql and integration-grants.sql to the local Platform DB with psql ON_ERROR_STOP. Source platform.env and school.env in their corresponding processes along with required database and service settings. Files are written in a new directory with mode 0600. Never commit private keys. Additional tenants require explicit grants. The generated static configuration covers Audit only. Internal Tool catalog provisioning is separate.
+From backend/projects/school run `GOWORK=off go run ./cmd/workload-config NEW_DIRECTORY PROJECT_UUID TENANT_UUID` after creating the active project and tenant. Apply Registry migrations through 000009 and Integration migrations, then review and apply identity-grants.sql, integration-grants.sql and audit-grants.sql to the local Platform DB with psql ON_ERROR_STOP. Source school.env in School along with required database and service settings. Files are written in a new directory with mode 0600. Never commit private keys. Additional tenants require explicit grants. No static School credentials or platform.env are generated. Internal Tool catalog provisioning is separate.
 
 ## Tenant lifecycle
 
 Tenant status and generation are checked through the local authoritative Registry. Disabled or unknown tenants and unavailable Registry deny access. Identity revokes older sessions in bounded batches; recovery/setup proofs retain their issued generation. Stale invitation delivery is suppressed and unavailable Registry checks remain retryable. Strict Identity requires a trusted HTTPS IDENTITY_SETUP_URL; IDENTITY_RBAC_MODE may be omitted or set to strict. Integration provider-token retrieval, refresh, actions, probe and watch operations recheck tenant status; disabled connections are paused, not disconnected. Already in-flight provider operations cannot be recalled and a status transition can race a distributed write. Pub/Sub consumers must handle duplicate hints. No cross-project database access or legacy authorization fallback is required.
 
 Internal Tool catalog development provisioning is available from `backend/projects/internal-tool` via `GOWORK=off go run ./cmd/catalog-workload-config NEW_DIRECTORY INTERNAL_TOOL_PROJECT_UUID ENVIRONMENT_CODE TEMPLATE_UUID`. Review and apply the generated `catalog-grants.sql` after migration 000008; source `internal-tool.env` only in the Internal Tool process. Use an active independent Internal Tool project, not the School project. Only the non-delegating PLATFORM catalog grant is created. No SQL is automatically applied.
+
+## Registry Audit search
+
+School configures SCHOOL_AUDIT_WORKLOAD_{AUDIENCE,ISSUER,SUBJECT,KEY_ID,PRIVATE_KEY} and the same SCHOOL_PLATFORM_PROJECT_ID. Apply migration 000009 and grant audit.search at TENANT scope with delegation for each allowed tenant. The signed request is bound to POST /audit/restricted/search and the verified session tenant, and Identity RBAC still authorizes access; tenant-wide search requires AuditView. Static Audit search credentials are rejected. The former SCHOOL_WORKLOAD_* variables are retired. No static fallback is used.

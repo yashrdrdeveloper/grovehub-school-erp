@@ -9,14 +9,12 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/internal/platformhttp"
 	audit "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/audit/client/activity"
 	client "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/identity/client/authentication"
 	protected "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/identity/controller/authentication/protected"
 	controller "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/identity/controller/authentication/public"
 	integration "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/integration/client/connection"
 	businesscontroller "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/platform/controller/protected"
-	core "grovehub/libs/core/gateway"
 )
 
 func registerIdentity(mux *http.ServeMux) error {
@@ -27,13 +25,6 @@ func registerIdentity(mux *http.ServeMux) error {
 	browserOrigin := os.Getenv("SCHOOL_ALLOWED_ORIGIN")
 	if browserOrigin == "" {
 		return fmt.Errorf("School origin required")
-	}
-	key, err := base64.RawURLEncoding.DecodeString(os.Getenv("SCHOOL_WORKLOAD_PRIVATE_KEY"))
-	if err != nil || len(key) != ed25519.PrivateKeySize {
-		return fmt.Errorf("invalid School workload key")
-	}
-	newClient := func(policy workloadPolicy) (*http.Client, error) {
-		return core.NewWorkloadHTTPClient(&core.WorkloadTransport{Origin: origin, KeyID: os.Getenv("SCHOOL_WORKLOAD_KEY_ID"), Issuer: "school", Subject: "school", Audience: "platform", PrivateKey: ed25519.PrivateKey(key), Base: platformhttp.ProofTransport{}, Policy: policy})
 	}
 	identityKey, err := base64.RawURLEncoding.DecodeString(os.Getenv("SCHOOL_IDENTITY_WORKLOAD_PRIVATE_KEY"))
 	if err != nil || len(identityKey) != ed25519.PrivateKeySize {
@@ -50,11 +41,18 @@ func registerIdentity(mux *http.ServeMux) error {
 	if err != nil {
 		return err
 	}
-	auditHTTP, err := newClient(auditPolicy)
+	auditConfig, err := schoolAuditConfig(origin, os.Getenv, ed25519.PrivateKey(identityKey))
 	if err != nil {
 		return err
 	}
-	integrationConfig, err := schoolIntegrationConfig(origin, os.Getenv, ed25519.PrivateKey(key), ed25519.PrivateKey(identityKey))
+	auditConfig.ResolveTenant = func(ctx context.Context, proof string) (string, error) {
+		return resolveAccessTenant(ctx, identityHTTP, origin, proof)
+	}
+	auditHTTP, err := NewRegistryAuditClient(auditConfig)
+	if err != nil {
+		return err
+	}
+	integrationConfig, err := schoolIntegrationConfig(origin, os.Getenv, auditConfig.PrivateKey, ed25519.PrivateKey(identityKey))
 	if err != nil {
 		return err
 	}

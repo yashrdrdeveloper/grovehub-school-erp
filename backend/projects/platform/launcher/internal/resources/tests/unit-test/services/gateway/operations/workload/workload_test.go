@@ -4,10 +4,8 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -19,7 +17,6 @@ import (
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
-	"grovehub/libs/platform/session"
 	mail "grovehub/services/integration/client/mail"
 )
 
@@ -143,41 +140,11 @@ func GenericWorkloadSpecs() {
 			_, err = signedCall(v, pattern, mail.ReconciliationPath+"?unexpected=1", operator, private, core.WorkloadClaims{Scopes: operator.Scopes}, nil)
 			Expect(err).To(MatchError(core.ErrWorkloadDenied))
 		})
-		It("rejects invalid Audit delegated proof, untrusted actor assertions, incomplete principals and denied protected routes", func() {
-			pattern := "POST /audit/restricted/search"
-			path := "/audit/restricted/search"
-			routes := workloadRoutes(pattern)
-			scope := routes[pattern].Scope
-			key, private, err := fixture.Key("school", "school", "school", []string{scope})
+		It("rejects retired static Audit search credentials", func() {
+			key, _, err := fixture.Key("school", "school", "school", []string{"audit.search"})
 			Expect(err).NotTo(HaveOccurred())
-			key.AllowDelegation = true
-			foreign, foreignPrivate, err := fixture.Key("foreign", "foreign", "foreign", []string{scope})
-			Expect(err).NotTo(HaveOccurred())
-			v, err := workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{key, foreign}, Routes: routes}), delegated, nil)
-			Expect(err).NotTo(HaveOccurred())
-			for _, proof := range [][]string{nil, {""}, {"a", "b"}, {strings.Repeat("a", 2049)}, {"invalid proof"}} {
-				_, err := signedCall(v, pattern, path, key, private, core.WorkloadClaims{Scopes: []string{scope}}, map[string][]string{"X-GH-Identity-Proof": proof})
-				Expect(err).To(MatchError(core.ErrWorkloadDenied))
-			}
-
-			_, err = signedCall(v, pattern, path, foreign, foreignPrivate, core.WorkloadClaims{Scopes: []string{scope}}, map[string][]string{"X-GH-Identity-Proof": {"proof"}})
-			Expect(err).To(MatchError(core.ErrWorkloadDenied))
-			_, err = signedCall(v, pattern, path, key, private, core.WorkloadClaims{Scopes: []string{scope}, SessionID: "forged"}, map[string][]string{"X-GH-Identity-Proof": {"proof"}})
-			Expect(err).To(MatchError(core.ErrWorkloadDenied))
-			actor := session.Principal{ProjectID: "11111111-1111-4111-8111-111111111111", AccountID: "account", SessionID: "session", TenantID: "tenant", PersonGID: "person"}
-			gomock.InOrder(
-				delegated.EXPECT().VerifyAccess(gomock.Any(), "bad").Return(session.Principal{}, errors.New("bad proof")),
-				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-session").Return(session.Principal{AccountID: "account"}, nil),
-				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-account").Return(session.Principal{SessionID: "session"}, nil),
-				delegated.EXPECT().VerifyAccess(gomock.Any(), "denied").Return(actor, nil),
-				delegated.EXPECT().AuthorizeProtectedRoute(gomock.Any(), "POST /audit/protected/search").Return(errors.New("denied")),
-				delegated.EXPECT().VerifyAccess(gomock.Any(), "missing-project").Return(session.Principal{AccountID: "account", SessionID: "session", TenantID: "tenant"}, nil),
-				delegated.EXPECT().AuthorizeProtectedRoute(gomock.Any(), "POST /audit/protected/search").Return(nil),
-			)
-			for _, proof := range []string{"bad", "missing-session", "missing-account", "denied", "missing-project"} {
-				_, err := signedCall(v, pattern, path, key, private, core.WorkloadClaims{Scopes: []string{scope}}, map[string][]string{"X-GH-Identity-Proof": {proof}})
-				Expect(err).To(MatchError(core.ErrWorkloadDenied))
-			}
+			_, err = workload.NewPlatformWorkloads(workloadJSON(workload.WorkloadConfig{Keys: []core.WorkloadKeyConfig{key}, Routes: workloadRoutes("POST /audit/restricted/search")}), delegated, nil)
+			Expect(err).To(MatchError(ContainSubstring("invalid workload route policy")))
 		})
 	})
 }

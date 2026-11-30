@@ -200,14 +200,15 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	}
 	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{DB: db, Audience: "platform"})
 	must(t, err)
-	routes := map[string]core.RoutePolicy{
-		"POST /audit/restricted/search": {Scope: "audit.search", RequireActor: true},
+	auditKey := newKey(t, "lifecycle-audit", "fixture-audit", "fixture-audit")
+	auditWorkload := uuid.NewString()
+	must(t, db.Exec("INSERT INTO registry.workloads(workload_id,project_id,issuer,subject,status,updated_at) VALUES(?,?,?,?,'ACTIVE',now()-interval '1 minute')", auditWorkload, projectID, auditKey.config.Issuer, auditKey.config.Subject).Error)
+	auditPublic, err := base64.RawURLEncoding.DecodeString(auditKey.config.PublicKey)
+	must(t, err)
+	must(t, db.Exec("INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until) VALUES(?,?,?,now()-interval '1 minute',now()+interval '1 hour')", auditKey.config.KeyID, auditWorkload, auditPublic).Error)
+	for _, tenant := range []string{school, other} {
+		must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,allow_delegation,created_at) VALUES(?,?,?,?,'TENANT','audit.search',true,now()-interval '1 minute')", uuid.NewString(), auditWorkload, projectID, tenant).Error)
 	}
-	var scopes []string
-	for _, policy := range routes {
-		scopes = append(scopes, policy.Scope)
-	}
-	schoolKey := newKey(t, "lifecycle-school", "school", "school", scopes...)
 	identityKey := newKey(t, "lifecycle-identity", "fixture-identity", "fixture-identity")
 	identityWorkload := uuid.NewString()
 	must(t, db.Exec("INSERT INTO registry.workloads(workload_id,project_id,issuer,subject,status,updated_at) VALUES(?,?,?,?,'ACTIVE',now()-interval '1 minute')", identityWorkload, projectID, identityKey.config.Issuer, identityKey.config.Subject).Error)
@@ -289,11 +290,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	must(t, audit.RegisterScopedHTTP(scopedMux, db, registryRuntime.Authorization()))
 	receiptPath := "/audit/restricted/projects/"+projectID+"/tenants/"+school+"/mutation-receipts"
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
-	configJSON := jsonText(t, map[string]any{"Keys": []core.WorkloadKeyConfig{schoolKey.config}, "Routes": routes})
-	workloads, err := gateway.NewWorkloadVerifier(configJSON, actor, integrationModule, check)
+	workloads, err := gateway.NewWorkloadVerifier("", actor, integrationModule, check)
 	must(t, err)
 	const browserOrigin = "http://127.0.0.1:4173"
-	runtime := gateway.NewExternalGateway(mux, actor, gateway.WithRegistryIdentity(registryRuntime.Authorization(), actor, gateway.WithRegistryIntegration(registryRuntime.Authorization(), actor, workloads)), browserOrigin)
+	runtime := gateway.NewExternalGateway(mux, actor, gateway.WithRegistryIdentity(registryRuntime.Authorization(), actor, gateway.WithRegistryIntegration(registryRuntime.Authorization(), actor, gateway.WithRegistryAudit(registryRuntime.Authorization(), actor, workloads))), browserOrigin)
 	restricted := core.RestrictedOnly(mux, runtime)
 	var receiptAttempts atomic.Int32
 	var lostAcknowledgment atomic.Bool
@@ -336,8 +336,11 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		"GROOVEHUB_HTTP_ADDR=" + address,
 		"PLATFORM_ORIGIN=" + platform.URL,
 		"SCHOOL_ALLOWED_ORIGIN=" + browserOrigin,
-		"SCHOOL_WORKLOAD_KEY_ID=" + schoolKey.config.KeyID,
-		"SCHOOL_WORKLOAD_PRIVATE_KEY=" + schoolKey.secret(),
+		"SCHOOL_AUDIT_WORKLOAD_AUDIENCE=platform",
+		"SCHOOL_AUDIT_WORKLOAD_ISSUER=" + auditKey.config.Issuer,
+		"SCHOOL_AUDIT_WORKLOAD_SUBJECT=" + auditKey.config.Subject,
+		"SCHOOL_AUDIT_WORKLOAD_KEY_ID=" + auditKey.config.KeyID,
+		"SCHOOL_AUDIT_WORKLOAD_PRIVATE_KEY=" + auditKey.secret(),
 		"SCHOOL_IDENTITY_WORKLOAD_AUDIENCE=platform",
 		"SCHOOL_IDENTITY_WORKLOAD_ISSUER=" + identityKey.config.Issuer,
 		"SCHOOL_IDENTITY_WORKLOAD_SUBJECT=" + identityKey.config.Subject,

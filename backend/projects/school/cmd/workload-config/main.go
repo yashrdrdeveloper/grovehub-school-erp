@@ -5,32 +5,19 @@ import (
  "crypto/ed25519"
  "crypto/rand"
  "encoding/base64"
- "encoding/json"
  "encoding/hex"
- "strings"
  "grovehub/libs/core/utils"
  "fmt"
  "log"
  "os"
  "path/filepath"
- "sort"
- business "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/services/platform/client"
 )
-type policy struct { Scope string; RequireActor bool }
-type keyConfig struct { KeyID, PublicKey, Issuer, Subject string; Scopes []string; AllowDelegation bool }
-type config struct { Keys []keyConfig; Routes map[string]policy }
 func run(dir, project, tenant string)error{
  if utils.ValidateUUID(project)!=nil || utils.ValidateUUID(tenant)!=nil {return fmt.Errorf("existing project and tenant UUIDs required") }
  if err:=os.Mkdir(dir,0700);err!=nil{return err}
- pub,priv,err:=ed25519.GenerateKey(rand.Reader);if err!=nil{return err}
- routes:=map[string]policy{}
- for _,op:=range business.Operations(){if strings.HasPrefix(op.Scope,"audit."){routes[op.Method+" "+op.RestrictedPath()]=policy{op.Scope,true}}}
- scopes:=make([]string,0,len(routes));for _,p:=range routes{scopes=append(scopes,p.Scope)};sort.Strings(scopes)
- const id="school-dev"
- raw,err:=json.Marshal(config{Keys:[]keyConfig{{KeyID:id,PublicKey:base64.RawURLEncoding.EncodeToString(pub),Issuer:"school",Subject:"school",Scopes:scopes}},Routes:routes});if err!=nil{return err}
- platform:="PLATFORM_WORKLOAD_CONFIG='"+string(raw)+"'\n"
- if err:=os.WriteFile(filepath.Join(dir,"platform.env"),[]byte(platform),0600);err!=nil{return err}
- school:="PLATFORM_ORIGIN=http://127.0.0.1:8080\nSCHOOL_ALLOWED_ORIGIN=http://127.0.0.1:4173\nSCHOOL_WORKLOAD_KEY_ID="+id+"\nSCHOOL_WORKLOAD_PRIVATE_KEY="+base64.RawURLEncoding.EncodeToString(priv)+"\n"
+ auditPub,auditPriv,err:=ed25519.GenerateKey(rand.Reader);if err!=nil{return err}
+ const auditID="school-audit-dev"
+ school:="PLATFORM_ORIGIN=http://127.0.0.1:8080\nSCHOOL_ALLOWED_ORIGIN=http://127.0.0.1:4173\nSCHOOL_AUDIT_WORKLOAD_AUDIENCE=platform\nSCHOOL_AUDIT_WORKLOAD_ISSUER="+auditID+"\nSCHOOL_AUDIT_WORKLOAD_SUBJECT="+auditID+"\nSCHOOL_AUDIT_WORKLOAD_KEY_ID="+auditID+"\nSCHOOL_AUDIT_WORKLOAD_PRIVATE_KEY="+base64.RawURLEncoding.EncodeToString(auditPriv)+"\n"
  identityPub,identityPriv,err:=ed25519.GenerateKey(rand.Reader)
  if err!=nil{return err}
  const identityID="school-identity-dev"
@@ -41,7 +28,8 @@ func run(dir, project, tenant string)error{
  school+="SCHOOL_INTEGRATION_WORKLOAD_AUDIENCE=platform\nSCHOOL_INTEGRATION_WORKLOAD_ISSUER="+integrationID+"\nSCHOOL_INTEGRATION_WORKLOAD_SUBJECT="+integrationID+"\nSCHOOL_INTEGRATION_WORKLOAD_KEY_ID="+integrationID+"\nSCHOOL_INTEGRATION_WORKLOAD_PRIVATE_KEY="+base64.RawURLEncoding.EncodeToString(integrationPriv)+"\n"
  if err:=os.WriteFile(filepath.Join(dir,"school.env"),[]byte(school),0600);err!=nil{return err}
  if err:=os.WriteFile(filepath.Join(dir,"identity-grants.sql"),[]byte(identityGrants(project,tenant,hex.EncodeToString(identityPub))),0600);err!=nil{return err}
- return os.WriteFile(filepath.Join(dir,"integration-grants.sql"),[]byte(integrationGrants(project,tenant,hex.EncodeToString(integrationPub))),0600)
+ if err:=os.WriteFile(filepath.Join(dir,"integration-grants.sql"),[]byte(integrationGrants(project,tenant,hex.EncodeToString(integrationPub))),0600);err!=nil{return err}
+ return os.WriteFile(filepath.Join(dir,"audit-grants.sql"),[]byte(auditGrants(project,tenant,hex.EncodeToString(auditPub))),0600)
 }
 func main(){if len(os.Args)!=4{log.Fatal("usage: workload-config NEW_DIRECTORY PROJECT_UUID TENANT_UUID")};if err:=run(os.Args[1],os.Args[2],os.Args[3]);err!=nil{log.Fatal(err)};fmt.Println("Development configuration created in",os.Args[1])}
 
@@ -95,3 +83,22 @@ WHERE w.issuer='school-integration-dev' AND w.subject='school-integration-dev' A
 COMMIT;
 `,project,tenant,project,publicHex,project,project,tenant,project)
  }
+
+func auditGrants(project,tenant,publicHex string)string{
+ return fmt.Sprintf(`BEGIN;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM registry.tenants t JOIN registry.projects p ON p.project_id=t.project_id WHERE p.project_id='%s' AND t.tenant_id='%s' AND p.status='ACTIVE' AND t.status='ACTIVE') THEN
+  RAISE EXCEPTION 'active project and tenant required';
+ END IF;
+END $$;
+INSERT INTO registry.workloads(workload_id,project_id,issuer,subject,status)
+VALUES(gen_random_uuid(),'%s','school-audit-dev','school-audit-dev','ACTIVE');
+INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until)
+SELECT 'school-audit-dev',workload_id,decode('%s','hex'),now(),now()+interval '30 days'
+FROM registry.workloads WHERE issuer='school-audit-dev' AND subject='school-audit-dev' AND project_id='%s';
+INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,allow_delegation)
+SELECT gen_random_uuid(),w.workload_id,w.project_id,'%s','TENANT','audit.search',true
+FROM registry.workloads w WHERE w.issuer='school-audit-dev' AND w.subject='school-audit-dev' AND w.project_id='%s';
+COMMIT;
+`,project,tenant,project,publicHex,project,tenant,project)
+}

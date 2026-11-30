@@ -14,6 +14,7 @@ import (
 
 	sdk "github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/internal/generated/audit"
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/internal/platformhttp"
+	core "grovehub/libs/core/gateway"
 )
 
 const maxResponseBytes = platformhttp.MaxResponseBytes
@@ -56,8 +57,12 @@ func (c *Client) Search(ctx context.Context, input json.RawMessage, proof string
 		return Result{}, ErrInvalidRequest
 	}
 	ctx = platformhttp.WithIdentityProof(ctx, proof)
+	ctx = platformhttp.WithBody(ctx, input)
 	result, resp, err := c.api.DefaultAPI.SearchAuditActivities(ctx).SearchRequest(request).Execute()
-	if resp == nil { return Result{}, fmt.Errorf("audit unavailable") }
+	if resp == nil {
+		if errors.Is(err, core.ErrWorkloadDenied) { return Result{}, core.ErrWorkloadDenied }
+		return Result{}, fmt.Errorf("audit unavailable")
+	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 300 && (err != nil || result == nil || !result.Success) {
 		return Result{}, fmt.Errorf("invalid audit success response")

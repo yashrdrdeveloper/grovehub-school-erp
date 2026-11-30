@@ -146,7 +146,7 @@ func TestSchoolIntegrationConfig(t *testing.T) {
 	const prefix = "SCHOOL_INTEGRATION_WORKLOAD_"
 	values := map[string]string{
 		"SCHOOL_PLATFORM_PROJECT_ID": "11111111-1111-4111-8111-111111111111",
-		"SCHOOL_WORKLOAD_KEY_ID": "audit",
+		"SCHOOL_AUDIT_WORKLOAD_KEY_ID": "audit",
 		"SCHOOL_IDENTITY_WORKLOAD_KEY_ID": "identity",
 		"SCHOOL_IDENTITY_WORKLOAD_ISSUER": "identity",
 		"SCHOOL_IDENTITY_WORKLOAD_SUBJECT": "identity",

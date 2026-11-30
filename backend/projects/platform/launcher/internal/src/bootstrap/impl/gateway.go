@@ -7,6 +7,7 @@ import (
 	"grovehub/launcher/internal/src/services/gateway"
 	gatewayimpl "grovehub/launcher/internal/src/services/gateway/impl"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
+	auditstrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/audit"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/foundation"
 	identitystrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/identity"
 	integrationstrategy "grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/integration"
@@ -20,5 +21,5 @@ func (b *builder) newGateway(mux *http.ServeMux, modules serviceModules, tenantC
 		return nil, fmt.Errorf("initialize workload gateway: %w", err)
 	}
 
-	return gatewayimpl.New(mux, modules.identity, foundation.WithRegistry(registry, identitystrategy.WithRegistry(registry, modules.identity, integrationstrategy.WithRegistry(registry, modules.identity, workloads))), b.config.AllowedOrigin, nil, modules.identity.RouteLimits()), nil
+	return gatewayimpl.New(mux, modules.identity, foundation.WithRegistry(registry, identitystrategy.WithRegistry(registry, modules.identity, integrationstrategy.WithRegistry(registry, modules.identity, auditstrategy.WithRegistry(registry, modules.identity, workloads)))), b.config.AllowedOrigin, nil, modules.identity.RouteLimits()), nil
 }

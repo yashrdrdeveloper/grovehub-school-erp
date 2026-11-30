@@ -11,7 +11,6 @@ import (
 
 	"grovehub/launcher/internal/src/services/gateway/policies"
 	core "grovehub/libs/core/gateway"
-	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	mail "grovehub/services/integration/client/mail"
 )
@@ -28,9 +27,7 @@ type delegatedIdentity interface {
 type platformWorkloads struct {
 	scoped          core.ScopedWorkloadVerifier
 	policies        map[string]core.RoutePolicy
-	identity        delegatedIdentity
 	webhook         core.WorkloadVerifier
-	tenantCheck     session.TenantCheck
 }
 
 type WorkloadConfig struct {
@@ -40,11 +37,8 @@ type WorkloadConfig struct {
 
 // NewPlatformWorkloads uses explicit route grants. Empty config grants no
 // service-to-service access. The existing Gmail webhook verifier stays isolated.
-func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.WorkloadVerifier, checks ...session.TenantCheck) (core.WorkloadVerifier, error) {
-	v := &platformWorkloads{identity: identity, webhook: webhook}
-	if len(checks) > 0 {
-		v.tenantCheck = checks[0]
-	}
+func NewPlatformWorkloads(raw string, _ delegatedIdentity, webhook core.WorkloadVerifier, _ ...session.TenantCheck) (core.WorkloadVerifier, error) {
+	v := &platformWorkloads{webhook: webhook}
 
 	if strings.TrimSpace(raw) == "" {
 		return v, nil
@@ -89,16 +83,13 @@ func NewPlatformWorkloads(raw string, identity delegatedIdentity, webhook core.W
 	}
 
 	for pattern, policy := range cfg.Routes {
-		if (pattern != "POST /audit/restricted/search" && pattern != "POST "+mail.ReconciliationPath) || !policies.Validate(pattern, policy) {
+		if pattern != "POST "+mail.ReconciliationPath || !policies.Validate(pattern, policy) {
 			return nil, fmt.Errorf("invalid workload route policy: %s", pattern)
-		}
-		if policy.RequireActor && identity == nil {
-			return nil, errors.New("delegated route has no supported identity authorization boundary")
 		}
 	}
 	for _, key := range cfg.Keys {
 		for _, capability := range key.Scopes {
-			if capability != "audit.search" && capability != mail.ReconciliationScope {
+			if capability != mail.ReconciliationScope {
 				return nil, errors.New("invalid static workload capability")
 			}
 		}
@@ -127,7 +118,6 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 		return v.webhook.VerifyWorkload(ctx, r)
 	}
 
-	ctx = session.WithTenantCheck(ctx, v.tenantCheck)
 	verified, err := v.scoped.VerifyWorkload(ctx, r)
 	if err != nil {
 		return nil, err
@@ -157,41 +147,5 @@ func (v *platformWorkloads) VerifyWorkload(ctx context.Context, r *http.Request)
 		return verified, nil
 	}
 
-	if r.Pattern != "POST /audit/restricted/search" || !policy.RequireActor || v.identity == nil || claims.Subject != "school" {
-		return nil, core.ErrWorkloadDenied
-	}
-	// The consuming workload must prove possession of the actual access secret. A session ID
-	// or a signed assertion alone cannot authenticate a browser user.
-	values := r.Header.Values("X-GH-Identity-Proof")
-	if len(values) != 1 || len(values[0]) == 0 || len(values[0]) > 2048 || strings.ContainsAny(values[0], " \t\r\n,;") {
-		return nil, core.ErrWorkloadDenied
-	}
-
-	if claims.SessionID != "" || claims.ActorGID != "" || claims.TenantID != "" {
-		return nil, core.ErrWorkloadDenied
-	}
-
-	actor, err := v.identity.VerifyAccess(verified, values[0])
-	if err != nil || actor.SessionID == "" || actor.AccountID == "" {
-		return nil, core.ErrWorkloadDenied
-	}
-	if session.CheckTenantSession(verified, actor.TenantID, actor.SessionGeneration) != nil {
-		return nil, core.ErrWorkloadDenied
-	}
-
-	r.Header.Del("X-GH-Identity-Proof")
-	verified = session.WithPrincipal(verified, actor)
-	if err := v.identity.AuthorizeProtectedRoute(verified, "POST /audit/protected/search"); err != nil {
-		return nil, core.ErrWorkloadDenied
-	}
-
-	if actor.TenantID == "" || actor.ProjectID == "" {
-		return nil, core.ErrWorkloadDenied
-	}
-	return scope.WithVerifiedExecution(verified, scope.Execution{
-		Target:     scope.Target{Level: scope.Tenant, ProjectID: actor.ProjectID, TenantID: actor.TenantID},
-		Capability: policy.Scope, CallerProjectID: actor.ProjectID,
-		PrincipalType: scope.User, PrincipalID: actor.AccountID,
-		WorkloadID: claims.Subject, SessionID: actor.SessionID,
-	})
+	return nil, core.ErrWorkloadDenied
 }
