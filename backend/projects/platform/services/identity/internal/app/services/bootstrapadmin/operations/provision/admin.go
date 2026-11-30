@@ -20,6 +20,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coreid "grovehub/libs/core/id"
 	passwords "grovehub/services/identity/internal/app/services/credential/helpers"
+	authorityconstants "grovehub/services/identity/internal/app/repository/authority/constants"
 )
 
 // Run is a privileged operator entrypoint, never an HTTP handler.
@@ -51,9 +52,9 @@ func RunArgs(args []string, input io.Reader, output, diagnostics io.Writer) erro
 	if err != nil || address.Address != email || address.Name != "" || len(email) > 254 {
 		return errors.New("invalid email")
 	}
-	tenant = strings.TrimSpace(tenant)
-	if tenant == "" || len(tenant) > 128 {
-		return errors.New("tenant-id must be 1-128 characters")
+	tenantUUID, err := uuid.Parse(tenant)
+	if err != nil || tenantUUID == uuid.Nil || tenantUUID.String() != tenant {
+		return errors.New("tenant-id must be a canonical Registry tenant UUID")
 	}
 	if personGID != "" {
 		parsed, err := uuid.Parse(personGID)
@@ -102,16 +103,29 @@ func RunArgs(args []string, input io.Reader, output, diagnostics io.Writer) erro
 		return err
 	}
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(authorityconstants.LockGlobalExclusive).Error; err != nil {
+			return err
+		}
 		// Serializes concurrent bootstrap commands on the same PostgreSQL DB.
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(743029, 119033)").Error; err != nil {
 			return err
 		}
 		var count int64
-		if err := tx.Raw("SELECT COUNT(*) FROM identity.accounts").Scan(&count).Error; err != nil {
+		if err := tx.Raw("SELECT COUNT(*) FROM identity.accounts WHERE tenant_id = ?", tenant).Scan(&count).Error; err != nil {
+			return err
+		}
+		var initialized bool
+		if err := tx.Raw("SELECT EXISTS (SELECT 1 FROM identity.tenant_rbac_provision_receipts WHERE tenant_id = ?)", tenant).Scan(&initialized).Error; err != nil {
+			return err
+		}
+		if initialized || count >= 3 {
+			return errors.New("bootstrap refused: tenant already provisioned or initial account limit reached")
+		}
+		if err := tx.Raw("SELECT COUNT(*) FROM identity.account_roles WHERE tenant_id = ?", tenant).Scan(&count).Error; err != nil {
 			return err
 		}
 		if count != 0 {
-			return errors.New("bootstrap refused: Identity already has accounts; use normal administrator provisioning")
+			return errors.New("bootstrap refused: tenant already has role assignments")
 		}
 
 		if personGID == "" {
@@ -168,8 +182,8 @@ func RunArgs(args []string, input io.Reader, output, diagnostics io.Writer) erro
 	if err != nil {
 		return fmt.Errorf("transaction rolled back: %w", err)
 	}
-	fmt.Fprintf(output, "First account created successfully.\nAccount ID: %s\nTenant ID: %s\n", accountID, tenant)
-	fmt.Fprintln(output, "To grant admin privileges set IDENTITY_ADMIN_ACCOUNT_IDS to the Account ID and RESTART the backend.")
+	fmt.Fprintf(output, "Initial account created successfully.\nAccount ID: %s\nTenant ID: %s\n", accountID, tenant)
+	fmt.Fprintln(output, "No RBAC grants have been assigned. Use identity-rbac-provision bootstrap with a reviewed manifest.")
 	fmt.Fprintln(output, "No password or session secret was printed.")
 	return nil
 }

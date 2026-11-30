@@ -26,7 +26,7 @@ func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
 	}
 	var ready bool
 	err := coredatabase.TransactionDB(ctx, reader.db).Raw(
-		"SELECT EXISTS (SELECT 1 FROM identity.rbac_migration_receipts b JOIN identity.rbac_migration_receipts s ON s.tenant_id = b.tenant_id AND s.operation = 'BOOTSTRAP' AND s.created_at >= b.created_at WHERE b.tenant_id = ? AND b.operation = 'BACKFILL')", tenantID,
+		"SELECT EXISTS (SELECT 1 FROM identity.tenant_rbac_provision_receipts WHERE tenant_id = ?)", tenantID,
 	).Scan(&ready).Error
 	if err != nil {
 		return err

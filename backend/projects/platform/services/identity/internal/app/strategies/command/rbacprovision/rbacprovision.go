@@ -1,11 +1,11 @@
-package rbacmigrate
+package rbacprovision
 
 import (
 	"fmt"
 	"io"
 
 	"grovehub/libs/platform/command"
-	"grovehub/services/identity/internal/app/services/rbacmigration/operations/cli"
+	"grovehub/services/identity/internal/app/services/rbacprovision/operations/cli"
 )
 
 type Runner func([]string, io.Writer, io.Writer) error
@@ -16,7 +16,7 @@ type strategy struct {
 }
 
 func New() command.Command {
-	return NewWithRunner(rbacmigrationcli.Run)
+	return NewWithRunner(rbacprovisioncli.Run)
 }
 
 func NewWithRunner(run Runner) command.Command {
@@ -25,7 +25,7 @@ func NewWithRunner(run Runner) command.Command {
 
 func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 	if err := s.run(args, output, diagnostics); err != nil {
-		_, _ = fmt.Fprintln(diagnostics, "identity-rbac-migrate:", err)
+		_, _ = fmt.Fprintln(diagnostics, "identity-rbac-provision:", err)
 		return 1
 	}
 

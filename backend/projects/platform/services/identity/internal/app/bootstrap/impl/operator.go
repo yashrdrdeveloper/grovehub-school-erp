@@ -9,7 +9,7 @@ import (
 	"grovehub/libs/platform/command"
 	"grovehub/services/identity/internal/app/strategies/command/bootstrapadmin"
 	"grovehub/services/identity/internal/app/strategies/command/mailreconcile"
-	"grovehub/services/identity/internal/app/strategies/command/rbacmigrate"
+	"grovehub/services/identity/internal/app/strategies/command/rbacprovision"
 )
 
 func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
@@ -19,7 +19,7 @@ func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platfor
 			return map[string]command.Command{
 				"identity-bootstrap-admin": bootstrapadmin.New(),
 				"identity-mail-reconcile":  mailreconcile.New(db),
-				"identity-rbac-migrate":    rbacmigrate.New(),
+				"identity-rbac-provision":    rbacprovision.New(),
 			}
 		},
 		MigrationPlan: platformbootstrap.Migration[*gorm.DB]{
