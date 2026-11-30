@@ -6,13 +6,13 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	dto "grovehub/services/audit/internal/app/dto/activity"
-	"grovehub/services/audit/internal/app/validators/activity"
+	"grovehub/services/audit/internal/app/validators/activity/impl"
 )
 
 const validID = "11111111-1111-4111-8111-111111111111"
 
 func TestNormalizeAuditSearch(t *testing.T) {
-	q, err := activity.Normalize(dto.Search{})
+	q, err := impl.New().Normalize(dto.Search{})
 	if err != nil || q.Sort.Field != "occurredAt" || q.Sort.Direction != coresearch.DirectionDescending || q.PageNumber != 0 || q.Limit != coresearch.DefaultRows {
 		t.Fatalf("unexpected defaults: %+v, %v", q, err)
 	}
@@ -32,7 +32,7 @@ func TestNormalizeAuditSearch(t *testing.T) {
 			},
 		},
 	}
-	q, err = activity.Normalize(input)
+	q, err = impl.New().Normalize(input)
 	if err != nil || q.Offset != 10 || q.PageNumber != 2 || q.Limit != 10 || len(q.Filters) != 3 || len(q.SecondarySorts) != 1 || len(q.SearchTerms) != 2 {
 		t.Fatalf("unexpected normalized search: %+v, %v", q, err)
 	}
@@ -68,7 +68,7 @@ func TestRejectInvalidAuditSearch(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var input dto.Search
 			tc.change(&input)
-			if _, err := activity.Normalize(input); err == nil {
+			if _, err := impl.New().Normalize(input); err == nil {
 				t.Fatal("invalid search accepted")
 			}
 		})
@@ -87,12 +87,12 @@ func TestAuditSearchNumberedCursor(t *testing.T) {
 	input := dto.Search{Request: coresearch.Request{
 		PageInfo: coresearch.PageRequest{PageNumber: 2, RowSize: 10, Cursor: token},
 	}}
-	q, err := activity.Normalize(input)
+	q, err := impl.New().Normalize(input)
 	if err != nil || q.Cursor == nil || q.Cursor.CursorId != validID || q.Offset != 0 {
 		t.Fatalf("valid cursor rejected: %+v, %v", q, err)
 	}
 	input.PageInfo.PageNumber = 3
-	if _, err := activity.Normalize(input); err == nil {
+	if _, err := impl.New().Normalize(input); err == nil {
 		t.Fatal("cursor reused for another page")
 	}
 }

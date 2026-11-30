@@ -6,7 +6,7 @@ import (
 	"time"
 
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
-	"grovehub/services/audit/internal/app/validators/projectactivity"
+	"grovehub/services/audit/internal/app/validators/projectactivity/impl"
 )
 
 func TestProjectActivityInput(t *testing.T) {
@@ -40,7 +40,7 @@ func TestProjectActivityInput(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			input := valid
 			test.edit(&input)
-			if got := projectactivity.ValidInput(input); got != test.want {
+			if got := impl.New().WriteRules().Validate(input) == nil; got != test.want {
 				t.Fatalf("expected %t, got %t", test.want, got)
 			}
 		})
@@ -56,7 +56,7 @@ func TestProjectActivitySearchBounds(t *testing.T) {
 		{0, 1, false}, {-1, 1, false}, {10001, 1, false},
 		{1, 0, false}, {1, -1, false}, {1, 101, false},
 	} {
-		if got := projectactivity.ValidSearch(dto.SearchInput{PageNumber: test.page, RowSize: test.size}); got != test.want {
+		if got := impl.New().SearchRules().Validate(dto.SearchInput{PageNumber: test.page, RowSize: test.size}) == nil; got != test.want {
 			t.Fatalf("page %d size %d: expected %t, got %t", test.page, test.size, test.want, got)
 		}
 	}

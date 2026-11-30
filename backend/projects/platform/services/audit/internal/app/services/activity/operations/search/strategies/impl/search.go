@@ -25,12 +25,13 @@ import (
 type Searcher struct {
 	repository repo.Repository
 	access     session.ProtectedRouteAuthorizer
+	validator  validator.ActivityValidator
 }
 
 var _ strategies.SearchStrategy = (*Searcher)(nil)
 
-func New(repository repo.Repository, access session.ProtectedRouteAuthorizer) strategies.SearchStrategy {
-	return &Searcher{repository: repository, access: access}
+func New(repository repo.Repository, access session.ProtectedRouteAuthorizer, rules validator.ActivityValidator) strategies.SearchStrategy {
+	return &Searcher{repository: repository, access: access, validator: rules}
 }
 
 func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) corepipeline.Outcome[dto.Page] {
@@ -52,7 +53,7 @@ func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) co
 }
 
 func (strategy *Searcher) Prepare(_ context.Context, state *flows.Search) corepipeline.Outcome[dto.Page] {
-	query, err := validator.Normalize(state.Request)
+	query, err := strategy.validator.Normalize(state.Request)
 	if err != nil {
 		return corepipeline.Fail[dto.Page](err)
 	}

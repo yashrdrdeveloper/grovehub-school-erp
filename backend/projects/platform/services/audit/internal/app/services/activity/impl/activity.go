@@ -6,6 +6,7 @@ import (
 	"grovehub/services/audit/internal/app/services/activity"
 	"grovehub/services/audit/internal/app/services/activity/operations/search"
 	searchimpl "grovehub/services/audit/internal/app/services/activity/operations/search/strategies/impl"
+	validatorimpl "grovehub/services/audit/internal/app/validators/activity/impl"
 )
 
 // @Service
@@ -16,5 +17,5 @@ type Service struct {
 var _ activity.Service = (*Service)(nil)
 
 func New(repository repo.Repository, access session.ProtectedRouteAuthorizer) activity.Service {
-	return &Service{SearchOperation: search.New(searchimpl.New(repository, access))}
+	return &Service{SearchOperation: search.New(searchimpl.New(repository, access, validatorimpl.New()))}
 }

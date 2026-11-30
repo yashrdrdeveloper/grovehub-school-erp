@@ -15,11 +15,15 @@ import (
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"
 	"grovehub/services/audit/internal/app/services/projectactivity"
 	validator "grovehub/services/audit/internal/app/validators/projectactivity"
+	validatorimpl "grovehub/services/audit/internal/app/validators/projectactivity/impl"
 )
 
-type service struct { repo repository.Repository }
+type service struct {
+	repo repository.Repository
+	validator validator.ProjectActivityValidator
+}
 
-func New(repo repository.Repository) projectactivity.Service { return &service{repo:repo} }
+func New(repo repository.Repository) projectactivity.Service { return &service{repo: repo, validator: validatorimpl.New()} }
 
 func authorize(ctx context.Context,projectID,permission string) (scope.Execution,error) {
 	if ctx == nil || ctx.Err() != nil || utils.ValidateUUID(projectID) != nil {
@@ -35,7 +39,7 @@ func authorize(ctx context.Context,projectID,permission string) (scope.Execution
 func (s *service) Write(ctx context.Context,projectID string,input dto.Input) error {
 	execution,err := authorize(ctx,projectID,capability.ProjectActivityWrite)
 	if err != nil { return err }
-	if !validator.ValidInput(input) { return coreerrors.NewError(definitions.ProjectActivityInvalid) }
+	if err := s.validator.WriteRules().Validate(input); err != nil { return err }
 	err = s.repo.Insert(ctx,entity.ProjectActivity{
 		ProjectID:projectID, WorkloadID:execution.WorkloadID, EventID:input.EventID, ActorID:input.ActorID,
 		ResourceID:input.ResourceID, Operation:input.Operation, OccurredAt:input.OccurredAt.UTC().Truncate(time.Microsecond), CorrelationID:input.CorrelationID,
@@ -47,7 +51,7 @@ func (s *service) Write(ctx context.Context,projectID string,input dto.Input) er
 
 func (s *service) Search(ctx context.Context,projectID string,input dto.SearchInput) (dto.SearchPage,error) {
 	if _,err := authorize(ctx,projectID,capability.ProjectActivityRead); err != nil { return dto.SearchPage{},err }
-	if !validator.ValidSearch(input) { return dto.SearchPage{},coreerrors.NewError(definitions.ProjectActivityInvalid) }
+	if err := s.validator.SearchRules().Validate(input); err != nil { return dto.SearchPage{}, err }
 	values,err := s.repo.Search(ctx,projectID,input.RowSize+1,(input.PageNumber-1)*input.RowSize)
 	if err != nil { return dto.SearchPage{},coreerrors.Wrap(definitions.ProjectActivityUnavailable,err) }
 	for _,value := range values {

@@ -1,18 +1,17 @@
-package activity
+package helpers
 
 import (
 	coresearch "grovehub/libs/core/search"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	"grovehub/services/audit/internal/app/services/activity"
 	"grovehub/services/audit/internal/app/validators/activity/constants"
-	"grovehub/services/audit/internal/app/validators/activity/helpers"
 )
 
 func sortFields() map[string]coresearch.CursorValueValidator {
 	return map[string]coresearch.CursorValueValidator{
 		"occurredAt": coresearch.ValidateTimeCursor,
 		"ingestedAt": coresearch.ValidateTimeCursor,
-		"auditId":    helpers.ValidateID,
+		"auditId":    ValidateID,
 		"assetType":  coresearch.ValidateNonEmptyCursor,
 		"operation":  coresearch.ValidateNonEmptyCursor,
 		"source":     coresearch.ValidateNonEmptyCursor,
@@ -24,13 +23,13 @@ func filterFields() map[string]coresearch.FieldSpec {
 	fields := map[string]coresearch.FieldSpec{}
 
 	for _, field := range []string{"auditId", "assetId", "actorId", "personId", "subjectAccountId", "occurrenceId"} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.EqualityOperators(), Normalizer: helpers.NormalizeID}
+		fields[field] = coresearch.FieldSpec{Operators: coresearch.EqualityOperators(), Normalizer: NormalizeID}
 	}
 	for _, field := range []string{"assetType", "auditType", "source", "operation"} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.TextOperators(), Normalizer: helpers.NormalizeText}
+		fields[field] = coresearch.FieldSpec{Operators: coresearch.TextOperators(), Normalizer: NormalizeText}
 	}
 	for _, field := range []string{"occurredAt", "ingestedAt"} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.TimeOperators(), Normalizer: helpers.NormalizeTime}
+		fields[field] = coresearch.FieldSpec{Operators: coresearch.TimeOperators(), Normalizer: NormalizeTime}
 	}
 
 	return fields
@@ -63,7 +62,7 @@ func Normalize(input dto.Search) (coresearch.Query[string], error) {
 		return coresearch.Query[string]{}, err
 	}
 
-	cursor, err := coresearch.NormalizeMultiCursor(input.PageInfo.Cursor, sorts, fields, helpers.ValidateID, invalid)
+	cursor, err := coresearch.NormalizeMultiCursor(input.PageInfo.Cursor, sorts, fields, ValidateID, invalid)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
