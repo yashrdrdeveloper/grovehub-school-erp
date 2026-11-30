@@ -8,15 +8,22 @@ import (
 	receipt "grovehub/services/audit/internal/app/controller/receipt/restricted"
 )
 
+// Controllers selects the route groups belonging to the supplied mux.
+type Controllers struct {
+	Activity        protected.ActivityController
+	ProjectActivity projectactivity.ProjectActivityController
+	Receipt         receipt.ReceiptController
+}
+
 // @Routes /audit
-func RegisterHTTP(mux *http.ServeMux, activityController protected.ActivityController) {
-	registerProtectedActivityRoutes(mux, activityController)
-}
-
-func RegisterScopedReceiptHTTP(mux *http.ServeMux, controller receipt.ReceiptController) {
-	registerRestrictedReceiptRoutes(mux, controller)
-}
-
-func RegisterProjectActivityHTTP(mux *http.ServeMux, controller projectactivity.ProjectActivityController) {
-	registerRestrictedProjectActivityRoutes(mux, controller)
+func RegisterHTTP(mux *http.ServeMux, controllers Controllers) {
+	if controllers.Activity != nil {
+		registerProtectedActivityRoutes(mux, controllers.Activity)
+	}
+	if controllers.ProjectActivity != nil {
+		registerRestrictedProjectActivityRoutes(mux, controllers.ProjectActivity)
+	}
+	if controllers.Receipt != nil {
+		registerRestrictedReceiptRoutes(mux, controllers.Receipt)
+	}
 }

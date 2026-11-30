@@ -37,9 +37,10 @@ func Replay(ctx context.Context, db *gorm.DB, source messaging.ReplaySource, inp
 	return bootstrapimpl.Replay(ctx, db, source, input)
 }
 
-// RegisterScopedHTTP mounts the service-owned restricted routes.
-func RegisterScopedHTTP(mux *http.ServeMux, db *gorm.DB, verifier authorization.Verifier) error {
-	return bootstrapimpl.RegisterScopedHTTP(mux, db, verifier)
+// RegisterHTTP mounts protected routes on the service mux and independently authorized
+// restricted routes on both the service and owner-authenticated muxes.
+func RegisterHTTP(mux, ownedMux *http.ServeMux, runtime Module, db *gorm.DB, verifier authorization.Verifier) error {
+	return bootstrapimpl.RegisterHTTP(mux, ownedMux, runtime, db, verifier)
 }
 
 // NewClient constructs Audit HTTP clients using an explicitly authenticated handler.

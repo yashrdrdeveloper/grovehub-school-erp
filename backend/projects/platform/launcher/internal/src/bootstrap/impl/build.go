@@ -104,10 +104,8 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	if err := registerRoutes(mux, db, sqlDB, modules, draining); err != nil {
 		return nil, err
 	}
-	for _, targetMux := range []*http.ServeMux{mux, ownedRoutes} {
-		if err := audit.RegisterScopedHTTP(targetMux, modules.auditDB, registryRuntime.Authorization()); err != nil {
-			return nil, fmt.Errorf("initialize scoped Audit routes: %w", err)
-		}
+	if err := audit.RegisterHTTP(mux, ownedRoutes, modules.audit, modules.auditDB, registryRuntime.Authorization()); err != nil {
+		return nil, fmt.Errorf("initialize Audit routes: %w", err)
 	}
 
 	b.startWorkers(ctx, db, tenantState, cleanup)

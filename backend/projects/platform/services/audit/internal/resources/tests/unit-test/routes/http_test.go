@@ -14,9 +14,11 @@ import (
 
 func TestGeneratedRestrictedRoutes(t *testing.T) {
 	mux := http.NewServeMux()
-	routes.RegisterHTTP(mux, activitycontroller.New(nil))
-	routes.RegisterProjectActivityHTTP(mux,projectcontroller.New(nil,nil))
-	routes.RegisterScopedReceiptHTTP(mux, receiptcontroller.New(nil, nil))
+	routes.RegisterHTTP(mux, routes.Controllers{
+		Activity:        activitycontroller.New(nil),
+		ProjectActivity: projectcontroller.New(nil, nil),
+		Receipt:         receiptcontroller.New(nil, nil),
+	})
 
 	for _, pattern := range []string{
 		"POST /audit/restricted/projects/{projectId}/activities",

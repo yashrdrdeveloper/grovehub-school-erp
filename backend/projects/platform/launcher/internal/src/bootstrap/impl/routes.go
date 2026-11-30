@@ -21,7 +21,6 @@ func registerRoutes(mux *http.ServeMux, db *gorm.DB, sqlDB *sql.DB, modules serv
 	modules.integration.RegisterHTTP(mux)
 	integration.RegisterMailReconciliationHTTP(mux, integration.NewMailReconciliationClient(db, invitation.AsMailJobReader(identity.NewInvitationDeliveryReader(db))))
 	modules.identity.RegisterHTTP(mux)
-	modules.audit.RegisterHTTP(mux)
 	auditSQL, err := modules.auditDB.DB()
 	if err != nil {
 		return err

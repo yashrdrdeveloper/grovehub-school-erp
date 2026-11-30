@@ -134,7 +134,7 @@ func (module *runtime) consume(ctx context.Context, logger *slog.Logger, client 
 }
 
 func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
-	routes.RegisterHTTP(mux, module.controller)
+	routes.RegisterHTTP(mux, routes.Controllers{Activity: module.controller})
 }
 
 func (module *runtime) Close() {
