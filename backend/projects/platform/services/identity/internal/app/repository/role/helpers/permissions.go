@@ -8,9 +8,10 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/ownership"
+	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
 )
 
@@ -73,11 +74,11 @@ func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []permi
 	}
 	ids := make([]string, 0, len(codes))
 	for _, code := range codes {
-		definition, known := permission.Find(code)
-		if known && !permission.CanDelegateToTenant(code) {
+		if !permission.IsDelegationCandidate(code) {
 			return nil, role.ErrInvalidPermissions
 		}
-		if !known && (projectID == "" || permission.ProjectCodeOwner(string(code)) != projectID || tenantID == "") {
+		definition, known := permission.Find(code)
+		if !known && tenantID == "" {
 			return nil, role.ErrInvalidPermissions
 		}
 		var stored registeredPermission
@@ -88,11 +89,10 @@ func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []permi
 		if result.RowsAffected != 1 || stored.ID == "" {
 			return nil, role.ErrInvalidPermissions
 		}
-		if known {
-			if stored.ProjectID != "" || stored.Module != definition.Module || stored.FeatureCode != string(definition.Feature) {
-				return nil, role.ErrInvalidPermissions
-			}
-		} else if stored.ProjectID != projectID || permission.ProjectCodeOwner(stored.FeatureCode) != projectID {
+		if !permission.MatchesTenantRegistration(code, feature.Code(stored.FeatureCode), stored.ProjectID, projectID) {
+			return nil, role.ErrInvalidPermissions
+		}
+		if known && stored.Module != definition.Module {
 			return nil, role.ErrInvalidPermissions
 		}
 		ids = append(ids, stored.ID)

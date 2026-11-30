@@ -6,7 +6,6 @@ import (
 	"context"
 
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -37,21 +36,12 @@ func AllowedFor(accountID string, tenantID string, requested permission.Code, sn
 	if !registered || !state.Active {
 		return false
 	}
-	definition, known := permission.Find(requested)
-	if known {
-		if definition.Delegation != permission.TenantDelegable || state.ProjectID != "" || definition.Feature != state.Feature {
-			return false
-		}
-	} else {
-		owner := permission.ProjectCodeOwner(string(requested))
-		if owner == "" || owner != snapshot.ProjectID || owner != state.ProjectID ||
-			permission.ProjectCodeOwner(string(state.Feature)) != owner {
-			return false
-		}
+	if !permission.MatchesTenantRegistration(requested, state.Feature, state.ProjectID, snapshot.ProjectID) {
+		return false
 	}
 	if state.Feature != "" {
 		entitlement, enabled := snapshot.Features[state.Feature]
-		if (known && !feature.Known(state.Feature)) || !enabled || !entitlement.Active || !entitlement.Enabled {
+		if !enabled || !entitlement.Active || !entitlement.Enabled {
 			return false
 		}
 	}
