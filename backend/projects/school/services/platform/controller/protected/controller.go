@@ -70,6 +70,7 @@ func Register(mux *http.ServeMux,platform *auth.Client,activity *audit.Client,co
    }
    result,err:=connections.Business(r.Context(),op.Scope,r.PathValue("id"),r.PathValue("provider"),r.PathValue("action"),input,token.Value)
    if errors.Is(err,integration.ErrInvalidRequest){http.Error(w,"invalid integration request",400);return}
+   if errors.Is(err,core.ErrWorkloadDenied){http.Error(w,"forbidden",403);return}
    if err!=nil{http.Error(w,"service unavailable",503);return}
    w.Header().Set("Content-Type","application/json")
    w.WriteHeader(result.Status)

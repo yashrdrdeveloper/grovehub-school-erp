@@ -1,6 +1,7 @@
 package launcher
 
 import (
+	"context"
 	"crypto/ed25519"
 	"encoding/base64"
 	"fmt"
@@ -53,7 +54,14 @@ func registerIdentity(mux *http.ServeMux) error {
 	if err != nil {
 		return err
 	}
-	integrationHTTP, err := newClient(integrationPolicy)
+	integrationConfig, err := schoolIntegrationConfig(origin, os.Getenv, ed25519.PrivateKey(key), ed25519.PrivateKey(identityKey))
+	if err != nil {
+		return err
+	}
+	integrationConfig.ResolveTenant = func(ctx context.Context, proof string) (string, error) {
+		return resolveAccessTenant(ctx, identityHTTP, origin, proof)
+	}
+	integrationHTTP, err := NewRegistryIntegrationClient(integrationConfig)
 	if err != nil {
 		return err
 	}

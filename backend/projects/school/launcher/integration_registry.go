@@ -1,11 +1,14 @@
 package launcher
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/school/internal/platformhttp"
 	core "grovehub/libs/core/gateway"
@@ -24,6 +27,48 @@ type IntegrationRegistryConfig struct {
 	PrivateKey    ed25519.PrivateKey
 	ResolveTenant func(context.Context, string) (string, error)
 	Base          http.RoundTripper
+}
+
+// schoolIntegrationConfig loads a dedicated deployment credential; the School
+// Audit and Identity signing keys must never be reused for Integration.
+func schoolIntegrationConfig(origin *url.URL, lookup func(string) string, auditKey, identityKey ed25519.PrivateKey) (IntegrationRegistryConfig, error) {
+	var config IntegrationRegistryConfig
+	if lookup == nil || origin == nil || origin.Hostname() == "" || origin.User != nil ||
+		origin.Opaque != "" || origin.RawQuery != "" || origin.ForceQuery || origin.Fragment != "" ||
+		origin.RawFragment != "" || origin.RawPath != "" || (origin.Path != "" && origin.Path != "/") ||
+		(origin.Scheme != "https" && !(origin.Scheme == "http" && (origin.Hostname() == "127.0.0.1" || origin.Hostname() == "::1"))) {
+		return config, errors.New("invalid Integration Platform origin")
+	}
+	const prefix = "SCHOOL_INTEGRATION_WORKLOAD_"
+	config = IntegrationRegistryConfig{
+		Origin: origin, ProjectID: lookup("SCHOOL_PLATFORM_PROJECT_ID"),
+		Audience: lookup(prefix + "AUDIENCE"), Issuer: lookup(prefix + "ISSUER"),
+		Subject: lookup(prefix + "SUBJECT"), KeyID: lookup(prefix + "KEY_ID"),
+	}
+	key, err := base64.RawURLEncoding.Strict().DecodeString(lookup(prefix + "PRIVATE_KEY"))
+	if err != nil || len(key) != ed25519.PrivateKeySize ||
+		!bytes.Equal(key, ed25519.NewKeyFromSeed(key[:ed25519.SeedSize])) ||
+		len(auditKey) != ed25519.PrivateKeySize || len(identityKey) != ed25519.PrivateKeySize ||
+		bytes.Equal(key[:ed25519.SeedSize], auditKey[:ed25519.SeedSize]) ||
+		bytes.Equal(key[:ed25519.SeedSize], identityKey[:ed25519.SeedSize]) ||
+		bytes.Equal(key[ed25519.SeedSize:], auditKey[ed25519.SeedSize:]) ||
+		bytes.Equal(key[ed25519.SeedSize:], identityKey[ed25519.SeedSize:]) ||
+		utils.ValidateUUID(config.ProjectID) != nil ||
+		config.KeyID == "" || config.KeyID == lookup("SCHOOL_WORKLOAD_KEY_ID") ||
+		config.KeyID == lookup("SCHOOL_IDENTITY_WORKLOAD_KEY_ID") ||
+		config.Audience == "" || config.Issuer == "" || config.Subject == "" ||
+		strings.TrimSpace(config.Audience) != config.Audience ||
+		strings.TrimSpace(config.Issuer) != config.Issuer || strings.TrimSpace(config.Subject) != config.Subject ||
+		strings.TrimSpace(config.KeyID) != config.KeyID ||
+		(config.Issuer == "school" && config.Subject == "school") ||
+		(config.Issuer == lookup("SCHOOL_IDENTITY_WORKLOAD_ISSUER") && config.Subject == lookup("SCHOOL_IDENTITY_WORKLOAD_SUBJECT")) {
+		return IntegrationRegistryConfig{}, errors.New("invalid or reused Registry Integration workload credential")
+	}
+	config.PrivateKey = ed25519.PrivateKey(key)
+	base := http.DefaultTransport.(*http.Transport).Clone()
+	base.Proxy = nil
+	config.Base = base
+	return config, nil
 }
 
 // NewRegistryIntegrationClient signs delegated tenant operations and the

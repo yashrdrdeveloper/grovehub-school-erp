@@ -134,3 +134,53 @@ func TestRegistryIntegrationCallbackSigning(t *testing.T) {
 	}
 	resp.Body.Close()
 }
+
+func TestSchoolIntegrationConfig(t *testing.T) {
+	_, audit, err := ed25519.GenerateKey(nil)
+	if err != nil { t.Fatal(err) }
+	_, identity, err := ed25519.GenerateKey(nil)
+	if err != nil { t.Fatal(err) }
+	_, integration, err := ed25519.GenerateKey(nil)
+	if err != nil { t.Fatal(err) }
+	origin, _ := url.Parse("https://platform.example")
+	const prefix = "SCHOOL_INTEGRATION_WORKLOAD_"
+	values := map[string]string{
+		"SCHOOL_PLATFORM_PROJECT_ID": "11111111-1111-4111-8111-111111111111",
+		"SCHOOL_WORKLOAD_KEY_ID": "audit",
+		"SCHOOL_IDENTITY_WORKLOAD_KEY_ID": "identity",
+		"SCHOOL_IDENTITY_WORKLOAD_ISSUER": "identity",
+		"SCHOOL_IDENTITY_WORKLOAD_SUBJECT": "identity",
+		prefix+"AUDIENCE": "platform",
+		prefix+"ISSUER": "integration",
+		prefix+"SUBJECT": "integration",
+		prefix+"KEY_ID": "integration",
+		prefix+"PRIVATE_KEY": base64.RawURLEncoding.EncodeToString(integration),
+	}
+	lookup := func(key string) string { return values[key] }
+	config, err := schoolIntegrationConfig(origin, lookup, audit, identity)
+	if err != nil || config.KeyID != "integration" || config.Base == nil {
+		t.Fatal("valid independent credential rejected", err)
+	}
+	for _, tc := range []struct{ key, value string }{
+		{prefix+"KEY_ID", "identity"},
+		{prefix+"KEY_ID", "audit"},
+		{prefix+"PRIVATE_KEY", base64.RawURLEncoding.EncodeToString(audit)},
+		{prefix+"PRIVATE_KEY", base64.RawURLEncoding.EncodeToString(identity)},
+		{prefix+"PRIVATE_KEY", ""},
+		{prefix+"AUDIENCE", ""},
+		{prefix+"ISSUER", ""},
+		{prefix+"SUBJECT", ""},
+		{"SCHOOL_PLATFORM_PROJECT_ID", "invalid"},
+	} {
+		old := values[tc.key]
+		values[tc.key] = tc.value
+		if _, err := schoolIntegrationConfig(origin, lookup, audit, identity); err == nil {
+			t.Errorf("invalid configuration accepted: %s", tc.key)
+		}
+		values[tc.key] = old
+	}
+	badOrigin, _ := url.Parse("http://platform.example")
+	if _, err := schoolIntegrationConfig(badOrigin, lookup, audit, identity); err == nil {
+		t.Fatal("insecure remote origin accepted")
+	}
+}

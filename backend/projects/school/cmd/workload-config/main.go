@@ -37,8 +37,13 @@ func run(dir, project, tenant string)error{
  if err!=nil{return err}
  const identityID="school-identity-dev"
  school+="SCHOOL_PLATFORM_PROJECT_ID="+project+"\nSCHOOL_IDENTITY_WORKLOAD_AUDIENCE=platform\nSCHOOL_IDENTITY_WORKLOAD_ISSUER=school-identity-dev\nSCHOOL_IDENTITY_WORKLOAD_SUBJECT=school-identity-dev\nSCHOOL_IDENTITY_WORKLOAD_KEY_ID="+identityID+"\nSCHOOL_IDENTITY_WORKLOAD_PRIVATE_KEY="+base64.RawURLEncoding.EncodeToString(identityPriv)+"\n"
+ integrationPub,integrationPriv,err:=ed25519.GenerateKey(rand.Reader)
+ if err!=nil{return err}
+ const integrationID="school-integration-dev"
+ school+="SCHOOL_INTEGRATION_WORKLOAD_AUDIENCE=platform\nSCHOOL_INTEGRATION_WORKLOAD_ISSUER="+integrationID+"\nSCHOOL_INTEGRATION_WORKLOAD_SUBJECT="+integrationID+"\nSCHOOL_INTEGRATION_WORKLOAD_KEY_ID="+integrationID+"\nSCHOOL_INTEGRATION_WORKLOAD_PRIVATE_KEY="+base64.RawURLEncoding.EncodeToString(integrationPriv)+"\n"
  if err:=os.WriteFile(filepath.Join(dir,"school.env"),[]byte(school),0600);err!=nil{return err}
- return os.WriteFile(filepath.Join(dir,"identity-grants.sql"),[]byte(identityGrants(project,tenant,hex.EncodeToString(identityPub))),0600)
+ if err:=os.WriteFile(filepath.Join(dir,"identity-grants.sql"),[]byte(identityGrants(project,tenant,hex.EncodeToString(identityPub))),0600);err!=nil{return err}
+ return os.WriteFile(filepath.Join(dir,"integration-grants.sql"),[]byte(integrationGrants(project,tenant,hex.EncodeToString(integrationPub))),0600)
 }
 func main(){if len(os.Args)!=4{log.Fatal("usage: workload-config NEW_DIRECTORY PROJECT_UUID TENANT_UUID")};if err:=run(os.Args[1],os.Args[2],os.Args[3]);err!=nil{log.Fatal(err)};fmt.Println("Development configuration created in",os.Args[1])}
 
@@ -66,4 +71,29 @@ FROM registry.workloads w CROSS JOIN unnest(ARRAY['identity.auth.logout', 'ident
 WHERE w.issuer='school-identity-dev' AND w.subject='school-identity-dev';
 COMMIT;
 `,project,tenant,project,publicHex,tenant)
+ }
+
+ // integrationGrants provisions only the explicit project callback and delegated
+ // tenant capabilities. It does not grant the independent Platform catalog.
+ func integrationGrants(project,tenant,publicHex string)string{
+  return fmt.Sprintf(`BEGIN;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM registry.tenants t JOIN registry.projects p ON p.project_id=t.project_id WHERE p.project_id='%s' AND t.tenant_id='%s' AND p.status='ACTIVE' AND t.status='ACTIVE') THEN
+  RAISE EXCEPTION 'active project and tenant required';
+ END IF;
+END $$;
+INSERT INTO registry.workloads(workload_id,project_id,issuer,subject,status)
+VALUES(gen_random_uuid(),'%s','school-integration-dev','school-integration-dev','ACTIVE');
+INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until)
+SELECT 'school-integration-dev',workload_id,decode('%s','hex'),now(),now()+interval '30 days'
+FROM registry.workloads WHERE issuer='school-integration-dev' AND subject='school-integration-dev' AND project_id='%s';
+INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,scope,capability)
+SELECT gen_random_uuid(),w.workload_id,w.project_id,'PROJECT','integration.oauth.callback'
+FROM registry.workloads w WHERE w.issuer='school-integration-dev' AND w.subject='school-integration-dev' AND w.project_id='%s';
+INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,allow_delegation)
+SELECT gen_random_uuid(),w.workload_id,w.project_id,'%s','TENANT',c.capability,true
+FROM registry.workloads w CROSS JOIN unnest(ARRAY['integration.action','integration.create','integration.disconnect','integration.get','integration.list','integration.oauth.start','integration.provider','integration.providers','integration.systemmail','integration.test','integration.tests','integration.watch']) AS c(capability)
+WHERE w.issuer='school-integration-dev' AND w.subject='school-integration-dev' AND w.project_id='%s';
+COMMIT;
+`,project,tenant,project,publicHex,project,project,tenant,project)
  }
