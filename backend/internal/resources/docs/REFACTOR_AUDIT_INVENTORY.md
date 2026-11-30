@@ -1,6 +1,6 @@
 # R0 — Source inventory (baseline)
 
-Pinned source commit: 00c797e93f3593afd61f09c74c1d785205f17fb3. Generated from recursive Git tree listings, all listed subtrees returned non-truncated. This is an inventory, NOT a completed code audit. Each path is relative to its section root. Classification is based on file path/extension: test includes resource test helpers and fixtures; go means maintained Go outside those paths; other includes non-Go resources. READ means full content fetched and reviewed in this initial audit batch, not approved or refactored. INVENTORIED means source review still pending. Existing prior examples are not counted as full reviews. No generated or test execution performed.
+Pinned source commit: 00c797e93f3593afd61f09c74c1d785205f17fb3. Generated from recursive Git tree listings, all listed subtrees returned non-truncated. This is an inventory, NOT a completed code audit. Each path is relative to its section root. Classification is based on file path/extension: test includes resource test helpers and fixtures; go means maintained Go outside those paths; other includes non-Go resources. READ means full content fetched and reviewed in the recorded audit batches, not approved or refactored. INVENTORIED means source review still pending. Existing prior examples are not counted as full reviews. No generated or test execution performed.
 
 | Owner | Files | Go | Test resources | Docs | SQL | Other | Generated | Read |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -10,11 +10,11 @@ Pinned source commit: 00c797e93f3593afd61f09c74c1d785205f17fb3. Generated from r
 | Infrastructure | 61 | 47 | 6 | 7 | 1 | 0 | 0 | 0 |
 | Integration | 254 | 197 | 42 | 8 | 6 | 1 | 0 | 0 |
 | Registry | 119 | 90 | 13 | 1 | 14 | 1 | 0 | 0 |
-| Core Utils | 18 | 7 | 10 | 1 | 0 | 0 | 0 | 8 |
-| Core HTTP | 41 | 14 | 26 | 1 | 0 | 0 | 0 | 2 |
-| Core Errors | 21 | 8 | 12 | 1 | 0 | 0 | 0 | 2 |
-| Platform Scope | 5 | 3 | 1 | 1 | 0 | 0 | 0 | 0 |
-| Platform Session | 17 | 7 | 9 | 1 | 0 | 0 | 0 | 0 |
+| Core Utils | 18 | 18 | 10 | 1 | 0 | 0 | 0 | 8 |
+| Core HTTP | 41 | 15 | 26 | 1 | 0 | 0 | 0 | 2 |
+| Core Errors | 21 | 21 | 12 | 1 | 0 | 0 | 0 | 2 |
+| Platform Scope | 5 | 5 | 1 | 1 | 0 | 0 | 0 | 0 |
+| Platform Session | 17 | 17 | 9 | 1 | 0 | 0 | 0 | 0 |
 
 Remaining shared libraries, launcher, cmd, and project consumer reference inventory is pending; see [audit ledger](REFACTOR_AUDIT_LEDGER.md).
 
@@ -1247,16 +1247,16 @@ Tree: `02742e1f9eed2c526157f3be7a63602d46594285`
 
 ```text
 READ        | docs      | internal/resources/docs/README.md
-INVENTORIED | test      | internal/resources/tests/unit-test/constants/normalization_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/constants/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/normalization_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/normalize/normalize_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/normalize/search_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/normalize/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/normalize/time_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/strings/strings_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/strings/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/constants/normalization_test.go
+READ        | test      | internal/resources/tests/unit-test/constants/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/normalization_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/normalize/normalize_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/normalize/search_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/normalize/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/normalize/time_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/strings/strings_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/strings/suite_test.go
 READ        | go        | internal/src/constants/normalization.go
 READ        | go        | internal/src/contracts/normalization.go
 READ        | go        | internal/src/operations/normalize/normalize.go
@@ -1273,7 +1273,7 @@ Tree: `db378eccdcc3c747f67f523bb88adf8fe2dce621`
 
 ```text
 READ        | go        | http.go
-INVENTORIED | docs      | internal/resources/docs/README.md
+READ        | docs      | internal/resources/docs/README.md
 INVENTORIED | test      | internal/resources/tests/unit-test/constants/idempotency_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/constants/request_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/constants/suite_test.go
@@ -1300,19 +1300,19 @@ INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/edge_cases_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/handler_test.go
 INVENTORIED | test      | internal/resources/tests/unit-test/operations/tracing/suite_test.go
-INVENTORIED | go        | internal/src/constants/idempotency.go
+READ        | go        | internal/src/constants/idempotency.go
 READ        | go        | internal/src/constants/request.go
-INVENTORIED | go        | internal/src/constants/trace.go
-INVENTORIED | go        | internal/src/contracts/response.go
-INVENTORIED | go        | internal/src/helpers/level.go
-INVENTORIED | go        | internal/src/operations/correlation/correlation.go
-INVENTORIED | go        | internal/src/operations/endpoint/endpoint.go
-INVENTORIED | go        | internal/src/operations/endpoint/struct.go
-INVENTORIED | go        | internal/src/operations/readiness/readiness.go
-INVENTORIED | go        | internal/src/operations/request/json.go
-INVENTORIED | go        | internal/src/operations/response/writer.go
-INVENTORIED | go        | internal/src/operations/tracing/client.go
-INVENTORIED | go        | internal/src/operations/tracing/handler.go
+READ        | go        | internal/src/constants/trace.go
+READ        | go        | internal/src/contracts/response.go
+READ        | go        | internal/src/helpers/level.go
+READ        | go        | internal/src/operations/correlation/correlation.go
+READ        | go        | internal/src/operations/endpoint/endpoint.go
+READ        | go        | internal/src/operations/endpoint/struct.go
+READ        | go        | internal/src/operations/readiness/readiness.go
+READ        | go        | internal/src/operations/request/json.go
+READ        | go        | internal/src/operations/response/writer.go
+READ        | go        | internal/src/operations/tracing/client.go
+READ        | go        | internal/src/operations/tracing/handler.go
 ```
 
 ## Core Errors
@@ -1322,26 +1322,26 @@ Tree: `74d10547bf72fac47ed00fbc0652f5dd7e016e27`
 
 ```text
 READ        | go        | errors.go
-INVENTORIED | docs      | internal/resources/docs/README.md
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/code_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/definition_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/error_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/create/create_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/create/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/definition/definition_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/definition/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/definition/validators/status_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/definition/validators/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/wrap/suite_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/wrap/wrap_test.go
+READ        | docs      | internal/resources/docs/README.md
+READ        | test      | internal/resources/tests/unit-test/contracts/code_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/definition_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/error_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/create/create_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/create/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/definition/definition_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/definition/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/definition/validators/status_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/definition/validators/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/wrap/suite_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/wrap/wrap_test.go
 READ        | go        | internal/src/contracts/code.go
-INVENTORIED | go        | internal/src/contracts/definition.go
-INVENTORIED | go        | internal/src/contracts/error.go
-INVENTORIED | go        | internal/src/operations/create/create.go
-INVENTORIED | go        | internal/src/operations/definition/definition.go
-INVENTORIED | go        | internal/src/operations/definition/validators/status.go
-INVENTORIED | go        | internal/src/operations/wrap/wrap.go
+READ        | go        | internal/src/contracts/definition.go
+READ        | go        | internal/src/contracts/error.go
+READ        | go        | internal/src/operations/create/create.go
+READ        | go        | internal/src/operations/definition/definition.go
+READ        | go        | internal/src/operations/definition/validators/status.go
+READ        | go        | internal/src/operations/wrap/wrap.go
 ```
 
 ## Platform Scope
@@ -1350,11 +1350,11 @@ Root: `backend/libs/platform/scope`
 Tree: `386ffe5e4f48adbd8a857b129c24d4b47158b891`
 
 ```text
-INVENTORIED | docs      | internal/resources/docs/README.md
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/scope_test.go
-INVENTORIED | go        | internal/src/contracts/scope.go
-INVENTORIED | go        | internal/src/operations/scope.go
-INVENTORIED | go        | scope.go
+READ        | docs      | internal/resources/docs/README.md
+READ        | test      | internal/resources/tests/unit-test/operations/scope_test.go
+READ        | go        | internal/src/contracts/scope.go
+READ        | go        | internal/src/operations/scope.go
+READ        | go        | scope.go
 ```
 
 ## Platform Session
@@ -1363,21 +1363,21 @@ Root: `backend/libs/platform/session`
 Tree: `a27313e2bd261b878b09a013c69114f709f4c535`
 
 ```text
-INVENTORIED | docs      | internal/resources/docs/README.md
-INVENTORIED | test      | internal/resources/tests/unit-test/constants/cookies_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/principal_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/contracts/tenant_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/principal/principal_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/tenant/lookup_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/tenant/project_execution_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/tenant/scoped_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/operations/tenant/tenant_test.go
-INVENTORIED | test      | internal/resources/tests/unit-test/session_test.go
-INVENTORIED | go        | internal/src/constants/cookies.go
-INVENTORIED | go        | internal/src/contracts/principal.go
-INVENTORIED | go        | internal/src/contracts/tenant.go
-INVENTORIED | go        | internal/src/operations/principal/principal.go
-INVENTORIED | go        | internal/src/operations/tenant/scoped.go
-INVENTORIED | go        | internal/src/operations/tenant/tenant.go
-INVENTORIED | go        | session.go
+READ        | docs      | internal/resources/docs/README.md
+READ        | test      | internal/resources/tests/unit-test/constants/cookies_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/principal_test.go
+READ        | test      | internal/resources/tests/unit-test/contracts/tenant_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/principal/principal_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/tenant/lookup_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/tenant/project_execution_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/tenant/scoped_test.go
+READ        | test      | internal/resources/tests/unit-test/operations/tenant/tenant_test.go
+READ        | test      | internal/resources/tests/unit-test/session_test.go
+READ        | go        | internal/src/constants/cookies.go
+READ        | go        | internal/src/contracts/principal.go
+READ        | go        | internal/src/contracts/tenant.go
+READ        | go        | internal/src/operations/principal/principal.go
+READ        | go        | internal/src/operations/tenant/scoped.go
+READ        | go        | internal/src/operations/tenant/tenant.go
+READ        | go        | session.go
 ```
