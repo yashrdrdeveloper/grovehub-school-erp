@@ -98,12 +98,9 @@ func TestFoundationHasNoStaticGrantFallback(t *testing.T) {
 	if _, err := foundation.WithRegistry(nil, next).VerifyWorkload(r.Context(), r); !errors.Is(err, core.ErrWorkloadDenied) || next.calls != 0 {
 		t.Fatal("missing Registry allowed Foundation")
 	}
-	v, err := workload.NewPlatformWorkloads("", nil, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	v := workload.NewRegistry(nil, nil, nil)
 	if _, err := v.VerifyWorkload(r.Context(), r); err == nil {
-		t.Fatal("legacy gateway authorized Foundation")
+		t.Fatal("unconfigured Registry gateway authorized Foundation")
 	}
 }
 

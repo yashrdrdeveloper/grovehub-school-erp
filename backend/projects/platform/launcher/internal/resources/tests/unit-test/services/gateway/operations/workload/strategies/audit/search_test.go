@@ -99,3 +99,56 @@ func TestRegistryAuditSearch(t *testing.T) {
 		})
 	}
 }
+
+func TestAuditSearchDispatch(t *testing.T) {
+	ctx := context.Background()
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	next := &fallback{}
+	registry := &grants{}
+	v := audit.WithRegistry(registry, actor{}, next)
+	request := func() *http.Request {
+		r := httptest.NewRequest(http.MethodPost, audit.SearchPath, nil)
+		r.Pattern = audit.SearchPattern
+		return r
+	}
+	for _, input := range []context.Context{nil, cancelled} {
+		if result, err := v.VerifyWorkload(input, request()); result != nil || err != core.ErrWorkloadDenied {
+			t.Fatal("invalid context accepted")
+		}
+	}
+	for _, r := range []*http.Request{nil, {}} {
+		if result, err := v.VerifyWorkload(ctx, r); result != nil || err != core.ErrWorkloadDenied {
+			t.Fatal("invalid request accepted")
+		}
+	}
+	for _, change := range []func(*http.Request){
+		func(r *http.Request) { r.Pattern = "GET " + audit.SearchPath },
+		func(r *http.Request) { r.Method = http.MethodGet },
+		func(r *http.Request) { r.URL.Path = "/other" },
+		func(r *http.Request) { r.URL.RawPath = "/other" },
+		func(r *http.Request) { r.URL.RawQuery = "tenant=other" },
+		func(r *http.Request) { r.URL.ForceQuery = true },
+		func(r *http.Request) { r.Header.Set("X-GH-Project-ID", project) },
+	} {
+		r := request()
+		change(r)
+		if result, err := v.VerifyWorkload(ctx, r); result != nil || err != core.ErrWorkloadDenied {
+			t.Fatal("invalid Audit request accepted")
+		}
+	}
+	if result, err := audit.WithRegistry(registry, nil, next).VerifyWorkload(ctx, request()); result != nil || err != core.ErrWorkloadDenied {
+		t.Fatal("missing actor verifier accepted")
+	}
+	if registry.calls != 0 || next.calls != 0 {
+		t.Fatal("invalid requests reached dependencies")
+	}
+	other := httptest.NewRequest(http.MethodGet, "/other", nil)
+	other.Pattern = "GET /other"
+	if result, err := v.VerifyWorkload(ctx, other); result != ctx || err != nil || next.calls != 1 {
+		t.Fatal("unrelated route not dispatched")
+	}
+	if result, err := audit.WithRegistry(registry, actor{}, nil).VerifyWorkload(ctx, other); result != nil || err != core.ErrWorkloadDenied {
+		t.Fatal("missing next verifier accepted")
+	}
+}
