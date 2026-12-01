@@ -4,6 +4,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
+	"grovehub/services/audit/internal/app/helpers/pagination"
 	queries "grovehub/services/audit/internal/app/repository/receipt/constants/query"
 )
 
@@ -24,6 +25,6 @@ func SearchQuery(target scope.Target, input dto.SearchInput) (string, []any) {
 		args = append(args, input.Operation)
 	}
 	query += queries.SearchOrder
-	args = append(args, input.RowSize+1, (input.PageNumber-1)*input.RowSize)
+	args = append(args, pagination.Lookahead(input.RowSize), pagination.Offset(input.PageNumber, input.RowSize))
 	return query, args
 }

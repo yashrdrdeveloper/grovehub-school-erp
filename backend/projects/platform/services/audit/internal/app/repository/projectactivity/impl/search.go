@@ -5,15 +5,15 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/audit/internal/app/constants/pagination"
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/helpers/pagination"
 	repositoryhelpers "grovehub/services/audit/internal/app/repository/helpers"
 	queries "grovehub/services/audit/internal/app/repository/projectactivity/constants/query"
 	"grovehub/services/audit/internal/app/repository/projectactivity/helpers"
 )
 
 func (repository *Repository) Search(ctx context.Context, projectID string, limit, offset int) ([]entity.ProjectActivity, error) {
-	if utils.IsInvalidUUID(projectID) || limit < 1 || limit > pagination.MaxLookaheadSize || offset < 0 || offset > pagination.MaxOffset {
+	if utils.IsInvalidUUID(projectID) || !pagination.IsValidWindow(limit, offset) {
 		return nil, scope.ErrDenied
 	}
 	rows, err := repository.db.WithContext(ctx).Raw(queries.Search, projectID, limit, offset).Rows()

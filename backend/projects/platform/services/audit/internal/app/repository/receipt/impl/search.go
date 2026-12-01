@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"grovehub/libs/platform/scope"
-	"grovehub/services/audit/internal/app/helpers/pagination"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/helpers/pagination"
 	repositoryhelpers "grovehub/services/audit/internal/app/repository/helpers"
 	"grovehub/services/audit/internal/app/repository/receipt/helpers"
 )
@@ -22,5 +22,5 @@ func (repository *Repository) Search(ctx context.Context, target scope.Target, i
 	if err != nil {
 		return nil, err
 	}
-	return repositoryhelpers.CollectRows(rows, input.RowSize+1, helpers.Scan)
+	return repositoryhelpers.CollectRows(rows, pagination.Lookahead(input.RowSize), helpers.Scan)
 }

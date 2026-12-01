@@ -2,12 +2,16 @@ package impl
 
 import (
 	"context"
-	coreerrors "grovehub/libs/core/errors"
+
 	coreannotation "grovehub/libs/core/annotation"
+	coreerrors "grovehub/libs/core/errors"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	capability "grovehub/services/audit/internal/app/constants/capability"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
+	"grovehub/services/audit/internal/app/helpers/pagination"
+	mappinghelpers "grovehub/services/audit/internal/app/mappers/helpers"
 	mapper "grovehub/services/audit/internal/app/mappers/projectactivity"
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"
 	"grovehub/services/audit/internal/app/services/projectactivity/helpers"
@@ -19,8 +23,8 @@ import (
 // @Strategy
 type Searcher struct {
 	repository repository.Repository
-	validator validator.ProjectActivityValidator
-	mapper mapper.ProjectActivityMapper
+	validator  validator.ProjectActivityValidator
+	mapper     mapper.ProjectActivityMapper
 }
 
 var _ strategies.SearchStrategy = (*Searcher)(nil)
@@ -46,7 +50,7 @@ func (strategy *Searcher) Prepare(_ context.Context, state *flows.Search) corepi
 }
 
 func (strategy *Searcher) Query(ctx context.Context, state *flows.Search) corepipeline.Outcome[dto.SearchPage] {
-	values, err := strategy.repository.Search(ctx, state.ProjectID, state.Request.RowSize+1, (state.Request.PageNumber-1)*state.Request.RowSize)
+	values, err := strategy.repository.Search(ctx, state.ProjectID, pagination.Lookahead(state.Request.RowSize), pagination.Offset(state.Request.PageNumber, state.Request.RowSize))
 	if err != nil {
 		return corepipeline.Fail[dto.SearchPage](coreerrors.Wrap(definitions.ProjectActivityUnavailable, err))
 	}
@@ -61,18 +65,16 @@ func (strategy *Searcher) Query(ctx context.Context, state *flows.Search) corepi
 }
 
 func (strategy *Searcher) MapResponse(_ context.Context, state *flows.Search) corepipeline.Outcome[dto.SearchPage] {
-	values := state.Rows
+	values, hasMore := pagination.TrimLookahead(state.Rows, state.Request.RowSize)
 	page := dto.SearchPage{
-		Records: make([]dto.Response, 0),
+		Records:    mappinghelpers.MapResponses(values, strategy.mapper.ToResponse),
 		PageNumber: state.Request.PageNumber,
 		RowSize: state.Request.RowSize,
-		HasMore: len(values) > state.Request.RowSize,
+		HasMore:    hasMore,
 	}
-	if page.HasMore {
-		values = values[:state.Request.RowSize]
-	}
-	for _, value := range values {
-		page.Records = append(page.Records, strategy.mapper.ToResponse(value))
+	// Restricted search responses always encode an empty array, never null.
+	if utils.IsNull(page.Records) {
+		page.Records = make([]dto.Response, 0)
 	}
 	return corepipeline.Return(page, false)
 }

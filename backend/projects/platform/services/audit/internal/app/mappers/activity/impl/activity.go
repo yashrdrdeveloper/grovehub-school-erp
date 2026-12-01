@@ -4,6 +4,7 @@ import (
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/mappers/activity"
+	"grovehub/services/audit/internal/app/mappers/helpers"
 )
 
 type ActivityMapper struct{}
@@ -15,13 +16,5 @@ func NewActivityMapper() activity.ActivityMapper {
 }
 
 func (mapper *ActivityMapper) ToResponses(values []entity.Activity) []dto.ActivityResponse {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]dto.ActivityResponse, 0, len(values))
-	for _, value := range values {
-		result = append(result, mapper.ToResponse(value))
-	}
-	return result
+	return helpers.MapResponses(values, mapper.ToResponse)
 }

@@ -44,6 +44,7 @@ func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) co
 	actor, ok := session.PrincipalFrom(ctx)
 	if !ok || utils.IsInvalidUUID(actor.ProjectID) || utils.IsEmpty(actor.TenantID) ||
 		utils.IsNull(strategy.access) || utils.IsNull(strategy.repository) ||
+		utils.IsNull(strategy.validator) || utils.IsNull(strategy.mapper) ||
 		strategy.access.AuthorizeProtectedRoute(ctx, constants.SearchRoute) != nil {
 		return corepipeline.Fail[dto.Page](activity.ErrForbidden)
 	}

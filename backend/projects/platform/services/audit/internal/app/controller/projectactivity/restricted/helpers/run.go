@@ -7,8 +7,9 @@ import (
 	"grovehub/libs/core/request"
 	"grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/scope"
-	controllerhelpers "grovehub/services/audit/internal/app/controller/helpers"
+	"grovehub/services/audit/internal/app/constants/data/fields"
 	definitions "grovehub/services/audit/internal/app/constants/error"
+	controllerhelpers "grovehub/services/audit/internal/app/controller/helpers"
 	"grovehub/services/audit/internal/app/controller/projectactivity/restricted/constants"
 )
 
@@ -22,7 +23,7 @@ func Run[Q request.Contract, R any](
 	policy := controllerhelpers.RestrictedPolicy{
 		Route: authorization.RoutePolicy{
 			Level: scope.Project,
-			ProjectParam: constants.ProjectParam,
+			ProjectParam: fields.ProjectID,
 			Capability: permission,
 		},
 		Timeout: constants.RequestTimeout,

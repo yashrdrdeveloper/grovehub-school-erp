@@ -8,6 +8,7 @@ import (
 	"grovehub/libs/core/request"
 	"grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/scope"
+	"grovehub/services/audit/internal/app/constants/data/fields"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	controllerhelpers "grovehub/services/audit/internal/app/controller/helpers"
 	"grovehub/services/audit/internal/app/controller/receipt/restricted/constants"
@@ -23,17 +24,17 @@ func Run[Q request.Contract, R any](
 	policy := controllerhelpers.RestrictedPolicy{
 		Route: authorization.RoutePolicy{
 			Level: scope.Tenant,
-			ProjectParam: constants.ProjectParam,
+			ProjectParam: fields.ProjectID,
 			Capability: permission,
-			TenantParam: constants.TenantParam,
+			TenantParam: fields.TenantID,
 			// Evidence remains available after tenant disablement.
 			// Live exact grants are still mandatory.
 			AllowInactiveTarget: true,
 		},
 		Timeout: constants.RequestTimeout,
 		MaxBodyBytes: constants.MaxBodyBytes,
-		Invalid: constants.Invalid,
-		Fallback: constants.Unavailable,
+		Invalid: definitions.ReceiptInvalid,
+		Fallback: definitions.ReceiptUnavailable,
 	}
 
 	// Preserve the domain error for a well-formed body with invalid field values.
