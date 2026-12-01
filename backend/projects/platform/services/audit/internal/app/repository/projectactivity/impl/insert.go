@@ -2,12 +2,13 @@ package impl
 
 import (
 	"context"
+
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/repository/helpers"
 	"grovehub/services/audit/internal/app/repository/projectactivity"
 	queries "grovehub/services/audit/internal/app/repository/projectactivity/constants/query"
-	"grovehub/services/audit/internal/app/repository/helpers"
 )
 
 func (repository *Repository) Insert(ctx context.Context, value entity.ProjectActivity) error {

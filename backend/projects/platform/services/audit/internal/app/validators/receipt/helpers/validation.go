@@ -8,12 +8,12 @@ import (
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/constants/pagination"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
+	validationhelpers "grovehub/services/audit/internal/app/validators/helpers"
 	"grovehub/services/audit/internal/app/validators/receipt/constants"
 )
 
 func validText(value string, max int) bool {
-	return value != "" && len(value) <= max &&
-		strings.TrimSpace(value) == value && !strings.ContainsAny(value, "\x00\r\n\t")
+	return validationhelpers.ValidBoundedText(value, max) && !strings.ContainsAny(value, "\x00\r\n\t")
 }
 
 func ValidateWrite(input dto.Input) error {

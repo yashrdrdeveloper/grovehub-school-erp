@@ -2,11 +2,14 @@ package impl
 
 import (
 	"context"
+
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit/internal/app/constants/pagination"
 	"grovehub/services/audit/internal/app/entity"
+	repositoryhelpers "grovehub/services/audit/internal/app/repository/helpers"
 	queries "grovehub/services/audit/internal/app/repository/projectactivity/constants/query"
+	"grovehub/services/audit/internal/app/repository/projectactivity/helpers"
 )
 
 func (repository *Repository) Search(ctx context.Context, projectID string, limit, offset int) ([]entity.ProjectActivity, error) {
@@ -17,18 +20,5 @@ func (repository *Repository) Search(ctx context.Context, projectID string, limi
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	values := make([]entity.ProjectActivity, 0, limit)
-	for rows.Next() {
-		var value entity.ProjectActivity
-		if err := rows.Scan(
-			&value.ProjectID, &value.EventID, &value.WorkloadID, &value.ActorID,
-			&value.ResourceID, &value.Operation, &value.OccurredAt, &value.CorrelationID,
-		); err != nil {
-			return nil, err
-		}
-		values = append(values, value)
-	}
-	return values, rows.Err()
+	return repositoryhelpers.CollectRows(rows, limit, helpers.Scan)
 }

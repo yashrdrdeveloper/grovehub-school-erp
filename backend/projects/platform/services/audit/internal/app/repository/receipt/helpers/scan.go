@@ -1,12 +1,11 @@
 package helpers
 
-import "grovehub/services/audit/internal/app/entity"
+import (
+	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/repository/helpers"
+)
 
-type Scanner interface {
-	Scan(dest ...any) error
-}
-
-func Scan(row Scanner) (entity.MutationReceipt, error) {
+func Scan(row helpers.Scanner) (entity.MutationReceipt, error) {
 	var value entity.MutationReceipt
 	err := row.Scan(
 		&value.ProjectID, &value.TenantID, &value.ExecutionID, &value.WorkloadID,

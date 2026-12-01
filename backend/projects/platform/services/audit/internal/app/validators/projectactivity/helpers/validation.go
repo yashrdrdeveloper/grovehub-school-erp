@@ -4,7 +4,9 @@ import (
 	"regexp"
 	"time"
 
+	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/utils"
+	definitions "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/constants/pagination"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/validators/projectactivity/constants"
@@ -21,4 +23,24 @@ func ValidInput(input dto.Input) bool {
 
 func ValidSearch(input dto.SearchInput) bool {
 	return pagination.Valid(input.PageNumber, input.RowSize)
+}
+
+func InvalidDTO(error) error {
+	return coreerrors.NewError(definitions.ProjectActivityInvalid)
+}
+
+func ValidateWrite(input dto.Input) error {
+	if !ValidInput(input) {
+		return InvalidDTO(nil)
+	}
+
+	return nil
+}
+
+func ValidateSearch(input dto.SearchInput) error {
+	if !ValidSearch(input) {
+		return InvalidDTO(nil)
+	}
+
+	return nil
 }

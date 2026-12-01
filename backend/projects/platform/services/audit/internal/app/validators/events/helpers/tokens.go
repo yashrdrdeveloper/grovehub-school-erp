@@ -2,14 +2,14 @@ package helpers
 
 import (
 	"regexp"
-	"strings"
 
 	"grovehub/services/audit/internal/app/validators/events/constants"
+	validationhelpers "grovehub/services/audit/internal/app/validators/helpers"
 )
 
 var (
-	sourcePattern = regexp.MustCompile(constants.SourcePattern)
-	tokenPattern = regexp.MustCompile(constants.ActivityTokenPattern)
+	sourcePattern    = regexp.MustCompile(constants.SourcePattern)
+	tokenPattern     = regexp.MustCompile(constants.ActivityTokenPattern)
 	eventTypePattern = regexp.MustCompile(constants.EventTypePattern)
 )
 
@@ -26,5 +26,5 @@ func ValidEventType(value string) bool {
 }
 
 func ValidTenantID(value string) bool {
-	return value != "" && len(value) <= constants.MaxTenantBytes && strings.TrimSpace(value) == value
+	return validationhelpers.ValidBoundedText(value, constants.MaxTenantBytes)
 }

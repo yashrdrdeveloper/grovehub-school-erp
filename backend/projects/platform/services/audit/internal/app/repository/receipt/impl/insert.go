@@ -2,10 +2,11 @@ package impl
 
 import (
 	"context"
+
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/repository/helpers"
 	"grovehub/services/audit/internal/app/repository/receipt"
 	queries "grovehub/services/audit/internal/app/repository/receipt/constants/query"
-	"grovehub/services/audit/internal/app/repository/helpers"
 )
 
 func (repository *Repository) Insert(ctx context.Context, value entity.MutationReceipt) error {
