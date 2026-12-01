@@ -33,10 +33,6 @@ func New(events auditclient.Client) producer.Recorder {
 	return &Recorder{events: events}
 }
 
-func snapshot(request entity.ApprovalRequest) changed.Snapshot {
-	return changed.Snapshot{Status: request.Status, Version: request.Version, CurrentStep: request.CurrentStep, StepCount: request.StepCount, ExpiresAt: request.ExpiresAt}
-}
-
 func (recorder *Recorder) Record(ctx context.Context, operation string, before *entity.ApprovalRequest, after entity.ApprovalRequest) error {
 	if recorder.events == nil || !coredatabase.TransactionActive(ctx) {
 		return ErrUnavailable

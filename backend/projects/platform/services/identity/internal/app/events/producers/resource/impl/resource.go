@@ -17,7 +17,6 @@ import (
 	"grovehub/services/identity/internal/app/events/producers/resource"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 var ErrInvalid = errors.New("invalid resource audit transition")
@@ -65,18 +64,4 @@ func (recorder *Recorder) Record(ctx context.Context, request entity.ApprovalReq
 		return err
 	}
 	return recorder.events.Produce(ctx, auditclient.Event{Type: envelope.EventType, Payload: payload})
-}
-
-func eventContract(operation kind.RequestType, before changed.Snapshot, after changed.Snapshot) (string, string, string, error) {
-	switch operation {
-	case kind.RoleLifecycleChange, kind.RolePermissionChange:
-		if before.Role != nil && after.Role != nil && before.Account == nil && after.Account == nil {
-			return eventconstants.AssetRole, eventconstants.RoleChanged, eventconstants.RoleChangedTopic, nil
-		}
-	case kind.RoleAssignmentChange, kind.AccountLifecycleChange:
-		if before.Account != nil && after.Account != nil && before.Role == nil && after.Role == nil {
-			return eventconstants.AssetAccount, eventconstants.AccountAuthorityChanged, eventconstants.AccountAuthorityChangedTopic, nil
-		}
-	}
-	return "", "", "", ErrInvalid
 }

@@ -27,24 +27,6 @@ func New(events infrastructure.EventStore) producer.ChangedProducer {
 	return &Producer{events: events}
 }
 
-func snapshot(account *entity.Account) *changed.Snapshot {
-	if account == nil {
-		return nil
-	}
-	tenantID := ""
-	if account.TenantID != nil {
-		tenantID = *account.TenantID
-	}
-	return &changed.Snapshot{
-		AccountID: account.AccountID,
-		PersonGID: account.PersonGID,
-		TenantID:  tenantID,
-		Username:  account.Username,
-		Status:    string(account.Status),
-		Version:   account.Version,
-	}
-}
-
 func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *entity.Account, next *entity.Account) error {
 	if ctx == nil || ctx.Err() != nil || publisher.events == nil {
 		return scope.ErrDenied
@@ -99,32 +81,4 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 		Payload: payload,
 		Metadata: metadata,
 	})
-}
-
-// matchesTarget checks every snapshot, including the old owner on updates.
-// A tenantless account is platform-owned; the schema has no project owner
-// column that could establish a project-only account.
-func matchesTarget(target scope.Target, old, next *entity.Account) bool {
-	if old == nil && next == nil {
-		return false
-	}
-	if old != nil && next != nil && utils.IsNotEqual(old.AccountID, next.AccountID) {
-		return false
-	}
-	for _, account := range []*entity.Account{old, next} {
-		if account == nil {
-			continue
-		}
-		if utils.IsEmpty(account.AccountID) {
-			return false
-		}
-		if account.TenantID == nil {
-			if target.Level != scope.Platform {
-				return false
-			}
-		} else if target.Level != scope.Tenant || utils.IsNotEqual(*account.TenantID, target.TenantID) {
-			return false
-		}
-	}
-	return true
 }

@@ -3,7 +3,6 @@ package impl
 import (
 	"context"
 	"encoding/json"
-	"reflect"
 
 	"github.com/google/uuid"
 
@@ -35,16 +34,7 @@ func (recorder *Recorder) Record(ctx context.Context, before entity.Account, aft
 	if err != nil {
 		return err
 	}
-	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || before.TenantID == nil || after.TenantID == nil || *before.TenantID != actor.TenantID || *after.TenantID != actor.TenantID || before.AccountID == "" || before.AccountID != after.AccountID || before.Version < 1 || after.Version <= before.Version || after.Version-before.Version != 1 || after.UpdatedAt.IsZero() || after.Username == nil || reflect.DeepEqual(before.Username, after.Username) {
-		return account.ErrConflict
-	}
-	// Metadata changes must not change the projected identity or authority.
-	expected := before
-	expected.Username = after.Username
-	expected.Version = after.Version
-	expected.UpdatedAt = after.UpdatedAt
-	expected.SearchDetails = after.SearchDetails
-	if !reflect.DeepEqual(expected, after) {
+	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || !validTransition(actor.TenantID, before, after) {
 		return account.ErrConflict
 	}
 	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, Operation: eventconstants.Updated, Old: changed.Snapshot{AccountID: before.AccountID, Username: before.Username, Version: before.Version}, New: changed.Snapshot{AccountID: after.AccountID, Username: after.Username, Version: after.Version}}
