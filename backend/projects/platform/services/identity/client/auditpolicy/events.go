@@ -2,6 +2,7 @@ package auditpolicy
 
 import (
 	"grovehub/services/audit/client/producer"
+	"grovehub/services/identity/internal/app/events/producers/invitation"
 )
 
 // ProjectEvent selects Identity-owned schemas and returns only approved fields.
@@ -16,14 +17,14 @@ func ProjectEvent(event producer.Event) (producer.Projection, bool) {
 		return projectSnapshot(event, "ROLE")
 	case "identity.approval.changed.v1":
 		return projectSnapshot(event, "APPROVAL")
-	case producer.InvitationDelivery:
+	case invitation.EventType:
 		return projectInvitation(event)
 	default:
 		return producer.Projection{}, false
 	}
 }
 
-func validateInvitation(data producer.InvitationEvent) bool {
+func validateInvitation(data invitation.Delivery) bool {
 	switch data.Purpose {
 	case "ACCOUNT_SETUP", "PASSWORD_RESET", "UNKNOWN":
 	default:

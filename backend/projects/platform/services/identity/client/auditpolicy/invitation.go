@@ -8,10 +8,11 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
+	"grovehub/services/identity/internal/app/events/producers/invitation"
 )
 
 func projectInvitation(input producer.Event) (producer.Projection, bool) {
-	var event coreevents.Envelope[producer.InvitationEvent]
+	var event coreevents.Envelope[invitation.Delivery]
 	if json.Unmarshal(input.Payload, &event) != nil || event.EventType != input.Type ||
 		!validateInvitation(event.Data) || utils.IsInvalidUUID(event.Data.AccountID) ||
 		int64(event.Data.Attempt) == math.MaxInt64 {

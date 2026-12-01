@@ -172,10 +172,10 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		}
 	}
 	conflictID := uuid.NewString()
-	delivery := func(id string) map[string]string {
-		return map[string]string{"scope-level": "TENANT", "project-id": projectID, "tenant-id": tenant, "event-id": id, "source": "identity", "producer-source": "identity"}
+	delivery := func(id, kind string) map[string]string {
+		return map[string]string{"scope-level": "TENANT", "project-id": projectID, "tenant-id": tenant, "event-id": id, "event-type": kind, "source": "identity", "producer-source": "identity"}
 	}
-	if err := handler.Handle(ctx, eventType, messaging.Message{Payload: raw(conflictID, tenant, "changed", 2), Metadata: delivery(conflictID)}); err != nil {
+	if err := handler.Handle(ctx, eventType, messaging.Message{Payload: raw(conflictID, tenant, "changed", 2), Metadata: delivery(conflictID, eventType)}); err != nil {
 		t.Fatal(err)
 	}
 	var rejected int64
@@ -200,7 +200,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		t.Fatalf("failed login projection: %v", err)
 	}
 	for range 2 {
-		if err := handler.Handle(ctx, client.ActivityOccurred, messaging.Message{Payload: envelope(failed), Metadata: delivery(failed.OccurrenceID)}); err != nil {
+		if err := handler.Handle(ctx, client.ActivityOccurred, messaging.Message{Payload: envelope(failed), Metadata: delivery(failed.OccurrenceID, client.ActivityOccurred)}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -245,7 +245,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := messaging.BindEventSource(infrastructure.NewEventStore(db), "identity")
-	event := messaging.Event{EventID: replayEvent, Topic: "identity_account_metadata_changed", Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant, "source": "identity"}}
+	event := messaging.Event{EventID: replayEvent, Topic: client.ActivityTopic, Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant, "source": "identity", "event-type": eventType}}
 	if err := store.Enqueue(ctx, event); !errors.Is(err, scope.ErrDenied) {
 		t.Fatalf("unverified ownership accepted: %v", err)
 	}
@@ -272,7 +272,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	otherEvent.Metadata = map[string]string{"project-id": duplicateProject, "tenant-id": tenant, "source": "identity"}
+	otherEvent.Metadata = map[string]string{"project-id": duplicateProject, "tenant-id": tenant, "source": "identity", "event-type": eventType}
 	if err := store.Enqueue(otherCtx, otherEvent); err != nil {
 		t.Fatal("same ID in another project conflicts", err)
 	}

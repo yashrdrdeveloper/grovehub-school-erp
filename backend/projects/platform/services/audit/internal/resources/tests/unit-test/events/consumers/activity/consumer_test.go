@@ -8,7 +8,6 @@ import (
 	"time"
 
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/events/consumers/activity"
 	"grovehub/services/audit/internal/app/events/consumers/activity/constants"
@@ -46,7 +45,7 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 	const project = "11111111-1111-4111-8111-111111111111"
 	const account = "22222222-2222-4222-8222-222222222222"
 	const id = "33333333-3333-4333-8333-333333333333"
-	kind := events.AccountChanged
+	kind := "identity.account.changed.v1"
 	raw, err := json.Marshal(map[string]any{
 		"projectId": project, "eventId": id, "eventType": kind, "version": 1,
 		"aggregateId": account, "occurredAt": time.Now().UTC(),
@@ -67,13 +66,14 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 		{"accepted", constants.Accepted, "", nil, nil, nil, nil, 1},
 		{"malformed", constants.InvalidEvent, constants.InvalidEventReason, func(m *messaging.Message) { m.Payload = []byte("invalid") }, nil, nil, nil, 0},
 		{"foreign delivery", constants.InvalidEvent, constants.InvalidEventReason, func(m *messaging.Message) { m.Metadata["project-id"] = account }, nil, nil, nil, 0},
+		{"wrong type", constants.InvalidEvent, constants.InvalidEventReason, func(m *messaging.Message) { m.Metadata["event-type"] = "identity.role.changed.v1" }, nil, nil, nil, 0},
 		{"identity conflict", constants.IdentityConflict, constants.IdentityConflictReason, nil, repo.ErrConflict, nil, nil, 1},
 		{"insert failure", constants.Accepted, "", nil, failure, nil, failure, 1},
 		{"quarantine failure", constants.IdentityConflict, constants.IdentityConflictReason, nil, repo.ErrConflict, failure, failure, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := messaging.Message{Payload: raw, Metadata: map[string]string{
-				"scope-level": "TENANT", "project-id": project, "tenant-id": "tenant", "event-id": id, "source": "identity", "producer-source": "identity",
+				"scope-level": "TENANT", "project-id": project, "tenant-id": "tenant", "event-id": id, "event-type": kind, "source": "identity", "producer-source": "identity",
 			}}
 			if tc.change != nil {
 				tc.change(&m)

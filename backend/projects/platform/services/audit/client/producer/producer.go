@@ -13,12 +13,11 @@ type (
 	Event               = dto.Event
 	Activity            = dto.Activity
 	Projection          = dto.Projection
-	InvitationEvent     = dto.InvitationEvent
 )
 
 const (
 	ActivityOccurred   = constants.ActivityOccurred
-	InvitationDelivery = constants.InvitationDelivery
+	ActivityTopic      = constants.ActivityTopic
 )
 
 // @Client producerClient

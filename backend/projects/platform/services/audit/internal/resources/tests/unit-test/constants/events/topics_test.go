@@ -7,22 +7,18 @@ import (
 	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
 )
 
-func TestTopics(t *testing.T) {
-	topics := helpers.Catalog().Topics()
-	if len(topics) != 9 {
-		t.Fatalf("unexpected allowlist size: %d", len(topics))
-	}
-	for topic, kind := range topics {
-		got, ok := helpers.Catalog().Topic(kind)
-		if !ok || got != topic {
-			t.Fatalf("reverse lookup: %s -> %s", kind, got)
+func TestEventTypes(t *testing.T) {
+	for _, kind := range []string{events.ActivityOccurred, "finance.invoice.changed.v1", "new-service.asset.changed.v2"} {
+		if !helpers.ValidEventType(kind) || helpers.DeliveryType(map[string]string{events.EventTypeMetadata: kind}) != kind {
+			t.Fatalf("valid type rejected: %s", kind)
 		}
 	}
-	delete(topics, events.ActivityOccurredTopic)
-	if _, ok := helpers.Catalog().Topic(events.ActivityOccurred); !ok {
-		t.Fatal("caller modified the allowlist")
+	for _, kind := range []string{"", "unversioned", "identity.account.changed.v0", "identity.account.changed.v01", "invalid event", "identity.*.v1"} {
+		if helpers.ValidEventType(kind) || helpers.DeliveryType(map[string]string{events.EventTypeMetadata: kind}) != events.InvalidEventType {
+			t.Fatalf("invalid type accepted: %s", kind)
+		}
 	}
-	if _, ok := helpers.Catalog().Topic("unregistered"); ok {
-		t.Fatal("unknown event type accepted")
+	if helpers.DeliveryType(nil) != events.InvalidEventType {
+		t.Fatal("missing event type accepted")
 	}
 }

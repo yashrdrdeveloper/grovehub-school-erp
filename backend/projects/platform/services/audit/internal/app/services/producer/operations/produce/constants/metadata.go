@@ -1,8 +1,10 @@
 package constants
 
+import "grovehub/services/audit/internal/app/constants/events"
+
 const (
 	EventID       = "event-id"
-	EventType     = "event-type"
+	EventType     = events.EventTypeMetadata
 	ProjectID     = "project-id"
 	TenantID      = "tenant-id"
 	Source        = "source"

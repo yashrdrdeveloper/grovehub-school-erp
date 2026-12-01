@@ -34,11 +34,10 @@ func (strategy *Producer) Prepare(ctx context.Context, state *flows.Produce) cor
 		return corepipeline.Fail[corepipeline.Empty](constants.ErrTransactionRequired)
 	}
 
-	topic, known := eventhelpers.Catalog().Topic(state.Event.Type)
-	if !known {
+	if !eventhelpers.ValidEventType(state.Event.Type) {
 		return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
 	}
-	state.Topic = topic
+	state.Topic = client.ActivityTopic
 	return corepipeline.Next[corepipeline.Empty]()
 }
 

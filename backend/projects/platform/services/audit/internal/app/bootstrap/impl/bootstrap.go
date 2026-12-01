@@ -14,7 +14,8 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
-	eventcatalog "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	eventhelpers "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	"grovehub/services/audit/internal/app/constants/events"
 	protected "grovehub/services/audit/internal/app/controller/activity/protected"
 	controllerimpl "grovehub/services/audit/internal/app/controller/activity/protected/impl"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
@@ -71,8 +72,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	}
 
 	handler := consumer.New(repo, rejected)
-	topics := eventcatalog.Catalog().Topics()
-	monitor, err := monitoring.New(topics)
+	monitor, err := monitoring.New(map[string]string{events.ActivityTopic: events.ActivityTopic})
 	if err != nil {
 		return nil, coreerrors.Wrap(constants.MonitoringFailed, err)
 	}
@@ -87,15 +87,13 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	module.wait.Add(1)
 	go module.probe(ctx, b.db, b.messaging)
 
-	for topic, eventType := range topics {
-		module.wait.Add(1)
-		go module.consume(ctx, b.logger, b.messaging, handler, topic, eventType)
-	}
+	module.wait.Add(1)
+	go module.consume(ctx, b.logger, b.messaging, handler, events.ActivityTopic)
 
 	return module, nil
 }
 
-func (module *runtime) consume(ctx context.Context, logger *slog.Logger, client messaging.MessagingClient, handler *consumer.Consumer, topic string, eventType string) {
+func (module *runtime) consume(ctx context.Context, logger *slog.Logger, client messaging.MessagingClient, handler *consumer.Consumer, topic string) {
 	defer module.wait.Done()
 
 	for ctx.Err() == nil {
@@ -106,7 +104,7 @@ func (module *runtime) consume(ctx context.Context, logger *slog.Logger, client 
 
 		_ = client.Consume(subscription, topic, func(deliveryCtx context.Context, message messaging.Message) error {
 			started := time.Now()
-			outcome, err := handler.Process(deliveryCtx, eventType, message)
+			outcome, err := handler.Process(deliveryCtx, eventhelpers.DeliveryType(message.Metadata), message)
 			module.monitor.Delivery(deliveryCtx, topic, outcome, time.Since(started), err)
 
 			if err != nil {

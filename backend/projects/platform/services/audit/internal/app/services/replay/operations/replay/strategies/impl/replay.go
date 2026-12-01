@@ -8,6 +8,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/entity"
 	eventhelpers "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
@@ -52,12 +53,11 @@ func (strategy *Replayer) Resolve(ctx context.Context, state *flows.Replay) core
 	if err != nil {
 		return corepipeline.Fail[dto.Result](err)
 	}
-	eventType, known := eventhelpers.Catalog().Kind(event.Topic)
-	if !known || event.EventID != input.EventID {
+	if event.Topic != events.ActivityTopic || event.EventID != input.EventID {
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
 
-	entry, err := eventhelpers.Project(ctx, eventType, event.Payload)
+	entry, err := eventhelpers.Project(ctx, eventhelpers.DeliveryType(event.Metadata), event.Payload)
 	if err != nil || entry.ProjectID != input.ProjectID || entry.TenantID != input.TenantID ||
 		entry.SourceEventID != input.EventID || !eventhelpers.MatchesDelivery(entry, event.Metadata) {
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)

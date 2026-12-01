@@ -9,9 +9,9 @@ import (
 )
 
 func TestMatchesDelivery(t *testing.T) {
-	entry := entity.Activity{ProjectID: "project", TenantID: "tenant", SourceEventID: "event", Source: "identity"}
+	entry := entity.Activity{ProjectID: "project", TenantID: "tenant", SourceEventID: "event", Source: "identity", AuditType: "identity.account.changed.v1"}
 	valid := func() map[string]string {
-		return map[string]string{"scope-level": "TENANT", "project-id": "project", "tenant-id": "tenant", "event-id": "event", "source": "identity", "producer-source": "identity"}
+		return map[string]string{"scope-level": "TENANT", "project-id": "project", "tenant-id": "tenant", "event-id": "event", "event-type": entry.AuditType, "source": "identity", "producer-source": "identity"}
 	}
 	if !helpers.MatchesDelivery(entry, valid()) {
 		t.Fatal("matching ownership rejected")
@@ -19,7 +19,7 @@ func TestMatchesDelivery(t *testing.T) {
 	if helpers.MatchesDelivery(entity.Activity{}, valid()) || helpers.MatchesDelivery(entry, nil) {
 		t.Fatal("missing ownership accepted")
 	}
-	for _, key := range []string{"scope-level", "project-id", "tenant-id", "event-id", "source", "producer-source"} {
+	for _, key := range []string{"scope-level", "project-id", "tenant-id", "event-id", "event-type", "source", "producer-source"} {
 		metadata := valid()
 		delete(metadata, key)
 		if helpers.MatchesDelivery(entry, metadata) {
@@ -31,7 +31,7 @@ func TestMatchesDelivery(t *testing.T) {
 			t.Fatalf("mismatched %s accepted", key)
 		}
 	}
-	for _, alias := range []string{"Scope-Level", "Project-ID", "Tenant-Id", "Event-Id"} {
+	for _, alias := range []string{"Scope-Level", "Project-ID", "Tenant-Id", "Event-Id", "Event-Type"} {
 		metadata := valid()
 		metadata[alias] = "other"
 		if helpers.MatchesDelivery(entry, metadata) {
@@ -47,7 +47,7 @@ func TestOccurrenceDeliveryRequiresMatchingSource(t *testing.T) {
 	}
 	metadata := map[string]string{
 		"scope-level": "TENANT", "project-id": "project",
-		"tenant-id": "tenant", "event-id": "event", "source": "identity", "producer-source": "identity",
+		"tenant-id": "tenant", "event-id": "event", "event-type": entry.AuditType, "source": "identity", "producer-source": "identity",
 	}
 	if !helpers.MatchesDelivery(entry, metadata) {
 		t.Fatal("matching occurrence source rejected")

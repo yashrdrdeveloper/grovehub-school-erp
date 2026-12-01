@@ -11,6 +11,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
 	auditclient "grovehub/services/audit/client/producer"
+	"grovehub/services/identity/internal/app/events/producers/invitation"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/identity/internal/app/services/security/execution"
@@ -47,8 +48,8 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 		purpose = "UNKNOWN"
 	}
 	eventID := uuid.NewSHA1(deliveryNamespace, []byte(entry.ID+"/"+strconv.Itoa(entry.Attempts)+"/"+operation)).String()
-	data := auditclient.InvitationEvent{TenantID: *owner.TenantID, AccountID: entry.AccountID, Purpose: purpose, Operation: operation, Attempt: entry.Attempts, Reason: reason, NextAttemptAt: next}
-	event := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: verified.Target.ProjectID, EventID: eventID, EventType: auditclient.InvitationDelivery, Version: 1, AggregateID: entry.ID, OccurredAt: at}, data)
+	data := invitation.Delivery{TenantID: *owner.TenantID, AccountID: entry.AccountID, Purpose: purpose, Operation: operation, Attempt: entry.Attempts, Reason: reason, NextAttemptAt: next}
+	event := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: verified.Target.ProjectID, EventID: eventID, EventType: invitation.EventType, Version: 1, AggregateID: entry.ID, OccurredAt: at}, data)
 	payload, err := json.Marshal(event)
 	if err != nil {
 		return err

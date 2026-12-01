@@ -1,25 +1,27 @@
 # Audit architecture
 
-Audit owns event ingestion, activity persistence, storage diagnostics and replay. Its bootstrap registers `audit-storage` and `audit-replay` and the Audit database migration. Storage inspection lives in `internal/app/services/storage`; it reads PostgreSQL statistics in a read-only transaction and requires the exact database name. Estimates are not exact row counts. Replay reads retained published events from Infrastructure; preserve tenant/event identity checks and dry-run/apply safeguards.
+Audit owns event ingestion, activity persistence, storage diagnostics and replay. Its bootstrap registers the audit-storage and audit-replay commands and the Audit database migration. Storage inspection reads PostgreSQL statistics in a read-only transaction and requires the exact database name. Estimates are not exact row counts. Replay reads retained published events from Infrastructure and supports dry-run and apply with tenant and event identity checks.
 
-Migrations are embedded from `internal/resources/migrations`. Run Platform command and Audit unit/integration tests before changes; integration tests require disposable PostgreSQL.
+## Publication ownership
 
-## Test resource layout
+Trusted composition binds each producer to its service policy and Infrastructure event source. The owning service controls its operation allowlist, asset rules, actor requirements, version requirements and safe fields. Occurrences require ValidateActivity; typed events require ProjectEvent. A missing policy callback denies publication.
 
-Service-owned test directories live under `internal/resources/tests/`, including unit and integration suites, helpers and mocks. Generated suites mirror the resource paths under `.generated/`.
+Typed domain events are validated and redacted by ProjectEvent before entering the transactional outbox. The original envelope's event identity, event type, aggregate, project and timestamp are retained, but its data is replaced with the generic Projection contract. Identity owns its snapshot and invitation delivery schemas. Audit does not import service-specific DTOs or lifecycle rules.
 
-## Occurrence ownership
+## Unified activity transport
 
-The publishing service owns its operation allowlist, asset rules, actor requirements and version requirements through its `producer.Policy`. Audit validates the generic occurrence schema, including canonical source and activity tokens, UUIDs, tenant and envelope consistency, and deterministic version identities. The transactional producer checks the owning policy before enqueue. Consumption and replay require matching Infrastructure-bound producer provenance and tenant metadata. This relies on trusted in-process composition and controlled broker access, not cryptographic authentication of arbitrary publishers. Versioned and non-versioned occurrence identities both include source, so different services may use the same asset type and operation without sharing a logical identity.
+Audit publishes and consumes exactly one topic, audit_activity. The canonical event-type header must match the envelope. Occurrences use the Audit-owned occurrence type; other versioned types use the normalized projection and a source-qualified event type. Audit does not maintain a per-service event or topic registration list.
 
-## Projection mechanics
+Live ingestion and replay validate the envelope, canonical source and operation tokens, UUIDs, tenant scope and Infrastructure-bound producer provenance. This relies on trusted in-process composition and controlled broker access, not cryptographic authentication of arbitrary publishers. Invalid event-type headers use a bounded rejection label.
 
-Registered Identity domain events and invitation delivery events validate and redact their typed payloads before constructing an activity. The common projection helper derives deterministic logical identity and the semantic digest, independent of the broker delivery ID. Occurrence events use the same finalization helper with a source-qualified key. Invitation delivery metadata excludes the tenant field; tenant ownership is stored on the activity itself. This changes invitation semantic digests relative to payloads that included an empty tenant field; rebuild disposable development Audit projections if necessary. The remaining domain-specific schema registrations, invitation lifecycle validation and Identity redaction still reside in Audit and must be moved to the owning service in a subsequent change.
+Readiness and delivery metrics track the single transport topic, avoiding event-type cardinality growth.
 
-## Typed publication ownership
+## Projection identity
 
-Every producer is bound to a trusted service policy. Typed domain events require an explicit ValidateEvent callback; an absent callback denies publication. Identity owns its event-type allowlist and invitation delivery lifecycle (purpose, operation, attempt, reason and retry scheduling). Audit retains transport/schema validation and allowlisted projection fields until typed projection contracts are generalized. Both consumption and replay require canonical source metadata and Infrastructure-bound producer provenance for every registered event, not just occurrences. Existing development events without provenance cannot be replayed; do not bypass this check.
+Audit derives deterministic logical IDs and semantic digests independently of broker delivery IDs. Versioned and occurrence identities include source. Typed projection details must be JSON objects and are canonicalized before hashing. Actor, person and subject account fields participate in typed semantic hashes. Original sensitive domain payloads are not retained in the Audit outbox.
 
-## Normalized typed projections
+## Development and verification
 
-Typed events are validated and redacted by the owner-supplied ProjectEvent policy before entering the transactional outbox. The original envelope's event identity, event type, aggregate, project and timestamp are retained, but its data is replaced with a generic Projection object. Audit has no Identity snapshot or invitation lifecycle projector; it validates the normalized contract, enforces source/type and tenant authority, canonicalizes details, and derives logical identity and semantic hashes. Delivery and replay process exactly the normalized payload. Event topic registrations and the public invitation payload contract remain to be extracted. Raw development events from before this change are not supported; reset disposable outbox and Audit data together. Versioned typed logical identities now include the source, and semantic hashes include all projected identity fields.
+Previous raw typed events, old per-event topics and events lacking provenance are not supported. If needed, reset disposable development outbox, broker and Audit data together; do not bypass ownership checks or erase non-disposable records.
+
+Migrations are embedded in internal/resources/migrations. Service-owned unit and integration suites, helpers and mocks live under internal/resources/tests; generated suites mirror resource paths under .generated. Compile, regenerate annotations and run the platform command and Audit/Identity tests before deployment. Integration tests require disposable PostgreSQL.

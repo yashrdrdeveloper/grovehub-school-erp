@@ -28,21 +28,22 @@ func marshalEvent(t *testing.T, value any) []byte {
 }
 
 func TestVersionedProjectionsDeduplicate(t *testing.T) {
-	for _, tc := range []struct{ kind, asset string }{
-		{eventtypes.AccountChanged, "ACCOUNT"},
-		{eventtypes.AccountRegistrationChanged, "ACCOUNT"},
-		{eventtypes.AccountMetadataChanged, "ACCOUNT"},
-		{eventtypes.AccountAuthorityChanged, "ACCOUNT"},
-		{eventtypes.RoleChanged, "ROLE"},
-		{eventtypes.RoleMetadataChanged, "ROLE"},
-		{eventtypes.ApprovalChanged, "APPROVAL"},
+	for _, tc := range []struct{ kind, asset, source string }{
+		{"identity.account.changed.v1", "ACCOUNT", "identity"},
+		{"identity.account.registration.changed.v1", "ACCOUNT", "identity"},
+		{"identity.account.metadata.changed.v1", "ACCOUNT", "identity"},
+		{"identity.account.authority.changed.v1", "ACCOUNT", "identity"},
+		{"identity.role.changed.v1", "ROLE", "identity"},
+		{"identity.role.metadata.changed.v1", "ROLE", "identity"},
+		{"identity.approval.changed.v1", "APPROVAL", "identity"},
+		{"finance.invoice.changed.v1", "INVOICE", "finance"},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			event := coreevents.Envelope[producer.Projection]{
 				ProjectID: projectID, EventID: eventID, EventType: tc.kind, Version: 1,
 				AggregateID: assetID, OccurredAt: time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC),
 				Data: producer.Projection{
-					TenantID: "tenant", Source: "identity", AssetType: tc.asset,
+					TenantID: "tenant", Source: tc.source, AssetType: tc.asset,
 					Operation: "UPDATED", AssetVersion: 2,
 					ActorID: ptr(assetID), PersonID: ptr(assetID),
 					Data: json.RawMessage(`{"new":{"version":2},"old":{"version":1}}`),
@@ -102,7 +103,7 @@ func TestOccurrenceProjection(t *testing.T) {
 
 func TestInvitationProjection(t *testing.T) {
 	event := coreevents.Envelope[producer.Projection]{
-		ProjectID: projectID, EventID: eventID, EventType: eventtypes.InvitationDelivery,
+		ProjectID: projectID, EventID: eventID, EventType: "identity.invitation.delivery.changed.v1",
 		Version: 1, AggregateID: secondID, OccurredAt: time.Now().UTC(),
 		Data: producer.Projection{
 			TenantID: "tenant", Source: "identity", AssetType: "INVITATION",
