@@ -11,7 +11,7 @@ services/foundation/
 ├── client/person/constants/error.go        # client-visible error aliases
 └── internal/
     ├── app/
-    │   ├── bootstrap/{bootstrap.go,impl/}   # repository/service/routes/events/client composition
+    │   ├── bootstrap/{bootstrap.go,dependencies.go,constants/,contracts/,helpers/,impl/}
     │   ├── dto/person/{operations,params,queryparams,request,response}.go
     │   ├── entity/{person,contact}.go
     │   ├── validators/person/
@@ -52,7 +52,7 @@ Persons and normalized contacts are intentionally platform-global identity recor
 
 ## Migrations and deployment
 
-Embeds `internal/resources/migrations/000001_create_foundation_schema.sql`. Infrastructure owns the live messaging table. Apply service migrations in dependency order.
+Embeds `internal/resources/migrations/000001_create_foundation_schema.sql`. Infrastructure owns the live messaging table. Apply service migrations in dependency order. The initial migration creates the schema without dropping existing data. Rollback refuses to destroy identity history; use a fresh disposable development database rather than resetting Foundation. Existing databases with inconsistent migration state must be reconciled explicitly. Runtime performs bounded read-only Person and Contact table/column checks before composing the service; these are not a full constraint/index audit and runtime never applies migrations. Repository construction, service composition, controller construction and the private client mux have distinct bootstrap files. Infrastructure owns all event delivery.
 
 ## Tests
 

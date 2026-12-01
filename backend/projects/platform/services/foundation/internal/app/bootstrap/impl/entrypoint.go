@@ -2,15 +2,18 @@ package impl
 
 import (
 	"context"
-	"errors"
 	"fmt"
+
 	"gorm.io/gorm"
+
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/services/foundation/internal/app/bootstrap"
+	"grovehub/services/foundation/internal/app/bootstrap/constants"
+	"grovehub/services/foundation/internal/app/bootstrap/helpers"
 	"grovehub/services/foundation/internal/resources/migrations"
 )
 
-// NewServiceBootstrap joins runtime, command and migration registration.
+// NewServiceBootstrap joins runtime and migration registration.
 func NewServiceBootstrap() bootstrap.Service {
 	return platformbootstrap.RuntimeRegistration[*gorm.DB, bootstrap.Dependencies, bootstrap.Runtime]{
 		Service: NewOperatorBootstrap(runMigration),
@@ -21,12 +24,14 @@ func NewServiceBootstrap() bootstrap.Service {
 }
 
 func runMigration(ctx context.Context, db *gorm.DB) error {
-	if db == nil {
-		return errors.New("foundation migrations require a database")
+	if !helpers.ValidDatabase(db) {
+		return constants.ErrMigrationDatabaseRequired
 	}
+
 	sqlDB, err := db.DB()
 	if err != nil {
 		return fmt.Errorf("access Foundation migration database: %w", err)
 	}
+
 	return migrations.Migrate(ctx, sqlDB)
 }

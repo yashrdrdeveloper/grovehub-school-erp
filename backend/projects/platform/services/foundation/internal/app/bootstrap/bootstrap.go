@@ -14,7 +14,7 @@ type Runtime interface {
 	Client() foundationclient.Client
 }
 
-// Bootstrap assembles all Foundation dependencies and starts owned workers.
+// Bootstrap assembles Foundation dependencies; Infrastructure owns event delivery.
 type Bootstrap interface {
 	Build() (Runtime, error)
 }

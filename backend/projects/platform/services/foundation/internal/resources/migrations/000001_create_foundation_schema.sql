@@ -1,7 +1,4 @@
 -- +goose Up
-DROP SCHEMA IF EXISTS foundation CASCADE;
-DROP TABLE IF EXISTS foundation_schema_migrations;
-
 CREATE SCHEMA foundation;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
@@ -65,4 +62,10 @@ CREATE INDEX idx_persons_search_details_trgm
     USING GIN (search_details gin_trgm_ops);
 
 -- +goose Down
-DROP SCHEMA IF EXISTS foundation CASCADE;
+-- +goose StatementBegin
+DO $$
+BEGIN
+    RAISE EXCEPTION 'foundation identity history must be preserved; use a fresh disposable database';
+END;
+$$;
+-- +goose StatementEnd

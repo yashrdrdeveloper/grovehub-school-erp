@@ -10,8 +10,8 @@ import (
 )
 
 // The in-process client uses the same generated HTTP routes and controller
-// validation pipeline as public requests; it does not open a TCP connection.
-func (bootstrap *builder) newClient(controller protected.PersonController) foundationclient.Client {
+// validation pipeline as the external restricted routes; it does not open a TCP connection.
+func newClient(controller protected.PersonController) foundationclient.Client {
 	internalMux := http.NewServeMux()
 	routes.RegisterHTTP(internalMux, controller)
 	return clientimpl.NewPersonClient(internalMux)
