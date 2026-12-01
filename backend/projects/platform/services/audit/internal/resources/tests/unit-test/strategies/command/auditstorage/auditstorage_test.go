@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	storage "grovehub/services/audit/internal/app/dto/storage"
-	"grovehub/services/audit/internal/app/strategies/command/auditstorage"
+	auditstorage "grovehub/services/audit/internal/app/strategies/command/auditstorage/impl"
 	"grovehub/services/audit/internal/resources/tests/helpers/operatorfixture"
 )
 

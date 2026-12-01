@@ -8,8 +8,8 @@ import (
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/command"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
-	"grovehub/services/audit/internal/app/strategies/command/auditreplay"
-	"grovehub/services/audit/internal/app/strategies/command/auditstorage"
+	auditreplay "grovehub/services/audit/internal/app/strategies/command/auditreplay/impl"
+	auditstorage "grovehub/services/audit/internal/app/strategies/command/auditstorage/impl"
 )
 
 func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {

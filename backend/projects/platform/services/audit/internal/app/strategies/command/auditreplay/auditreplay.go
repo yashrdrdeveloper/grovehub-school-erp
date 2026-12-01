@@ -1,19 +1,19 @@
 package auditreplay
 
 import (
+	"context"
+
 	"gorm.io/gorm"
 
-	"grovehub/services/audit/internal/app/strategies/command"
-	"grovehub/services/audit/internal/app/strategies/command/auditreplay/helpers"
-	"grovehub/services/audit/internal/app/strategies/command/auditreplay/impl"
+	dto "grovehub/services/audit/internal/app/dto/replay"
 )
 
-type ReplayOperation = helpers.ReplayOperation
-
-func New(db command.Database[*gorm.DB]) command.Command {
-	return impl.New(db)
+// Options holds operator flags separately from the replay request.
+type Options struct {
+	Database      string
+	AuditDatabase string
+	Request       dto.Request
 }
 
-func NewWithReplay(db command.Database[*gorm.DB], operation ReplayOperation) command.Command {
-	return impl.NewWithReplay(db, operation)
-}
+// ReplayOperation is the injected execution boundary for the replay command.
+type ReplayOperation func(context.Context, *gorm.DB, *gorm.DB, dto.Request) (dto.Result, error)

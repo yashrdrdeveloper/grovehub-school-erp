@@ -5,20 +5,19 @@ import (
 
 	"gorm.io/gorm"
 
+	"grovehub/libs/platform/command"
 	bootstraphelpers "grovehub/services/audit/internal/app/bootstrap/helpers"
 	replay "grovehub/services/audit/internal/app/dto/replay"
-	"grovehub/services/audit/internal/app/strategies/command"
+	"grovehub/services/audit/internal/app/strategies/command/auditreplay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
 	"grovehub/services/infrastructure"
 )
-
-type ReplayOperation func(context.Context, *gorm.DB, *gorm.DB, replay.Request) (replay.Result, error)
 
 func Replay(ctx context.Context, auditDB, businessDB *gorm.DB, request replay.Request) (replay.Result, error) {
 	return bootstraphelpers.NewReplayService(auditDB, infrastructure.NewReplaySource(businessDB)).Replay(ctx, request)
 }
 
-func Execute(ctx context.Context, database command.Database[*gorm.DB], operation ReplayOperation, options Options) (replay.Result, error) {
+func Execute(ctx context.Context, database command.Database[*gorm.DB], operation auditreplay.ReplayOperation, options auditreplay.Options) (replay.Result, error) {
 	db, closeDB, err := database.Business(ctx)
 	if err != nil {
 		return replay.Result{}, constants.ErrBusinessConnection

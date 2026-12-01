@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/services/audit"
-	"grovehub/services/audit/internal/app/strategies/command/auditreplay"
+	auditreplay "grovehub/services/audit/internal/app/strategies/command/auditreplay/impl"
 	"grovehub/services/audit/internal/resources/tests/helpers/operatorfixture"
 )
 

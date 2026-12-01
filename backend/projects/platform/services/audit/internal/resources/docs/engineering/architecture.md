@@ -91,3 +91,7 @@ The generator review confirmed that @Searchable requires a two-argument concrete
 ## Replay and consumer boundaries
 
 Replay receives the Core UnitOfWork contract from bootstrap, rather than importing GORM in the service or strategy. The unit of work retains the same Core transaction implementation and Replay still rejects an already active caller transaction. The Audit consumer exposes a Process interface, with concrete construction under impl; runtime and bootstrap share that contract. Receipt filters execute in a fixed order and remain parameterized. Occurrence string IDs and versioned nullable IDs use distinct shared validation helpers: an absent occurrence string and a nil pointer are permitted, but an explicitly supplied empty pointer is invalid.
+
+## Operator strategy ownership
+
+Audit's operator strategies consume the existing platform Command and Database contracts directly. The replay and storage packages own their typed execution callback contracts; construction belongs under impl, while helpers own argument parsing and command execution. The shared RunJSON helper applies the same timeout, exit-code handling, diagnostics and JSON encoding after successful flag parsing. Exact database-name checks, read-only storage inspection, replay dry-run defaults and explicit apply authorization remain unchanged.

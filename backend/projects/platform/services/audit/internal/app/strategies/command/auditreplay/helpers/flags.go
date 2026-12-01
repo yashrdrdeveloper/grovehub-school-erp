@@ -8,19 +8,13 @@ import (
 
 	"grovehub/libs/core/utils"
 	bootstrap "grovehub/services/audit/internal/app/bootstrap/constants"
-	replay "grovehub/services/audit/internal/app/dto/replay"
+	"grovehub/services/audit/internal/app/strategies/command/auditreplay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
 	shared "grovehub/services/audit/internal/app/strategies/command/constants"
 )
 
-type Options struct {
-	Database      string
-	AuditDatabase string
-	Request       replay.Request
-}
-
-func Parse(args []string, diagnostics io.Writer) (Options, error) {
-	var options Options
+func Parse(args []string, diagnostics io.Writer) (auditreplay.Options, error) {
+	var options auditreplay.Options
 	flags := flag.NewFlagSet(bootstrap.AuditReplay, flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	flags.StringVar(&options.Request.ProjectID, constants.ProjectFlag, "", constants.ProjectDescription)
@@ -32,15 +26,15 @@ func Parse(args []string, diagnostics io.Writer) (Options, error) {
 	flags.BoolVar(&options.Request.Apply, constants.ApplyFlag, false, constants.ApplyDescription)
 
 	if err := flags.Parse(args); err != nil {
-		return Options{}, err
+		return auditreplay.Options{}, err
 	}
 
 	if flags.NArg() != 0 || !validRequiredOptions(options) {
-		return Options{}, constants.ErrRequired
+		return auditreplay.Options{}, constants.ErrRequired
 	}
 
 	if utils.IsNotEmpty(strings.TrimSpace(os.Getenv(shared.DatabaseURL))) && utils.IsEmpty(options.AuditDatabase) {
-		return Options{}, constants.ErrAuditDatabaseRequired
+		return auditreplay.Options{}, constants.ErrAuditDatabaseRequired
 	}
 	if utils.IsEmpty(options.AuditDatabase) {
 		options.AuditDatabase = options.Database
@@ -49,7 +43,7 @@ func Parse(args []string, diagnostics io.Writer) (Options, error) {
 	return options, nil
 }
 
-func validRequiredOptions(options Options) bool {
+func validRequiredOptions(options auditreplay.Options) bool {
 	required := []string{
 		options.Request.ProjectID,
 		options.Request.TenantID,
