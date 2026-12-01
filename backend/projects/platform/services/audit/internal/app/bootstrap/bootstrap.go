@@ -6,4 +6,8 @@ type Runtime interface {
 	module.Module
 	Ready() bool
 }
-type Bootstrap interface{ Build() (Runtime, error) }
+
+// Bootstrap constructs a runtime from its supplied dependencies.
+type Bootstrap interface {
+	Build() (Runtime, error)
+}

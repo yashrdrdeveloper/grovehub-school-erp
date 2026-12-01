@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"gorm.io/gorm"
+
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/session"
 	"grovehub/services/infrastructure/client/messaging"

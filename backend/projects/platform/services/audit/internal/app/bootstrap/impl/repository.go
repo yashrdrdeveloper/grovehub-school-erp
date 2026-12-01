@@ -14,19 +14,29 @@ import (
 	rejectionimpl "grovehub/services/audit/internal/app/repository/rejection/impl"
 )
 
-type repositories struct {
-	activity        activity.Storage
-	rejection       rejection.Storage
+type restrictedRepositories struct {
 	projectActivity projectactivity.Storage
 	receipt         receipt.Storage
 }
 
-func newRepositories(db *gorm.DB) repositories {
-	return repositories{
-		activity:        activityimpl.New(db),
-		rejection:       rejectionimpl.New(db),
+func newRestrictedRepositories(db *gorm.DB) restrictedRepositories {
+	return restrictedRepositories{
 		projectActivity: projectimpl.New(db),
 		receipt:         receiptimpl.New(db),
+	}
+}
+
+type repositories struct {
+	activity  activity.Storage
+	rejection rejection.Storage
+	restrictedRepositories
+}
+
+func newRepositories(db *gorm.DB) repositories {
+	return repositories{
+		activity:               activityimpl.New(db),
+		rejection:              rejectionimpl.New(db),
+		restrictedRepositories: newRestrictedRepositories(db),
 	}
 }
 

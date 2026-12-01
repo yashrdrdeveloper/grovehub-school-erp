@@ -65,3 +65,11 @@ Occurrence subject-account selection belongs to the publishing service policy, j
 ## Dependency direction
 
 Projection, canonical identity and delivery verification live in events/projection, a shared event-domain package used by producer, consumer and replay. Projection uses internal event DTOs instead of the public producer facade; no publication path depends on consumer implementation packages. Search validators depend on shared error definitions rather than the service layer, and the existing service error contract references those same sentinels. Receipt retrieval translates SQL absence into a repository-owned not-found error; service strategies map that error to the domain response without importing GORM. These changes do not alter route policies, visibility predicates or event identity.
+
+## Phase 2 composition and generator boundaries
+
+Replay service construction is shared by the public operator entry point and the command through a bootstrap-owned helper. Both use the supplied Audit database and source, with explicit repository and validator injection. Restricted repository construction is shared between runtime schema checks and restricted route registration, while route registration retains its independent schema checks, mux isolation and workload verifier.
+
+Monitoring exposes a typed interface; its metrics, readiness and delivery implementations remain private. Common row collection and bounded-text checks are shared within their respective Audit layers. Concrete service strategies receive mapper interfaces rather than constructing generated mappers themselves.
+
+The current mapper generator emits single-input struct mappings; slice and embedded response mappings must remain explicit. The current Searchable generator requires a two-parameter delegate and cannot express Audit’s explicit project, tenant and self-account scope. Do not use it by dropping these predicates or hiding scope in an unverified context. Repository, Service and Validator metadata do not replace explicit dependency composition. No generated output is committed.

@@ -9,11 +9,8 @@ import (
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
-	activityrepo "grovehub/services/audit/internal/app/repository/activity/impl"
-	replayrepo "grovehub/services/audit/internal/app/repository/replay/impl"
+	"grovehub/services/audit/internal/app/bootstrap/helpers"
 	"grovehub/services/audit/internal/app/services/replay"
-	replayimpl "grovehub/services/audit/internal/app/services/replay/impl"
-	validatorimpl "grovehub/services/audit/internal/app/validators/replay/impl"
 	"grovehub/services/audit/internal/resources/migrations"
 	"grovehub/services/infrastructure/client/messaging"
 )
@@ -41,5 +38,5 @@ func runMigration(ctx context.Context, db *gorm.DB) error {
 
 // Replay executes the operator-only replay operation.
 func Replay(ctx context.Context, db *gorm.DB, source messaging.ReplaySource, input replay.Request) (replay.Result, error) {
-	return replayimpl.New(db, source, activityrepo.New(db), replayrepo.New(db), validatorimpl.New()).Replay(ctx, input)
+	return helpers.NewReplayService(db, source).Replay(ctx, input)
 }
