@@ -6,13 +6,13 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	coredatabase "grovehub/libs/core/database"
 	coreannotation "grovehub/libs/core/annotation"
+	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/entity"
-	eventhelpers "grovehub/services/audit/internal/app/events/projection"
+	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/repository/activity"
 	replayrepo "grovehub/services/audit/internal/app/repository/replay"
 	"grovehub/services/audit/internal/app/services/replay/operations/replay/flows"
@@ -60,9 +60,9 @@ func (strategy *Replayer) Resolve(ctx context.Context, state *flows.Replay) core
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
 
-	entry, err := eventhelpers.Project(ctx, eventhelpers.DeliveryType(event.Metadata), event.Payload)
+	entry, err := projection.Project(ctx, projection.DeliveryType(event.Metadata), event.Payload)
 	if err != nil || entry.ProjectID != input.ProjectID || entry.TenantID != input.TenantID ||
-		entry.SourceEventID != input.EventID || !eventhelpers.MatchesDelivery(entry, event.Metadata) {
+		entry.SourceEventID != input.EventID || !projection.MatchesDelivery(entry, event.Metadata) {
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
 	state.Entry = entry

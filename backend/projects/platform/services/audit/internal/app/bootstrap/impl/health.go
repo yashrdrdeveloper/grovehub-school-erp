@@ -11,8 +11,8 @@ import (
 )
 
 type probeWorker struct {
-	db *gorm.DB
-	client messaging.MessagingClient
+	db      *gorm.DB
+	client  messaging.MessagingClient
 	monitor *monitoring.Monitor
 }
 

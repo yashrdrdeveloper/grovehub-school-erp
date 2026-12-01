@@ -7,7 +7,7 @@ import (
 
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/constants/events"
-	eventhelpers "grovehub/services/audit/internal/app/events/projection"
+	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/services/monitoring"
 	"grovehub/services/infrastructure/client/messaging"
 )
@@ -17,10 +17,10 @@ type deliveryProcessor interface {
 }
 
 type consumerWorker struct {
-	logger *slog.Logger
-	client messaging.MessagingClient
+	logger    *slog.Logger
+	client    messaging.MessagingClient
 	processor deliveryProcessor
-	monitor *monitoring.Monitor
+	monitor   *monitoring.Monitor
 }
 
 var _ worker = (*consumerWorker)(nil)
@@ -57,7 +57,7 @@ func (w *consumerWorker) Run(ctx context.Context) {
 
 func (w *consumerWorker) process(ctx context.Context, message messaging.Message) error {
 	started := time.Now()
-	outcome, err := w.processor.Process(ctx, eventhelpers.DeliveryType(message.Metadata), message)
+	outcome, err := w.processor.Process(ctx, projection.DeliveryType(message.Metadata), message)
 	w.monitor.Delivery(ctx, events.ActivityTopic, outcome, time.Since(started), err)
 
 	if err != nil {

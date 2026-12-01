@@ -15,26 +15,26 @@ import (
 )
 
 type repositories struct {
-	activity activity.Storage
-	rejection rejection.Storage
+	activity        activity.Storage
+	rejection       rejection.Storage
 	projectActivity projectactivity.Storage
-	receipt receipt.Storage
+	receipt         receipt.Storage
 }
 
 func newRepositories(db *gorm.DB) repositories {
 	return repositories{
-		activity: activityimpl.New(db),
-		rejection: rejectionimpl.New(db),
+		activity:        activityimpl.New(db),
+		rejection:       rejectionimpl.New(db),
 		projectActivity: projectimpl.New(db),
-		receipt: receiptimpl.New(db),
+		receipt:         receiptimpl.New(db),
 	}
 }
 
 func (r repositories) checkSchema() error {
 	return helpers.CheckSchema(helpers.SchemaChecks{
-		Activity: r.activity.Check,
-		Rejection: r.rejection.Check,
-		EventReceipts: r.activity.CheckEventReceipts,
+		Activity:        r.activity.Check,
+		Rejection:       r.rejection.Check,
+		EventReceipts:   r.activity.CheckEventReceipts,
 		ProjectActivity: r.projectActivity.Check,
 		MutationReceipt: r.receipt.Check,
 	})

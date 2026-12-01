@@ -3,13 +3,10 @@ package impl
 import (
 	"context"
 
-	"gorm.io/gorm"
-
 	dto "grovehub/services/audit/internal/app/dto/storage"
 	mapper "grovehub/services/audit/internal/app/mappers/storage"
 	mapperimpl "grovehub/services/audit/internal/app/mappers/storage/impl"
 	repository "grovehub/services/audit/internal/app/repository/storage"
-	repositoryimpl "grovehub/services/audit/internal/app/repository/storage/impl"
 	"grovehub/services/audit/internal/app/services/storage"
 )
 
@@ -31,9 +28,4 @@ func (service *Service) Inspect(ctx context.Context, expectedDatabase string) ([
 		return nil, err
 	}
 	return service.mapper.ToResponses(values), nil
-}
-
-// InspectStorage composes the operator-only read-only storage operation.
-func InspectStorage(ctx context.Context, db *gorm.DB, expectedDatabase string) ([]dto.StorageTable, error) {
-	return New(repositoryimpl.New(db)).Inspect(ctx, expectedDatabase)
 }
