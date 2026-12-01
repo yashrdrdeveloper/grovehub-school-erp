@@ -3,6 +3,8 @@ package impl
 import (
 	"gorm.io/gorm"
 
+	"grovehub/services/audit/internal/app/bootstrap/constants"
+	"grovehub/services/audit/internal/app/bootstrap/contracts"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
 	activity "grovehub/services/audit/internal/app/repository/activity"
 	activityimpl "grovehub/services/audit/internal/app/repository/activity/impl"
@@ -41,11 +43,11 @@ func newRepositories(db *gorm.DB) repositories {
 }
 
 func (r repositories) checkSchema() error {
-	return helpers.CheckSchema(helpers.SchemaChecks{
-		Activity:        r.activity.Check,
-		Rejection:       r.rejection.Check,
-		EventReceipts:   r.activity.CheckEventReceipts,
-		ProjectActivity: r.projectActivity.Check,
-		MutationReceipt: r.receipt.Check,
+	return helpers.CheckSchema(contracts.SchemaChecks{
+		constants.ActivitySchema:        {Run: r.activity.Check, Definition: constants.ActivityMigrationRequired},
+		constants.RejectionSchema:       {Run: r.rejection.Check, Definition: constants.RejectionMigrationRequired},
+		constants.EventReceiptsSchema:   {Run: r.activity.CheckEventReceipts, Definition: constants.ReceiptMigrationRequired},
+		constants.ProjectActivitySchema: {Run: r.projectActivity.Check, Definition: constants.ProjectActivityMigrationRequired},
+		constants.MutationReceiptSchema: {Run: r.receipt.Check, Definition: constants.MutationReceiptMigrationRequired},
 	})
 }

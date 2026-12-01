@@ -1,7 +1,7 @@
 package impl
 
 import (
-	client "grovehub/services/audit/client/producer"
+	dto "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/services/producer"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce"
 	produceimpl "grovehub/services/audit/internal/app/services/producer/operations/produce/strategies/impl"
@@ -17,7 +17,7 @@ type Service struct {
 
 var _ producer.Service = (*Service)(nil)
 
-func New(store messaging.EventStore, policy client.Policy) producer.Service {
+func New(store messaging.EventStore, policy dto.Policy) producer.Service {
 	// Keep nil stores detectable by Prepare, and bind every real store at
 	// the service composition boundary, including non-HTTP callers.
 	if store != nil {

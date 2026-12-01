@@ -6,7 +6,7 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/utils"
 	definitions "grovehub/services/audit/internal/app/constants/error"
-	"grovehub/services/audit/internal/app/constants/pagination"
+	"grovehub/services/audit/internal/app/helpers/pagination"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	validationhelpers "grovehub/services/audit/internal/app/validators/helpers"
 	"grovehub/services/audit/internal/app/validators/receipt/constants"
@@ -36,7 +36,7 @@ func ValidateGet(input dto.GetParams) error {
 }
 
 func ValidateSearch(input dto.SearchInput) error {
-	if !pagination.Valid(input.PageNumber, input.RowSize) ||
+	if !pagination.IsValidPagination(input.PageNumber, input.RowSize) ||
 		(input.ResourceType != "" && !validText(input.ResourceType, constants.MaxResourceTypeBytes)) ||
 		(input.ResourceID != "" && !validText(input.ResourceID, constants.MaxResourceIDBytes)) ||
 		(input.Operation != "" && !validText(input.Operation, constants.MaxOperationBytes)) {

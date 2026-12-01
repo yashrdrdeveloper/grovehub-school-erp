@@ -7,7 +7,7 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/utils"
 	definitions "grovehub/services/audit/internal/app/constants/error"
-	"grovehub/services/audit/internal/app/constants/pagination"
+	"grovehub/services/audit/internal/app/helpers/pagination"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/validators/projectactivity/constants"
 )
@@ -22,7 +22,7 @@ func ValidInput(input dto.Input) bool {
 }
 
 func ValidSearch(input dto.SearchInput) bool {
-	return pagination.Valid(input.PageNumber, input.RowSize)
+	return pagination.IsValidPagination(input.PageNumber, input.RowSize)
 }
 
 func InvalidDTO(error) error {

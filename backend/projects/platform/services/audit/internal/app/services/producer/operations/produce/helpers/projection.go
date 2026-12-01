@@ -3,7 +3,6 @@ package helpers
 import (
 	"encoding/json"
 
-	"grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/producer"
 	validator "grovehub/services/audit/internal/app/validators/events"
@@ -11,7 +10,7 @@ import (
 )
 
 // ProjectPayload applies the owning service's policy before storage projection.
-func ProjectPayload(event dto.Event, policy producer.Policy) ([]byte, error) {
+func ProjectPayload(event dto.Event, policy dto.Policy) ([]byte, error) {
 	if policy.Source == "" {
 		return nil, validator.ErrInvalidEvent
 	}
@@ -23,7 +22,7 @@ func ProjectPayload(event dto.Event, policy producer.Policy) ([]byte, error) {
 	return projectVersioned(event, policy)
 }
 
-func projectOccurrence(event dto.Event, policy producer.Policy) ([]byte, error) {
+func projectOccurrence(event dto.Event, policy dto.Policy) ([]byte, error) {
 	envelope, err := validationhelpers.DecodeEnvelope[dto.Activity](event.Payload, event.Type)
 	if err != nil {
 		return nil, err
@@ -53,7 +52,7 @@ func projectOccurrence(event dto.Event, policy producer.Policy) ([]byte, error) 
 	return payload, nil
 }
 
-func projectVersioned(event dto.Event, policy producer.Policy) ([]byte, error) {
+func projectVersioned(event dto.Event, policy dto.Policy) ([]byte, error) {
 	envelope, err := validationhelpers.DecodeEnvelope[json.RawMessage](event.Payload, event.Type)
 	if err != nil {
 		return nil, err

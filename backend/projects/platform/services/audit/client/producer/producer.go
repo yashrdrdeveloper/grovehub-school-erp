@@ -13,6 +13,7 @@ type (
 	Event      = dto.Event
 	Activity   = dto.Activity
 	Projection = dto.Projection
+	Policy     = dto.Policy
 )
 
 const (

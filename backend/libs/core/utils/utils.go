@@ -5,6 +5,7 @@ import (
 	"grovehub/libs/core/utils/internal/src/contracts"
 	"grovehub/libs/core/utils/internal/src/operations/normalize"
 	"grovehub/libs/core/utils/internal/src/operations/strings"
+	"grovehub/libs/core/utils/internal/src/operations/validation"
 )
 
 // OptionalString converts an empty string to nil for nullable fields.
@@ -66,4 +67,20 @@ func NormalizeText(value string, maxBytes int) (string, error) {
 
 func NormalizeStrictRFC3339UTC(value string) (string, error) {
 	return normalize.NormalizeStrictRFC3339UTC(value)
+}
+
+func IsEmpty(value any) bool {
+	return validation.IsEmpty(value)
+}
+
+func IsNotEmpty(value any) bool {
+	return !IsEmpty(value)
+}
+
+func IsNull(value any) bool {
+	return validation.IsNull(value)
+}
+
+func IsNotNull(value any) bool {
+	return !IsNull(value)
 }

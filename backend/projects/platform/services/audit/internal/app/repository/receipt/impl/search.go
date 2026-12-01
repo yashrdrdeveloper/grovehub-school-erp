@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/platform/scope"
-	"grovehub/services/audit/internal/app/constants/pagination"
+	"grovehub/services/audit/internal/app/helpers/pagination"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
 	repositoryhelpers "grovehub/services/audit/internal/app/repository/helpers"
@@ -13,7 +13,7 @@ import (
 
 func (repository *Repository) Search(ctx context.Context, target scope.Target, input dto.SearchInput) ([]entity.MutationReceipt, error) {
 	if target.Level != scope.Tenant || scope.ValidateTarget(target) != nil ||
-		!pagination.Valid(input.PageNumber, input.RowSize) {
+		!pagination.IsValidPagination(input.PageNumber, input.RowSize) {
 		return nil, scope.ErrDenied
 	}
 	query, args := helpers.SearchQuery(target, input)

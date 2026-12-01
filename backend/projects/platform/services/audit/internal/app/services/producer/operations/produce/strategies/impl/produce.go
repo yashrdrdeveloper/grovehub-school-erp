@@ -7,7 +7,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/platform/scope"
-	client "grovehub/services/audit/client/producer"
+	dto "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/constants"
@@ -20,12 +20,12 @@ import (
 // @Strategy
 type Producer struct {
 	store  messaging.EventStore
-	policy client.Policy
+	policy dto.Policy
 }
 
 var _ strategies.ProduceStrategy = (*Producer)(nil)
 
-func New(store messaging.EventStore, policy client.Policy) strategies.ProduceStrategy {
+func New(store messaging.EventStore, policy dto.Policy) strategies.ProduceStrategy {
 	return &Producer{store: store, policy: policy}
 }
 

@@ -2,33 +2,29 @@ package helpers
 
 import (
 	coreerrors "grovehub/libs/core/errors"
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
+	"grovehub/services/audit/internal/app/bootstrap/contracts"
 )
 
-// SchemaChecks composes checks supplied by the repositories that own the tables.
-type SchemaChecks struct {
-	Activity        func() error
-	Rejection       func() error
-	EventReceipts   func() error
-	ProjectActivity func() error
-	MutationReceipt func() error
-}
+func CheckSchema(checks contracts.SchemaChecks) error {
+	order := []constants.SchemaCheckType{
+		constants.ActivitySchema,
+		constants.RejectionSchema,
+		constants.EventReceiptsSchema,
+		constants.ProjectActivitySchema,
+		constants.MutationReceiptSchema,
+	}
 
-func CheckSchema(checks SchemaChecks) error {
-	if err := checks.Activity(); err != nil {
-		return coreerrors.Wrap(constants.ActivityMigrationRequired, err)
+	for _, key := range order {
+		check, exists := checks[key]
+		if !exists || utils.IsNull(check.Run) {
+			return coreerrors.NewError(constants.DependenciesRequired)
+		}
+		if err := check.Run(); err != nil {
+			return coreerrors.Wrap(check.Definition, err)
+		}
 	}
-	if err := checks.Rejection(); err != nil {
-		return coreerrors.Wrap(constants.RejectionMigrationRequired, err)
-	}
-	if err := checks.EventReceipts(); err != nil {
-		return coreerrors.Wrap(constants.ReceiptMigrationRequired, err)
-	}
-	if err := checks.ProjectActivity(); err != nil {
-		return coreerrors.Wrap(constants.ProjectActivityMigrationRequired, err)
-	}
-	if err := checks.MutationReceipt(); err != nil {
-		return coreerrors.Wrap(constants.MutationReceiptMigrationRequired, err)
-	}
+
 	return nil
 }

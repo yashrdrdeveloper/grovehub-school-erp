@@ -6,6 +6,7 @@ import (
 
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
+	"grovehub/services/audit/internal/app/bootstrap/contracts"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
 )
 
@@ -23,10 +24,13 @@ func (r *schemaRepository) check() error {
 	return nil
 }
 
-func (r *schemaRepository) checks() helpers.SchemaChecks {
-	return helpers.SchemaChecks{
-		Activity: r.check, Rejection: r.check, EventReceipts: r.check,
-		ProjectActivity: r.check, MutationReceipt: r.check,
+func (r *schemaRepository) checks() contracts.SchemaChecks {
+	return contracts.SchemaChecks{
+		constants.ActivitySchema:        {Run: r.check, Definition: constants.ActivityMigrationRequired},
+		constants.RejectionSchema:       {Run: r.check, Definition: constants.RejectionMigrationRequired},
+		constants.EventReceiptsSchema:   {Run: r.check, Definition: constants.ReceiptMigrationRequired},
+		constants.ProjectActivitySchema: {Run: r.check, Definition: constants.ProjectActivityMigrationRequired},
+		constants.MutationReceiptSchema: {Run: r.check, Definition: constants.MutationReceiptMigrationRequired},
 	}
 }
 
