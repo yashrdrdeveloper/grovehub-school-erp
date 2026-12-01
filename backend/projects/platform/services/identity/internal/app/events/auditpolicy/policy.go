@@ -24,7 +24,7 @@ func subjectAccount(data producer.Activity) string {
 }
 
 func validateActivity(data producer.Activity) bool {
-	if utils.IsNotEqual(data.eventconstants.Source, eventconstants.Source) {
+	if utils.IsNotEqual(data.Source, eventconstants.Source) {
 		return false
 	}
 	if utils.IsNotEqual(data.AssetType, eventconstants.AssetAccount) || data.AssetVersion != 0 || utils.IsNotEmpty(data.PersonID) {
@@ -37,7 +37,7 @@ func validateActivity(data producer.Activity) bool {
 		return false
 	}
 	switch data.Operation {
-	case eventconstants.LoginSucceeded, eventconstants.PasswordReset, eventconstants.PasswordChanged, eventconstants.Logout, eventconstants.LogoutAll, eventconstants.SessionRevoked, eventconstants.Reauthenticated, ReauthenticationFailed:
+	case eventconstants.LoginSucceeded, eventconstants.PasswordReset, eventconstants.PasswordChanged, eventconstants.Logout, eventconstants.LogoutAll, eventconstants.SessionRevoked, eventconstants.Reauthenticated, eventconstants.ReauthenticationFailed:
 		return true
 	default:
 		return false
