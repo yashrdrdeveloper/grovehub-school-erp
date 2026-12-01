@@ -20,6 +20,7 @@ func New() projectactivity.ProjectActivityValidator {
 
 func (validator *ProjectActivityValidator) WriteRules() coreannotation.ValidationRules[dto.Input] {
 	return coreannotation.ValidationRules[dto.Input]{
+		MapDTOError: invalidDTO,
 		Validate: func(input dto.Input) error {
 			if !helpers.ValidInput(input) {
 				return coreerrors.NewError(definitions.ProjectActivityInvalid)
@@ -31,6 +32,7 @@ func (validator *ProjectActivityValidator) WriteRules() coreannotation.Validatio
 
 func (validator *ProjectActivityValidator) SearchRules() coreannotation.ValidationRules[dto.SearchInput] {
 	return coreannotation.ValidationRules[dto.SearchInput]{
+		MapDTOError: invalidDTO,
 		Validate: func(input dto.SearchInput) error {
 			if !helpers.ValidSearch(input) {
 				return coreerrors.NewError(definitions.ProjectActivityInvalid)
@@ -38,4 +40,8 @@ func (validator *ProjectActivityValidator) SearchRules() coreannotation.Validati
 			return nil
 		},
 	}
+}
+
+func invalidDTO(error) error {
+	return coreerrors.NewError(definitions.ProjectActivityInvalid)
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"gorm.io/gorm"
 	coreerrors "grovehub/libs/core/errors"
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	capability "grovehub/services/audit/internal/app/constants/capability"
 	definitions "grovehub/services/audit/internal/app/constants/error"
@@ -38,9 +39,11 @@ func (strategy *Reader) Authorize(ctx context.Context, state *flows.Get) corepip
 }
 
 func (strategy *Reader) Prepare(_ context.Context, state *flows.Get) corepipeline.Outcome[dto.Response] {
-	if err := strategy.validator.GetRules().Validate(dto.GetParams{ExecutionID: state.ExecutionID}); err != nil {
+	validated, err := coreannotation.Process(dto.GetParams{ExecutionID: state.ExecutionID}, strategy.validator.GetRules())
+	if err != nil {
 		return corepipeline.Fail[dto.Response](err)
 	}
+	state.ExecutionID = validated.ExecutionID
 	return corepipeline.Next[dto.Response]()
 }
 

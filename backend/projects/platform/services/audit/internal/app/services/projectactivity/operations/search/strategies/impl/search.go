@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	coreerrors "grovehub/libs/core/errors"
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	capability "grovehub/services/audit/internal/app/constants/capability"
 	definitions "grovehub/services/audit/internal/app/constants/error"
@@ -36,9 +37,11 @@ func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) co
 }
 
 func (strategy *Searcher) Prepare(_ context.Context, state *flows.Search) corepipeline.Outcome[dto.SearchPage] {
-	if err := strategy.validator.SearchRules().Validate(state.Request); err != nil {
+	validated, err := coreannotation.Process(state.Request, strategy.validator.SearchRules())
+	if err != nil {
 		return corepipeline.Fail[dto.SearchPage](err)
 	}
+	state.Request = validated
 	return corepipeline.Next[dto.SearchPage]()
 }
 

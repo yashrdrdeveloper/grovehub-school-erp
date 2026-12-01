@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	coreerrors "grovehub/libs/core/errors"
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	capability "grovehub/services/audit/internal/app/constants/capability"
 	definitions "grovehub/services/audit/internal/app/constants/error"
@@ -38,9 +39,11 @@ func (strategy *Writer) Authorize(ctx context.Context, state *flows.Write) corep
 }
 
 func (strategy *Writer) Prepare(_ context.Context, state *flows.Write) corepipeline.Outcome[corepipeline.Empty] {
-	if err := strategy.validator.WriteRules().Validate(state.Request); err != nil {
+	validated, err := coreannotation.Process(state.Request, strategy.validator.WriteRules())
+	if err != nil {
 		return corepipeline.Fail[corepipeline.Empty](err)
 	}
+	state.Request = validated
 	return corepipeline.Next[corepipeline.Empty]()
 }
 
