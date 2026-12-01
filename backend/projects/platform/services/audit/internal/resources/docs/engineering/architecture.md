@@ -53,3 +53,7 @@ Endpoint wrappers, path parameters, body inputs, response shapes and internal ma
 ## Client boundaries
 
 The public HTTP client groups project activity and receipt capabilities. All five HTTP methods use generated RequestLine implementations and the explicitly supplied handler; the destination retains its live workload authorization and REST validation. Producer publication is deliberately separate, uses generated Proxy methods, and preserves the original transaction context. Its service constructor binds every non-nil event store to the source selected by the trusted policy; nil stores remain detectable by the publication Prepare stage. The producer client constructor receives only the composed service, not a redundant policy. Resource constructors follow the same explicit naming pattern as Foundation, return their interfaces, and assert interface conformance against generated methods. No direct HTTP-to-service shortcut or generated-code edit is introduced.
+
+## Shared validation and metadata
+
+Event type, source, activity token and tenant identifier validation share one implementation across occurrence and versioned projections. Publication and delivery verification reference the same canonical metadata keys. Monitoring uses the consumer's bounded outcome constants. Receipt transport and service errors share definitions; invalid receipt requests now use the canonical domain message rather than a second definition with the same code and status. Wire metadata, identity inputs and numeric limits are unchanged.

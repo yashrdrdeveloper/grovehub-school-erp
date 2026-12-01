@@ -3,6 +3,8 @@ package helpers
 import (
 	"strings"
 
+	"grovehub/libs/platform/scope"
+
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/infrastructure/client/messaging"
@@ -16,7 +18,7 @@ func MatchesDelivery(entry entity.Activity, metadata map[string]string) bool {
 	}
 	for key := range metadata {
 		switch strings.ToLower(key) {
-		case "scope-level", "project-id", "tenant-id", "event-id", "source", events.EventTypeMetadata, messaging.ProducerSourceMetadata:
+		case events.ScopeLevelMetadata, events.ProjectIDMetadata, events.TenantIDMetadata, events.EventIDMetadata, events.SourceMetadata, events.EventTypeMetadata, messaging.ProducerSourceMetadata:
 			if key != strings.ToLower(key) {
 				return false
 			}
@@ -24,12 +26,12 @@ func MatchesDelivery(entry entity.Activity, metadata map[string]string) bool {
 	}
 	// Every published event must have passed the owning service policy.
 	// Never infer trusted provenance from the payload alone.
-	if entry.Source == "" || metadata["source"] != entry.Source || metadata[messaging.ProducerSourceMetadata] != entry.Source {
+	if entry.Source == "" || metadata[events.SourceMetadata] != entry.Source || metadata[messaging.ProducerSourceMetadata] != entry.Source {
 		return false
 	}
-	return metadata["scope-level"] == "TENANT" &&
-		metadata["project-id"] == entry.ProjectID &&
-		metadata["tenant-id"] == entry.TenantID &&
-		metadata["event-id"] == entry.SourceEventID &&
+	return metadata[events.ScopeLevelMetadata] == string(scope.Tenant) &&
+		metadata[events.ProjectIDMetadata] == entry.ProjectID &&
+		metadata[events.TenantIDMetadata] == entry.TenantID &&
+		metadata[events.EventIDMetadata] == entry.SourceEventID &&
 		metadata[events.EventTypeMetadata] == entry.AuditType
 }

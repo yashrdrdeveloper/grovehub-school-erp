@@ -3,18 +3,12 @@ package helpers
 import (
 	"bytes"
 	"encoding/json"
-	"regexp"
 	"strings"
 
 	"grovehub/libs/core/utils"
 	client "grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/entity"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
-)
-
-var (
-	projectionSource = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,79}$`)
-	projectionToken  = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,127}$`)
 )
 
 func projectVersioned(kind string, raw []byte) (entity.Activity, error) {
@@ -24,9 +18,9 @@ func projectVersioned(kind string, raw []byte) (entity.Activity, error) {
 	}
 
 	data := event.Data
-	if data.TenantID == "" || len(data.TenantID) > 128 || strings.TrimSpace(data.TenantID) != data.TenantID ||
-		!projectionSource.MatchString(data.Source) || !strings.HasPrefix(kind, data.Source+".") ||
-		!projectionToken.MatchString(data.AssetType) || !projectionToken.MatchString(data.Operation) ||
+	if !validationhelpers.ValidTenantID(data.TenantID) ||
+		!validationhelpers.ValidSource(data.Source) || !strings.HasPrefix(kind, data.Source+".") ||
+		!validationhelpers.ValidActivityToken(data.AssetType) || !validationhelpers.ValidActivityToken(data.Operation) ||
 		data.AssetVersion < 1 {
 		return entity.Activity{}, ErrInvalidEvent
 	}

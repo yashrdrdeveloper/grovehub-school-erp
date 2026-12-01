@@ -1,20 +1,12 @@
 package occurrence
 
 import (
-	"regexp"
-	"strings"
-
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
 	client "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/validators/events"
 	"grovehub/services/audit/internal/app/validators/events/helpers"
-)
-
-var (
-	sourcePattern        = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,79}$`)
-	activityTokenPattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,127}$`)
 )
 
 func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
@@ -27,12 +19,11 @@ func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
 	if event.EventID != data.OccurrenceID || event.AggregateID != data.AssetID ||
 		(data.ActorID != "" && utils.IsInvalidUUID(data.ActorID)) ||
 		(data.PersonID != "" && utils.IsInvalidUUID(data.PersonID)) ||
-		data.AssetVersion < 0 || data.TenantID == "" ||
-		strings.TrimSpace(data.TenantID) != data.TenantID || len(data.TenantID) > 128 ||
+		data.AssetVersion < 0 || !helpers.ValidTenantID(data.TenantID) ||
 		data.OccurredAt.IsZero() || !event.OccurredAt.Equal(data.OccurredAt) ||
-		!sourcePattern.MatchString(data.Source) ||
-		!activityTokenPattern.MatchString(data.AssetType) ||
-		!activityTokenPattern.MatchString(data.Operation) {
+		!helpers.ValidSource(data.Source) ||
+		!helpers.ValidActivityToken(data.AssetType) ||
+		!helpers.ValidActivityToken(data.Operation) {
 		return event, events.ErrInvalidEvent
 	}
 

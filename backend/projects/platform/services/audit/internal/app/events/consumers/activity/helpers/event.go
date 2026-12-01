@@ -2,21 +2,19 @@ package helpers
 
 import (
 	"context"
-	"regexp"
 
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
+	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 	validatorimpl "grovehub/services/audit/internal/app/validators/events/impl"
 )
 
 var eventValidator = validatorimpl.New()
 
-var eventTypePattern = regexp.MustCompile(`^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_]*)+\.v[1-9][0-9]*$`)
-
 // ValidEventType checks syntax, not a business-specific registration list.
 // Typed events must additionally match the owning service's source namespace.
 func ValidEventType(kind string) bool {
-	return len(kind) <= 128 && eventTypePattern.MatchString(kind)
+	return validationhelpers.ValidEventType(kind)
 }
 
 // DeliveryType selects the canonical metadata value. An invalid value is

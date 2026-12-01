@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	coretelemetry "grovehub/libs/core/telemetry"
+	outcomes "grovehub/services/audit/internal/app/events/consumers/activity/constants"
 )
 
 const ProbeInterval = 10 * time.Second
@@ -102,12 +103,12 @@ func (monitor *Monitor) Delivery(ctx context.Context, topic string, outcome stri
 		return
 	}
 	if err != nil {
-		outcome = "retry"
+		outcome = outcomes.Retry
 	}
 	switch outcome {
-	case "accepted", "invalid_event", "identity_conflict", "retry":
+	case outcomes.Accepted, outcomes.InvalidEvent, outcomes.IdentityConflict, outcomes.Retry:
 	default:
-		outcome = "retry"
+		outcome = outcomes.Retry
 	}
 	attrs := metric.WithAttributes(attribute.String("messaging.destination.name", topic), attribute.String("grovehub.audit.outcome", outcome))
 	monitor.deliveries.Add(ctx, 1, attrs)
