@@ -6,9 +6,8 @@ import (
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
+	validationconstants "grovehub/services/foundation/internal/app/validators/person/constants"
 )
-
-const maxContactsPerType = 10
 
 // NormalizeContacts canonicalizes contact values only. Cross-field rules
 // such as duplicate and primary-contact limits run after DTO tag validation.
@@ -26,10 +25,10 @@ func NormalizeContacts(request persondto.Contacts) (persondto.Contacts, error) {
 
 // ValidateContacts enforces request-level contact rules on normalized values.
 func ValidateContacts(request persondto.Contacts) error {
-	if len(request.Emails) > maxContactsPerType || len(request.Phones) > maxContactsPerType {
+	if len(request.Emails) > validationconstants.MaxContactsPerType || len(request.Phones) > validationconstants.MaxContactsPerType {
 		return coreerrors.NewError(personerror.InvalidPersonContact)
 	}
-	seen := make(map[string]struct{}, len(request.Emails)+len(request.Phones))
+	seen := make(map[entity.ContactIdentity]struct{}, len(request.Emails)+len(request.Phones))
 	for _, group := range []struct {
 		kind   entity.ContactType
 		values []persondto.ContactValue
@@ -39,14 +38,14 @@ func ValidateContacts(request persondto.Contacts) error {
 	} {
 		primaryCount := 0
 		for _, contact := range group.values {
-			key := contactKey(group.kind, contact.Value)
+			key := entity.ContactIdentity{Type: group.kind, NormalizedValue: contact.Value}
 			if _, duplicate := seen[key]; duplicate {
 				return coreerrors.NewError(personerror.InvalidPersonContact)
 			}
 			seen[key] = struct{}{}
 			if contact.IsPrimary {
 				primaryCount++
-				if primaryCount > 1 {
+				if primaryCount > validationconstants.MaxPrimaryPerType {
 					return coreerrors.NewError(personerror.InvalidPersonContact)
 				}
 			}
@@ -87,8 +86,4 @@ func normalizePhone(value string) (string, error) {
 		return "", coreerrors.NewError(personerror.InvalidPersonContact)
 	}
 	return normalized, nil
-}
-
-func contactKey(contactType entity.ContactType, normalizedValue string) string {
-	return string(contactType) + "\x00" + normalizedValue
 }

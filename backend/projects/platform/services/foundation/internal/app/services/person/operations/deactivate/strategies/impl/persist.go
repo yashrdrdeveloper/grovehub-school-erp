@@ -1,0 +1,39 @@
+package impl
+
+import (
+	"context"
+	"errors"
+
+	corepipeline "grovehub/libs/core/pipeline"
+	foundationevents "grovehub/services/foundation/internal/app/constants/events"
+	persondto "grovehub/services/foundation/internal/app/dto/person"
+	"grovehub/services/foundation/internal/app/entity"
+	repositoryerrors "grovehub/services/foundation/internal/app/repository/constants/errors"
+	personhelpers "grovehub/services/foundation/internal/app/services/person/helpers"
+	deactivateflow "grovehub/services/foundation/internal/app/services/person/operations/deactivate/flows"
+)
+
+// @Transactional
+func (strategy *Deactivator) Persist(ctx context.Context, state *deactivateflow.Deactivate) corepipeline.Outcome[persondto.Person] {
+	err := strategy.unitOfWork.Run(ctx, func(txCtx context.Context) error {
+		if err := strategy.persons.Update(txCtx, state.UpdatedPerson); err != nil {
+			return err
+		}
+		old := strategy.mapper.ToPersonResponse(state.Person, state.Contacts)
+		next := strategy.mapper.ToPersonResponse(state.UpdatedPerson, state.Contacts)
+		return strategy.events.Enqueue(txCtx, foundationevents.Deactivated, &old, &next)
+	})
+	if err != nil {
+		if errors.Is(err, repositoryerrors.ErrPersonVersionConflict) {
+			latest, contacts, readErr := personhelpers.ReadPerson(ctx, state.GID, strategy.persons, strategy.contacts, strategy.mapper)
+			if readErr != nil {
+				return corepipeline.Fail[persondto.Person](readErr)
+			}
+			if latest.Status == entity.PersonStatusDeactivated {
+				return corepipeline.Return(strategy.mapper.ToPersonResponse(latest, contacts), false)
+			}
+		}
+		return corepipeline.Fail[persondto.Person](personhelpers.MapUpdateError(state.GID, err, strategy.mapper))
+	}
+	return corepipeline.Return(strategy.mapper.ToPersonResponse(state.UpdatedPerson, state.Contacts), false)
+}

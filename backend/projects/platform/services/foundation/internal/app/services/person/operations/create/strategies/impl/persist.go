@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	createhelpers "grovehub/services/foundation/internal/app/services/person/operations/create/helpers"
 	"time"
 
 	coreerrors "grovehub/libs/core/errors"
@@ -14,6 +13,7 @@ import (
 	repositoryerrors "grovehub/services/foundation/internal/app/repository/constants/errors"
 	servicehelpers "grovehub/services/foundation/internal/app/services/person/helpers"
 	personflow "grovehub/services/foundation/internal/app/services/person/operations/create/flows"
+	createhelpers "grovehub/services/foundation/internal/app/services/person/operations/create/helpers"
 )
 
 func (strategy *Creator) Persist(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
@@ -29,17 +29,10 @@ func (strategy *Creator) Persist(ctx context.Context, state *personflow.Create) 
 
 func (strategy *Creator) buildPerson(state *personflow.Create, gid string) {
 	person := createhelpers.NewPerson(gid, state.Request.RequestBody, time.Now().UTC())
-	corepipeline.Decide(context.Background(), state,
-		corepipeline.When(
-			func(state *personflow.Create) bool { return state.IdempotencyKey != "" },
-			func(context.Context, *personflow.Create) corepipeline.Outcome[persondto.Person] {
-				person.IdempotencyKey = &state.IdempotencyKey
-				person.RequestHash = &state.RequestHash
-				return corepipeline.Next[persondto.Person]()
-			},
-		),
-		corepipeline.Otherwise(corepipeline.Continue[personflow.Create, persondto.Person]),
-	)
+	if state.IdempotencyKey != "" {
+		person.IdempotencyKey = &state.IdempotencyKey
+		person.RequestHash = &state.RequestHash
+	}
 	state.Contacts = servicehelpers.AssociateContacts(person, state.Contacts)
 	person.SearchDetails = servicehelpers.BuildPersonSearchDetails(person, state.Contacts)
 	state.Person = person

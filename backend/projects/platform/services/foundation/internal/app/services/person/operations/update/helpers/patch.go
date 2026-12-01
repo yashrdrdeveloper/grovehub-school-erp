@@ -4,9 +4,7 @@ package helpers
 import (
 	"context"
 
-	coreerrors "grovehub/libs/core/errors"
 	coreutils "grovehub/libs/core/utils"
-	personerror "grovehub/services/foundation/internal/app/constants/error"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
 	foundationmappers "grovehub/services/foundation/internal/app/mappers/person"
@@ -52,24 +50,4 @@ func ApplyPersonUpdate(ctx context.Context, person entity.Person, contacts []ent
 		changed = true
 	}
 	return updatedPerson, updatedContacts, changed, nil
-}
-
-func ensureContactsBelongToPerson(ctx context.Context, gid string, contacts []entity.Contact, contactRepository contactrepository.ContactRepository, mapper foundationmappers.PersonMapper) error {
-	if len(contacts) == 0 {
-		return nil
-	}
-	gids, err := contactRepository.FindPersonGIDsByContacts(ctx, contacts)
-	if err != nil {
-		return coreerrors.WrapWithMetadata(
-			personerror.PersonReadFailed,
-			err,
-			mapper.ToPersonErrorMetadata(gid),
-		)
-	}
-	for _, matchedGID := range gids {
-		if matchedGID != gid {
-			return coreerrors.NewError(personerror.PersonContactConflict)
-		}
-	}
-	return nil
 }

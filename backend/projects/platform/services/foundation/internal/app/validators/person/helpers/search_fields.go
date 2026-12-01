@@ -5,25 +5,26 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	coreutils "grovehub/libs/core/utils"
+	"grovehub/services/foundation/internal/app/constants/searchfield"
 	"grovehub/services/foundation/internal/app/entity"
 )
 
 // Person owns the allowed fields and their normalizers, not generic
 // operator mechanics or filter iteration.
 var personSearchFields = map[string]coresearch.FieldSpec{
-	"gid":                    equalitySearchField(normalizeGIDSearchValue),
-	"firstName":              nameSearchField(),
-	"middleName":             nameSearchField(),
-	"lastName":               nameSearchField(),
-	"status":                 equalitySearchField(normalizeStatusSearchValue),
-	"createdAt":              timeSearchField(),
-	"updatedAt":              timeSearchField(),
-	"contacts.email":         contactSearchField(normalizeEmailSearchValue),
-	"contacts.primaryEmail":  contactSearchField(normalizeEmailSearchValue),
-	"contacts.verifiedEmail": contactSearchField(normalizeEmailSearchValue),
-	"contacts.phone":         contactSearchField(normalizePhoneSearchFieldValue),
-	"contacts.primaryPhone":  contactSearchField(normalizePhoneSearchFieldValue),
-	"contacts.verifiedPhone": contactSearchField(normalizePhoneSearchFieldValue),
+	searchfield.GID: equalitySearchField(normalizeGIDSearchValue),
+	searchfield.FirstName: nameSearchField(),
+	searchfield.MiddleName: nameSearchField(),
+	searchfield.LastName: nameSearchField(),
+	searchfield.Status: equalitySearchField(normalizeStatusSearchValue),
+	searchfield.CreatedAt: timeSearchField(),
+	searchfield.UpdatedAt: timeSearchField(),
+	searchfield.Email: contactSearchField(normalizeEmailSearchValue),
+	searchfield.PrimaryEmail: contactSearchField(normalizeEmailSearchValue),
+	searchfield.VerifiedEmail: contactSearchField(normalizeEmailSearchValue),
+	searchfield.Phone: contactSearchField(normalizePhoneSearchFieldValue),
+	searchfield.PrimaryPhone: contactSearchField(normalizePhoneSearchFieldValue),
+	searchfield.VerifiedPhone: contactSearchField(normalizePhoneSearchFieldValue),
 }
 
 func nameSearchField() coresearch.FieldSpec {

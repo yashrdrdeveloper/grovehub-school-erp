@@ -7,9 +7,9 @@ import (
 )
 
 func BuildContacts(request persondto.Contacts, existing []entity.Contact) []entity.Contact {
-	existingVerification := make(map[string]bool, len(existing))
+	existingVerification := make(map[entity.ContactIdentity]bool, len(existing))
 	for _, contact := range existing {
-		existingVerification[contactKey(contact.Type, contact.NormalizedValue)] = contact.IsVerified
+		existingVerification[contact.Identity()] = contact.IsVerified
 	}
 
 	contacts := make([]entity.Contact, 0, len(request.Emails)+len(request.Phones))
@@ -29,11 +29,11 @@ func BuildContacts(request persondto.Contacts, existing []entity.Contact) []enti
 func buildContactGroup(
 	contactType entity.ContactType,
 	values []persondto.ContactValue,
-	existingVerification map[string]bool,
+	existingVerification map[entity.ContactIdentity]bool,
 ) []entity.Contact {
 	contacts := make([]entity.Contact, 0, len(values))
 	for _, contact := range values {
-		key := contactKey(contactType, contact.Value)
+		key := entity.ContactIdentity{Type: contactType, NormalizedValue: contact.Value}
 		contacts = append(contacts, entity.Contact{
 			Type:            contactType,
 			Value:           contact.Value,
@@ -45,9 +45,6 @@ func buildContactGroup(
 	return contacts
 }
 
-func contactKey(contactType entity.ContactType, normalizedValue string) string {
-	return string(contactType) + "\x00" + normalizedValue
-}
 
 // AssociateContacts applies Person ownership and audit timestamps to separate Contact entities.
 func AssociateContacts(person entity.Person, contacts []entity.Contact) []entity.Contact {

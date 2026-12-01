@@ -3,13 +3,11 @@ package impl
 
 import (
 	coredatabase "grovehub/libs/core/database"
+	eventproducers "grovehub/services/foundation/internal/app/events/producers/person"
 	foundationmappers "grovehub/services/foundation/internal/app/mappers/person"
 	contactrepository "grovehub/services/foundation/internal/app/repository/contact"
 	personrepository "grovehub/services/foundation/internal/app/repository/person"
 	foundationservices "grovehub/services/foundation/internal/app/services/person"
-	foundationvalidators "grovehub/services/foundation/internal/app/validators/person"
-
-	eventproducers "grovehub/services/foundation/internal/app/events/producers/person"
 	createoperation "grovehub/services/foundation/internal/app/services/person/operations/create"
 	createimpl "grovehub/services/foundation/internal/app/services/person/operations/create/strategies/impl"
 	deactivateoperation "grovehub/services/foundation/internal/app/services/person/operations/deactivate"
@@ -20,6 +18,7 @@ import (
 	searchimpl "grovehub/services/foundation/internal/app/services/person/operations/search/strategies/impl"
 	updateoperation "grovehub/services/foundation/internal/app/services/person/operations/update"
 	updateimpl "grovehub/services/foundation/internal/app/services/person/operations/update/strategies/impl"
+	foundationvalidators "grovehub/services/foundation/internal/app/validators/person"
 )
 
 // @Service
@@ -33,7 +32,14 @@ type PersonService struct {
 
 var _ foundationservices.PersonService = (*PersonService)(nil)
 
-func NewPersonService(personRepository personrepository.PersonRepository, contactRepository contactrepository.ContactRepository, unitOfWork coredatabase.UnitOfWork, mapper foundationmappers.PersonMapper, validator foundationvalidators.PersonValidator, publisher eventproducers.ChangedProducer) foundationservices.PersonService {
+func NewPersonService(
+	personRepository personrepository.PersonRepository,
+	contactRepository contactrepository.ContactRepository,
+	unitOfWork coredatabase.UnitOfWork,
+	mapper foundationmappers.PersonMapper,
+	validator foundationvalidators.PersonValidator,
+	publisher eventproducers.ChangedProducer,
+) foundationservices.PersonService {
 	if publisher == nil {
 		panic("foundation PersonService requires an event producer")
 	}

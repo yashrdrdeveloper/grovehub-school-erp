@@ -4,17 +4,18 @@ import (
 	"strings"
 	"time"
 
+	"grovehub/services/foundation/internal/app/constants/searchfield"
 	"grovehub/services/foundation/internal/app/entity"
 )
 
 type cursorValueExtractor func(entity.Person) string
 
 var personCursorExtractors = map[string]cursorValueExtractor{
-	"gid":       func(person entity.Person) string { return person.GID },
-	"firstName": func(person entity.Person) string { return strings.ToLower(person.FirstName) },
-	"lastName":  func(person entity.Person) string { return strings.ToLower(person.LastName) },
-	"createdAt": func(person entity.Person) string { return person.CreatedAt.UTC().Format(time.RFC3339Nano) },
-	"updatedAt": func(person entity.Person) string { return person.UpdatedAt.UTC().Format(time.RFC3339Nano) },
+	searchfield.GID: func(person entity.Person) string { return person.GID },
+	searchfield.FirstName: func(person entity.Person) string { return strings.ToLower(person.FirstName) },
+	searchfield.LastName: func(person entity.Person) string { return strings.ToLower(person.LastName) },
+	searchfield.CreatedAt: func(person entity.Person) string { return person.CreatedAt.UTC().Format(time.RFC3339Nano) },
+	searchfield.UpdatedAt: func(person entity.Person) string { return person.UpdatedAt.UTC().Format(time.RFC3339Nano) },
 }
 
 // PersonCursorValue returns the normalized value for an approved cursor field.

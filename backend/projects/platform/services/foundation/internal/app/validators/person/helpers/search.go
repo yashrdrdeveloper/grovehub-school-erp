@@ -1,17 +1,14 @@
 package helpers
 
-import coresearch "grovehub/libs/core/search"
-
-const (
-	maxSearchTextLength = 256
-	maxSearchTerms      = 10
-	maxSearchFilters    = 20
-	maxFilterValues     = 50
+import (
+	coresearch "grovehub/libs/core/search"
+	"grovehub/services/foundation/internal/app/constants/searchfield"
+	validationconstants "grovehub/services/foundation/internal/app/validators/person/constants"
 )
 
 // NormalizePersonSearchRequest assembles generic search rules with Person policy.
 func NormalizePersonSearchRequest(request coresearch.Request) (coresearch.Query[string], coresearch.CursorPayload, error) {
-	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, maxSearchTextLength, maxSearchTerms, invalidPersonSearch())
+	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, validationconstants.MaxSearchTextLength, validationconstants.MaxSearchTerms, invalidPersonSearch())
 	if err != nil {
 		return coresearch.Query[string]{}, coresearch.CursorPayload{}, err
 	}
@@ -21,13 +18,13 @@ func NormalizePersonSearchRequest(request coresearch.Request) (coresearch.Query[
 		return coresearch.Query[string]{}, coresearch.CursorPayload{}, err
 	}
 
-	fallback := coresearch.QuerySort{Field: "createdAt", Direction: coresearch.DirectionDescending}
+	fallback := coresearch.QuerySort{Field: searchfield.CreatedAt, Direction: coresearch.DirectionDescending}
 	sort, err := coresearch.NormalizeSort(request.Sort, fallback, personSortFields, invalidPersonSearch())
 	if err != nil {
 		return coresearch.Query[string]{}, coresearch.CursorPayload{}, err
 	}
 
-	filters, err := coresearch.NormalizeFilters(request.Filters, personSearchFields, maxSearchFilters, maxFilterValues, invalidPersonSearch())
+	filters, err := coresearch.NormalizeFilters(request.Filters, personSearchFields, validationconstants.MaxSearchFilters, validationconstants.MaxFilterValues, invalidPersonSearch())
 	if err != nil {
 		return coresearch.Query[string]{}, coresearch.CursorPayload{}, err
 	}
