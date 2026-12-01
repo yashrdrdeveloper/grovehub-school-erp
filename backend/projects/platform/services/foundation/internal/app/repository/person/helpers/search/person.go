@@ -16,13 +16,13 @@ var PersonConfig = coresearch.Config{
 	SearchExpression: query.SearchDetailsExpression,
 	CursorExpression: "p.gid",
 	ScalarFields: map[string]coresearch.ScalarField{
-		"gid":                    {Expression: query.GIDTextExpression},
-		"firstName":              {Expression: query.FirstNameExpression},
-		"middleName":             {Expression: query.MiddleNameExpression},
-		"lastName":               {Expression: query.LastNameExpression},
-		"status":                 {Expression: query.StatusExpression},
-		"createdAt":              {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
-		"updatedAt":              {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
+		"gid":        {Expression: query.GIDTextExpression},
+		"firstName":  {Expression: query.FirstNameExpression},
+		"middleName": {Expression: query.MiddleNameExpression},
+		"lastName":   {Expression: query.LastNameExpression},
+		"status":     {Expression: query.StatusExpression},
+		"createdAt":  {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
+		"updatedAt":  {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
 	},
 	RelationFields: map[string]coresearch.RelationField{
 		"contacts.email":         contactSearchField(entity.ContactTypeEmail),
@@ -33,11 +33,11 @@ var PersonConfig = coresearch.Config{
 		"contacts.verifiedPhone": contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
 	},
 	SortFields: map[string]coresearch.SortField{
-		"gid":                    {Expression: "p.gid", Cast: "::uuid"},
-		"firstName":              {Expression: query.FirstNameExpression, Cast: "::text"},
-		"lastName":               {Expression: query.LastNameExpression, Cast: "::text"},
-		"createdAt":              {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
-		"updatedAt":              {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
+		"gid":       {Expression: "p.gid", Cast: "::uuid"},
+		"firstName": {Expression: query.FirstNameExpression, Cast: "::text"},
+		"lastName":  {Expression: query.LastNameExpression, Cast: "::text"},
+		"createdAt": {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
+		"updatedAt": {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
 	},
 }
 

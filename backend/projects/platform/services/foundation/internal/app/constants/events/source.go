@@ -1,13 +1,13 @@
 package events
 
 const (
-	Source = "foundation"
+	Source      = "foundation"
 	AssetPerson = "PERSON"
 
-	EventIDMetadata = "event-id"
-	EventTypeMetadata = "event-type"
-	SourceMetadata = "source"
+	EventIDMetadata    = "event-id"
+	EventTypeMetadata  = "event-type"
+	SourceMetadata     = "source"
 	ScopeLevelMetadata = "scope-level"
-	ProjectIDMetadata = "project-id"
-	TenantIDMetadata = "tenant-id"
+	ProjectIDMetadata  = "project-id"
+	TenantIDMetadata   = "tenant-id"
 )

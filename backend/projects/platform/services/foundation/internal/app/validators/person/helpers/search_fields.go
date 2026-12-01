@@ -12,18 +12,18 @@ import (
 // Person owns the allowed fields and their normalizers, not generic
 // operator mechanics or filter iteration.
 var personSearchFields = map[string]coresearch.FieldSpec{
-	searchfield.GID: equalitySearchField(normalizeGIDSearchValue),
-	searchfield.FirstName: nameSearchField(),
-	searchfield.MiddleName: nameSearchField(),
-	searchfield.LastName: nameSearchField(),
-	searchfield.Status: equalitySearchField(normalizeStatusSearchValue),
-	searchfield.CreatedAt: timeSearchField(),
-	searchfield.UpdatedAt: timeSearchField(),
-	searchfield.Email: contactSearchField(normalizeEmailSearchValue),
-	searchfield.PrimaryEmail: contactSearchField(normalizeEmailSearchValue),
+	searchfield.GID:           equalitySearchField(normalizeGIDSearchValue),
+	searchfield.FirstName:     nameSearchField(),
+	searchfield.MiddleName:    nameSearchField(),
+	searchfield.LastName:      nameSearchField(),
+	searchfield.Status:        equalitySearchField(normalizeStatusSearchValue),
+	searchfield.CreatedAt:     timeSearchField(),
+	searchfield.UpdatedAt:     timeSearchField(),
+	searchfield.Email:         contactSearchField(normalizeEmailSearchValue),
+	searchfield.PrimaryEmail:  contactSearchField(normalizeEmailSearchValue),
 	searchfield.VerifiedEmail: contactSearchField(normalizeEmailSearchValue),
-	searchfield.Phone: contactSearchField(normalizePhoneSearchFieldValue),
-	searchfield.PrimaryPhone: contactSearchField(normalizePhoneSearchFieldValue),
+	searchfield.Phone:         contactSearchField(normalizePhoneSearchFieldValue),
+	searchfield.PrimaryPhone:  contactSearchField(normalizePhoneSearchFieldValue),
 	searchfield.VerifiedPhone: contactSearchField(normalizePhoneSearchFieldValue),
 }
 

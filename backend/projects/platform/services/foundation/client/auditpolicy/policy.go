@@ -8,10 +8,10 @@ import (
 )
 
 const (
-	Source = events.Source
+	Source      = events.Source
 	AssetPerson = events.AssetPerson
-	Created = string(events.Created)
-	Updated = string(events.Updated)
+	Created     = string(events.Created)
+	Updated     = string(events.Updated)
 	Deactivated = string(events.Deactivated)
 )
 

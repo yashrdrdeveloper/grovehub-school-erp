@@ -15,7 +15,7 @@ func (controller *PersonController) Search(writer http.ResponseWriter, request *
 	helpers.Run(writer, request, corepipeline.StructConfig[persondto.SearchPersonsRequest, coresearch.Result[persondto.Person]]{
 		Rules:              controller.validator.SearchRules(),
 		InvalidRequestBody: personerror.InvalidPersonSearch,
-		InvalidQuery: personerror.InvalidPersonSearch,
+		InvalidQuery:       personerror.InvalidPersonSearch,
 		Fallback:           personerror.PersonSearchFailed,
 		Service: func(ctx context.Context, input persondto.SearchPersonsRequest) (corepipeline.Result[coresearch.Result[persondto.Person]], error) {
 			result, err := controller.service.Search(ctx, input)

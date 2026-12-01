@@ -16,13 +16,13 @@ func (repository *PersonRepository) Update(ctx context.Context, person entity.Pe
 		Model(&entity.Person{}).
 		Where(query.ByGIDAndVersion, person.GID, expectedVersion).
 		Updates(map[string]any{
-			query.ColumnFirstName:      person.FirstName,
-			query.ColumnMiddleName:     person.MiddleName,
-			query.ColumnLastName:       person.LastName,
-			query.ColumnStatus:         person.Status,
-			query.ColumnVersion:        person.Version,
-			query.ColumnSearchDetails:  person.SearchDetails,
-			query.ColumnUpdatedAt:      person.UpdatedAt,
+			query.ColumnFirstName:     person.FirstName,
+			query.ColumnMiddleName:    person.MiddleName,
+			query.ColumnLastName:      person.LastName,
+			query.ColumnStatus:        person.Status,
+			query.ColumnVersion:       person.Version,
+			query.ColumnSearchDetails: person.SearchDetails,
+			query.ColumnUpdatedAt:     person.UpdatedAt,
 		})
 	if result.Error != nil {
 		return personerrorshelpers.MapPersonWriteError(result.Error)

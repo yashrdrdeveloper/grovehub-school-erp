@@ -9,11 +9,11 @@ const (
 )
 
 const (
-	ColumnPersonGID        = "person_gid"
-	ColumnType             = "type"
-	ColumnNormalizedValue  = "normalized_value"
-	ColumnValue            = "value"
-	ColumnIsPrimary        = "is_primary"
-	ColumnIsVerified       = "is_verified"
-	ColumnUpdatedAt        = "updated_at"
+	ColumnPersonGID       = "person_gid"
+	ColumnType            = "type"
+	ColumnNormalizedValue = "normalized_value"
+	ColumnValue           = "value"
+	ColumnIsPrimary       = "is_primary"
+	ColumnIsVerified      = "is_verified"
+	ColumnUpdatedAt       = "updated_at"
 )

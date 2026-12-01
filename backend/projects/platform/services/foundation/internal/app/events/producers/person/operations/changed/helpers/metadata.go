@@ -9,6 +9,6 @@ func ChangedMetadata(eventID string) map[string]string {
 	return map[string]string{
 		foundationevents.EventIDMetadata:   eventID,
 		foundationevents.EventTypeMetadata: personevents.ChangedType,
-		foundationevents.SourceMetadata:     personevents.Source,
+		foundationevents.SourceMetadata:    personevents.Source,
 	}
 }

@@ -14,7 +14,7 @@ func (controller *PersonController) Create(writer http.ResponseWriter, request *
 	helpers.Run(writer, request, corepipeline.StructConfig[persondto.CreatePersonRequest, persondto.Person]{
 		Rules:              controller.validator.CreateRules(),
 		InvalidRequestBody: personerror.InvalidPersonRequest,
-		InvalidQuery: personerror.InvalidPersonRequest,
+		InvalidQuery:       personerror.InvalidPersonRequest,
 		Fallback:           personerror.PersonCreateFailed,
 		Service: func(ctx context.Context, input persondto.CreatePersonRequest) (corepipeline.Result[persondto.Person], error) {
 			person, created, err := controller.service.Create(ctx, input)

@@ -16,7 +16,7 @@ import (
 
 type PersonProducer struct {
 	pipeline eventpipelines.Pipeline
-	audit auditclient.Client
+	audit    auditclient.Client
 }
 
 var _ eventproducers.ChangedProducer = (*PersonProducer)(nil)

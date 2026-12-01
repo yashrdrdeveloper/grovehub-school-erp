@@ -15,7 +15,7 @@ func (controller *PersonController) Update(writer http.ResponseWriter, request *
 		Rules:              controller.validator.UpdateRules(),
 		InvalidParams:      personerror.InvalidPersonGID,
 		InvalidRequestBody: personerror.InvalidPersonRequest,
-		InvalidQuery: personerror.InvalidPersonRequest,
+		InvalidQuery:       personerror.InvalidPersonRequest,
 		Fallback:           personerror.PersonUpdateFailed,
 		Service: func(ctx context.Context, input persondto.UpdatePersonRequest) (corepipeline.Result[persondto.Person], error) {
 			person, err := controller.service.Update(ctx, input)

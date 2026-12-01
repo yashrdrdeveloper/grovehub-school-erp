@@ -13,7 +13,7 @@ import (
 func (controller *PersonController) GetByGID(writer http.ResponseWriter, request *http.Request) {
 	helpers.Run(writer, request, corepipeline.StructConfig[persondto.GetPersonByGIDRequest, persondto.Person]{
 		InvalidParams: personerror.InvalidPersonGID,
-		InvalidQuery: personerror.InvalidPersonRequest,
+		InvalidQuery:  personerror.InvalidPersonRequest,
 		Fallback:      personerror.PersonReadFailed,
 		Service: func(ctx context.Context, input persondto.GetPersonByGIDRequest) (corepipeline.Result[persondto.Person], error) {
 			person, err := controller.service.GetByGID(ctx, input)

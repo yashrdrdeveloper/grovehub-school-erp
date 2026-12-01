@@ -7,7 +7,7 @@ import (
 )
 
 type PersonController struct {
-	service foundationservices.PersonService
+	service   foundationservices.PersonService
 	validator foundationvalidators.PersonValidator
 }
 

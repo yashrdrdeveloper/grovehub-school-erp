@@ -13,7 +13,7 @@ import (
 func (controller *PersonController) Deactivate(writer http.ResponseWriter, request *http.Request) {
 	helpers.Run(writer, request, corepipeline.StructConfig[persondto.DeactivatePersonRequest, persondto.Person]{
 		InvalidParams: personerror.InvalidPersonGID,
-		InvalidQuery: personerror.InvalidPersonRequest,
+		InvalidQuery:  personerror.InvalidPersonRequest,
 		Fallback:      personerror.PersonUpdateFailed,
 		Service: func(ctx context.Context, input persondto.DeactivatePersonRequest) (corepipeline.Result[persondto.Person], error) {
 			person, err := controller.service.Deactivate(ctx, input)

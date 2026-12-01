@@ -46,7 +46,6 @@ func buildContactGroup(
 	return contacts
 }
 
-
 // AssociateContacts applies Person ownership and audit timestamps to separate Contact entities.
 func AssociateContacts(person entity.Person, contacts []entity.Contact) []entity.Contact {
 	associated := CopyContacts(contacts)
