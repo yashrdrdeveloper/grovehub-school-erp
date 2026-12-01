@@ -25,27 +25,27 @@ import (
 )
 
 type controllerGraph struct {
-	capabilityController capabilityprotected.CapabilityController
-	publicAuth       authpublic.AuthenticationController
-	protectedAuth    authprotected.AuthenticationController
-	publicActivation activationpublic.ActivationController
-	protectedAccount accountprotected.AccountController
-	roleController roleprotected.RoleController
+	capabilityController  capabilityprotected.CapabilityController
+	publicAuth            authpublic.AuthenticationController
+	protectedAuth         authprotected.AuthenticationController
+	publicActivation      activationpublic.ActivationController
+	protectedAccount      accountprotected.AccountController
+	roleController        roleprotected.RoleController
 	accountroleController accountroleprotected.AccountRoleController
-	approvalController approvalprotected.ApprovalController
+	approvalController    approvalprotected.ApprovalController
 }
 
 func (b *builder) newControllers(services serviceGraph) controllerGraph {
 	manager := cookieimpl.New()
 	return controllerGraph{
-		capabilityController: capabilityimpl.New(services.capabilities),
-		publicAuth:       authpublicimpl.New(services.auth, manager),
-		protectedAuth:    authprotectedimpl.New(services.auth, manager),
-		publicActivation: activationpublicimpl.New(services.account, manager),
-		protectedAccount: accountprotectedimpl.NewWithProfile(services.account, services.catalog, personprofile.New(services.account, b.foundation, services.policy)),
-		roleController: roleprotectedimpl.New(services.roles),
+		capabilityController:  capabilityimpl.New(services.capabilities),
+		publicAuth:            authpublicimpl.New(services.auth, manager),
+		protectedAuth:         authprotectedimpl.New(services.auth, manager),
+		publicActivation:      activationpublicimpl.New(services.account, manager),
+		protectedAccount:      accountprotectedimpl.NewWithProfile(services.account, services.catalog, personprofile.New(services.account, b.foundation, services.policy)),
+		roleController:        roleprotectedimpl.New(services.roles),
 		accountroleController: accountroleprotectedimpl.New(services.accountRoles),
-		approvalController: approvalprotectedimpl.NewWithMutations(services.approvalReads, services.approvalMutations, services.approvalExecutor),
+		approvalController:    approvalprotectedimpl.NewWithMutations(services.approvalReads, services.approvalMutations, services.approvalExecutor),
 	}
 }
 

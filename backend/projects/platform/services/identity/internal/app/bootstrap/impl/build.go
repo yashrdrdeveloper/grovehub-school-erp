@@ -16,6 +16,7 @@ import (
 	"grovehub/services/identity/internal/app/bootstrap/constants"
 	"grovehub/services/identity/internal/app/bootstrap/helpers"
 	configimpl "grovehub/services/identity/internal/app/config/impl"
+	"grovehub/services/identity/internal/app/repository/schema"
 	securityimpl "grovehub/services/identity/internal/app/services/security/impl"
 	infrastructure "grovehub/services/infrastructure/client/messaging"
 	integrationclient "grovehub/services/integration/client/connection"
@@ -55,12 +56,12 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := helpers.ValidateConfig(settings, true); err != nil {
+	if err := helpers.ValidateConfig(settings); err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), constants.SchemaCheckTimeout)
 	defer cancel()
-	if err := checkSchema(ctx, b.db); err != nil {
+	if err := schema.Check(ctx, b.db); err != nil {
 		return nil, err
 	}
 	b.audit = audit.NewProducer(b.events, auditpolicy.Policy())
@@ -68,12 +69,12 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	services := b.newServices(repositories, settings)
 	controllers := b.newControllers(services)
 	module := &runtime{
-		logger:   b.logger,
-		routes:   controllers,
+		logger:         b.logger,
+		routes:         controllers,
 		projectCatalog: b.newProjectControllers(repositories),
-		client:   b.newClient(controllers),
-		verifier: securityimpl.New(repositories.accounts, repositories.sessions, settings.AdminIDs),
-		policy: services.policy,
+		client:         b.newClient(controllers),
+		verifier:       securityimpl.New(repositories.accounts, repositories.sessions, settings.AdminIDs),
+		policy:         services.policy,
 	}
 	module.startWorkers(services.worker)
 	return module, nil

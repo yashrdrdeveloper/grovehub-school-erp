@@ -1,25 +1,21 @@
 package helpers
 
 import (
-	"errors"
-	"net/url"
-
-	"grovehub/services/identity/internal/app/bootstrap/constants"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/config"
+	"grovehub/services/identity/internal/app/config/constants"
+	confighelpers "grovehub/services/identity/internal/app/config/helpers"
 )
 
-// ValidateConfig preserves runtime startup requirements independently of wiring.
-func ValidateConfig(settings config.Config, approvalEnabled bool) error {
-	if len(settings.EncryptionKey) != 32 {
-		return errors.New(constants.EncryptionKeyRequired)
+// ValidateConfig enforces runtime requirements before any worker is started.
+func ValidateConfig(settings config.Config) error {
+	switch {
+	case utils.IsNotEqual(len(settings.EncryptionKey), constants.KeySize):
+		return constants.ErrEncryptionKey
+	case !confighelpers.TrustedProofURL(settings.SetupURL):
+		return constants.ErrSetupURL
+	case !confighelpers.TrustedProofURL(settings.ResetURL):
+		return constants.ErrResetURL
 	}
-
-	if approvalEnabled {
-		link, err := url.Parse(settings.SetupURL)
-		if err != nil || link.Scheme != "https" || link.Hostname() == "" || link.User != nil || link.Fragment != "" {
-			return errors.New(constants.TrustedSetupRequired)
-		}
-	}
-
 	return nil
 }

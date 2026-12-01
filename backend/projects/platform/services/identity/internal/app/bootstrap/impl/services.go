@@ -88,12 +88,12 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	authentication = authimpl.NewOnboarding(authentication, proofs)
 	authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, b.audit)
 	return serviceGraph{
-		capabilities: capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
-		approvalExecutor: b.newApprovalExecutor(repositories, reader, authorizer, gate, accountMapper, accountEvents, approved),
-		accountRoles: accountroleimpl.New(repositories.accountRoles, authorizer),
-		approvalReads: approvalimpl.NewReader(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),
+		capabilities:      capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
+		approvalExecutor:  b.newApprovalExecutor(repositories, reader, authorizer, gate, accountMapper, accountEvents, approved),
+		accountRoles:      accountroleimpl.New(repositories.accountRoles, authorizer),
+		approvalReads:     approvalimpl.NewReader(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),
 		approvalMutations: approvalimpl.New(repositories.approval, repositories.authority, authorizer, repositories.authorization, reader, repositories.roles, repositories.accountRoles),
-		account: accountimpl.NewGuarded(accounts, policy), auth: authentication, worker: worker,
+		account:           accountimpl.NewGuarded(accounts, policy), auth: authentication, worker: worker,
 		policy: policy, catalog: catalog.New(repositories.catalog, policy),
 		authorization: authorizer, registry: registryimpl.New(repositories.registry),
 		roles: roleimpl.NewAudited(repositories.roles, authorizer, repositories.authority, repositories.draftInspector, metadataproducer.New(b.audit)),

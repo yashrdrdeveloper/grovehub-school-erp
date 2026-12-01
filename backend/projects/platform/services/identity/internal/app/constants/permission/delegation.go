@@ -4,7 +4,7 @@ package permission
 type DelegationScope string
 
 const (
-	PlatformOnly DelegationScope = "PLATFORM_ONLY"
+	PlatformOnly    DelegationScope = "PLATFORM_ONLY"
 	TenantDelegable DelegationScope = "TENANT_DELEGABLE"
 )
 
@@ -14,7 +14,6 @@ func CanDelegateToTenant(code Code) bool {
 	definition, known := Find(code)
 	return known && definition.Delegation == TenantDelegable
 }
-
 
 // MaxRolePermissions bounds input independently of the built-in catalog size.
 const MaxRolePermissions = 500

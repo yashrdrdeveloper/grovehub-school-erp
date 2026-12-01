@@ -194,3 +194,7 @@ Check all actual callers before removing or renaming interfaces. Path inventory 
 - Independent Identity formatting, annotation generation and build, full platform and consumer builds verified; OpenAPI/docs accurate.
 - All 464 baseline file dispositions closed or replaced with traceable new paths; architecture and test coverage reported separately.
 - Test expansion and measured 100% coverage target completed only in P10; no fabricated pass/coverage result.
+
+## Verification checkpoint after Batch 2
+
+Independent production Identity compilation and annotation generation passed on 8f84132c (CI 46733869778). Platform executable compilation passed (CI 46733869750); the relocated operator test/coverage gate failed. Legacy rbacmigration test imports remain a P10 blocker. Batch 3 separates configuration parsing and validation, moves startup schema checks into repository ownership, and adds all four receipt tables to readiness. Existing test coverage is not established.

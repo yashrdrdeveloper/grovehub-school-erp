@@ -14,5 +14,4 @@ var (
 	ErrIntegrationRequired = errors.New("identity requires Integration")
 	ErrEventStoreRequired  = errors.New("identity requires Infrastructure event store")
 	ErrTenantStateRequired = errors.New("identity requires authoritative tenant state")
-	ErrSchemaRequired      = errors.New("identity schema migrations required")
 )

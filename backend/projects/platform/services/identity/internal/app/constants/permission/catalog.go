@@ -33,11 +33,11 @@ const (
 )
 
 type Definition struct {
-	Module string
+	Module     string
 	Delegation DelegationScope
-	Code    Code
-	Name    string
-	Feature feature.Code
+	Code       Code
+	Name       string
+	Feature    feature.Code
 }
 
 func Catalog() []Definition {

@@ -10,7 +10,7 @@ const MaxPerRole = 64
 var pattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
 
 type Definition struct {
-	Code Code `json:"code"`
+	Code Code   `json:"code"`
 	Name string `json:"name"`
 }
 

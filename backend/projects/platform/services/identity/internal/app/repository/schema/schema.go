@@ -1,0 +1,29 @@
+package schema
+
+import (
+	"context"
+	"fmt"
+
+	"gorm.io/gorm"
+
+	"grovehub/libs/core/utils"
+	"grovehub/services/identity/internal/app/repository/schema/constants"
+)
+
+// Check is a read-only readiness check; the composition root owns its deadline.
+// Full schema/index/constraint parity is an integration verification gate.
+func Check(ctx context.Context, db *gorm.DB) error {
+	if utils.IsNull(ctx) || utils.IsNull(db) {
+		return constants.ErrRequired
+	}
+	for _, table := range constants.Tables() {
+		var exists bool
+		if err := db.WithContext(ctx).Raw(constants.ExistsQuery, table).Scan(&exists).Error; err != nil {
+			return fmt.Errorf("%w: %s: %w", constants.ErrRequired, table, err)
+		}
+		if !exists {
+			return fmt.Errorf("%w: %s", constants.ErrRequired, table)
+		}
+	}
+	return nil
+}

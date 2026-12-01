@@ -2,6 +2,7 @@ package impl
 
 import (
 	coredatabase "grovehub/libs/core/database"
+	projectcatalogclient "grovehub/services/identity/client/projectcatalog"
 	producerimpl "grovehub/services/identity/internal/app/events/producers/approval/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
@@ -23,7 +24,6 @@ import (
 	invitationimpl "grovehub/services/identity/internal/app/repository/invitation/impl"
 	passwordtokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	passwordtokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
-	projectcatalogclient "grovehub/services/identity/client/projectcatalog"
 	projectcatalogrepo "grovehub/services/identity/internal/app/repository/projectcatalog"
 	projectcatalogimpl "grovehub/services/identity/internal/app/repository/projectcatalog/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
@@ -68,33 +68,33 @@ type repositories struct {
 
 func (b *builder) newRepository() repositories {
 	return repositories{
-		accountRoles:  accountroleimpl.New(b.db),
-		approval:      approvalimpl.New(b.db, producerimpl.New(b.audit)),
-		approvalReads: approvalimpl.NewReader(b.db),
-		authority:     authorityimpl.New(b.db),
-		accounts:      accountimpl.New(b.db),
-		authorization: authorizationimpl.New(b.db),
-		registry:      registryimpl.New(b.db),
-		roles:         roleimpl.New(b.db),
-		credentials:   credentialimpl.New(b.db),
-		sessions:      sessionimpl.New(b.db),
-		tokens:        passwordtokenimpl.New(b.db),
-		mail:          invitationimpl.New(b.db, b.audit),
-		unit:          coredatabase.NewUnitOfWork(b.db),
-		registration: accountimpl.NewRegistrationWriter(b.db),
-		setup: accountimpl.NewSetupWriter(b.db),
-		metadata: accountimpl.NewMetadataWriter(b.db),
-		status: accountimpl.NewStatusWriter(b.db),
-		readiness: policyimpl.NewReadiness(b.db),
-		capabilities: capabilityimpl.New(b.db),
-		cooldown: invitationimpl.NewCooldownReader(b.db),
-		catalog: roleimpl.NewCatalogReader(b.db),
-		draftInspector: roleimpl.NewDraftInspector(b.db),
-		draftWriter: roleimpl.NewDraftWriter(b.db),
-		roleLifecycle: roleimpl.NewLifecycleWriter(b.db),
+		accountRoles:     accountroleimpl.New(b.db),
+		approval:         approvalimpl.New(b.db, producerimpl.New(b.audit)),
+		approvalReads:    approvalimpl.NewReader(b.db),
+		authority:        authorityimpl.New(b.db),
+		accounts:         accountimpl.New(b.db),
+		authorization:    authorizationimpl.New(b.db),
+		registry:         registryimpl.New(b.db),
+		roles:            roleimpl.New(b.db),
+		credentials:      credentialimpl.New(b.db),
+		sessions:         sessionimpl.New(b.db),
+		tokens:           passwordtokenimpl.New(b.db),
+		mail:             invitationimpl.New(b.db, b.audit),
+		unit:             coredatabase.NewUnitOfWork(b.db),
+		registration:     accountimpl.NewRegistrationWriter(b.db),
+		setup:            accountimpl.NewSetupWriter(b.db),
+		metadata:         accountimpl.NewMetadataWriter(b.db),
+		status:           accountimpl.NewStatusWriter(b.db),
+		readiness:        policyimpl.NewReadiness(b.db),
+		capabilities:     capabilityimpl.New(b.db),
+		cooldown:         invitationimpl.NewCooldownReader(b.db),
+		catalog:          roleimpl.NewCatalogReader(b.db),
+		draftInspector:   roleimpl.NewDraftInspector(b.db),
+		draftWriter:      roleimpl.NewDraftWriter(b.db),
+		roleLifecycle:    roleimpl.NewLifecycleWriter(b.db),
 		assignmentWriter: accountroleimpl.NewWriter(b.db),
-		administrator: authorityimpl.NewAdministratorReader(b.db),
-		projectCatalog: projectcatalogimpl.New(b.db),
+		administrator:    authorityimpl.NewAdministratorReader(b.db),
+		projectCatalog:   projectcatalogimpl.New(b.db),
 		projectLifecycle: projectcatalogimpl.NewLifecycle(b.db, b.tenantState),
 		projectProvision: projectcatalogimpl.NewProvisioner(b.db, b.tenantState),
 	}

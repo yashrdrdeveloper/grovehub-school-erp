@@ -20,7 +20,7 @@ func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platfor
 			return map[string]command.Command{
 				constants.BootstrapAdminCommand: bootstrapadmin.New(),
 				constants.MailReconcileCommand:  mailreconcile.New(db),
-				constants.RBACProvisionCommand:    rbacprovision.New(),
+				constants.RBACProvisionCommand:  rbacprovision.New(),
 			}
 		},
 		MigrationPlan: platformbootstrap.Migration[*gorm.DB]{

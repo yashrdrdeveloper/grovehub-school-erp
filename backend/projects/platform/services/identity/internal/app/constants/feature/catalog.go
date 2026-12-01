@@ -13,8 +13,8 @@ const (
 
 type Definition struct {
 	Module string
-	Code Code
-	Name string
+	Code   Code
+	Name   string
 }
 
 func Catalog() []Definition {

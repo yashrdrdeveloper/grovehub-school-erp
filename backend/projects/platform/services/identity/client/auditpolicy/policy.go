@@ -6,25 +6,25 @@ import (
 )
 
 const (
-	Source = "identity"
-	AssetAccount = "ACCOUNT"
-	LoginFailed = "LOGIN_FAILED"
-	LoginSucceeded = "LOGIN_SUCCEEDED"
-	PasswordReset = "PASSWORD_RESET"
-	PasswordChanged = "PASSWORD_CHANGED"
-	Logout = "LOGOUT"
-	LogoutAll = "LOGOUT_ALL"
-	SessionRevoked = "SESSION_REVOKED"
-	Reauthenticated = "REAUTHENTICATED"
+	Source                 = "identity"
+	AssetAccount           = "ACCOUNT"
+	LoginFailed            = "LOGIN_FAILED"
+	LoginSucceeded         = "LOGIN_SUCCEEDED"
+	PasswordReset          = "PASSWORD_RESET"
+	PasswordChanged        = "PASSWORD_CHANGED"
+	Logout                 = "LOGOUT"
+	LogoutAll              = "LOGOUT_ALL"
+	SessionRevoked         = "SESSION_REVOKED"
+	Reauthenticated        = "REAUTHENTICATED"
 	ReauthenticationFailed = "REAUTHENTICATION_FAILED"
 )
 
 func Policy() producer.Policy {
 	return producer.Policy{
-		Source: Source,
+		Source:           Source,
 		ValidateActivity: ValidateActivity,
-		SubjectAccount: subjectAccount,
-		ProjectEvent: ProjectEvent,
+		SubjectAccount:   subjectAccount,
+		ProjectEvent:     ProjectEvent,
 	}
 }
 

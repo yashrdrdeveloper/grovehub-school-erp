@@ -35,7 +35,7 @@ func projectInvitation(input producer.Event) (producer.Projection, bool) {
 	}
 	return producer.Projection{
 		TenantID: data.TenantID, Source: Source, AssetType: "INVITATION",
-		Operation: data.Operation, AssetVersion: int64(data.Attempt)+1,
+		Operation: data.Operation, AssetVersion: int64(data.Attempt) + 1,
 		SubjectAccountID: &data.AccountID, Data: details,
 	}, true
 }

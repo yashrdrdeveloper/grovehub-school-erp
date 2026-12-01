@@ -1,7 +1,6 @@
 package impl
 
 import (
-	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	accountproducer "grovehub/services/identity/internal/app/events/producers/account"
 	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
@@ -13,6 +12,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
+	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	"grovehub/services/identity/internal/app/services/role/operations/lifecycle"
 )
 
@@ -21,11 +21,11 @@ func (b *builder) newApprovalExecutor(repositories repositories, reader accountr
 	readiness := repositories.readiness
 	effects := approvalimpl.Effects{
 		PendingInvitation: approved,
-		Audit: resourceproducer.New(b.audit),
-		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, reader, repositories.status, repositories.accountRoles, repositories.sessions, mapper, events),
-		RoleLifecycle: lifecycle.New(guard, repositories.roleLifecycle),
-		Permissions: repositories.draftWriter,
-		Assignment: replace.New(guard, repositories.assignmentWriter),
+		Audit:             resourceproducer.New(b.audit),
+		AccountLifecycle:  transition.NewNormalized(guard, readiness, authorizer, reader, repositories.status, repositories.accountRoles, repositories.sessions, mapper, events),
+		RoleLifecycle:     lifecycle.New(guard, repositories.roleLifecycle),
+		Permissions:       repositories.draftWriter,
+		Assignment:        replace.New(guard, repositories.assignmentWriter),
 	}
 	executor := approvalimpl.NewExecutor(repositories.approval, repositories.authority, guard, readiness, authorizer, repositories.authorization, reader, repositories.roles, repositories.accountRoles, effects)
 	return cutover.Wrap(gate, executor)
