@@ -7,6 +7,9 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/services/audit/internal/app/bootstrap"
+	protected "grovehub/services/audit/internal/app/controller/activity/protected"
+	activitycontroller "grovehub/services/audit/internal/app/controller/activity/protected/impl"
+	activityservice "grovehub/services/audit/internal/app/services/activity"
 	projectcontroller "grovehub/services/audit/internal/app/controller/projectactivity/restricted/impl"
 	receiptcontroller "grovehub/services/audit/internal/app/controller/receipt/restricted/impl"
 	projectrepo "grovehub/services/audit/internal/app/repository/projectactivity/impl"
@@ -16,6 +19,10 @@ import (
 	receiptservice "grovehub/services/audit/internal/app/services/receipt/impl"
 	"grovehub/libs/platform/authorization"
 )
+
+func newActivityController(service activityservice.Service) protected.ActivityController {
+	return activitycontroller.New(service)
+}
 
 // RegisterHTTP composes protected and independently authorized restricted routes.
 // The audit database must already be migrated; runtime never creates tables.

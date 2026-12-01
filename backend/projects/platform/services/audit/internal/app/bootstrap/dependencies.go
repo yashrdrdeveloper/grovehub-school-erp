@@ -1,11 +1,12 @@
 package bootstrap
 
 import (
+	"log/slog"
+
 	"gorm.io/gorm"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/session"
 	"grovehub/services/infrastructure/client/messaging"
-	"log/slog"
 )
 
 // Dependencies specifies the typed inputs needed to construct the service runtime.
