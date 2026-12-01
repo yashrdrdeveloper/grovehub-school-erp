@@ -29,7 +29,7 @@ func Validate(kind string, raw []byte) (coreevents.Envelope[dto.Projection], err
 	}
 
 	for _, id := range []*string{data.ActorID, data.PersonID, data.SubjectAccountID} {
-		if id != nil && utils.IsInvalidUUID(*id) {
+		if utils.IsNotNull(id) && utils.IsInvalidUUID(*id) {
 			return event, events.ErrInvalidEvent
 		}
 	}
@@ -38,7 +38,7 @@ func Validate(kind string, raw []byte) (coreevents.Envelope[dto.Projection], err
 	var details map[string]any
 	decoder := json.NewDecoder(bytes.NewReader(data.Data))
 	decoder.UseNumber()
-	if !json.Valid(data.Data) || decoder.Decode(&details) != nil || details == nil {
+	if !json.Valid(data.Data) || decoder.Decode(&details) != nil || utils.IsNull(details) {
 		return event, events.ErrInvalidEvent
 	}
 	projected, err := json.Marshal(details)

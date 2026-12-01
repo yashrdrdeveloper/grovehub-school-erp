@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"grovehub/libs/core/utils"
 	"encoding/json"
 
 	"grovehub/services/audit/internal/app/constants/events"
@@ -11,7 +12,7 @@ import (
 
 // ProjectPayload applies the owning service's policy before storage projection.
 func ProjectPayload(event dto.Event, policy dto.Policy) ([]byte, error) {
-	if policy.Source == "" {
+	if utils.IsEmpty(policy.Source) {
 		return nil, validator.ErrInvalidEvent
 	}
 
@@ -32,15 +33,15 @@ func projectOccurrence(event dto.Event, policy dto.Policy) ([]byte, error) {
 	supplied := envelope.Data.SubjectAccountID
 	envelope.Data.SubjectAccountID = ""
 
-	if policy.ValidateActivity == nil || !policy.ValidateActivity(envelope.Data) {
+	if utils.IsNull(policy.ValidateActivity) || !policy.ValidateActivity(envelope.Data) {
 		return nil, validator.ErrInvalidEvent
 	}
 
-	if policy.SubjectAccount != nil {
+	if utils.IsNotNull(policy.SubjectAccount) {
 		envelope.Data.SubjectAccountID = policy.SubjectAccount(envelope.Data)
 	}
 
-	if supplied != "" && supplied != envelope.Data.SubjectAccountID {
+	if utils.IsNotEmpty(supplied) && supplied != envelope.Data.SubjectAccountID {
 		return nil, validator.ErrInvalidEvent
 	}
 
@@ -58,7 +59,7 @@ func projectVersioned(event dto.Event, policy dto.Policy) ([]byte, error) {
 		return nil, err
 	}
 
-	if policy.ProjectEvent == nil {
+	if utils.IsNull(policy.ProjectEvent) {
 		return nil, validator.ErrInvalidEvent
 	}
 

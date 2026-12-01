@@ -18,9 +18,9 @@ func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
 
 	data := event.Data
 	if event.EventID != data.OccurrenceID || event.AggregateID != data.AssetID ||
-		(data.ActorID != "" && utils.IsInvalidUUID(data.ActorID)) ||
-		(data.PersonID != "" && utils.IsInvalidUUID(data.PersonID)) ||
-		(data.SubjectAccountID != "" && utils.IsInvalidUUID(data.SubjectAccountID)) ||
+		(utils.IsNotEmpty(data.ActorID) && utils.IsInvalidUUID(data.ActorID)) ||
+		(utils.IsNotEmpty(data.PersonID) && utils.IsInvalidUUID(data.PersonID)) ||
+		(utils.IsNotEmpty(data.SubjectAccountID) && utils.IsInvalidUUID(data.SubjectAccountID)) ||
 		data.AssetVersion < 0 || !helpers.ValidTenantID(data.TenantID) ||
 		data.OccurredAt.IsZero() || !event.OccurredAt.Equal(data.OccurredAt) ||
 		!helpers.ValidSource(data.Source) ||

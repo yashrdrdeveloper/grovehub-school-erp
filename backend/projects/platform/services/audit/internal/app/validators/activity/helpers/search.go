@@ -1,43 +1,17 @@
 package helpers
 
 import (
+	"grovehub/services/audit/internal/app/constants/data/fields"
+	"grovehub/libs/core/utils"
 	coresearch "grovehub/libs/core/search"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/validators/activity/constants"
 )
 
-func sortFields() map[string]coresearch.CursorValueValidator {
-	return map[string]coresearch.CursorValueValidator{
-		"occurredAt": coresearch.ValidateTimeCursor,
-		"ingestedAt": coresearch.ValidateTimeCursor,
-		"auditId":    ValidateID,
-		"assetType":  coresearch.ValidateNonEmptyCursor,
-		"operation":  coresearch.ValidateNonEmptyCursor,
-		"source":     coresearch.ValidateNonEmptyCursor,
-		"auditType":  coresearch.ValidateNonEmptyCursor,
-	}
-}
-
-func filterFields() map[string]coresearch.FieldSpec {
-	fields := map[string]coresearch.FieldSpec{}
-
-	for _, field := range []string{"auditId", "assetId", "actorId", "personId", "subjectAccountId", "occurrenceId"} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.EqualityOperators(), Normalizer: NormalizeID}
-	}
-	for _, field := range []string{"assetType", "auditType", "source", "operation"} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.TextOperators(), Normalizer: NormalizeText}
-	}
-	for _, field := range []string{"occurredAt", "ingestedAt"} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.TimeOperators(), Normalizer: NormalizeTime}
-	}
-
-	return fields
-}
-
 func Normalize(input dto.Search) (coresearch.Query[string], error) {
 	invalid := definitions.ErrInvalidSearch
-	if input.Scope != "" && input.Scope != constants.ScopeMe {
+	if utils.IsNotEmpty(input.Scope) && input.Scope != constants.ScopeMe {
 		return coresearch.Query[string]{}, invalid
 	}
 
@@ -51,8 +25,8 @@ func Normalize(input dto.Search) (coresearch.Query[string], error) {
 		return coresearch.Query[string]{}, invalid
 	}
 
-	fields := sortFields()
-	sorts, err := coresearch.NormalizeSorts(input.Sort, coresearch.QuerySort{Field: "occurredAt", Direction: coresearch.DirectionDescending}, fields, constants.MaxSorts, invalid)
+	sortValidators := sortFields()
+	sorts, err := coresearch.NormalizeSorts(input.Sort, coresearch.QuerySort{Field: fields.OccurredAt, Direction: coresearch.DirectionDescending}, sortValidators, constants.MaxSorts, invalid)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
@@ -62,7 +36,7 @@ func Normalize(input dto.Search) (coresearch.Query[string], error) {
 		return coresearch.Query[string]{}, err
 	}
 
-	cursor, err := coresearch.NormalizeMultiCursor(input.PageInfo.Cursor, sorts, fields, ValidateID, invalid)
+	cursor, err := coresearch.NormalizeMultiCursor(input.PageInfo.Cursor, sorts, sortValidators, ValidateID, invalid)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}

@@ -15,9 +15,9 @@ import (
 var operation = regexp.MustCompile(constants.OperationPattern)
 
 func ValidInput(input dto.Input) bool {
-	return utils.ValidateUUID(input.EventID) == nil && utils.ValidateUUID(input.ActorID) == nil &&
-		utils.ValidateUUID(input.ResourceID) == nil && operation.MatchString(input.Operation) &&
-		(input.CorrelationID == nil || utils.ValidateUUID(*input.CorrelationID) == nil) &&
+	return utils.IsValidUUID(input.EventID) && utils.IsValidUUID(input.ActorID) &&
+		utils.IsValidUUID(input.ResourceID) && operation.MatchString(input.Operation) &&
+		(utils.IsNull(input.CorrelationID) || utils.IsValidUUID(*input.CorrelationID)) &&
 		!input.OccurredAt.IsZero() && !input.OccurredAt.After(time.Now().Add(constants.MaxFutureSkew))
 }
 

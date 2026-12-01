@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"grovehub/libs/core/utils"
 	"context"
 	"encoding/json"
 
@@ -30,7 +31,7 @@ func New(store messaging.EventStore, policy dto.Policy) strategies.ProduceStrate
 }
 
 func (strategy *Producer) Prepare(ctx context.Context, state *flows.Produce) corepipeline.Outcome[corepipeline.Empty] {
-	if ctx == nil || ctx.Err() != nil || strategy.store == nil || !coredatabase.TransactionActive(ctx) {
+	if utils.IsNull(ctx) || ctx.Err() != nil || utils.IsNull(strategy.store) || !coredatabase.TransactionActive(ctx) {
 		return corepipeline.Fail[corepipeline.Empty](constants.ErrTransactionRequired)
 	}
 

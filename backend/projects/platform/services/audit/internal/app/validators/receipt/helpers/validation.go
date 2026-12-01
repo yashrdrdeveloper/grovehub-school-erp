@@ -22,7 +22,7 @@ func ValidateWrite(input dto.Input) error {
 		!validText(input.ResourceID, constants.MaxResourceIDBytes) ||
 		!validText(input.Operation, constants.MaxOperationBytes) ||
 		input.PreviousVersion < 0 || input.OccurredAt.IsZero() ||
-		(input.CorrelationID != nil && utils.IsInvalidUUID(*input.CorrelationID)) {
+		(utils.IsNotNull(input.CorrelationID) && utils.IsInvalidUUID(*input.CorrelationID)) {
 		return coreerrors.NewError(definitions.ReceiptInvalid)
 	}
 	return nil
@@ -37,9 +37,9 @@ func ValidateGet(input dto.GetParams) error {
 
 func ValidateSearch(input dto.SearchInput) error {
 	if !pagination.IsValidPagination(input.PageNumber, input.RowSize) ||
-		(input.ResourceType != "" && !validText(input.ResourceType, constants.MaxResourceTypeBytes)) ||
-		(input.ResourceID != "" && !validText(input.ResourceID, constants.MaxResourceIDBytes)) ||
-		(input.Operation != "" && !validText(input.Operation, constants.MaxOperationBytes)) {
+		(utils.IsNotEmpty(input.ResourceType) && !validText(input.ResourceType, constants.MaxResourceTypeBytes)) ||
+		(utils.IsNotEmpty(input.ResourceID) && !validText(input.ResourceID, constants.MaxResourceIDBytes)) ||
+		(utils.IsNotEmpty(input.Operation) && !validText(input.Operation, constants.MaxOperationBytes)) {
 		return coreerrors.NewError(definitions.ReceiptInvalid)
 	}
 	return nil

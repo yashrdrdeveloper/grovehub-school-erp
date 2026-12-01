@@ -8,7 +8,7 @@ import (
 )
 
 func ValidateID(value string, invalid error) error {
-	if utils.ValidateUUID(value) != nil {
+	if utils.IsInvalidUUID(value) {
 		return invalid
 	}
 	return nil

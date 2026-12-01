@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"grovehub/services/audit/internal/app/constants/data/fields"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/services/audit/internal/app/entity"
 	"time"
@@ -20,17 +21,17 @@ func NextCursor(query coresearch.Query[string], page coresearch.PageRequest, las
 
 func sortValue(item entity.Activity, field string) string {
 	switch field {
-	case "auditId":
+	case fields.AuditID:
 		return item.AuditID
-	case "ingestedAt":
+	case fields.IngestedAt:
 		return item.IngestedAt.UTC().Format(time.RFC3339Nano)
-	case "assetType":
+	case fields.AssetType:
 		return item.AssetType
-	case "operation":
+	case fields.Operation:
 		return item.Operation
-	case "source":
+	case fields.Source:
 		return item.Source
-	case "auditType":
+	case fields.AuditType:
 		return item.AuditType
 	default:
 		return item.OccurredAt.UTC().Format(time.RFC3339Nano)

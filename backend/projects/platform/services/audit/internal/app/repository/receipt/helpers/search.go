@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	queries "grovehub/services/audit/internal/app/repository/receipt/constants/query"
@@ -10,15 +11,15 @@ import (
 func SearchQuery(target scope.Target, input dto.SearchInput) (string, []any) {
 	query := queries.Search
 	args := []any{target.ProjectID, target.TenantID}
-	if input.ResourceType != "" {
+	if utils.IsNotEmpty(input.ResourceType) {
 		query += queries.ResourceTypeFilter
 		args = append(args, input.ResourceType)
 	}
-	if input.ResourceID != "" {
+	if utils.IsNotEmpty(input.ResourceID) {
 		query += queries.ResourceIDFilter
 		args = append(args, input.ResourceID)
 	}
-	if input.Operation != "" {
+	if utils.IsNotEmpty(input.Operation) {
 		query += queries.OperationFilter
 		args = append(args, input.Operation)
 	}
