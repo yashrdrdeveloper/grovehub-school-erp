@@ -17,7 +17,7 @@ var ErrInvalidSearch = errors.New("invalid role search")
 
 func normalizeID(_ coresearch.Operator, value string) (string, error) {
 	id, err := uuid.Parse(value)
-	if err != nil || id == uuid.Nil {
+	if err != nil || coreutils.IsEqual(id, uuid.Nil) {
 		return "", ErrInvalidSearch
 	}
 	return id.String(), nil
@@ -25,7 +25,7 @@ func normalizeID(_ coresearch.Operator, value string) (string, error) {
 
 func normalizeName(_ coresearch.Operator, value string) (string, error) {
 	value = strings.ToLower(strings.TrimSpace(value))
-	if value == "" || !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
+	if coreutils.IsEmpty(value) || !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
 		return "", ErrInvalidSearch
 	}
 	return value, nil
@@ -33,7 +33,7 @@ func normalizeName(_ coresearch.Operator, value string) (string, error) {
 
 func normalizeStatus(_ coresearch.Operator, value string) (string, error) {
 	status := entity.RoleStatus(strings.ToUpper(strings.TrimSpace(value)))
-	if status != entity.RoleActive && status != entity.RoleInactive {
+	if coreutils.IsNotEqual(status, entity.RoleActive) && coreutils.IsNotEqual(status, entity.RoleInactive) {
 		return "", ErrInvalidSearch
 	}
 	return string(status), nil
@@ -57,7 +57,7 @@ func normalizeTime(_ coresearch.Operator, value string) (string, error) {
 
 func validateNameCursor(value string, invalid error) error {
 	normalized, err := normalizeName(coresearch.OperatorEquals, value)
-	if err != nil || normalized != value {
+	if err != nil || coreutils.IsNotEqual(normalized, value) {
 		return invalid
 	}
 	return nil
@@ -65,7 +65,7 @@ func validateNameCursor(value string, invalid error) error {
 
 func validateStatusCursor(value string, invalid error) error {
 	normalized, err := normalizeStatus(coresearch.OperatorEquals, value)
-	if err != nil || normalized != value {
+	if err != nil || coreutils.IsNotEqual(normalized, value) {
 		return invalid
 	}
 	return nil
@@ -95,7 +95,7 @@ func FilterFields() map[string]coresearch.FieldSpec {
 
 func ValidateRoleCursor(value string, invalid error) error {
 	id, err := uuid.Parse(value)
-	if err != nil || id == uuid.Nil || id.String() != value || (id.Version() != 5 && id.Version() != 7) {
+	if err != nil || coreutils.IsEqual(id, uuid.Nil) || coreutils.IsNotEqual(id.String(), value) || (id.Version() != 5 && id.Version() != 7) {
 		return invalid
 	}
 	return nil

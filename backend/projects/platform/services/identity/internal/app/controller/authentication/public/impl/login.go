@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"net/http"
 
 	corehttp "grovehub/libs/core/http"
 	corepipeline "grovehub/libs/core/pipeline"
@@ -9,8 +10,6 @@ import (
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
-	"grovehub/services/identity/internal/app/transport/cookies"
-	"net/http"
 )
 
 func (controller *Controller) Login(writer http.ResponseWriter, request *http.Request) {

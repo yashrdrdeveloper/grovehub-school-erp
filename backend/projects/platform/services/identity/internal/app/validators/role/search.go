@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	coresearch "grovehub/libs/core/search"
+	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/validators/role/helpers"
 )
@@ -14,7 +15,7 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 	if strings.ContainsRune(request.SearchText, 0) {
 		return coresearch.Query[string]{}, ErrInvalidSearch
 	}
-	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, 256, 10, ErrInvalidSearch)
+	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, validationlimits.MaxSearchTextLength, validationlimits.MaxSearchTerms, ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
@@ -25,11 +26,11 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 	sorts := helpers.SortFields()
 	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{
 		Field: roledto.FieldCreatedAt, Direction: coresearch.DirectionDescending,
-	}, sorts, 5, ErrInvalidSearch)
+	}, sorts, validationlimits.MaxSortFields, ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	filters, err := coresearch.NormalizeFilters(request.Filters, helpers.FilterFields(), 20, 50, ErrInvalidSearch)
+	filters, err := coresearch.NormalizeFilters(request.Filters, helpers.FilterFields(), validationlimits.MaxFilters, validationlimits.MaxFilterValues, ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}

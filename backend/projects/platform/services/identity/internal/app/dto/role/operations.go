@@ -11,27 +11,34 @@ type ByID struct {
 
 type GetRequest struct {
 	request.Request
+	// @Valid
 	Params ByID `validate:"valid"`
 }
 
 type SearchRequest struct {
 	request.Request
+	// @Valid
 	RequestBody search.Request `validate:"valid"`
 }
 
 type PreviewRequest struct {
 	request.Request
-	Params      ByID               `validate:"valid"`
+	// @Valid
+	Params ByID `validate:"valid"`
+	// @Valid
 	RequestBody PreviewPermissions `validate:"valid"`
 }
 
 type CreateRequest struct {
 	request.Request
+	// @Valid
 	RequestBody CreateDraft `validate:"valid"`
 }
 
 type UpdateRequest struct {
 	request.Request
-	Params      ByID           `validate:"valid"`
+	// @Valid
+	Params ByID `validate:"valid"`
+	// @Valid
 	RequestBody UpdateMetadata `validate:"valid"`
 }

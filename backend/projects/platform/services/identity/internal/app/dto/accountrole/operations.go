@@ -10,11 +10,14 @@ type ByID struct {
 
 type GetRequest struct {
 	request.Request
+	// @Valid
 	Params ByID `validate:"valid"`
 }
 
 type PreviewRequest struct {
 	request.Request
-	Params      ByID    `validate:"valid"`
+	// @Valid
+	Params ByID `validate:"valid"`
+	// @Valid
 	RequestBody Replace `validate:"valid"`
 }

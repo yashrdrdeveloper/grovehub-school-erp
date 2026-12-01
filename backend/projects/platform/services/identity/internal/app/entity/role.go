@@ -2,13 +2,6 @@ package entity
 
 import "time"
 
-type RoleStatus string
-
-const (
-	RoleActive   RoleStatus = "ACTIVE"
-	RoleInactive RoleStatus = "INACTIVE"
-)
-
 // @Entity identity.roles
 type Role struct {
 	RoleID         string     `gorm:"column:role_id;primaryKey;type:uuid"`

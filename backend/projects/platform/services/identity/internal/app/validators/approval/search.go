@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	coresearch "grovehub/libs/core/search"
+	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 	coreutils "grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	dto "grovehub/services/identity/internal/app/dto/approval"
@@ -13,7 +14,7 @@ import (
 
 func normalizeID(_ coresearch.Operator, value string) (string, error) {
 	id, err := uuid.Parse(value)
-	if err != nil || id == uuid.Nil {
+	if err != nil || coreutils.IsEqual(id, uuid.Nil) {
 		return "", repo.ErrInvalid
 	}
 	return id.String(), nil
@@ -42,7 +43,7 @@ func normalizeTime(_ coresearch.Operator, value string) (string, error) {
 func cursorValidator(normalize coresearch.ValueNormalizer) coresearch.CursorValueValidator {
 	return func(value string, invalid error) error {
 		normalized, err := normalize(coresearch.OperatorEquals, value)
-		if err != nil || normalized != value {
+		if err != nil || coreutils.IsNotEqual(normalized, value) {
 			return invalid
 		}
 		return nil
@@ -53,7 +54,7 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 	if strings.ContainsRune(request.SearchText, 0) {
 		return coresearch.Query[string]{}, repo.ErrInvalid
 	}
-	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, 256, 10, repo.ErrInvalid)
+	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, validationlimits.MaxSearchTextLength, validationlimits.MaxSearchTerms, repo.ErrInvalid)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
@@ -65,7 +66,7 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 		dto.FieldRequestID: cursorValidator(normalizeID), dto.FieldRequestType: cursorValidator(normalizeKind), dto.FieldStatus: cursorValidator(normalizeStatus),
 		dto.FieldCreatedAt: coresearch.ValidateTimeCursor, dto.FieldUpdatedAt: coresearch.ValidateTimeCursor, dto.FieldExpiresAt: coresearch.ValidateTimeCursor,
 	}
-	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{Field: dto.FieldCreatedAt, Direction: coresearch.DirectionDescending}, sorts, 5, repo.ErrInvalid)
+	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{Field: dto.FieldCreatedAt, Direction: coresearch.DirectionDescending}, sorts, validationlimits.MaxSortFields, repo.ErrInvalid)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
@@ -78,7 +79,7 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 		dto.FieldUpdatedAt:   {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
 		dto.FieldExpiresAt:   {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
 	}
-	filters, err := coresearch.NormalizeFilters(request.Filters, fields, 20, 50, repo.ErrInvalid)
+	filters, err := coresearch.NormalizeFilters(request.Filters, fields, validationlimits.MaxFilters, validationlimits.MaxFilterValues, repo.ErrInvalid)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}

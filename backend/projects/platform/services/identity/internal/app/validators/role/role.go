@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"grovehub/libs/core/utils"
+
 	"grovehub/services/identity/internal/app/constants/persona"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 )
@@ -20,13 +22,13 @@ const MaxDescriptionLength = 1000
 func NormalizeCreateDraft(request roledto.CreateDraft) (roledto.CreateDraft, error) {
 	request.Name = strings.TrimSpace(request.Name)
 	request.Description = strings.TrimSpace(request.Description)
-	if request.Name == "" || !utf8.ValidString(request.Name) || !utf8.ValidString(request.Description) || strings.ContainsRune(request.Name, 0) || strings.ContainsRune(request.Description, 0) {
+	if utils.IsEmpty(request.Name) || !utf8.ValidString(request.Name) || !utf8.ValidString(request.Description) || strings.ContainsRune(request.Name, 0) || strings.ContainsRune(request.Description, 0) {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
 	if utf8.RuneCountInString(request.Name) > MaxNameLength || utf8.RuneCountInString(request.Description) > MaxDescriptionLength {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
-	if len(request.Personas) == 0 || len(request.Personas) > persona.MaxPerRole {
+	if utils.IsEmpty(request.Personas) || len(request.Personas) > persona.MaxPerRole {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
 	seen := make(map[persona.Code]bool, len(request.Personas))
@@ -41,7 +43,7 @@ func NormalizeCreateDraft(request roledto.CreateDraft) (roledto.CreateDraft, err
 
 func NormalizeID(value string) (string, error) {
 	identifier, err := uuid.Parse(value)
-	if err != nil || identifier == uuid.Nil {
+	if err != nil || utils.IsEqual(identifier, uuid.Nil) {
 		return "", ErrInvalidID
 	}
 	return identifier.String(), nil

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	coresearch "grovehub/libs/core/search"
+	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 	coreutils "grovehub/libs/core/utils"
 	roles "grovehub/services/identity/internal/app/constants/role"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
@@ -25,7 +26,7 @@ func normalizeUUID(_ coresearch.Operator, value string) (string, error) {
 
 func normalizeText(_ coresearch.Operator, value string) (string, error) {
 	value = strings.ToLower(strings.TrimSpace(value))
-	if value == "" {
+	if coreutils.IsEmpty(value) {
 		return "", errInvalidSearch
 	}
 	return value, nil
@@ -68,7 +69,7 @@ func sortFields() map[string]coresearch.CursorValueValidator {
 }
 
 func validateUsernameCursor(value string, invalid error) error {
-	if value != strings.ToLower(value) {
+	if coreutils.IsNotEqual(value, strings.ToLower(value)) {
 		return invalid
 	}
 	return nil
@@ -93,7 +94,7 @@ func filterFields(normalized bool) map[string]coresearch.FieldSpec {
 
 func normalizeNormalizedRole(_ coresearch.Operator, value string) (string, error) {
 	id, err := uuid.Parse(value)
-	if err != nil || id == uuid.Nil {
+	if err != nil || coreutils.IsEqual(id, uuid.Nil) {
 		return "", errInvalidSearch
 	}
 	return id.String(), nil
@@ -109,7 +110,7 @@ func NormalizeNormalizedSearch(request coresearch.Request) (coresearch.Query[str
 }
 
 func normalizeSearch(request coresearch.Request, normalized bool) (coresearch.Query[string], error) {
-	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, 256, 10, errInvalidSearch)
+	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, validationlimits.MaxSearchTextLength, validationlimits.MaxSearchTerms, errInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
@@ -121,11 +122,11 @@ func normalizeSearch(request coresearch.Request, normalized bool) (coresearch.Qu
 	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{
 		Field:     accountdto.FieldCreatedAt,
 		Direction: coresearch.DirectionDescending,
-	}, sorts, 5, errInvalidSearch)
+	}, sorts, validationlimits.MaxSortFields, errInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	filters, err := coresearch.NormalizeFilters(request.Filters, filterFields(normalized), 20, 50, errInvalidSearch)
+	filters, err := coresearch.NormalizeFilters(request.Filters, filterFields(normalized), validationlimits.MaxFilters, validationlimits.MaxFilterValues, errInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}

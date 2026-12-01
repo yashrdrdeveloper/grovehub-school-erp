@@ -2,14 +2,13 @@ package impl
 
 import (
 	"context"
+	"net/http"
 
 	corehttp "grovehub/libs/core/http"
 	corepipeline "grovehub/libs/core/pipeline"
 	errorcode "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
-	"grovehub/services/identity/internal/app/transport/cookies"
-	"net/http"
 )
 
 func (controller *Controller) ChangePassword(writer http.ResponseWriter, request *http.Request) {
