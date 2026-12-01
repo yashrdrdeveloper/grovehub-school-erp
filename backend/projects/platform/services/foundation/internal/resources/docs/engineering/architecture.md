@@ -12,15 +12,16 @@ services/foundation/
 └── internal/
     ├── app/
     │   ├── bootstrap/{bootstrap.go,dependencies.go,constants/,contracts/,helpers/,impl/}
-    │   ├── dto/person/{operations,params,queryparams,request,response}.go
-    │   ├── entity/{person,contact}.go
+    │   ├── dto/person/{operations,params,request,response}.go
+    │   ├── entity/{person,person_status,contact,contact_type,contact_identity}.go
+    │   ├── constants/{capability,error,events,searchfield}/
     │   ├── validators/person/
     │   ├── mappers/person/
     │   ├── repository/{person,contact}/
     │   ├── services/person/{impl,operations,helpers}/
     │   ├── controller/person/restricted/
     │   ├── routes/http.go
-    │   └── events/producers/person/
+    │   └── events/{auditpolicy,producers/person}/
     └── resources/{resources.go,migrations/,api/openapi/v1/,docs/,tests/}
 ```
 
@@ -30,14 +31,15 @@ services/foundation/
 
 - `entity/person.go`: UUIDv7 `gid`, lifecycle status, version, normalized search projection, idempotency identity and timestamps.
 - `entity/contact.go`: separate persisted contacts with type (email/phone), normalized value, primary/verified flags, timestamps and association to Person GID.
-- `repository/person/`: base person CRUD, idempotency lookup, safe search. `@Searchable` uses an explicit resource-owned query config.
+- `repository/person/`: operation-specific create/read/update implementations, idempotency lookup and safe generated search. `@Searchable` uses resource-owned configuration with generator-required literal keys and cursor expressions.
 - `repository/contact/`: contact batch retrieval/persistence. No independent contact business lifecycle.
-- `validators/person/`: name/contact normalization, PATCH presence, search field/operator rules. No SQL.
+- `validators/person/`: operation-specific rules, validation limits, name/contact normalization, PATCH presence, search field/operator rules. No SQL.
 - `mappers/person/`: entity-to-response and request-to-command representation changes.
 - `services/person/impl/`: wires operation implementations, not the algorithms themselves.
 - `services/person/operations/`: `create`, `getbygid`, `update`, `search`, `deactivate`. Multistep operations own flows/strategies; simple reads avoid artificial chains.
 - `controller/person/restricted/`: generated route contract and actual request/response adapter.
-- `events/producers/person/`: changed event type/pipeline; transport delivery stays in Infrastructure.
+- `events/producers/person/`: changed event type, pipeline and transaction-bound store; transport delivery stays in Infrastructure.
+- `events/auditpolicy/`: internal publication policy with a private validation callback. Only bootstrap constructs the Audit client; no public Foundation Audit policy package is needed.
 
 ## Atomicity and conflicts
 
@@ -52,6 +54,10 @@ Persons and normalized contacts are intentionally platform-global identity recor
 ## Migrations and deployment
 
 Embeds `internal/resources/migrations/000001_create_foundation_schema.sql`. Infrastructure owns the live messaging table. Apply service migrations in dependency order. The initial migration creates the schema without dropping existing data. Rollback refuses to destroy identity history; use a fresh disposable development database rather than resetting Foundation. Existing databases with inconsistent migration state must be reconciled explicitly. Runtime performs bounded read-only Person and Contact table/column checks before composing the service; these are not a full constraint/index audit and runtime never applies migrations. Repository construction, service composition, controller construction and the private client mux have distinct bootstrap files. Infrastructure owns all event delivery.
+
+## Architecture verification
+
+The independent `Foundation architecture` workflow verifies tracked Go formatting, annotation generation and compilation of the Foundation service using the generated overlay. It does not establish unit-test coverage, PostgreSQL integration correctness or full platform compatibility. Core predicates (`IsEmpty`, `IsNotEmpty`, `IsNull`, `IsNotNull`, `IsEqual`, `IsNotEqual`) are used for domain checks; Go error handling and generator-required literals remain unchanged.
 
 ## Tests
 

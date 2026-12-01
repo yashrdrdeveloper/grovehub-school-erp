@@ -42,7 +42,7 @@ Foundation is a global Person–Contact identity aggregate, not a tenant profile
 ```text
 services/foundation/
 ├── main.go
-├── client/{person,auditpolicy}/
+├── client/person/
 └── internal/
     ├── app/
     │   ├── bootstrap/{bootstrap.go,dependencies.go,constants/,contracts/,helpers/,impl/}
@@ -75,7 +75,7 @@ Paths are relative to services/foundation. KEEP means preserve architecture, not
 | File | Action | Required work |
 |---|---|---|
 | `main.go` | KEEP | Typed bootstrap facade; remove trailing whitespace only; verify external consumers before renaming aliases. |
-| `client/auditpolicy/policy.go` | REFACTOR | Move source/asset/operation constants and policy implementation to internal owner; public facade only if external callers need it. Reuse typed operation values and utils.IsEmpty; preserve trusted tenant attribution and allowlist. |
+| `client/auditpolicy/policy.go` | REMOVE | Internal owner is `internal/app/events/auditpolicy/`; bootstrap constructs the policy directly. No public validation callback or policy facade. |
 | `client/person/constants/error.go` | KEEP | Public aliases are intentional client contract; align formatting and expose only externally required stable definitions. |
 | `client/person/person.go` | KEEP | Retain @Client/@RequestLine and internal DTO aliases; preserve five restricted routes and created boolean; regenerate and verify bindings. |
 

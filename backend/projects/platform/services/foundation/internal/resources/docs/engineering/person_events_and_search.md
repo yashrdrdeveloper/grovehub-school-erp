@@ -16,6 +16,8 @@ The event producer is under `internal/app/events/producers/person/`, with Change
 
 ### Publication ownership
 
+The Foundation Audit policy lives exclusively at `internal/app/events/auditpolicy/`. Its activity validator is private and is passed to the Audit producer only by Foundation bootstrap; the public Person client exposes no Audit policy.
+
 The production pipeline is explicitly bound to the Foundation source and rejects publication outside an active mutation transaction. Both domain and account-attributed Audit occurrences use the same Infrastructure outbox. Verified tenant USER execution requires an Audit client and uses its authenticated principal ID and authorized target tenant. Platform, project and non-user executions publish only the domain event; no account or tenant is fabricated. Audit activity contains identity and version metadata, not Person snapshots.
 
 ## Search projection

@@ -2,7 +2,6 @@ package query
 
 const (
 	SearchDetailsExpression  = "p.search_details"
-	CursorExpression         = "p.gid"
 	GIDTextExpression        = "p.gid::text"
 	FirstNameExpression      = "LOWER(p.first_name)"
 	MiddleNameExpression     = "LOWER(COALESCE(p.middle_name, ''))"

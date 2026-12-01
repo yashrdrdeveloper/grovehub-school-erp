@@ -65,6 +65,13 @@ jobs:
           cache-dependency-path: |
             backend/projects/platform/go.sum
             backend/libs/core/go.sum
+      - name: Enforce internal Foundation policy ownership
+        shell: bash
+        run: |
+          if git grep -n -F '"grovehub/services/foundation/client/auditpolicy"' -- '*.go'; then
+            echo 'Foundation Audit policy is internal; use the owning service bootstrap.'
+            exit 1
+          fi
       - name: Generate annotated source
         run: bash scripts/backend/generate-annotations.sh
       - name: Compile Foundation independently of the platform executable
