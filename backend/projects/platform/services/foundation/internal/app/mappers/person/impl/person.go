@@ -5,9 +5,12 @@ import (
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
 	foundationmappers "grovehub/services/foundation/internal/app/mappers/person"
+	"grovehub/services/foundation/internal/app/mappers/person/helpers"
 )
 
 type PersonMapper struct{}
+
+var _ foundationmappers.PersonMapper = (*PersonMapper)(nil)
 
 func NewPersonMapper() foundationmappers.PersonMapper {
 	return &PersonMapper{}
@@ -18,39 +21,12 @@ func (mapper *PersonMapper) ToPersonGID(request persondto.PersonByGID) string {
 }
 
 func (mapper *PersonMapper) ToPersonResponse(person entity.Person, personContacts []entity.Contact) persondto.Person {
-	contacts := persondto.ResponseContacts{
-		Emails: make([]persondto.ResponseContactValue, 0),
-		Phones: make([]persondto.ResponseContactValue, 0),
-	}
-
-	appendContact := map[entity.ContactType]func(persondto.ResponseContactValue){
-		entity.ContactTypeEmail: func(value persondto.ResponseContactValue) {
-			contacts.Emails = append(contacts.Emails, value)
-		},
-		entity.ContactTypePhone: func(value persondto.ResponseContactValue) {
-			contacts.Phones = append(contacts.Phones, value)
-		},
-	}
-
-	for _, contact := range personContacts {
-		appendValue, ok := appendContact[contact.Type]
-		if !ok {
-			continue
-		}
-		appendValue(persondto.ResponseContactValue{
-			Value:      contact.Value,
-			IsPrimary:  contact.IsPrimary,
-			IsVerified: contact.IsVerified,
-		})
-	}
-
-	middleName := coreutils.NullableString(person.MiddleName)
 	return persondto.Person{
 		GID:        person.GID,
 		FirstName:  person.FirstName,
-		MiddleName: middleName,
+		MiddleName: coreutils.NullableString(person.MiddleName),
 		LastName:   person.LastName,
-		Contacts:   contacts,
+		Contacts:   helpers.GroupContacts(personContacts, mapper.ToContactResponse),
 		Status:     string(person.Status),
 		Version:    person.Version,
 		CreatedAt:  person.CreatedAt,

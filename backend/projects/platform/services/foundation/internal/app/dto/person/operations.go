@@ -9,26 +9,32 @@ import (
 // for that operation. No placeholder types or transport envelope are needed.
 type CreatePersonRequest struct {
 	corerequest.Request
+	// @Valid
 	RequestBody CreatePerson `validate:"valid"`
 }
 
 type GetPersonByGIDRequest struct {
 	corerequest.Request
+	// @Valid
 	Params PersonByGID `validate:"valid"`
 }
 
 type UpdatePersonRequest struct {
 	corerequest.Request
-	Params      PersonByGID  `validate:"valid"`
+	// @Valid
+	Params PersonByGID `validate:"valid"`
+	// @Valid
 	RequestBody UpdatePerson `validate:"valid"`
 }
 
 type SearchPersonsRequest struct {
 	corerequest.Request
+	// @Valid
 	RequestBody coresearch.Request `validate:"valid"`
 }
 
 type DeactivatePersonRequest struct {
 	corerequest.Request
+	// @Valid
 	Params PersonByGID `validate:"valid"`
 }
