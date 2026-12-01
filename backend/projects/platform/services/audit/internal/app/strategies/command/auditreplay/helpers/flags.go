@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"grovehub/libs/core/utils"
 	bootstrap "grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/services/replay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
@@ -34,15 +35,15 @@ func Parse(args []string, diagnostics io.Writer) (Options, error) {
 		return Options{}, err
 	}
 
-	if flags.NArg() != 0 || options.Request.ProjectID == "" || options.Request.TenantID == "" || options.Request.EventID == "" ||
-		options.Database == "" || (options.Request.Apply && options.Request.OperatorLabel == "") {
+	if flags.NArg() != 0 || utils.IsEmpty(options.Request.ProjectID) || utils.IsEmpty(options.Request.TenantID) || utils.IsEmpty(options.Request.EventID) ||
+		utils.IsEmpty(options.Database) || (options.Request.Apply && utils.IsEmpty(options.Request.OperatorLabel)) {
 		return Options{}, constants.ErrRequired
 	}
 
-	if strings.TrimSpace(os.Getenv(shared.DatabaseURL)) != "" && options.AuditDatabase == "" {
+	if utils.IsNotEmpty(strings.TrimSpace(os.Getenv(shared.DatabaseURL))) && utils.IsEmpty(options.AuditDatabase) {
 		return Options{}, constants.ErrAuditDatabaseRequired
 	}
-	if options.AuditDatabase == "" {
+	if utils.IsEmpty(options.AuditDatabase) {
 		options.AuditDatabase = options.Database
 	}
 

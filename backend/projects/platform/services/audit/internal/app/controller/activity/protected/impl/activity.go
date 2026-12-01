@@ -8,6 +8,7 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	protected "grovehub/services/audit/internal/app/controller/activity/protected"
+	"grovehub/services/audit/internal/app/controller/activity/protected/constants"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	"grovehub/services/audit/internal/app/services/activity"
 )
@@ -23,7 +24,7 @@ func New(service activity.Service) protected.ActivityController {
 }
 
 func (controller *Controller) Search(writer http.ResponseWriter, request *http.Request) {
-	writer.Header().Set("Cache-Control", "no-store")
+	writer.Header().Set(constants.CacheControlHeader, constants.NoStore)
 	corepipeline.RunStruct(writer, request, corepipeline.StructConfig[dto.SearchRequest, dto.Page]{
 		Decode:             corehttp.DecodeStrictJSON,
 		InvalidRequestBody: definitions.InvalidRequest,

@@ -11,7 +11,7 @@ import (
 )
 
 func (repository *Repository) Insert(ctx context.Context, entry entity.Activity) error {
-	if utils.ValidateUUID(entry.ProjectID) != nil || entry.TenantID == "" {
+	if utils.IsInvalidUUID(entry.ProjectID) || utils.IsEmpty(entry.TenantID) {
 		return activity.ErrConflict
 	}
 	return coredatabase.RunTransaction(ctx, repository.db, func(tx context.Context) error {

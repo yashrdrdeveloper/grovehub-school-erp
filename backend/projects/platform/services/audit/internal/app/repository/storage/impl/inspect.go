@@ -5,13 +5,14 @@ import (
 	"database/sql"
 	"strings"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/repository/storage"
 	"grovehub/services/audit/internal/app/repository/storage/constants"
 	"grovehub/services/audit/internal/app/repository/storage/constants/query"
 )
 
 func (repository *Repository) Inspect(ctx context.Context, expectedDatabase string) ([]storage.TableStats, error) {
-	if repository.db == nil || expectedDatabase == "" || strings.TrimSpace(expectedDatabase) != expectedDatabase {
+	if utils.IsNull(repository.db) || utils.IsEmpty(expectedDatabase) || strings.TrimSpace(expectedDatabase) != expectedDatabase {
 		return nil, constants.ErrDatabaseRequired
 	}
 	pool, err := repository.db.DB()

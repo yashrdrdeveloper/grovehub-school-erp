@@ -4,6 +4,7 @@ import (
 	"flag"
 	"io"
 
+	"grovehub/libs/core/utils"
 	bootstrap "grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/strategies/command/auditstorage/constants"
 	shared "grovehub/services/audit/internal/app/strategies/command/constants"
@@ -17,7 +18,7 @@ func Parse(args []string, diagnostics io.Writer) (string, error) {
 	if err := flags.Parse(args); err != nil {
 		return "", err
 	}
-	if flags.NArg() != 0 || *database == "" {
+	if flags.NArg() != 0 || utils.IsEmpty(*database) {
 		return "", constants.ErrDatabaseRequired
 	}
 

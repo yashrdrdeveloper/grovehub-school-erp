@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/strategies/command/constants"
 )
 
@@ -15,7 +16,7 @@ func Run(diagnostics io.Writer, prefix string, execute func() error) int {
 		return constants.Success
 	}
 
-	if prefix == "" {
+	if utils.IsEmpty(prefix) {
 		_, _ = fmt.Fprintln(diagnostics, err)
 	} else {
 		_, _ = fmt.Fprintln(diagnostics, prefix, err)

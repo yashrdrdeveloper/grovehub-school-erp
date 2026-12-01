@@ -13,7 +13,7 @@ import (
 )
 
 func (repository *Repository) Search(ctx context.Context, projectID string, limit, offset int) ([]entity.ProjectActivity, error) {
-	if utils.ValidateUUID(projectID) != nil || limit < 1 || limit > pagination.MaxLookaheadSize || offset < 0 || offset > pagination.MaxOffset {
+	if utils.IsInvalidUUID(projectID) || limit < 1 || limit > pagination.MaxLookaheadSize || offset < 0 || offset > pagination.MaxOffset {
 		return nil, scope.ErrDenied
 	}
 	rows, err := repository.db.WithContext(ctx).Raw(queries.Search, projectID, limit, offset).Rows()

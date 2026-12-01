@@ -12,7 +12,7 @@ import (
 )
 
 func (repository *Repository) Insert(ctx context.Context, value entity.ProjectActivity) error {
-	if utils.ValidateUUID(value.ProjectID) != nil || utils.ValidateUUID(value.WorkloadID) != nil {
+	if utils.IsInvalidUUID(value.ProjectID) || utils.IsInvalidUUID(value.WorkloadID) {
 		return scope.ErrDenied
 	}
 	return helpers.InsertImmutable(ctx, repository.db, queries.Insert, queries.Identical, projectactivity.ErrConflict,

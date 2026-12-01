@@ -1,12 +1,12 @@
 package impl
 
 import (
-	"grovehub/services/audit/internal/app/repository/activity/config"
 	"context"
 
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/repository/activity/config"
 	queries "grovehub/services/audit/internal/app/repository/activity/constants/query"
 )
 
