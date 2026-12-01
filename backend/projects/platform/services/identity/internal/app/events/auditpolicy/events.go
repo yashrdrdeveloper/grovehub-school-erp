@@ -4,20 +4,21 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
 	"grovehub/services/identity/internal/app/events/producers/invitation"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 // projectEvent selects Identity-owned schemas and returns only approved fields.
 func projectEvent(event producer.Event) (producer.Projection, bool) {
 	switch event.Type {
-	case "identity.account.changed.v1",
-		"identity.account.registration.changed.v1",
-		"identity.account.metadata.changed.v1",
-		"identity.account.authority.changed.v1":
-		return projectSnapshot(event, "ACCOUNT")
-	case "identity.role.changed.v1", "identity.role.metadata.changed.v1":
-		return projectSnapshot(event, "ROLE")
-	case "identity.approval.changed.v1":
-		return projectSnapshot(event, "APPROVAL")
+	case eventconstants.AccountChanged,
+		eventconstants.RegistrationChanged,
+		eventconstants.AccountMetadataChanged,
+		eventconstants.AccountAuthorityChanged:
+		return projectSnapshot(event, eventconstants.AssetAccount)
+	case eventconstants.RoleChanged, eventconstants.RoleMetadataChanged:
+		return projectSnapshot(event, eventconstants.AssetRole)
+	case eventconstants.ApprovalChanged:
+		return projectSnapshot(event, eventconstants.AssetApproval)
 	case invitation.EventType:
 		return projectInvitation(event)
 	default:

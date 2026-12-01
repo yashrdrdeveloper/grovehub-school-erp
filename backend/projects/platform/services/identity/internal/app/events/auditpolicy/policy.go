@@ -4,25 +4,12 @@ package auditpolicy
 import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
-)
-
-const (
-	Source                 = "identity"
-	AssetAccount           = "ACCOUNT"
-	LoginFailed            = "LOGIN_FAILED"
-	LoginSucceeded         = "LOGIN_SUCCEEDED"
-	PasswordReset          = "PASSWORD_RESET"
-	PasswordChanged        = "PASSWORD_CHANGED"
-	Logout                 = "LOGOUT"
-	LogoutAll              = "LOGOUT_ALL"
-	SessionRevoked         = "SESSION_REVOKED"
-	Reauthenticated        = "REAUTHENTICATED"
-	ReauthenticationFailed = "REAUTHENTICATION_FAILED"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 func Policy() producer.Policy {
 	return producer.Policy{
-		Source:           Source,
+		Source:           eventconstants.Source,
 		ValidateActivity: validateActivity,
 		SubjectAccount:   subjectAccount,
 		ProjectEvent:     projectEvent,
@@ -30,27 +17,27 @@ func Policy() producer.Policy {
 }
 
 func subjectAccount(data producer.Activity) string {
-	if utils.IsEqual(data.Source, Source) && utils.IsEqual(data.AssetType, AssetAccount) {
+	if utils.IsEqual(data.Source, eventconstants.Source) && utils.IsEqual(data.AssetType, eventconstants.AssetAccount) {
 		return data.AssetID
 	}
 	return ""
 }
 
 func validateActivity(data producer.Activity) bool {
-	if utils.IsNotEqual(data.Source, Source) {
+	if utils.IsNotEqual(data.eventconstants.Source, eventconstants.Source) {
 		return false
 	}
-	if utils.IsNotEqual(data.AssetType, AssetAccount) || data.AssetVersion != 0 || utils.IsNotEmpty(data.PersonID) {
+	if utils.IsNotEqual(data.AssetType, eventconstants.AssetAccount) || data.AssetVersion != 0 || utils.IsNotEmpty(data.PersonID) {
 		return false
 	}
-	if utils.IsEqual(data.Operation, LoginFailed) {
+	if utils.IsEqual(data.Operation, eventconstants.LoginFailed) {
 		return utils.IsEmpty(data.ActorID)
 	}
 	if utils.IsNotEqual(data.ActorID, data.AssetID) {
 		return false
 	}
 	switch data.Operation {
-	case LoginSucceeded, PasswordReset, PasswordChanged, Logout, LogoutAll, SessionRevoked, Reauthenticated, ReauthenticationFailed:
+	case eventconstants.LoginSucceeded, eventconstants.PasswordReset, eventconstants.PasswordChanged, eventconstants.Logout, eventconstants.LogoutAll, eventconstants.SessionRevoked, eventconstants.Reauthenticated, ReauthenticationFailed:
 		return true
 	default:
 		return false

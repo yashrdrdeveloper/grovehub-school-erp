@@ -17,6 +17,7 @@ import (
 	"grovehub/services/identity/internal/app/events/producers/resource"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 var ErrInvalid = errors.New("invalid resource audit transition")
@@ -70,11 +71,11 @@ func eventContract(operation kind.RequestType, before changed.Snapshot, after ch
 	switch operation {
 	case kind.RoleLifecycleChange, kind.RolePermissionChange:
 		if before.Role != nil && after.Role != nil && before.Account == nil && after.Account == nil {
-			return "ROLE", "identity.role.changed.v1", "identity_role_changed", nil
+			return eventconstants.AssetRole, eventconstants.RoleChanged, "identity_role_changed", nil
 		}
 	case kind.RoleAssignmentChange, kind.AccountLifecycleChange:
 		if before.Account != nil && after.Account != nil && before.Role == nil && after.Role == nil {
-			return "ACCOUNT", "identity.account.authority.changed.v1", "identity_account_authority_changed", nil
+			return eventconstants.AssetAccount, eventconstants.AccountAuthorityChanged, "identity_account_authority_changed", nil
 		}
 	}
 	return "", "", "", ErrInvalid

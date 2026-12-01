@@ -11,9 +11,10 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/registration"
 	repo "grovehub/services/identity/internal/app/repository/account"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
-const EventType = "identity.account.registration.changed.v1"
+const EventType = eventconstants.RegistrationChanged
 const Topic = "identity_account_registration_changed"
 
 type Snapshot struct {

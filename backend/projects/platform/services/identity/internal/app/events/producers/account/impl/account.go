@@ -14,6 +14,7 @@ import (
 	producer "grovehub/services/identity/internal/app/events/producers/account"
 	changed "grovehub/services/identity/internal/app/events/producers/account/operations/changed"
 	infrastructure "grovehub/services/infrastructure/client/messaging"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 type Producer struct {
@@ -67,7 +68,7 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{
 		ProjectID:   execution.Target.ProjectID,
 		EventID:     eventID,
-		EventType:   "identity.account.changed.v1",
+		EventType:   eventconstants.AccountChanged,
 		Version:     1,
 		AggregateID: accountID,
 		OccurredAt:  time.Now().UTC(),
@@ -82,7 +83,7 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 	}
 	metadata := map[string]string{
 		"event-id": eventID,
-		"event-type": "identity.account.changed.v1",
+		"event-type": eventconstants.AccountChanged,
 		"source": "identity",
 		"scope-level": string(execution.Target.Level),
 	}

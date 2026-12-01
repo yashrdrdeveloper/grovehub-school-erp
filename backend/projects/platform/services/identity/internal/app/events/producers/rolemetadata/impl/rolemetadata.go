@@ -18,9 +18,10 @@ import (
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
-const EventType = "identity.role.metadata.changed.v1"
+const EventType = eventconstants.RoleMetadataChanged
 const Topic = "identity_role_metadata_changed"
 
 var ErrInvalid = errors.New("invalid role metadata audit transition")
@@ -53,7 +54,7 @@ func (recorder *Recorder) Record(ctx context.Context, before *resource.Snapshot,
 		}
 	}
 	at := time.Now().UTC()
-	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, ResourceType: "ROLE", Operation: operation, Old: before, New: after}
+	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, ResourceType: eventconstants.AssetRole, Operation: operation, Old: before, New: after}
 	projectID, err := eventscope.TenantProject(ctx, actor.TenantID)
 	if err != nil {
 		return err

@@ -8,6 +8,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
 	"grovehub/services/identity/internal/app/events/auditpolicy/internal/dto"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 func optionalID(value string) *string {
@@ -45,7 +46,7 @@ func projectSnapshot(input producer.Event, assetType string) (producer.Projectio
 		}
 		value.TenantID = ""
 	}
-	if utils.IsEqual(assetType, "APPROVAL") && utils.IsNotEqual(data.RequestID, event.AggregateID) {
+	if utils.IsEqual(assetType, eventconstants.AssetApproval) && utils.IsNotEqual(data.RequestID, event.AggregateID) {
 		return producer.Projection{}, false
 	}
 
@@ -63,12 +64,12 @@ func projectSnapshot(input producer.Event, assetType string) (producer.Projectio
 	}
 
 	result := producer.Projection{
-		TenantID: tenant, Source: Source, AssetType: assetType,
+		TenantID: tenant, Source: eventconstants.Source, AssetType: assetType,
 		Operation: data.Operation, AssetVersion: data.New.Version,
 		ActorID: optionalID(data.ActorID), PersonID: optionalID(data.New.PersonGID),
 		Data: details,
 	}
-	if utils.IsEqual(assetType, AssetAccount) {
+	if utils.IsEqual(assetType, eventconstants.AssetAccount) {
 		result.SubjectAccountID = optionalID(event.AggregateID)
 	}
 	return result, true

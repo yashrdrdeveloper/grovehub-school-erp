@@ -16,9 +16,10 @@ import (
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata/operations/changed"
 	"grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/security/principal"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
-const EventType = "identity.account.metadata.changed.v1"
+const EventType = eventconstants.AccountMetadataChanged
 const Topic = "identity_account_metadata_changed"
 
 type Recorder struct {

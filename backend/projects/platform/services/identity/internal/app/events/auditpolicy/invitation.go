@@ -9,6 +9,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
 	"grovehub/services/identity/internal/app/events/producers/invitation"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 func projectInvitation(input producer.Event) (producer.Projection, bool) {
@@ -34,7 +35,7 @@ func projectInvitation(input producer.Event) (producer.Projection, bool) {
 		return producer.Projection{}, false
 	}
 	return producer.Projection{
-		TenantID: data.TenantID, Source: Source, AssetType: "INVITATION",
+		TenantID: data.TenantID, Source: eventconstants.Source, AssetType: eventconstants.AssetInvitation,
 		Operation: data.Operation, AssetVersion: int64(data.Attempt) + 1,
 		SubjectAccountID: &data.AccountID, Data: details,
 	}, true

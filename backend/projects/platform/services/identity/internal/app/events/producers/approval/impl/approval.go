@@ -15,9 +15,10 @@ import (
 	producer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/events/producers/approval/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
-const EventType = "identity.approval.changed.v1"
+const EventType = eventconstants.ApprovalChanged
 const Topic = "identity_approval_changed"
 
 var ErrUnavailable = errors.New("approval audit unavailable")
