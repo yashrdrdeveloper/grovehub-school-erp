@@ -6,10 +6,13 @@ import (
 	"grovehub/services/audit/client/receipt"
 )
 
+// receiptClient dispatches through the generated restricted HTTP routes.
 type receiptClient struct {
 	handler http.Handler
 }
 
-func New(handler http.Handler) receipt.Client {
+var _ receipt.Client = (*receiptClient)(nil)
+
+func NewReceiptClient(handler http.Handler) receipt.Client {
 	return &receiptClient{handler: handler}
 }

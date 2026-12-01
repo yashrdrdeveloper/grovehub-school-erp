@@ -18,6 +18,11 @@ type Service struct {
 var _ producer.Service = (*Service)(nil)
 
 func New(store messaging.EventStore, policy client.Policy) producer.Service {
+	// Keep nil stores detectable by Prepare, and bind every real store at
+	// the service composition boundary, including non-HTTP callers.
+	if store != nil {
+		store = messaging.BindEventSource(store, policy.Source)
+	}
 	publication := produce.New(produceimpl.New(store, policy))
 	return &Service{
 		ProduceOperation: publication,

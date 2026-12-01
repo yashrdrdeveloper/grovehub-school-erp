@@ -23,8 +23,8 @@ var _ client.Client = (*httpClient)(nil)
 
 func NewClient(handler http.Handler) client.Client {
 	return &httpClient{
-		projectActivity: projectclientimpl.New(handler),
-		receipt:         receiptclientimpl.New(handler),
+		projectActivity: projectclientimpl.NewProjectActivityClient(handler),
+		receipt:         receiptclientimpl.NewReceiptClient(handler),
 	}
 }
 
@@ -36,6 +36,8 @@ func (c *httpClient) Receipt() receipt.Client {
 	return c.receipt
 }
 
+// NewProducer is the trusted in-process publication entrypoint; the service
+// constructor binds the store to the owning policy before exposing its client.
 func NewProducer(store messaging.EventStore, policy producer.Policy) producer.Client {
-	return producerimpl.NewProducerClient(serviceimpl.New(messaging.BindEventSource(store, policy.Source), policy))
+	return producerimpl.NewProducerClient(serviceimpl.New(store, policy))
 }

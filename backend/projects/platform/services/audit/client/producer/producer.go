@@ -20,6 +20,8 @@ const (
 	ActivityTopic      = constants.ActivityTopic
 )
 
+// Client publishes through the caller's transaction. The proxy is intentionally
+// in-process: the publication service validates scope, ownership and payload.
 // @Client producerClient
 type Client interface {
 	// @Proxy service.Produce

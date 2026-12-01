@@ -15,8 +15,10 @@ type (
 	SearchPage = dto.SearchPage
 	WriteRequest = dto.WriteRequest
 	SearchRequest = dto.SearchRequest
+	Empty = request.Empty
 )
 
+// Client dispatches project activity requests through authenticated HTTP routes.
 // @Client projectActivityClient
 type Client interface {
 	// @RequestLine POST /restricted/projects/{projectId}/activities

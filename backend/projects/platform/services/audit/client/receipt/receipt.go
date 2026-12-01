@@ -20,6 +20,7 @@ type (
 	Empty = request.Empty
 )
 
+// Client dispatches tenant receipt requests through authenticated HTTP routes.
 // @Client receiptClient
 type Client interface {
 	// @RequestLine POST /restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts

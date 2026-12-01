@@ -11,6 +11,8 @@ type producerClient struct {
 	service producer.Service
 }
 
+var _ client.Client = (*producerClient)(nil)
+
 func NewProducerClient(service producer.Service) client.Client {
 	return &producerClient{service: service}
 }

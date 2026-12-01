@@ -6,10 +6,14 @@ import (
 	"grovehub/services/audit/client/projectactivity"
 )
 
+// projectActivityClient uses generated RequestLine methods and the supplied
+// authenticated HTTP handler, never direct service delegation.
 type projectActivityClient struct {
 	handler http.Handler
 }
 
-func New(handler http.Handler) projectactivity.Client {
+var _ projectactivity.Client = (*projectActivityClient)(nil)
+
+func NewProjectActivityClient(handler http.Handler) projectactivity.Client {
 	return &projectActivityClient{handler: handler}
 }
