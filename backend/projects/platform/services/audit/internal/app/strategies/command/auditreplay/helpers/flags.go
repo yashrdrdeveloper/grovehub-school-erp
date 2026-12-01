@@ -35,8 +35,7 @@ func Parse(args []string, diagnostics io.Writer) (Options, error) {
 		return Options{}, err
 	}
 
-	if flags.NArg() != 0 || utils.IsEmpty(options.Request.ProjectID) || utils.IsEmpty(options.Request.TenantID) || utils.IsEmpty(options.Request.EventID) ||
-		utils.IsEmpty(options.Database) || (options.Request.Apply && utils.IsEmpty(options.Request.OperatorLabel)) {
+	if flags.NArg() != 0 || !validRequiredOptions(options) {
 		return Options{}, constants.ErrRequired
 	}
 
@@ -48,4 +47,25 @@ func Parse(args []string, diagnostics io.Writer) (Options, error) {
 	}
 
 	return options, nil
+}
+
+func validRequiredOptions(options Options) bool {
+	required := []string{
+		options.Request.ProjectID,
+		options.Request.TenantID,
+		options.Request.EventID,
+		options.Database,
+	}
+
+	if options.Request.Apply {
+		required = append(required, options.Request.OperatorLabel)
+	}
+
+	for _, value := range required {
+		if utils.IsEmpty(value) {
+			return false
+		}
+	}
+
+	return true
 }

@@ -9,6 +9,8 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit/internal/app/constants/data/fields"
 	definitions "grovehub/services/audit/internal/app/constants/error"
+	controllerconstants "grovehub/services/audit/internal/app/controller/constants"
+	"grovehub/services/audit/internal/app/controller/contracts"
 	controllerhelpers "grovehub/services/audit/internal/app/controller/helpers"
 	"grovehub/services/audit/internal/app/controller/receipt/restricted/constants"
 	validationhelpers "grovehub/services/audit/internal/app/validators/receipt/helpers"
@@ -21,7 +23,7 @@ func Run[Q request.Contract, R any](
 	permission string,
 	config pipeline.StructConfig[Q, R],
 ) {
-	policy := controllerhelpers.RestrictedPolicy{
+	policy := contracts.RestrictedPolicy{
 		Route: authorization.RoutePolicy{
 			Level:        scope.Tenant,
 			ProjectParam: fields.ProjectID,
@@ -31,7 +33,7 @@ func Run[Q request.Contract, R any](
 			// Live exact grants are still mandatory.
 			AllowInactiveTarget: true,
 		},
-		Timeout:      constants.RequestTimeout,
+		Timeout:      controllerconstants.RequestTimeout,
 		MaxBodyBytes: constants.MaxBodyBytes,
 		Invalid:      definitions.ReceiptInvalid,
 		Fallback:     definitions.ReceiptUnavailable,

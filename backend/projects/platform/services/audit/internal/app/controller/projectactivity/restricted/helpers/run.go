@@ -9,6 +9,8 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit/internal/app/constants/data/fields"
 	definitions "grovehub/services/audit/internal/app/constants/error"
+	controllerconstants "grovehub/services/audit/internal/app/controller/constants"
+	"grovehub/services/audit/internal/app/controller/contracts"
 	controllerhelpers "grovehub/services/audit/internal/app/controller/helpers"
 	"grovehub/services/audit/internal/app/controller/projectactivity/restricted/constants"
 )
@@ -20,13 +22,13 @@ func Run[Q request.Contract, R any](
 	permission string,
 	config pipeline.StructConfig[Q, R],
 ) {
-	policy := controllerhelpers.RestrictedPolicy{
+	policy := contracts.RestrictedPolicy{
 		Route: authorization.RoutePolicy{
 			Level:        scope.Project,
 			ProjectParam: fields.ProjectID,
 			Capability:   permission,
 		},
-		Timeout:      constants.RequestTimeout,
+		Timeout:      controllerconstants.RequestTimeout,
 		MaxBodyBytes: constants.MaxBodyBytes,
 		Invalid:      definitions.ProjectActivityInvalid,
 		Fallback:     definitions.ProjectActivityUnavailable,
