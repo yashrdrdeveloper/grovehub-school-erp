@@ -19,12 +19,12 @@ func HasRequiredIdentity(entry entity.Activity) bool {
 
 func ExpectedMetadata(entry entity.Activity) map[string]string {
 	return map[string]string{
-		events.ScopeLevelMetadata:       string(scope.Tenant),
-		events.ProjectIDMetadata:        entry.ProjectID,
-		events.TenantIDMetadata:         entry.TenantID,
-		events.EventIDMetadata:          entry.SourceEventID,
-		events.EventTypeMetadata:       entry.AuditType,
-		events.SourceMetadata:          entry.Source,
+		events.ScopeLevelMetadata:        string(scope.Tenant),
+		events.ProjectIDMetadata:         entry.ProjectID,
+		events.TenantIDMetadata:          entry.TenantID,
+		events.EventIDMetadata:           entry.SourceEventID,
+		events.EventTypeMetadata:         entry.AuditType,
+		events.SourceMetadata:            entry.Source,
 		messaging.ProducerSourceMetadata: entry.Source,
 	}
 }

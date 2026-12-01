@@ -100,7 +100,7 @@ func TestAuditSearchPageAndErrors(t *testing.T) {
 	}
 	r.err = nil
 	r.rows = coresearch.QueryResult[entity.Activity]{
-		Items: []entity.Activity{{AuditID: account}},
+		Items:   []entity.Activity{{AuditID: account}},
 		HasNext: true,
 	}
 	input := dto.Search{Request: coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 1}}}

@@ -50,7 +50,7 @@ func TestProjectActivityInput(t *testing.T) {
 func TestProjectActivitySearchBounds(t *testing.T) {
 	for _, test := range []struct {
 		page, size int
-		want bool
+		want       bool
 	}{
 		{1, 1, true}, {10000, 100, true},
 		{0, 1, false}, {-1, 1, false}, {10001, 1, false},

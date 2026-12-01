@@ -4,8 +4,8 @@ import (
 	"context"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/libs/platform/scope"
+	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/services/receipt/operations/search/flows"
 	"grovehub/services/audit/internal/app/services/receipt/operations/search/strategies"
 )

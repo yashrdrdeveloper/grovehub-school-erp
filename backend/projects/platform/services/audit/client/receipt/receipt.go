@@ -8,16 +8,16 @@ import (
 )
 
 type (
-	Input = dto.Input
-	Response = dto.Response
-	Params = dto.Params
-	GetParams = dto.GetParams
-	WriteRequest = dto.WriteRequest
-	GetRequest = dto.GetRequest
-	SearchInput = dto.SearchInput
+	Input         = dto.Input
+	Response      = dto.Response
+	Params        = dto.Params
+	GetParams     = dto.GetParams
+	WriteRequest  = dto.WriteRequest
+	GetRequest    = dto.GetRequest
+	SearchInput   = dto.SearchInput
 	SearchRequest = dto.SearchRequest
-	SearchPage = dto.SearchPage
-	Empty = request.Empty
+	SearchPage    = dto.SearchPage
+	Empty         = request.Empty
 )
 
 // Client dispatches tenant receipt requests through authenticated HTTP routes.

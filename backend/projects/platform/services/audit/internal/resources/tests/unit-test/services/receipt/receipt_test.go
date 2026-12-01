@@ -17,16 +17,16 @@ import (
 )
 
 const (
-	projectID = "018e1234-1234-7123-8123-123456789abc"
-	tenantID = "018e1234-1234-7123-8123-123456789abd"
+	projectID   = "018e1234-1234-7123-8123-123456789abc"
+	tenantID    = "018e1234-1234-7123-8123-123456789abd"
 	executionID = "018e1234-1234-7123-8123-123456789abe"
-	workloadID = "018e1234-1234-7123-8123-123456789abf"
+	workloadID  = "018e1234-1234-7123-8123-123456789abf"
 )
 
 type repo struct {
 	value entity.MutationReceipt
 	calls int
-	err error
+	err   error
 }
 
 func (r *repo) Insert(_ context.Context, value entity.MutationReceipt) error {

@@ -7,6 +7,6 @@ import (
 
 type Search struct {
 	ProjectID string
-	Request dto.SearchInput
-	Rows []entity.ProjectActivity
+	Request   dto.SearchInput
+	Rows      []entity.ProjectActivity
 }

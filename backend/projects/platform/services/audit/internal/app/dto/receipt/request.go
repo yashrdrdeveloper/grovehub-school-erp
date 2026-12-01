@@ -4,11 +4,11 @@ import "time"
 
 type Input struct {
 	// @NotBlank
-	ExecutionID     string    `json:"executionId" validate:"notblank"`
+	ExecutionID string `json:"executionId" validate:"notblank"`
 	// @NotBlank
-	ResourceType    string    `json:"resourceType" validate:"notblank"`
+	ResourceType string `json:"resourceType" validate:"notblank"`
 	// @NotBlank
-	ResourceID      string    `json:"resourceId" validate:"notblank"`
+	ResourceID string `json:"resourceId" validate:"notblank"`
 	// @NotBlank
 	Operation       string    `json:"operation" validate:"notblank"`
 	PreviousVersion int64     `json:"previousVersion"`

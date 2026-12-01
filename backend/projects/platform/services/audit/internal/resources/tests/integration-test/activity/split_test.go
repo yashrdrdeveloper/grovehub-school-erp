@@ -11,8 +11,8 @@ import (
 	"gorm.io/gorm"
 	bootstrap "grovehub/launcher"
 	coredatabase "grovehub/libs/core/database"
-	"grovehub/services/audit"
 	"grovehub/libs/platform/scope"
+	"grovehub/services/audit"
 	client "grovehub/services/audit/client/producer"
 	"grovehub/services/infrastructure"
 )
@@ -63,7 +63,9 @@ func TestSeparateAuditDatabase(t *testing.T) {
 	tenant, account, event := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	projectID := uuid.NewString()
 	ctx, err = scope.WithVerifiedExecution(ctx, scope.Execution{Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenant}, PrincipalType: scope.Workload, PrincipalID: account, WorkloadID: account, Capability: "audit.event.write"})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	producer := audit.NewProducer(infrastructure.NewEventStore(business), client.Policy{
 		Source: "identity",
 		ValidateActivity: func(activity client.Activity) bool {

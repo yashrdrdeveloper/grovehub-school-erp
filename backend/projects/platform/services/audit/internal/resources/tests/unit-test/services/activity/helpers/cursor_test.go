@@ -12,7 +12,7 @@ import (
 func TestNextCursorSortValues(t *testing.T) {
 	now := time.Date(2026, 11, 30, 12, 30, 0, 0, time.UTC)
 	item := entity.Activity{
-		AuditID: "11111111-1111-4111-8111-111111111111",
+		AuditID:   "11111111-1111-4111-8111-111111111111",
 		AssetType: "PERSON", Operation: "CREATE", Source: "identity", AuditType: "CREATED",
 		OccurredAt: now, IngestedAt: now.Add(time.Minute),
 	}

@@ -23,7 +23,7 @@ func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platfor
 		},
 		MigrationPlan: platformbootstrap.Migration[*gorm.DB]{
 			Target: platformbootstrap.AuditDatabase,
-			Run: migrate,
+			Run:    migrate,
 		},
 	}
 }

@@ -3,8 +3,8 @@ package receipt
 import (
 	"context"
 
-	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/libs/platform/scope"
+	dto "grovehub/services/audit/internal/app/dto/receipt"
 )
 
 type Service interface {

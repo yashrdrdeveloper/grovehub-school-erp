@@ -1,12 +1,12 @@
 package flows
 
 import (
-	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/libs/platform/scope"
+	dto "grovehub/services/audit/internal/app/dto/receipt"
 )
 
 type Write struct {
-	Target scope.Target
-	Request dto.Input
+	Target     scope.Target
+	Request    dto.Input
 	WorkloadID string
 }

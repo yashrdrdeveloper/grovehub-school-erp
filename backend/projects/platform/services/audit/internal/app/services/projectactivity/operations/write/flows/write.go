@@ -5,7 +5,7 @@ import (
 )
 
 type Write struct {
-	ProjectID string
-	Request dto.Input
+	ProjectID  string
+	Request    dto.Input
 	WorkloadID string
 }

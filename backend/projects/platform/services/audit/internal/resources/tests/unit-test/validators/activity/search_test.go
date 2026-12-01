@@ -20,7 +20,7 @@ func TestNormalizeAuditSearch(t *testing.T) {
 		Scope: "ME",
 		Request: coresearch.Request{
 			SearchText: "person created",
-			PageInfo: coresearch.PageRequest{PageNumber: 2, RowSize: 10},
+			PageInfo:   coresearch.PageRequest{PageNumber: 2, RowSize: 10},
 			Sort: []coresearch.Sort{
 				{Field: "assetType", Direction: coresearch.DirectionAscending},
 				{Field: "auditId", Direction: coresearch.DirectionDescending},

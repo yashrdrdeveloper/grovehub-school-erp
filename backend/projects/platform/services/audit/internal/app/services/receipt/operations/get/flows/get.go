@@ -6,7 +6,7 @@ import (
 )
 
 type Get struct {
-	Target scope.Target
+	Target      scope.Target
 	ExecutionID string
-	Value entity.MutationReceipt
+	Value       entity.MutationReceipt
 }

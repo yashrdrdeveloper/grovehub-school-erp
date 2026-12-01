@@ -73,7 +73,7 @@ func (strategy *Searcher) MapResponse(_ context.Context, state *flows.Search) co
 	page := dto.SearchPage{
 		Records:    mappinghelpers.MapResponses(values, strategy.mapper.ToResponse),
 		PageNumber: state.Request.PageNumber,
-		RowSize: state.Request.RowSize,
+		RowSize:    state.Request.RowSize,
 		HasMore:    hasMore,
 	}
 	// Restricted search responses always encode an empty array, never null.

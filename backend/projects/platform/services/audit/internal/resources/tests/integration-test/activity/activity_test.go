@@ -239,7 +239,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	replayEvent := uuid.NewString()
 	replayPayload := raw(replayEvent, tenant, "replay", 4)
 	publishCtx, err := scope.WithVerifiedExecution(ctx, scope.Execution{
-		Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenant},
+		Target:     scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenant},
 		Capability: "audit.record", PrincipalType: scope.System, PrincipalID: "audit-test",
 	})
 	if err != nil {
@@ -257,7 +257,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	// when this project's copy is completed.
 	duplicateProject := uuid.NewString()
 	otherCtx, err := scope.WithVerifiedExecution(ctx, scope.Execution{
-		Target: scope.Target{Level: scope.Tenant, ProjectID: duplicateProject, TenantID: tenant},
+		Target:     scope.Target{Level: scope.Tenant, ProjectID: duplicateProject, TenantID: tenant},
 		Capability: "audit.record", PrincipalType: scope.System, PrincipalID: "audit-test",
 	})
 	if err != nil {
