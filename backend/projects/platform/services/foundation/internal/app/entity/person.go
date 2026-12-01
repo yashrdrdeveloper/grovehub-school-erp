@@ -2,13 +2,6 @@ package entity
 
 import "time"
 
-type PersonStatus string
-
-const (
-	PersonStatusActive      PersonStatus = "ACTIVE"
-	PersonStatusDeactivated PersonStatus = "DEACTIVATED"
-)
-
 // @Entity foundation.persons
 type Person struct {
 	GID            string       `gorm:"column:gid;type:uuid;primaryKey"`

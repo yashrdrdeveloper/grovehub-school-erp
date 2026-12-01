@@ -3,6 +3,7 @@ package search
 import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/services/foundation/internal/app/entity"
+	"grovehub/services/foundation/internal/app/repository/person/constants/query"
 )
 
 /**
@@ -11,31 +12,31 @@ import (
  * through these maps before SQL execution.
  */
 var PersonConfig = coresearch.Config{
-	SearchExpression: "p.search_details",
-	CursorExpression: "p.gid",
+	SearchExpression: query.SearchDetailsExpression,
+	CursorExpression: query.CursorExpression,
 	ScalarFields: map[string]coresearch.ScalarField{
-		"gid":        {Expression: "p.gid::text"},
-		"firstName":  {Expression: "LOWER(p.first_name)"},
-		"middleName": {Expression: "LOWER(COALESCE(p.middle_name, ''))"},
-		"lastName":   {Expression: "LOWER(p.last_name)"},
-		"status":     {Expression: "p.status"},
-		"createdAt":  {Expression: "p.created_at", Cast: "::timestamptz"},
-		"updatedAt":  {Expression: "p.updated_at", Cast: "::timestamptz"},
+		"gid":        {Expression: query.GIDTextExpression},
+		"firstName":  {Expression: query.FirstNameExpression},
+		"middleName": {Expression: query.MiddleNameExpression},
+		"lastName":   {Expression: query.LastNameExpression},
+		"status":     {Expression: query.StatusExpression},
+		"createdAt":  {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
+		"updatedAt":  {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
 	},
 	RelationFields: map[string]coresearch.RelationField{
 		"contacts.email":         contactSearchField(entity.ContactTypeEmail),
 		"contacts.phone":         contactSearchField(entity.ContactTypePhone),
-		"contacts.primaryEmail":  contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: "contact.is_primary = ", Value: true}),
-		"contacts.primaryPhone":  contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: "contact.is_primary = ", Value: true}),
-		"contacts.verifiedEmail": contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: "contact.is_verified = ", Value: true}),
-		"contacts.verifiedPhone": contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: "contact.is_verified = ", Value: true}),
+		"contacts.primaryEmail":  contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
+		"contacts.primaryPhone":  contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
+		"contacts.verifiedEmail": contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
+		"contacts.verifiedPhone": contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
 	},
 	SortFields: map[string]coresearch.SortField{
-		"gid":       {Expression: "p.gid", Cast: "::uuid"},
-		"firstName": {Expression: "LOWER(p.first_name)", Cast: "::text"},
-		"lastName":  {Expression: "LOWER(p.last_name)", Cast: "::text"},
-		"createdAt": {Expression: "p.created_at", Cast: "::timestamptz"},
-		"updatedAt": {Expression: "p.updated_at", Cast: "::timestamptz"},
+		"gid":       {Expression: query.CursorExpression, Cast: "::uuid"},
+		"firstName": {Expression: query.FirstNameExpression, Cast: "::text"},
+		"lastName":  {Expression: query.LastNameExpression, Cast: "::text"},
+		"createdAt": {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
+		"updatedAt": {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
 	},
 }
 
@@ -43,11 +44,11 @@ var PersonConfig = coresearch.Config{
 func contactSearchField(contactType entity.ContactType, conditions ...coresearch.FixedCondition) coresearch.RelationField {
 	return coresearch.RelationField{
 		Table:           entity.Contact{}.TableName(),
-		Alias:           "contact",
-		ParentCondition: "contact.person_gid = p.gid",
-		ValueExpression: "contact.normalized_value",
+		Alias:           query.ContactAlias,
+		ParentCondition: query.ContactParentCondition,
+		ValueExpression: query.ContactValueExpression,
 		FixedConditions: append(
-			[]coresearch.FixedCondition{{Expression: "contact.type = ", Value: contactType}},
+			[]coresearch.FixedCondition{{Expression: query.ContactTypeCondition, Value: contactType}},
 			conditions...,
 		),
 	}

@@ -2,13 +2,6 @@ package entity
 
 import "time"
 
-type ContactType string
-
-const (
-	ContactTypeEmail ContactType = "EMAIL"
-	ContactTypePhone ContactType = "PHONE"
-)
-
 // @Entity foundation.person_contacts
 type Contact struct {
 	PersonGID       string      `gorm:"column:person_gid;type:uuid;primaryKey"`
