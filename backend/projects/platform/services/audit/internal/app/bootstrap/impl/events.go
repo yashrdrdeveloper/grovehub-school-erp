@@ -7,7 +7,7 @@ import (
 
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/constants/events"
-	eventhelpers "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	eventhelpers "grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/services/monitoring"
 	"grovehub/services/infrastructure/client/messaging"
 )

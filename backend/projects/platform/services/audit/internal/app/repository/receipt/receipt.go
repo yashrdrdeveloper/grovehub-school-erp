@@ -10,6 +10,7 @@ import (
 )
 
 var ErrConflict = errors.New("mutation receipt conflict")
+var ErrNotFound = errors.New("mutation receipt not found")
 
 // @Repository entity=MutationReceipt
 type Repository interface {

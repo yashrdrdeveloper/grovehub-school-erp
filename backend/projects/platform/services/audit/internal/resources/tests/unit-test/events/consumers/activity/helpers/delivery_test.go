@@ -5,7 +5,7 @@ import (
 
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
-	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	helpers "grovehub/services/audit/internal/app/events/projection"
 )
 
 func TestMatchesDelivery(t *testing.T) {

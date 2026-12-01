@@ -12,7 +12,7 @@ import (
 	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/entity"
-	eventhelpers "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	eventhelpers "grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/repository/activity"
 	replayrepo "grovehub/services/audit/internal/app/repository/replay"
 	"grovehub/services/audit/internal/app/services/replay/operations/replay/flows"

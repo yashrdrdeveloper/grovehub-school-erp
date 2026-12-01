@@ -8,7 +8,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	client "grovehub/services/audit/client/producer"
-	eventhelpers "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	eventhelpers "grovehub/services/audit/internal/app/events/projection"
 	eventconstants "grovehub/services/audit/internal/app/validators/events/constants"
 )
 

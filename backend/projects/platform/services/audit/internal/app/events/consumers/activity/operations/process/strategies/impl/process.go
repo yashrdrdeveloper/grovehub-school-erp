@@ -6,7 +6,7 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/services/audit/internal/app/events/consumers/activity/constants"
-	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	helpers "grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/flows"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies"
 	"grovehub/services/audit/internal/app/repository/activity"

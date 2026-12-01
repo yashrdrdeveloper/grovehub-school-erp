@@ -10,7 +10,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/dto/producer"
-	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	helpers "grovehub/services/audit/internal/app/events/projection"
 )
 
 const projectID = "11111111-1111-4111-8111-111111111111"

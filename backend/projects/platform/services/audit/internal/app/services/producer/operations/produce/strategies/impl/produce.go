@@ -8,7 +8,7 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/platform/scope"
 	client "grovehub/services/audit/client/producer"
-	eventhelpers "grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	eventhelpers "grovehub/services/audit/internal/app/events/projection"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/constants"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/flows"

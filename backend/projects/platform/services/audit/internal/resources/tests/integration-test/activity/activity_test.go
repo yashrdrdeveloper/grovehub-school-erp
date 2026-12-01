@@ -18,7 +18,7 @@ import (
 	"grovehub/services/audit"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
-	"grovehub/services/audit/internal/app/events/consumers/activity/helpers"
+	helpers "grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/repository/activity"
 	repo "grovehub/services/audit/internal/app/repository/activity/impl"
 	rejection "grovehub/services/audit/internal/app/repository/rejection/impl"

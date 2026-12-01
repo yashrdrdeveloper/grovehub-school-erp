@@ -4,9 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"gorm.io/gorm"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/repository/receipt"
 	queries "grovehub/services/audit/internal/app/repository/receipt/constants/query"
 	"grovehub/services/audit/internal/app/repository/receipt/helpers"
 )
@@ -17,7 +17,7 @@ func (repository *Repository) Get(ctx context.Context, target scope.Target, exec
 	}
 	value, err := helpers.Scan(repository.db.WithContext(ctx).Raw(queries.Get, target.ProjectID, target.TenantID, executionID).Row())
 	if errors.Is(err, sql.ErrNoRows) {
-		return value, gorm.ErrRecordNotFound
+		return value, receipt.ErrNotFound
 	}
 	return value, err
 }

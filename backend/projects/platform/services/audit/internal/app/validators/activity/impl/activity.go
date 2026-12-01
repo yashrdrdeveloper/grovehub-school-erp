@@ -4,7 +4,7 @@ import (
 	coreannotation "grovehub/libs/core/annotation"
 	coresearch "grovehub/libs/core/search"
 	dto "grovehub/services/audit/internal/app/dto/activity"
-	service "grovehub/services/audit/internal/app/services/activity"
+	definitions "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/validators/activity"
 	"grovehub/services/audit/internal/app/validators/activity/helpers"
 )
@@ -25,7 +25,7 @@ func (validator *ActivityValidator) SearchRules() coreannotation.ValidationRules
 			return err
 		},
 		MapDTOError: func(error) error {
-			return service.ErrInvalidSearch
+			return definitions.ErrInvalidSearch
 		},
 	}
 }

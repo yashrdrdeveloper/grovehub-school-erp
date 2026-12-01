@@ -1,9 +1,10 @@
-package helpers
+package projection
 
 import (
+	eventtypes "grovehub/services/audit/internal/app/constants/events"
 	"encoding/json"
 
-	client "grovehub/services/audit/client/producer"
+	client "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/entity"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 )
@@ -29,7 +30,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		TenantID:         data.TenantID,
 		AssetType:        data.AssetType,
 		AssetID:          data.AssetID,
-		AuditType:        client.ActivityOccurred,
+		AuditType:        eventtypes.ActivityOccurred,
 		Operation:        data.Operation,
 		Source:           data.Source,
 		OccurrenceID:     occurrence,
@@ -43,7 +44,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 
 	key := []any{
 		event.ProjectID, data.TenantID, data.Source, data.AssetType,
-		data.AssetID, client.ActivityOccurred, data.Operation, identity,
+		data.AssetID, eventtypes.ActivityOccurred, data.Operation, identity,
 	}
 	return finalizeProjection(entry, key, data.ActorID, data.PersonID, data.SubjectAccountID, entry.OccurredAt)
 }

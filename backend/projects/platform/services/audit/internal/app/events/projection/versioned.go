@@ -1,4 +1,4 @@
-package helpers
+package projection
 
 import (
 	"bytes"
@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"grovehub/libs/core/utils"
-	client "grovehub/services/audit/client/producer"
+	client "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/entity"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 )

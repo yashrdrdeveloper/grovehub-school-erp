@@ -3,7 +3,7 @@ package helpers
 import (
 	coresearch "grovehub/libs/core/search"
 	dto "grovehub/services/audit/internal/app/dto/activity"
-	"grovehub/services/audit/internal/app/services/activity"
+	definitions "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/validators/activity/constants"
 )
 
@@ -36,7 +36,7 @@ func filterFields() map[string]coresearch.FieldSpec {
 }
 
 func Normalize(input dto.Search) (coresearch.Query[string], error) {
-	invalid := activity.ErrInvalidSearch
+	invalid := definitions.ErrInvalidSearch
 	if input.Scope != "" && input.Scope != constants.ScopeMe {
 		return coresearch.Query[string]{}, invalid
 	}

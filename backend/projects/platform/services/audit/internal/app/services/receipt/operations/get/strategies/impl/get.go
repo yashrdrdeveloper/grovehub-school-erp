@@ -3,7 +3,6 @@ package impl
 import (
 	"context"
 	"errors"
-	"gorm.io/gorm"
 	coreerrors "grovehub/libs/core/errors"
 	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
@@ -49,7 +48,7 @@ func (strategy *Reader) Prepare(_ context.Context, state *flows.Get) corepipelin
 
 func (strategy *Reader) Query(ctx context.Context, state *flows.Get) corepipeline.Outcome[dto.Response] {
 	value, err := strategy.repository.Get(ctx, state.Target, state.ExecutionID)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errors.Is(err, repository.ErrNotFound) {
 		return corepipeline.Fail[dto.Response](coreerrors.NewError(definitions.ReceiptNotFound))
 	}
 	if err != nil {
