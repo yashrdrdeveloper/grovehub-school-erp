@@ -73,7 +73,7 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := messaging.Message{Payload: raw, Metadata: map[string]string{
-				"scope-level": "TENANT", "project-id": project, "tenant-id": "tenant", "event-id": id,
+				"scope-level": "TENANT", "project-id": project, "tenant-id": "tenant", "event-id": id, "source": "identity", "producer-source": "identity",
 			}}
 			if tc.change != nil {
 				tc.change(&m)

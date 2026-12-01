@@ -9,9 +9,9 @@ import (
 )
 
 func TestMatchesDelivery(t *testing.T) {
-	entry := entity.Activity{ProjectID: "project", TenantID: "tenant", SourceEventID: "event"}
+	entry := entity.Activity{ProjectID: "project", TenantID: "tenant", SourceEventID: "event", Source: "identity"}
 	valid := func() map[string]string {
-		return map[string]string{"scope-level": "TENANT", "project-id": "project", "tenant-id": "tenant", "event-id": "event"}
+		return map[string]string{"scope-level": "TENANT", "project-id": "project", "tenant-id": "tenant", "event-id": "event", "source": "identity", "producer-source": "identity"}
 	}
 	if !helpers.MatchesDelivery(entry, valid()) {
 		t.Fatal("matching ownership rejected")
@@ -19,7 +19,7 @@ func TestMatchesDelivery(t *testing.T) {
 	if helpers.MatchesDelivery(entity.Activity{}, valid()) || helpers.MatchesDelivery(entry, nil) {
 		t.Fatal("missing ownership accepted")
 	}
-	for _, key := range []string{"scope-level", "project-id", "tenant-id", "event-id"} {
+	for _, key := range []string{"scope-level", "project-id", "tenant-id", "event-id", "source", "producer-source"} {
 		metadata := valid()
 		delete(metadata, key)
 		if helpers.MatchesDelivery(entry, metadata) {

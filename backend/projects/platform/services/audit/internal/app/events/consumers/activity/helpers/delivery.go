@@ -3,7 +3,6 @@ package helpers
 import (
 	"strings"
 
-	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/infrastructure/client/messaging"
 )
@@ -22,10 +21,9 @@ func MatchesDelivery(entry entity.Activity, metadata map[string]string) bool {
 			}
 		}
 	}
-	// Occurrence publication supplies a source checked against its configured
-	// producer policy. Reject missing or inconsistent provenance metadata.
-	if entry.AuditType == events.ActivityOccurred &&
-		(entry.Source == "" || metadata["source"] != entry.Source || metadata[messaging.ProducerSourceMetadata] != entry.Source) {
+	// Every published event must have passed the owning service policy.
+	// Never infer trusted provenance from the payload alone.
+	if entry.Source == "" || metadata["source"] != entry.Source || metadata[messaging.ProducerSourceMetadata] != entry.Source {
 		return false
 	}
 	return metadata["scope-level"] == "TENANT" &&

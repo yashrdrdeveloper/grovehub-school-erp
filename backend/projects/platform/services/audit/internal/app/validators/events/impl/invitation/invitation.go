@@ -1,6 +1,7 @@
 package invitation
 
 import (
+	"regexp"
 	"strings"
 
 	coreevents "grovehub/libs/core/events"
@@ -11,6 +12,8 @@ import (
 	"grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
+var tokenPattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,79}$`)
+
 func Invitation(raw []byte) (coreevents.Envelope[client.InvitationEvent], error) {
 	event, err := helpers.DecodeEnvelope[client.InvitationEvent](raw, eventtypes.InvitationDelivery)
 	if err != nil {
@@ -18,31 +21,14 @@ func Invitation(raw []byte) (coreevents.Envelope[client.InvitationEvent], error)
 	}
 
 	data := event.Data
+	// Audit checks structural integrity only. Identity owns the lifecycle
+	// rules; consumption and replay require its bound producer provenance.
 	if data.TenantID == "" || strings.TrimSpace(data.TenantID) != data.TenantID ||
-		utils.IsInvalidUUID(data.AccountID) || data.Attempt < 0 ||
-		(data.Purpose != "ACCOUNT_SETUP" && data.Purpose != "PASSWORD_RESET" && data.Purpose != "UNKNOWN") {
-		return event, events.ErrInvalidEvent
-	}
-
-	switch data.Operation {
-	case "QUEUED":
-		if data.Attempt != 0 || data.Reason != "" || data.NextAttemptAt != nil {
-			return event, events.ErrInvalidEvent
-		}
-	case "CLAIMED", "DELIVERED":
-		if data.Attempt < 1 || data.Reason != "" || data.NextAttemptAt != nil {
-			return event, events.ErrInvalidEvent
-		}
-	case "SUPPRESSED":
-		if data.Attempt < 1 || data.NextAttemptAt != nil ||
-			(data.Reason != "INVALID_PROOF" && data.Reason != "ACCOUNT_INELIGIBLE" && data.Reason != "DELIVERY_UNCERTAIN") {
-			return event, events.ErrInvalidEvent
-		}
-	case "RETRY_SCHEDULED":
-		if data.Attempt < 1 || data.Reason != "DELIVERY_FAILED" || data.NextAttemptAt == nil || data.NextAttemptAt.IsZero() {
-			return event, events.ErrInvalidEvent
-		}
-	default:
+		len(data.TenantID) > 128 || utils.IsInvalidUUID(data.AccountID) ||
+		data.Attempt < 0 || !tokenPattern.MatchString(data.Purpose) ||
+		!tokenPattern.MatchString(data.Operation) ||
+		(data.Reason != "" && !tokenPattern.MatchString(data.Reason)) ||
+		(data.NextAttemptAt != nil && data.NextAttemptAt.IsZero()) {
 		return event, events.ErrInvalidEvent
 	}
 

@@ -47,16 +47,18 @@ func (strategy *Producer) Project(ctx context.Context, state *flows.Produce) cor
 		return corepipeline.Fail[corepipeline.Empty](err)
 	}
 	// A caller cannot select another service's source through its payload.
-	if strategy.policy.Source == "" || entry.Source != strategy.policy.Source || strategy.policy.ValidateActivity == nil {
+	if strategy.policy.Source == "" || entry.Source != strategy.policy.Source {
 		return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
 	}
 	if state.Event.Type == client.ActivityOccurred {
 		var envelope struct {
 			Data client.Activity `json:"data"`
 		}
-		if json.Unmarshal(state.Event.Payload, &envelope) != nil || !strategy.policy.ValidateActivity(envelope.Data) {
+		if strategy.policy.ValidateActivity == nil || json.Unmarshal(state.Event.Payload, &envelope) != nil || !strategy.policy.ValidateActivity(envelope.Data) {
 			return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
 		}
+	} else if strategy.policy.ValidateEvent == nil || !strategy.policy.ValidateEvent(state.Event) {
+		return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
 	}
 	state.Entry = entry
 	return corepipeline.Next[corepipeline.Empty]()

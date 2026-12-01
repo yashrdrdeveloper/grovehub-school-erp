@@ -115,8 +115,8 @@ func TestInvitationProjection(t *testing.T) {
 		*got.SubjectAccountID != assetID || strings.Contains(string(got.Data), "tenant") {
 		t.Fatalf("unexpected invitation: %+v, %v", got, err)
 	}
-	event.Data.Attempt = 1
+	event.Data.Attempt = -1
 	if _, err := helpers.Project(context.Background(), event.EventType, marshalEvent(t, event)); err == nil {
-		t.Fatal("invalid queued attempt accepted")
+		t.Fatal("negative delivery attempt accepted")
 	}
 }
