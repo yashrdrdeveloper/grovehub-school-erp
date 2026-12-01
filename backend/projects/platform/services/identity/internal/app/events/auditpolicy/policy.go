@@ -23,9 +23,9 @@ const (
 func Policy() producer.Policy {
 	return producer.Policy{
 		Source:           Source,
-		ValidateActivity: ValidateActivity,
+		ValidateActivity: validateActivity,
 		SubjectAccount:   subjectAccount,
-		ProjectEvent:     ProjectEvent,
+		ProjectEvent:     projectEvent,
 	}
 }
 
@@ -36,7 +36,7 @@ func subjectAccount(data producer.Activity) string {
 	return ""
 }
 
-func ValidateActivity(data producer.Activity) bool {
+func validateActivity(data producer.Activity) bool {
 	if utils.IsNotEqual(data.Source, Source) {
 		return false
 	}

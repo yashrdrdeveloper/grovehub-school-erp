@@ -6,8 +6,8 @@ import (
 	"grovehub/services/identity/internal/app/events/producers/invitation"
 )
 
-// ProjectEvent selects Identity-owned schemas and returns only approved fields.
-func ProjectEvent(event producer.Event) (producer.Projection, bool) {
+// projectEvent selects Identity-owned schemas and returns only approved fields.
+func projectEvent(event producer.Event) (producer.Projection, bool) {
 	switch event.Type {
 	case "identity.account.changed.v1",
 		"identity.account.registration.changed.v1",

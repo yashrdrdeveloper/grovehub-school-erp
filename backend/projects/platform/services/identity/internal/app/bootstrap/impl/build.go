@@ -11,7 +11,7 @@ import (
 	"grovehub/services/audit"
 	auditclient "grovehub/services/audit/client/producer"
 	foundationclient "grovehub/services/foundation/client/person"
-	"grovehub/services/identity/client/auditpolicy"
+	"grovehub/services/identity/internal/app/events/auditpolicy"
 	"grovehub/services/identity/internal/app/bootstrap"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
 	"grovehub/services/identity/internal/app/bootstrap/helpers"
