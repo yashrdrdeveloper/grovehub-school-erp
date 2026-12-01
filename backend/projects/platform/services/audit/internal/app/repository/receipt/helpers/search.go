@@ -1,0 +1,28 @@
+package helpers
+
+import (
+	"grovehub/libs/platform/scope"
+	dto "grovehub/services/audit/internal/app/dto/receipt"
+	queries "grovehub/services/audit/internal/app/repository/receipt/constants/query"
+)
+
+// SearchQuery only appends allowlisted predicates; values remain bound parameters.
+func SearchQuery(target scope.Target, input dto.SearchInput) (string, []any) {
+	query := queries.Search
+	args := []any{target.ProjectID, target.TenantID}
+	if input.ResourceType != "" {
+		query += queries.ResourceTypeFilter
+		args = append(args, input.ResourceType)
+	}
+	if input.ResourceID != "" {
+		query += queries.ResourceIDFilter
+		args = append(args, input.ResourceID)
+	}
+	if input.Operation != "" {
+		query += queries.OperationFilter
+		args = append(args, input.Operation)
+	}
+	query += queries.SearchOrder
+	args = append(args, input.RowSize+1, (input.PageNumber-1)*input.RowSize)
+	return query, args
+}

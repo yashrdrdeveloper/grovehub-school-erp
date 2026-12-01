@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"grovehub/libs/core/utils"
+	"grovehub/services/audit/internal/app/constants/pagination"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/validators/projectactivity/constants"
 )
@@ -19,6 +20,5 @@ func ValidInput(input dto.Input) bool {
 }
 
 func ValidSearch(input dto.SearchInput) bool {
-	return input.PageNumber >= 1 && input.PageNumber <= constants.MaxPageNumber &&
-		input.RowSize >= 1 && input.RowSize <= constants.MaxRowSize
+	return pagination.Valid(input.PageNumber, input.RowSize)
 }
