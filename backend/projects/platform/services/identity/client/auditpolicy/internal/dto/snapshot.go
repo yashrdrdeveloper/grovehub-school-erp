@@ -1,4 +1,4 @@
-package events
+package dto
 
 // A narrow schema, not a recursive blacklist. Unknown fields (including
 // approval Payload hashes, emails, credentials and free-form provider data)

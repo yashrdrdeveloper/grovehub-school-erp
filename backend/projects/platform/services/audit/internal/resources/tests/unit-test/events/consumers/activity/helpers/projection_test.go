@@ -27,7 +27,7 @@ func marshalEvent(t *testing.T, value any) []byte {
 	return raw
 }
 
-func TestIdentityProjectionsRedactAndDeduplicate(t *testing.T) {
+func TestVersionedProjectionsDeduplicate(t *testing.T) {
 	for _, tc := range []struct{ kind, asset string }{
 		{eventtypes.AccountChanged, "ACCOUNT"},
 		{eventtypes.AccountRegistrationChanged, "ACCOUNT"},
@@ -38,37 +38,36 @@ func TestIdentityProjectionsRedactAndDeduplicate(t *testing.T) {
 		{eventtypes.ApprovalChanged, "APPROVAL"},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
-			now := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
-			data := map[string]any{
-				"tenantId": "tenant", "actorId": assetID, "operation": "UPDATED",
-				"requestId": assetID, "requestType": "UPDATE",
-				"old": map[string]any{"id": assetID, "tenantId": "tenant", "version": 1},
-				"new": map[string]any{"id": assetID, "tenantId": "tenant", "version": 2, "personGid": assetID, "token": "never-store"},
-				"password": "never-store",
-			}
-			event := coreevents.Envelope[map[string]any]{
+			event := coreevents.Envelope[producer.Projection]{
 				ProjectID: projectID, EventID: eventID, EventType: tc.kind, Version: 1,
-				AggregateID: assetID, OccurredAt: now, Data: data,
+				AggregateID: assetID, OccurredAt: time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC),
+				Data: producer.Projection{
+					TenantID: "tenant", Source: "identity", AssetType: tc.asset,
+					Operation: "UPDATED", AssetVersion: 2,
+					ActorID: ptr(assetID), PersonID: ptr(assetID),
+					Data: json.RawMessage(`{"new":{"version":2},"old":{"version":1}}`),
+				},
 			}
 			first, err := helpers.Project(context.Background(), tc.kind, marshalEvent(t, event))
 			if err != nil || first.AssetType != tc.asset || first.AssetVersion != 2 || first.TenantID != "tenant" ||
-				first.ActorID == nil || *first.ActorID != assetID || first.PersonID == nil ||
-				len(first.SemanticHash) != 64 || strings.Contains(string(first.Data), "never-store") ||
-				strings.Contains(string(first.Data), "tenantId") {
+				first.ActorID == nil || *first.ActorID != assetID || first.PersonID == nil || len(first.SemanticHash) != 64 {
 				t.Fatalf("unexpected projection: %+v, %v", first, err)
 			}
 			event.EventID = secondID
+			event.Data.Data = json.RawMessage(`{"old":{"version":1},"new":{"version":2}}`)
 			second, err := helpers.Project(context.Background(), tc.kind, marshalEvent(t, event))
 			if err != nil || second.AuditID != first.AuditID || second.SemanticHash != first.SemanticHash || second.SourceEventID != secondID {
 				t.Fatal("logical replay did not preserve identity", err)
 			}
-			event.Data["tenantId"] = "foreign"
+			event.Data.Source = "foreign"
 			if _, err := helpers.Project(context.Background(), tc.kind, marshalEvent(t, event)); err == nil {
-				t.Fatal("inconsistent tenant accepted")
+				t.Fatal("foreign source accepted")
 			}
 		})
 	}
 }
+
+func ptr(value string) *string { return &value }
 
 func TestOccurrenceProjection(t *testing.T) {
 	now := time.Now().UTC()
@@ -102,21 +101,22 @@ func TestOccurrenceProjection(t *testing.T) {
 }
 
 func TestInvitationProjection(t *testing.T) {
-	now := time.Now().UTC()
-	data := producer.InvitationEvent{
-		TenantID: "tenant", AccountID: assetID, Purpose: "ACCOUNT_SETUP", Operation: "QUEUED",
-	}
-	event := coreevents.Envelope[producer.InvitationEvent]{
+	event := coreevents.Envelope[producer.Projection]{
 		ProjectID: projectID, EventID: eventID, EventType: eventtypes.InvitationDelivery,
-		Version: 1, AggregateID: secondID, OccurredAt: now, Data: data,
+		Version: 1, AggregateID: secondID, OccurredAt: time.Now().UTC(),
+		Data: producer.Projection{
+			TenantID: "tenant", Source: "identity", AssetType: "INVITATION",
+			Operation: "QUEUED", AssetVersion: 1, SubjectAccountID: ptr(assetID),
+			Data: json.RawMessage(`{"purpose":"ACCOUNT_SETUP","attempt":0}`),
+		},
 	}
 	got, err := helpers.Project(context.Background(), event.EventType, marshalEvent(t, event))
 	if err != nil || got.AssetType != "INVITATION" || got.AssetVersion != 1 || got.SubjectAccountID == nil ||
 		*got.SubjectAccountID != assetID || strings.Contains(string(got.Data), "tenant") {
 		t.Fatalf("unexpected invitation: %+v, %v", got, err)
 	}
-	event.Data.Attempt = -1
+	event.Data.AssetVersion = 0
 	if _, err := helpers.Project(context.Background(), event.EventType, marshalEvent(t, event)); err == nil {
-		t.Fatal("negative delivery attempt accepted")
+		t.Fatal("zero version accepted")
 	}
 }

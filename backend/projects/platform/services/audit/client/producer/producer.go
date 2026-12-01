@@ -12,6 +12,7 @@ import (
 type (
 	Event               = dto.Event
 	Activity            = dto.Activity
+	Projection          = dto.Projection
 	InvitationEvent     = dto.InvitationEvent
 )
 

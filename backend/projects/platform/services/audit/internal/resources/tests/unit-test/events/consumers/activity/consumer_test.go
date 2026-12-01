@@ -50,7 +50,7 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 	raw, err := json.Marshal(map[string]any{
 		"projectId": project, "eventId": id, "eventType": kind, "version": 1,
 		"aggregateId": account, "occurredAt": time.Now().UTC(),
-		"data": map[string]any{"tenantId": "tenant", "operation": "UPDATED", "new": map[string]any{"accountId": account, "version": 1}},
+		"data": map[string]any{"tenantId": "tenant", "source": "identity", "assetType": "ACCOUNT", "operation": "UPDATED", "assetVersion": 1, "data": map[string]any{"new": map[string]any{"accountId": account, "version": 1}}},
 	})
 	if err != nil {
 		t.Fatal(err)

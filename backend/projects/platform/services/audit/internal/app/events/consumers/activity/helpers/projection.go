@@ -23,11 +23,10 @@ func optionalID(value string) *string {
 	return &value
 }
 
-// versionedKey preserves the logical identity of registered domain event types.
-// The event type already identifies the owning service for these registrations.
+// versionedKey includes the publishing service in the logical identity.
 func versionedKey(entry entity.Activity) []any {
 	return []any{
-		entry.ProjectID, entry.TenantID, entry.AssetType, entry.AssetID,
+		entry.ProjectID, entry.TenantID, entry.Source, entry.AssetType, entry.AssetID,
 		entry.AuditType, entry.Operation, entry.AssetVersion,
 	}
 }

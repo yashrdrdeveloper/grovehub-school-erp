@@ -20,7 +20,7 @@ const (
 )
 
 func Policy() producer.Policy {
-	return producer.Policy{Source: Source, ValidateActivity: ValidateActivity, ValidateEvent: ValidateEvent}
+	return producer.Policy{Source: Source, ValidateActivity: ValidateActivity, ProjectEvent: ProjectEvent}
 }
 
 func ValidateActivity(data producer.Activity) bool {

@@ -1,30 +1,25 @@
 package auditpolicy
 
 import (
-	"encoding/json"
-
 	"grovehub/services/audit/client/producer"
 )
 
-// ValidateEvent authorizes only Identity-owned typed Audit events.
-// Audit separately verifies the envelope, tenant scope and projection schema.
-func ValidateEvent(event producer.Event) bool {
+// ProjectEvent selects Identity-owned schemas and returns only approved fields.
+func ProjectEvent(event producer.Event) (producer.Projection, bool) {
 	switch event.Type {
 	case "identity.account.changed.v1",
 		"identity.account.registration.changed.v1",
 		"identity.account.metadata.changed.v1",
-		"identity.account.authority.changed.v1",
-		"identity.role.changed.v1",
-		"identity.role.metadata.changed.v1",
-		"identity.approval.changed.v1":
-		return true
+		"identity.account.authority.changed.v1":
+		return projectSnapshot(event, "ACCOUNT")
+	case "identity.role.changed.v1", "identity.role.metadata.changed.v1":
+		return projectSnapshot(event, "ROLE")
+	case "identity.approval.changed.v1":
+		return projectSnapshot(event, "APPROVAL")
 	case producer.InvitationDelivery:
-		var envelope struct {
-			Data producer.InvitationEvent `json:"data"`
-		}
-		return json.Unmarshal(event.Payload, &envelope) == nil && validateInvitation(envelope.Data)
+		return projectInvitation(event)
 	default:
-		return false
+		return producer.Projection{}, false
 	}
 }
 

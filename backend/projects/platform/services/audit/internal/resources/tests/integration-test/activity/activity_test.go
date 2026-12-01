@@ -65,7 +65,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	projectID := uuid.NewString()
 	eventType := "identity.account.metadata.changed.v1"
 	raw := func(eventID string, tenantID string, name string, version int) []byte {
-		value, _ := json.Marshal(map[string]any{"projectId": projectID, "eventId": eventID, "eventType": eventType, "version": 1, "aggregateId": account, "occurredAt": time.Now().UTC(), "data": map[string]any{"tenantId": tenantID, "actorId": actor, "operation": "UPDATED", "password": "never-store", "new": map[string]any{"accountId": account, "username": name, "version": version, "token": "never-store"}}})
+		value, _ := json.Marshal(map[string]any{"projectId": projectID, "eventId": eventID, "eventType": eventType, "version": 1, "aggregateId": account, "occurredAt": time.Now().UTC(), "data": map[string]any{"tenantId": tenantID, "source": "identity", "assetType": "ACCOUNT", "actorId": actor, "subjectAccountId": account, "operation": "UPDATED", "assetVersion": version, "data": map[string]any{"new": map[string]any{"accountId": account, "username": name, "version": version}}}})
 		return value
 	}
 	repository := repo.New(db)
@@ -173,7 +173,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	conflictID := uuid.NewString()
 	delivery := func(id string) map[string]string {
-		return map[string]string{"scope-level": "TENANT", "project-id": projectID, "tenant-id": tenant, "event-id": id}
+		return map[string]string{"scope-level": "TENANT", "project-id": projectID, "tenant-id": tenant, "event-id": id, "source": "identity", "producer-source": "identity"}
 	}
 	if err := handler.Handle(ctx, eventType, messaging.Message{Payload: raw(conflictID, tenant, "changed", 2), Metadata: delivery(conflictID)}); err != nil {
 		t.Fatal(err)
@@ -204,9 +204,9 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	failed.ActorID = account
+	failed.ActorID = "invalid-uuid"
 	if _, err := helpers.Project(ctx, client.ActivityOccurred, envelope(failed)); err == nil {
-		t.Fatal("anonymous failure accepted authenticated actor")
+		t.Fatal("malformed actor accepted")
 	}
 	self, err := reader.Search(authCtx, dto.Search{Scope: "ME", Request: coresearch.Request{Filters: []coresearch.Filter{{Field: "operation", Operator: coresearch.OperatorEquals, Values: []string{"LOGIN_FAILED"}}}}})
 	if err != nil || len(self.Items) != 1 || self.Items[0].AuditID != entry.AuditID {
@@ -244,8 +244,8 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := infrastructure.NewEventStore(db)
-	event := messaging.Event{EventID: replayEvent, Topic: "identity_account_metadata_changed", Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant}}
+	store := messaging.BindEventSource(infrastructure.NewEventStore(db), "identity")
+	event := messaging.Event{EventID: replayEvent, Topic: "identity_account_metadata_changed", Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant, "source": "identity"}}
 	if err := store.Enqueue(ctx, event); !errors.Is(err, scope.ErrDenied) {
 		t.Fatalf("unverified ownership accepted: %v", err)
 	}
@@ -272,7 +272,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	otherEvent.Metadata = map[string]string{"project-id": duplicateProject, "tenant-id": tenant}
+	otherEvent.Metadata = map[string]string{"project-id": duplicateProject, "tenant-id": tenant, "source": "identity"}
 	if err := store.Enqueue(otherCtx, otherEvent); err != nil {
 		t.Fatal("same ID in another project conflicts", err)
 	}
