@@ -8,7 +8,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	bootstrap "grovehub/services/audit/internal/app/bootstrap/constants"
-	"grovehub/services/audit/internal/app/services/replay"
+	replay "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
 	shared "grovehub/services/audit/internal/app/strategies/command/constants"
 )

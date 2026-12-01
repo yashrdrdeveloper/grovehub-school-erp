@@ -7,6 +7,7 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/platform/session"
+	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/services/activity"
@@ -68,7 +69,7 @@ func TestAuditSearchAuthorization(t *testing.T) {
 			r := &repository{}
 			_, err := impl.New(r, a).Search(tc.ctx, dto.Search{Scope: tc.scope})
 			if !tc.allow {
-				if err != activity.ErrForbidden || r.calls != 0 {
+				if err != definitions.ErrForbidden || r.calls != 0 {
 					t.Fatalf("unauthorized search reached repository: %v", err)
 				}
 				return
@@ -117,7 +118,7 @@ func TestAuditSearchPageAndErrors(t *testing.T) {
 		t.Fatal("terminal page contains a continuation")
 	}
 	for _, unavailable := range []activity.Service{impl.New(nil, a), impl.New(r, nil)} {
-		if _, err := unavailable.Search(actorContext(), input); err != activity.ErrForbidden {
+		if _, err := unavailable.Search(actorContext(), input); err != definitions.ErrForbidden {
 			t.Fatal("missing dependency accepted")
 		}
 	}

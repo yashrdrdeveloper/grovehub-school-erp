@@ -6,7 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	bootstraphelpers "grovehub/services/audit/internal/app/bootstrap/helpers"
-	"grovehub/services/audit/internal/app/services/replay"
+	replay "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/strategies/command"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
 	"grovehub/services/infrastructure"

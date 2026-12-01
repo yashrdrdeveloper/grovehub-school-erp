@@ -5,8 +5,8 @@ import (
 
 	"gorm.io/gorm"
 
+	storage "grovehub/services/audit/internal/app/dto/storage"
 	repositoryimpl "grovehub/services/audit/internal/app/repository/storage/impl"
-	"grovehub/services/audit/internal/app/services/storage"
 	storageimpl "grovehub/services/audit/internal/app/services/storage/impl"
 	"grovehub/services/audit/internal/app/strategies/command"
 	"grovehub/services/audit/internal/app/strategies/command/auditstorage/constants"

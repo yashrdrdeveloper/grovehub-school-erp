@@ -44,3 +44,7 @@ func ValidateSearch(input dto.SearchInput) error {
 	}
 	return nil
 }
+
+func InvalidDTO(error) error {
+	return coreerrors.NewError(definitions.ReceiptInvalid)
+}

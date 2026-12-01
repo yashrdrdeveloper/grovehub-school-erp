@@ -12,7 +12,6 @@ import (
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	mapper "grovehub/services/audit/internal/app/mappers/activity"
 	repo "grovehub/services/audit/internal/app/repository/activity"
-	"grovehub/services/audit/internal/app/services/activity"
 	"grovehub/services/audit/internal/app/services/activity/helpers"
 	"grovehub/services/audit/internal/app/services/activity/operations/search/constants"
 	"grovehub/services/audit/internal/app/services/activity/operations/search/flows"
@@ -46,18 +45,18 @@ func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) co
 		utils.IsNull(strategy.access) || utils.IsNull(strategy.repository) ||
 		utils.IsNull(strategy.validator) || utils.IsNull(strategy.mapper) ||
 		strategy.access.AuthorizeProtectedRoute(ctx, constants.SearchRoute) != nil {
-		return corepipeline.Fail[dto.Page](activity.ErrForbidden)
+		return corepipeline.Fail[dto.Page](definitions.ErrForbidden)
 	}
 
 	state.ProjectID = actor.ProjectID
 	state.TenantID = actor.TenantID
 	if state.Request.Scope == validatorconstants.ScopeMe {
 		if utils.IsInvalidUUID(actor.AccountID) {
-			return corepipeline.Fail[dto.Page](activity.ErrForbidden)
+			return corepipeline.Fail[dto.Page](definitions.ErrForbidden)
 		}
 		state.SelfAccountID = actor.AccountID
 	} else if strategy.access.AuthorizeProtectedRoute(ctx, constants.TenantSearchRoute) != nil {
-		return corepipeline.Fail[dto.Page](activity.ErrForbidden)
+		return corepipeline.Fail[dto.Page](definitions.ErrForbidden)
 	}
 	return corepipeline.Next[dto.Page]()
 }

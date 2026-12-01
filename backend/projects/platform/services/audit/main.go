@@ -12,7 +12,7 @@ import (
 	producer "grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
-	"grovehub/services/audit/internal/app/services/replay"
+	replay "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/infrastructure/client/messaging"
 )
 

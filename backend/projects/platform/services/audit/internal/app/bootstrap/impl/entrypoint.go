@@ -11,7 +11,7 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
-	"grovehub/services/audit/internal/app/services/replay"
+	replay "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/resources/migrations"
 	"grovehub/services/infrastructure/client/messaging"
 )

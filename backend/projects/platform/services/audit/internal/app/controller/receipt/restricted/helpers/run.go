@@ -3,7 +3,6 @@ package helpers
 import (
 	"net/http"
 
-	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/pipeline"
 	"grovehub/libs/core/request"
 	"grovehub/libs/platform/authorization"
@@ -12,6 +11,7 @@ import (
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	controllerhelpers "grovehub/services/audit/internal/app/controller/helpers"
 	"grovehub/services/audit/internal/app/controller/receipt/restricted/constants"
+	validationhelpers "grovehub/services/audit/internal/app/validators/receipt/helpers"
 )
 
 func Run[Q request.Contract, R any](
@@ -38,8 +38,6 @@ func Run[Q request.Contract, R any](
 	}
 
 	// Preserve the domain error for a well-formed body with invalid field values.
-	config.Rules.MapDTOError = func(error) error {
-		return coreerrors.NewError(definitions.ReceiptInvalid)
-	}
+	config.Rules.MapDTOError = validationhelpers.InvalidDTO
 	controllerhelpers.RunRestricted(writer, req, verifier, policy, config)
 }

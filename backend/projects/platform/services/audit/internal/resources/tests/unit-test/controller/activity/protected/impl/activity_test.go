@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	definitions "grovehub/services/audit/internal/app/constants/error"
 	controller "grovehub/services/audit/internal/app/controller/activity/protected/impl"
 	dto "grovehub/services/audit/internal/app/dto/activity"
-	"grovehub/services/audit/internal/app/services/activity"
 )
 
 type searchService struct {
@@ -28,8 +28,8 @@ func TestSearchErrorContract(t *testing.T) {
 		status int
 	}{
 		{"success", nil, http.StatusOK},
-		{"forbidden", activity.ErrForbidden, http.StatusForbidden},
-		{"invalid", activity.ErrInvalidSearch, http.StatusBadRequest},
+		{"forbidden", definitions.ErrForbidden, http.StatusForbidden},
+		{"invalid", definitions.ErrInvalidSearch, http.StatusBadRequest},
 		{"unexpected", errors.New("private database error"), http.StatusInternalServerError},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
