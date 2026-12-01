@@ -3,24 +3,21 @@ package rbac_test
 import (
 	"context"
 	"errors"
-	coredatabase "grovehub/libs/core/database"
 	"os"
 	"testing"
-
-	coresearch "grovehub/libs/core/search"
-	roledto "grovehub/services/identity/internal/app/dto/role"
-	searchoperation "grovehub/services/identity/internal/app/services/role/operations/search"
-	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
+	coredatabase "grovehub/libs/core/database"
+	coresearch "grovehub/libs/core/search"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/constants/persona"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
@@ -31,6 +28,8 @@ import (
 	authorizationimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryservice "grovehub/services/identity/internal/app/services/registry/impl"
+	searchoperation "grovehub/services/identity/internal/app/services/role/operations/search"
+	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 	"grovehub/services/identity/internal/resources/migrations"
 	infrastructure "grovehub/services/infrastructure"
 )
@@ -138,8 +137,8 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(err).NotTo(HaveOccurred())
 		requestSearch := coresearch.Request{
 			PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 1},
-			Sort:     []coresearch.Sort{{Field: roledto.FieldName, Direction: coresearch.DirectionAscending}, {Field: roledto.FieldCreatedAt, Direction: coresearch.DirectionDescending}},
-			Filters:  []coresearch.Filter{{Field: roledto.FieldPersonas, Operator: coresearch.OperatorEquals, Values: []string{"TEACHER"}}},
+			Sort:     []coresearch.Sort{{Field: searchfield.Name, Direction: coresearch.DirectionAscending}, {Field: searchfield.CreatedAt, Direction: coresearch.DirectionDescending}},
+			Filters:  []coresearch.Filter{{Field: searchfield.Personas, Operator: coresearch.OperatorEquals, Values: []string{"TEACHER"}}},
 		}
 		query, err := rolevalidator.NormalizeSearch(requestSearch)
 		Expect(err).NotTo(HaveOccurred())

@@ -7,11 +7,10 @@ import (
 	"github.com/google/uuid"
 
 	coresearch "grovehub/libs/core/search"
-	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 	coreutils "grovehub/libs/core/utils"
-	roles "grovehub/services/identity/internal/app/constants/role"
-	accountdto "grovehub/services/identity/internal/app/dto/account"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	"grovehub/services/identity/internal/app/entity"
+	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 )
 
 var errInvalidSearch = errors.New("invalid account search")
@@ -42,14 +41,6 @@ func normalizeStatus(_ coresearch.Operator, value string) (string, error) {
 	}
 }
 
-func normalizeRole(_ coresearch.Operator, value string) (string, error) {
-	id := strings.TrimSpace(value)
-	if !roles.IsAssignable(id) {
-		return "", errInvalidSearch
-	}
-	return id, nil
-}
-
 func normalizeTime(_ coresearch.Operator, value string) (string, error) {
 	normalized, err := coreutils.NormalizeRFC3339UTC(value)
 	if err != nil {
@@ -60,11 +51,11 @@ func normalizeTime(_ coresearch.Operator, value string) (string, error) {
 
 func sortFields() map[string]coresearch.CursorValueValidator {
 	return map[string]coresearch.CursorValueValidator{
-		accountdto.FieldCreatedAt: coresearch.ValidateTimeCursor,
-		accountdto.FieldUpdatedAt: coresearch.ValidateTimeCursor,
-		accountdto.FieldAccountID: coresearch.ValidateUUIDv7Cursor,
-		accountdto.FieldStatus:    coresearch.ValidateNonEmptyCursor,
-		accountdto.FieldUsername:  validateUsernameCursor,
+		searchfield.CreatedAt: coresearch.ValidateTimeCursor,
+		searchfield.UpdatedAt: coresearch.ValidateTimeCursor,
+		searchfield.AccountID: coresearch.ValidateUUIDv7Cursor,
+		searchfield.Status:    coresearch.ValidateNonEmptyCursor,
+		searchfield.Username:  validateUsernameCursor,
 	}
 }
 
@@ -75,24 +66,20 @@ func validateUsernameCursor(value string, invalid error) error {
 	return nil
 }
 
-func filterFields(normalized bool) map[string]coresearch.FieldSpec {
-	fields := map[string]coresearch.FieldSpec{
-		accountdto.FieldAccountID:     {Operators: coresearch.EqualityOperators(), Normalizer: normalizeUUID},
-		accountdto.FieldPersonGID:     {Operators: coresearch.EqualityOperators(), Normalizer: normalizeUUID},
-		accountdto.FieldUsername:      {Operators: coresearch.TextOperators(), Normalizer: normalizeText},
-		accountdto.FieldEmail:         {Operators: coresearch.TextOperators(), Normalizer: normalizeText},
-		accountdto.FieldStatus:        {Operators: coresearch.EqualityOperators(), Normalizer: normalizeStatus},
-		accountdto.FieldPrimaryRoleID: {Operators: coresearch.EqualityOperators(), Normalizer: normalizeRole},
-		accountdto.FieldCreatedAt:     {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
-		accountdto.FieldUpdatedAt:     {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
+func filterFields() map[string]coresearch.FieldSpec {
+	return map[string]coresearch.FieldSpec{
+		searchfield.AccountID:     {Operators: coresearch.EqualityOperators(), Normalizer: normalizeUUID},
+		searchfield.PersonGID:     {Operators: coresearch.EqualityOperators(), Normalizer: normalizeUUID},
+		searchfield.Username:      {Operators: coresearch.TextOperators(), Normalizer: normalizeText},
+		searchfield.Email:         {Operators: coresearch.TextOperators(), Normalizer: normalizeText},
+		searchfield.Status:        {Operators: coresearch.EqualityOperators(), Normalizer: normalizeStatus},
+		searchfield.PrimaryRoleID: {Operators: coresearch.EqualityOperators(), Normalizer: normalizeRoleID},
+		searchfield.CreatedAt:     {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
+		searchfield.UpdatedAt:     {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
 	}
-	if normalized {
-		fields[accountdto.FieldPrimaryRoleID] = coresearch.FieldSpec{Operators: coresearch.EqualityOperators(), Normalizer: normalizeNormalizedRole}
-	}
-	return fields
 }
 
-func normalizeNormalizedRole(_ coresearch.Operator, value string) (string, error) {
+func normalizeRoleID(_ coresearch.Operator, value string) (string, error) {
 	id, err := uuid.Parse(value)
 	if err != nil || coreutils.IsEqual(id, uuid.Nil) {
 		return "", errInvalidSearch
@@ -102,14 +89,6 @@ func normalizeNormalizedRole(_ coresearch.Operator, value string) (string, error
 
 // NormalizeSearch validates all public search keys, values, sorts and cursors.
 func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], error) {
-	return normalizeSearch(request, false)
-}
-
-func NormalizeNormalizedSearch(request coresearch.Request) (coresearch.Query[string], error) {
-	return normalizeSearch(request, true)
-}
-
-func normalizeSearch(request coresearch.Request, normalized bool) (coresearch.Query[string], error) {
 	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, validationlimits.MaxSearchTextLength, validationlimits.MaxSearchTerms, errInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
@@ -120,13 +99,13 @@ func normalizeSearch(request coresearch.Request, normalized bool) (coresearch.Qu
 	}
 	sorts := sortFields()
 	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{
-		Field:     accountdto.FieldCreatedAt,
+		Field:     searchfield.CreatedAt,
 		Direction: coresearch.DirectionDescending,
 	}, sorts, validationlimits.MaxSortFields, errInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	filters, err := coresearch.NormalizeFilters(request.Filters, filterFields(normalized), validationlimits.MaxFilters, validationlimits.MaxFilterValues, errInvalidSearch)
+	filters, err := coresearch.NormalizeFilters(request.Filters, filterFields(), validationlimits.MaxFilters, validationlimits.MaxFilterValues, errInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}

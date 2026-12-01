@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	coresearch "grovehub/libs/core/search"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	searchconfig "grovehub/services/identity/internal/app/repository/account/helpers/search"
-
-	coresearch "grovehub/libs/core/search"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
 )
 
@@ -53,7 +53,7 @@ func TestAccountSearchAcceptsEntityStatuses(t *testing.T) {
 	for _, status := range []entity.AccountStatus{entity.Active, entity.PendingSetup, entity.Suspended, entity.Deactivated} {
 		_, err := rules.Search(coresearch.Request{
 			Filters: []coresearch.Filter{{
-				Field:    accountdto.FieldStatus,
+				Field:    searchfield.Status,
 				Operator: coresearch.OperatorEquals,
 				Values:   []string{string(status)},
 			}},
@@ -66,13 +66,13 @@ func TestAccountSearchAcceptsEntityStatuses(t *testing.T) {
 
 func TestAccountSearchFieldsMatchDTOAndSQL(t *testing.T) {
 	fields := map[string]string{
-		accountdto.FieldAccountID: "AccountID",
-		accountdto.FieldPersonGID: "PersonGID",
-		accountdto.FieldUsername:  "Username",
-		accountdto.FieldEmail:     "Email",
-		accountdto.FieldStatus:    "Status",
-		accountdto.FieldCreatedAt: "CreatedAt",
-		accountdto.FieldUpdatedAt: "UpdatedAt",
+		searchfield.AccountID: "AccountID",
+		searchfield.PersonGID: "PersonGID",
+		searchfield.Username:  "Username",
+		searchfield.Email:     "Email",
+		searchfield.Status:    "Status",
+		searchfield.CreatedAt: "CreatedAt",
+		searchfield.UpdatedAt: "UpdatedAt",
 	}
 	typeOfAccount := reflect.TypeOf(accountdto.Account{})
 	for fieldName, goName := range fields {
@@ -84,7 +84,7 @@ func TestAccountSearchFieldsMatchDTOAndSQL(t *testing.T) {
 			t.Errorf("search field %q missing from repository SQL allowlist", fieldName)
 		}
 	}
-	for _, fieldName := range []string{accountdto.FieldAccountID, accountdto.FieldUsername, accountdto.FieldStatus, accountdto.FieldCreatedAt, accountdto.FieldUpdatedAt} {
+	for _, fieldName := range []string{searchfield.AccountID, searchfield.Username, searchfield.Status, searchfield.CreatedAt, searchfield.UpdatedAt} {
 		if _, ok := searchconfig.AccountConfig.SortFields[fieldName]; !ok {
 			t.Errorf("sort field %q missing from repository SQL allowlist", fieldName)
 		}

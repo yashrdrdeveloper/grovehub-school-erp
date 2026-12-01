@@ -5,7 +5,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	coresearch "grovehub/libs/core/search"
-	roledto "grovehub/services/identity/internal/app/dto/role"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
 
@@ -13,8 +13,8 @@ var _ = Describe("NormalizeSearch", func() {
 	It("normalizes numbered pages and ordered filters", func() {
 		query, err := rolevalidator.NormalizeSearch(coresearch.Request{
 			PageInfo: coresearch.PageRequest{PageNumber: 2, RowSize: 10},
-			Sort:     []coresearch.Sort{{Field: roledto.FieldName, Direction: coresearch.DirectionAscending}, {Field: roledto.FieldCreatedAt, Direction: coresearch.DirectionDescending}},
-			Filters:  []coresearch.Filter{{Field: roledto.FieldStatus, Operator: coresearch.OperatorEquals, Values: []string{"inactive"}}},
+			Sort:     []coresearch.Sort{{Field: searchfield.Name, Direction: coresearch.DirectionAscending}, {Field: searchfield.CreatedAt, Direction: coresearch.DirectionDescending}},
+			Filters:  []coresearch.Filter{{Field: searchfield.Status, Operator: coresearch.OperatorEquals, Values: []string{"inactive"}}},
 		})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(query.Offset).To(Equal(10))
@@ -24,8 +24,8 @@ var _ = Describe("NormalizeSearch", func() {
 	})
 	It("rejects invalid filters, duplicate sorts and oversized pages", func() {
 		for _, request := range []coresearch.Request{
-			{Filters: []coresearch.Filter{{Field: roledto.FieldPersonas, Operator: coresearch.OperatorEquals, Values: []string{"UNKNOWN"}}}},
-			{Sort: []coresearch.Sort{{Field: roledto.FieldName, Direction: coresearch.DirectionAscending}, {Field: roledto.FieldName, Direction: coresearch.DirectionDescending}}},
+			{Filters: []coresearch.Filter{{Field: searchfield.Personas, Operator: coresearch.OperatorEquals, Values: []string{"UNKNOWN"}}}},
+			{Sort: []coresearch.Sort{{Field: searchfield.Name, Direction: coresearch.DirectionAscending}, {Field: searchfield.Name, Direction: coresearch.DirectionDescending}}},
 			{PageInfo: coresearch.PageRequest{RowSize: 101}},
 			{PageInfo: coresearch.PageRequest{Cursor: "bad"}},
 		} {

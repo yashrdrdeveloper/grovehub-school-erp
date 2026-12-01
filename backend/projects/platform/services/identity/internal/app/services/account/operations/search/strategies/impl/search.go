@@ -2,13 +2,14 @@ package impl
 
 import (
 	"context"
-	"grovehub/services/identity/internal/app/entity"
 	"strings"
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
 	coresearch "grovehub/libs/core/search"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
+	"grovehub/services/identity/internal/app/entity"
 	mapper "grovehub/services/identity/internal/app/mappers/account"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/account/operations/search/flows"
@@ -87,13 +88,13 @@ func (strategy *Search) Hydrate(ctx context.Context, state *flows.Search) corepi
 
 func accountSortValue(account entity.Account, field string) string {
 	switch field {
-	case accountdto.FieldAccountID:
+	case searchfield.AccountID:
 		return account.AccountID
-	case accountdto.FieldUpdatedAt:
+	case searchfield.UpdatedAt:
 		return account.UpdatedAt.UTC().Format(time.RFC3339Nano)
-	case accountdto.FieldStatus:
+	case searchfield.Status:
 		return string(account.Status)
-	case accountdto.FieldUsername:
+	case searchfield.Username:
 		if account.Username != nil {
 			return strings.ToLower(*account.Username)
 		}

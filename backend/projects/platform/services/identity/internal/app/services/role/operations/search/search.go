@@ -4,6 +4,7 @@ import (
 	"time"
 
 	coresearch "grovehub/libs/core/search"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
 	rolemapper "grovehub/services/identity/internal/app/mappers/role"
@@ -41,13 +42,13 @@ func Hydrate(query coresearch.Query[string], rows coresearch.QueryResult[rolerep
 
 func sortValue(role entity.Role, field string) string {
 	switch field {
-	case roledto.FieldRoleID:
+	case searchfield.RoleID:
 		return role.RoleID
-	case roledto.FieldName:
+	case searchfield.Name:
 		return role.NormalizedName
-	case roledto.FieldStatus:
+	case searchfield.Status:
 		return string(role.Status)
-	case roledto.FieldUpdatedAt:
+	case searchfield.UpdatedAt:
 		return role.UpdatedAt.UTC().Format(time.RFC3339Nano)
 	default:
 		return role.CreatedAt.UTC().Format(time.RFC3339Nano)

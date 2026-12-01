@@ -4,13 +4,9 @@ import (
 	"time"
 
 	coresearch "grovehub/libs/core/search"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	"grovehub/services/identity/internal/app/entity"
 )
-
-func ToSummary(request entity.ApprovalRequest) dto.Summary {
-	return dto.Summary{RequestID: request.RequestID, RequesterID: request.RequesterID, RequestType: request.RequestType, Status: request.Status, CurrentStep: request.CurrentStep, StepCount: request.StepCount, Version: request.Version, CreatedAt: request.CreatedAt, UpdatedAt: request.UpdatedAt, ExpiresAt: request.ExpiresAt}
-}
 
 func Hydrate(query coresearch.Query[string], rows coresearch.QueryResult[dto.Summary]) (coresearch.Result[dto.Summary], error) {
 	result := coresearch.Result[dto.Summary]{Items: rows.Items, PageInfo: coresearch.NewPageResponse(query, rows)}
@@ -37,15 +33,15 @@ func Hydrate(query coresearch.Query[string], rows coresearch.QueryResult[dto.Sum
 
 func sortValue(row dto.Summary, field string) string {
 	switch field {
-	case dto.FieldRequestID:
+	case searchfield.RequestID:
 		return row.RequestID
-	case dto.FieldRequestType:
+	case searchfield.RequestType:
 		return string(row.RequestType)
-	case dto.FieldStatus:
+	case searchfield.Status:
 		return string(row.Status)
-	case dto.FieldUpdatedAt:
+	case searchfield.UpdatedAt:
 		return row.UpdatedAt.UTC().Format(time.RFC3339Nano)
-	case dto.FieldExpiresAt:
+	case searchfield.ExpiresAt:
 		return row.ExpiresAt.UTC().Format(time.RFC3339Nano)
 	default:
 		return row.CreatedAt.UTC().Format(time.RFC3339Nano)

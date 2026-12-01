@@ -2,7 +2,7 @@ package search
 
 import (
 	coresearch "grovehub/libs/core/search"
-	accountdto "grovehub/services/identity/internal/app/dto/account"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 )
 
 // AccountConfig is the resource-owned allowlist of trusted SQL expressions.
@@ -11,20 +11,20 @@ var AccountConfig = coresearch.Config{
 	SearchExpression: "a.search_details",
 	CursorExpression: "a.account_id",
 	ScalarFields: map[string]coresearch.ScalarField{
-		accountdto.FieldAccountID:     {Expression: "a.account_id::text"},
-		accountdto.FieldPersonGID:     {Expression: "a.person_gid::text"},
-		accountdto.FieldUsername:      {Expression: "LOWER(COALESCE(a.username,''))"},
-		accountdto.FieldEmail:         {Expression: "LOWER(a.email)"},
-		accountdto.FieldStatus:        {Expression: "a.status"},
-		accountdto.FieldPrimaryRoleID: {Expression: "COALESCE(a.primary_role_id,'')"},
-		accountdto.FieldCreatedAt:     {Expression: "a.created_at", Cast: "::timestamptz"},
-		accountdto.FieldUpdatedAt:     {Expression: "a.updated_at", Cast: "::timestamptz"},
+		searchfield.AccountID:     {Expression: "a.account_id::text"},
+		searchfield.PersonGID:     {Expression: "a.person_gid::text"},
+		searchfield.Username:      {Expression: "LOWER(COALESCE(a.username,''))"},
+		searchfield.Email:         {Expression: "LOWER(a.email)"},
+		searchfield.Status:        {Expression: "a.status"},
+		searchfield.PrimaryRoleID: {Expression: "COALESCE(a.primary_role_id,'')"},
+		searchfield.CreatedAt:     {Expression: "a.created_at", Cast: "::timestamptz"},
+		searchfield.UpdatedAt:     {Expression: "a.updated_at", Cast: "::timestamptz"},
 	},
 	SortFields: map[string]coresearch.SortField{
-		accountdto.FieldAccountID: {Expression: "a.account_id", Cast: "::uuid"},
-		accountdto.FieldUsername:  {Expression: "LOWER(COALESCE(a.username,''))", Cast: "::text"},
-		accountdto.FieldStatus:    {Expression: "a.status", Cast: "::text"},
-		accountdto.FieldCreatedAt: {Expression: "a.created_at", Cast: "::timestamptz"},
-		accountdto.FieldUpdatedAt: {Expression: "a.updated_at", Cast: "::timestamptz"},
+		searchfield.AccountID: {Expression: "a.account_id", Cast: "::uuid"},
+		searchfield.Username:  {Expression: "LOWER(COALESCE(a.username,''))", Cast: "::text"},
+		searchfield.Status:    {Expression: "a.status", Cast: "::text"},
+		searchfield.CreatedAt: {Expression: "a.created_at", Cast: "::timestamptz"},
+		searchfield.UpdatedAt: {Expression: "a.updated_at", Cast: "::timestamptz"},
 	},
 }

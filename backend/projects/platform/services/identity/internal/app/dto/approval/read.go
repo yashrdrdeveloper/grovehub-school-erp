@@ -7,15 +7,6 @@ import (
 	kind "grovehub/services/identity/internal/app/constants/approval"
 )
 
-const (
-	FieldRequestID = "requestId"
-	FieldRequestType = "requestType"
-	FieldStatus = "status"
-	FieldCreatedAt = "createdAt"
-	FieldUpdatedAt = "updatedAt"
-	FieldExpiresAt = "expiresAt"
-)
-
 type Summary struct {
 	RequestID string `json:"requestId"`
 	RequesterID string `json:"requesterId"`

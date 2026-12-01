@@ -1,0 +1,52 @@
+package impl
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+
+	"grovehub/services/identity/internal/app/entity"
+	accountrepo "grovehub/services/identity/internal/app/repository/account"
+)
+
+func (repository *Repository) find(ctx context.Context, field string, value any) (entity.Account, error) {
+	var account entity.Account
+	err := repository.projection(ctx).Where(field+" = ?", value).Take(&account).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return entity.Account{}, accountrepo.ErrNotFound
+	}
+	if err != nil {
+		return entity.Account{}, err
+	}
+	if err := checkOwner(ctx, account.TenantID); err != nil {
+		return entity.Account{}, err
+	}
+	return account, nil
+}
+
+func (repository *Repository) FindByID(ctx context.Context, accountID string) (entity.Account, error) {
+	id, err := uuid.Parse(accountID)
+	if err != nil || id == uuid.Nil {
+		return entity.Account{}, accountrepo.ErrNotFound
+	}
+	return repository.find(ctx, "a.account_id", id.String())
+}
+
+func (repository *Repository) FindByEmail(ctx context.Context, email string) (entity.Account, error) {
+	return repository.find(ctx, "a.email", strings.ToLower(email))
+}
+
+func (repository *Repository) FindByUsername(ctx context.Context, username string) (entity.Account, error) {
+	return repository.find(ctx, "lower(a.username)", strings.ToLower(username))
+}
+
+func (repository *Repository) FindByPersonGID(ctx context.Context, gid string) (entity.Account, error) {
+	return repository.find(ctx, "a.person_gid", gid)
+}
+
+func (repository *Repository) FindByIdempotencyKey(ctx context.Context, key string) (entity.Account, error) {
+	return repository.find(ctx, "a.registration_idempotency_key", key)
+}

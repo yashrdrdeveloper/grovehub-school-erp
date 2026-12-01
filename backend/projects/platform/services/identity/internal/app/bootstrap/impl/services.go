@@ -58,7 +58,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	accountEvents := b.newEvents()
 
 	reader := repositories.accounts
-	accountValidator := validator.NewNormalized()
+	accountValidator := validator.New()
 	accountMapper := mapper.New()
 
 	reads := accountimpl.New(reader, accountMapper, accountValidator)

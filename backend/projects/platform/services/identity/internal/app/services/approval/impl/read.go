@@ -6,6 +6,7 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	dto "grovehub/services/identity/internal/app/dto/approval"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -119,7 +120,7 @@ func (service *ReadService) Detail(ctx context.Context, requestID string) (dto.D
 				return repo.ErrNotFound
 			}
 		}
-		detail = dto.Detail{Summary: helpers.ToSummary(request), PolicyID: request.PolicyID, Intent: request.Payload, Reason: request.Reason}
+		detail = approvalmapper.ToDetail(request)
 		return nil
 	})
 	if err != nil {

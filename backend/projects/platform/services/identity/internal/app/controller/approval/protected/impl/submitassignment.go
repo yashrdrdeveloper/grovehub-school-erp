@@ -3,15 +3,16 @@ package impl
 import (
 	"context"
 
+	"net/http"
+
 	headercontext "grovehub/libs/core/headercontext"
 	corehttp "grovehub/libs/core/http"
 	corepipeline "grovehub/libs/core/pipeline"
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	approvalhelpers "grovehub/services/identity/internal/app/services/approval/helpers"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
 	"grovehub/services/identity/internal/app/services/authorization"
-	"net/http"
 )
 
 func (controller *Controller) SubmitAssignment(writer http.ResponseWriter, request *http.Request) {
@@ -25,7 +26,7 @@ func (controller *Controller) SubmitAssignment(writer http.ResponseWriter, reque
 			}
 			input.RequestBody.IdempotencyKey = headercontext.IdempotencyKey(ctx)
 			result, err := controller.mutations.CreateAssignment(ctx, input.RequestBody)
-			return corepipeline.Created(approvalhelpers.ToSummary(result)), helpers.Map(err)
+			return corepipeline.Created(approvalmapper.ToSummary(result)), helpers.Map(err)
 		},
 	})
 }

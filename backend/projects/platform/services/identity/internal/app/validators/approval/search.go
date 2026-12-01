@@ -4,12 +4,13 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+
 	coresearch "grovehub/libs/core/search"
-	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 	coreutils "grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	dto "grovehub/services/identity/internal/app/dto/approval"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	repo "grovehub/services/identity/internal/app/repository/approval"
+	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 )
 
 func normalizeID(_ coresearch.Operator, value string) (string, error) {
@@ -63,21 +64,21 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 		return coresearch.Query[string]{}, err
 	}
 	sorts := map[string]coresearch.CursorValueValidator{
-		dto.FieldRequestID: cursorValidator(normalizeID), dto.FieldRequestType: cursorValidator(normalizeKind), dto.FieldStatus: cursorValidator(normalizeStatus),
-		dto.FieldCreatedAt: coresearch.ValidateTimeCursor, dto.FieldUpdatedAt: coresearch.ValidateTimeCursor, dto.FieldExpiresAt: coresearch.ValidateTimeCursor,
+		searchfield.RequestID: cursorValidator(normalizeID), searchfield.RequestType: cursorValidator(normalizeKind), searchfield.Status: cursorValidator(normalizeStatus),
+		searchfield.CreatedAt: coresearch.ValidateTimeCursor, searchfield.UpdatedAt: coresearch.ValidateTimeCursor, searchfield.ExpiresAt: coresearch.ValidateTimeCursor,
 	}
-	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{Field: dto.FieldCreatedAt, Direction: coresearch.DirectionDescending}, sorts, validationlimits.MaxSortFields, repo.ErrInvalid)
+	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{Field: searchfield.CreatedAt, Direction: coresearch.DirectionDescending}, sorts, validationlimits.MaxSortFields, repo.ErrInvalid)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
 	equality := coresearch.OperatorSet(coresearch.OperatorEquals, coresearch.OperatorNotEquals, coresearch.OperatorIn, coresearch.OperatorNotIn)
 	fields := map[string]coresearch.FieldSpec{
-		dto.FieldRequestID:   {Operators: equality, Normalizer: normalizeID},
-		dto.FieldRequestType: {Operators: equality, Normalizer: normalizeKind},
-		dto.FieldStatus:      {Operators: equality, Normalizer: normalizeStatus},
-		dto.FieldCreatedAt:   {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
-		dto.FieldUpdatedAt:   {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
-		dto.FieldExpiresAt:   {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
+		searchfield.RequestID:   {Operators: equality, Normalizer: normalizeID},
+		searchfield.RequestType: {Operators: equality, Normalizer: normalizeKind},
+		searchfield.Status:      {Operators: equality, Normalizer: normalizeStatus},
+		searchfield.CreatedAt:   {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
+		searchfield.UpdatedAt:   {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
+		searchfield.ExpiresAt:   {Operators: coresearch.TimeOperators(), Normalizer: normalizeTime},
 	}
 	filters, err := coresearch.NormalizeFilters(request.Filters, fields, validationlimits.MaxFilters, validationlimits.MaxFilterValues, repo.ErrInvalid)
 	if err != nil {

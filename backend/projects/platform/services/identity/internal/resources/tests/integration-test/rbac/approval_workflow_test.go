@@ -2,26 +2,27 @@ package rbac_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	headercontext "grovehub/libs/core/headercontext"
-	coresearch "grovehub/libs/core/search"
-	"grovehub/services/audit"
-	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/protected/impl"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"time"
 
+	"encoding/json"
 	. "github.com/onsi/gomega"
 	"gorm.io/gorm"
+	"net/http"
+	"net/http/httptest"
 
 	coreevents "grovehub/libs/core/events"
+	headercontext "grovehub/libs/core/headercontext"
+	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/services/audit"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
+	"grovehub/services/identity/internal/app/constants/searchfield"
+	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/protected/impl"
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
@@ -105,7 +106,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	reads := approvalimpl.NewReader(repository.NewReader(db), repository.New(db, recorder), authorityimpl.New(db), snapshots)
 	query := coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 25}}
 	historyQuery := query
-	historyQuery.Filters = []coresearch.Filter{{Field: dto.FieldRequestID, Operator: coresearch.OperatorEquals, Values: []string{created.RequestID}}}
+	historyQuery.Filters = []coresearch.Filter{{Field: searchfield.RequestID, Operator: coresearch.OperatorEquals, Values: []string{created.RequestID}}}
 	history, err := reads.History(requesterCtx, historyQuery)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(history.Items).To(HaveLen(1))

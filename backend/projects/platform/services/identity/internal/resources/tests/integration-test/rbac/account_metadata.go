@@ -2,17 +2,17 @@ package rbac_test
 
 import (
 	"context"
-	"grovehub/services/audit"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	. "github.com/onsi/gomega"
 	"gorm.io/gorm"
+	"net/http"
+	"net/http/httptest"
 
 	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/services/audit"
 	"grovehub/services/identity/internal/app/constants/permission"
 	controller "grovehub/services/identity/internal/app/controller/account/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/account"
@@ -53,7 +53,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	locker := authorityimpl.New(db)
 	authorizer := authimpl.New(authrepo.New(db))
 	build := func(events messaging.EventStore) update.Operation {
-		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db), authorizer, mapper.New(), validator.NewNormalized(), eventimpl.New(audit.NewProducer(events)))
+		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db), authorizer, mapper.New(), validator.New(), eventimpl.New(audit.NewProducer(events)))
 	}
 	operation := build(store)
 	before, err := accounts.FindByID(ctx, target)

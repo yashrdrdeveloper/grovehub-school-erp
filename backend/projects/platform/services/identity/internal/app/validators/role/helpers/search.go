@@ -3,13 +3,14 @@ package helpers
 import (
 	"errors"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"unicode/utf8"
+
 	coresearch "grovehub/libs/core/search"
 	coreutils "grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/persona"
-	roledto "grovehub/services/identity/internal/app/dto/role"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -73,23 +74,23 @@ func validateStatusCursor(value string, invalid error) error {
 
 func SortFields() map[string]coresearch.CursorValueValidator {
 	return map[string]coresearch.CursorValueValidator{
-		roledto.FieldRoleID:    ValidateRoleCursor,
-		roledto.FieldName:      validateNameCursor,
-		roledto.FieldStatus:    validateStatusCursor,
-		roledto.FieldCreatedAt: coresearch.ValidateTimeCursor,
-		roledto.FieldUpdatedAt: coresearch.ValidateTimeCursor,
+		searchfield.RoleID:    ValidateRoleCursor,
+		searchfield.Name:      validateNameCursor,
+		searchfield.Status:    validateStatusCursor,
+		searchfield.CreatedAt: coresearch.ValidateTimeCursor,
+		searchfield.UpdatedAt: coresearch.ValidateTimeCursor,
 	}
 }
 
 func FilterFields() map[string]coresearch.FieldSpec {
 	equality := coresearch.OperatorSet(coresearch.OperatorEquals, coresearch.OperatorNotEquals, coresearch.OperatorIn, coresearch.OperatorNotIn)
 	return map[string]coresearch.FieldSpec{
-		roledto.FieldRoleID:    {Operators: equality, Normalizer: normalizeID},
-		roledto.FieldName:      {Operators: coresearch.TextOperators(), Normalizer: normalizeName},
-		roledto.FieldStatus:    {Operators: equality, Normalizer: normalizeStatus},
-		roledto.FieldPersonas:  {Operators: coresearch.EqualityOperators(), Normalizer: normalizePersona},
-		roledto.FieldCreatedAt: {Operators: coresearch.OperatorSet(coresearch.OperatorEquals, coresearch.OperatorNotEquals, coresearch.OperatorGreaterThan, coresearch.OperatorGTE, coresearch.OperatorLessThan, coresearch.OperatorLTE), Normalizer: normalizeTime},
-		roledto.FieldUpdatedAt: {Operators: coresearch.OperatorSet(coresearch.OperatorEquals, coresearch.OperatorNotEquals, coresearch.OperatorGreaterThan, coresearch.OperatorGTE, coresearch.OperatorLessThan, coresearch.OperatorLTE), Normalizer: normalizeTime},
+		searchfield.RoleID:    {Operators: equality, Normalizer: normalizeID},
+		searchfield.Name:      {Operators: coresearch.TextOperators(), Normalizer: normalizeName},
+		searchfield.Status:    {Operators: equality, Normalizer: normalizeStatus},
+		searchfield.Personas:  {Operators: coresearch.EqualityOperators(), Normalizer: normalizePersona},
+		searchfield.CreatedAt: {Operators: coresearch.OperatorSet(coresearch.OperatorEquals, coresearch.OperatorNotEquals, coresearch.OperatorGreaterThan, coresearch.OperatorGTE, coresearch.OperatorLessThan, coresearch.OperatorLTE), Normalizer: normalizeTime},
+		searchfield.UpdatedAt: {Operators: coresearch.OperatorSet(coresearch.OperatorEquals, coresearch.OperatorNotEquals, coresearch.OperatorGreaterThan, coresearch.OperatorGTE, coresearch.OperatorLessThan, coresearch.OperatorLTE), Normalizer: normalizeTime},
 	}
 }
 

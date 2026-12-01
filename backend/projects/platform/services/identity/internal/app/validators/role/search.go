@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	coresearch "grovehub/libs/core/search"
+	"grovehub/services/identity/internal/app/constants/searchfield"
 	validationlimits "grovehub/services/identity/internal/app/validators/constants"
-	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/validators/role/helpers"
 )
 
@@ -25,7 +25,7 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 	}
 	sorts := helpers.SortFields()
 	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{
-		Field: roledto.FieldCreatedAt, Direction: coresearch.DirectionDescending,
+		Field: searchfield.CreatedAt, Direction: coresearch.DirectionDescending,
 	}, sorts, validationlimits.MaxSortFields, ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
