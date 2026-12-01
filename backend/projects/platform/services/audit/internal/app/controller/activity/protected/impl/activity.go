@@ -12,7 +12,11 @@ import (
 	"grovehub/services/audit/internal/app/services/activity"
 )
 
-type Controller struct{ service activity.Service }
+type Controller struct {
+	service activity.Service
+}
+
+var _ protected.ActivityController = (*Controller)(nil)
 
 func New(service activity.Service) protected.ActivityController {
 	return &Controller{service: service}

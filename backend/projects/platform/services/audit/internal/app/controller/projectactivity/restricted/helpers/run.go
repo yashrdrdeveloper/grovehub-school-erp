@@ -1,38 +1,35 @@
 package helpers
 
 import (
-	"context"
 	"net/http"
 
-	corehttp "grovehub/libs/core/http"
 	"grovehub/libs/core/pipeline"
 	"grovehub/libs/core/request"
+	"grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/scope"
+	controllerhelpers "grovehub/services/audit/internal/app/controller/helpers"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/controller/projectactivity/restricted/constants"
-	"grovehub/libs/platform/authorization"
 )
 
-func Run[Q request.Contract, R any](w http.ResponseWriter, r *http.Request, verifier authorization.Verifier, permission string, config pipeline.StructConfig[Q, R]) {
-	ctx, cancel := context.WithTimeout(r.Context(), constants.RequestTimeout)
-	defer cancel()
-
-	policy := authorization.RoutePolicy{
-		Level:        scope.Project,
-		ProjectParam: constants.ProjectParam,
-		Capability:   permission,
+func Run[Q request.Contract, R any](
+	writer http.ResponseWriter,
+	req *http.Request,
+	verifier authorization.Verifier,
+	permission string,
+	config pipeline.StructConfig[Q, R],
+) {
+	policy := controllerhelpers.RestrictedPolicy{
+		Route: authorization.RoutePolicy{
+			Level: scope.Project,
+			ProjectParam: constants.ProjectParam,
+			Capability: permission,
+		},
+		Timeout: constants.RequestTimeout,
+		MaxBodyBytes: constants.MaxBodyBytes,
+		Invalid: definitions.ProjectActivityInvalid,
+		Fallback: definitions.ProjectActivityUnavailable,
 	}
-	config.Decode = func(r *http.Request, destination any) error {
-		r.Body = http.MaxBytesReader(w, r.Body, constants.MaxBodyBytes)
-		return corehttp.DecodeStrictJSON(r, destination)
-	}
-	config.StrictQuery = true
-	config.InvalidRequestBody = definitions.ProjectActivityInvalid
-	config.InvalidParams = definitions.ProjectActivityInvalid
-	config.InvalidQuery = definitions.ProjectActivityInvalid
-	config.Fallback = definitions.ProjectActivityUnavailable
 
-	authorization.Protect(verifier, policy, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		pipeline.RunStruct(w, r, config)
-	})).ServeHTTP(w, r.WithContext(ctx))
+	controllerhelpers.RunRestricted(writer, req, verifier, policy, config)
 }
