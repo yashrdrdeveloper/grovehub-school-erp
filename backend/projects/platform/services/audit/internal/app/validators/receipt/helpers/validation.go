@@ -13,7 +13,7 @@ import (
 )
 
 func validText(value string, max int) bool {
-	return validationhelpers.ValidBoundedText(value, max) && !strings.ContainsAny(value, "\x00\r\n\t")
+	return validationhelpers.ValidBoundedText(value, max) && !strings.ContainsAny(value, constants.ForbiddenTextCharacters)
 }
 
 func ValidateWrite(input dto.Input) error {

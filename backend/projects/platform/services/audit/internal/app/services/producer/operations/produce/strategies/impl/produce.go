@@ -1,20 +1,22 @@
 package impl
 
 import (
-	"grovehub/libs/core/utils"
 	"context"
 	"encoding/json"
 
 	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
-	dto "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/constants/events"
+	dto "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/constants"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/flows"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/helpers"
 	"grovehub/services/audit/internal/app/services/producer/operations/produce/strategies"
+	validator "grovehub/services/audit/internal/app/validators/events"
+	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
@@ -35,8 +37,8 @@ func (strategy *Producer) Prepare(ctx context.Context, state *flows.Produce) cor
 		return corepipeline.Fail[corepipeline.Empty](constants.ErrTransactionRequired)
 	}
 
-	if !projection.ValidEventType(state.Event.Type) {
-		return corepipeline.Fail[corepipeline.Empty](projection.ErrInvalidEvent)
+	if !validationhelpers.ValidEventType(state.Event.Type) {
+		return corepipeline.Fail[corepipeline.Empty](validator.ErrInvalidEvent)
 	}
 	state.Topic = events.ActivityTopic
 	return corepipeline.Next[corepipeline.Empty]()
@@ -55,7 +57,7 @@ func (strategy *Producer) Project(ctx context.Context, state *flows.Produce) cor
 		return corepipeline.Fail[corepipeline.Empty](err)
 	}
 	if entry.Source != strategy.policy.Source {
-		return corepipeline.Fail[corepipeline.Empty](projection.ErrInvalidEvent)
+		return corepipeline.Fail[corepipeline.Empty](validator.ErrInvalidEvent)
 	}
 
 	state.Entry = entry
@@ -68,11 +70,11 @@ func (strategy *Producer) Authorize(ctx context.Context, state *flows.Produce) c
 		execution.Target.Level != scope.Tenant ||
 		execution.Target.ProjectID != state.Entry.ProjectID ||
 		execution.Target.TenantID != state.Entry.TenantID {
-		return corepipeline.Fail[corepipeline.Empty](projection.ErrInvalidEvent)
+		return corepipeline.Fail[corepipeline.Empty](validator.ErrInvalidEvent)
 	}
 
 	if err := json.Unmarshal(state.Event.Payload, &state.Envelope); err != nil {
-		return corepipeline.Fail[corepipeline.Empty](projection.ErrInvalidEvent)
+		return corepipeline.Fail[corepipeline.Empty](validator.ErrInvalidEvent)
 	}
 	return corepipeline.Next[corepipeline.Empty]()
 }

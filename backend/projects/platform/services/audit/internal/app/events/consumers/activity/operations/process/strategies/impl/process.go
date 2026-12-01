@@ -12,6 +12,7 @@ import (
 	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/repository/rejection"
+	validator "grovehub/services/audit/internal/app/validators/events"
 )
 
 // @Strategy
@@ -28,7 +29,7 @@ func New(repository activity.Repository, rejected rejection.Repository) strategi
 
 func (strategy *Processor) Project(ctx context.Context, state *flows.Process) corepipeline.Outcome[string] {
 	entry, err := projection.Project(ctx, state.EventType, state.Message.Payload)
-	if errors.Is(err, projection.ErrInvalidEvent) {
+	if errors.Is(err, validator.ErrInvalidEvent) {
 		return strategy.reject(ctx, state, constants.InvalidEvent, constants.InvalidEventReason, err)
 	}
 	if err != nil {
@@ -41,7 +42,7 @@ func (strategy *Processor) Project(ctx context.Context, state *flows.Process) co
 func (strategy *Processor) VerifyDelivery(ctx context.Context, state *flows.Process) corepipeline.Outcome[string] {
 	// A payload cannot establish its own tenant ownership.
 	if !projection.MatchesDelivery(state.Entry, state.Message.Metadata) {
-		return strategy.reject(ctx, state, constants.InvalidEvent, constants.InvalidEventReason, projection.ErrInvalidEvent)
+		return strategy.reject(ctx, state, constants.InvalidEvent, constants.InvalidEventReason, validator.ErrInvalidEvent)
 	}
 	return corepipeline.Next[string]()
 }

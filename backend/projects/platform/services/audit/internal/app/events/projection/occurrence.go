@@ -36,7 +36,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		ActorID:          optionalID(data.ActorID),
 		PersonID:         optionalID(data.PersonID),
 		SubjectAccountID: optionalID(data.SubjectAccountID),
-		Data:             json.RawMessage("{}"),
+		Data:             json.RawMessage(events.EmptyObject),
 		OccurredAt:       data.OccurredAt.UTC(),
 	}
 

@@ -10,6 +10,7 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
+	"grovehub/services/audit/internal/app/bootstrap/helpers"
 	"grovehub/services/audit/internal/app/constants/events"
 	monitoringimpl "grovehub/services/audit/internal/app/services/monitoring/impl"
 	"grovehub/services/infrastructure/client/messaging"
@@ -29,7 +30,7 @@ func New(logger *slog.Logger, db *gorm.DB, client messaging.MessagingClient, acc
 }
 
 func (b *builder) Build() (bootstrap.Runtime, error) {
-	if utils.IsNull(b.db) || utils.IsNull(b.db.Config) || utils.IsNull(b.db.Statement) || utils.IsNull(b.messaging) || utils.IsNull(b.access) {
+	if !helpers.ValidDatabase(b.db) || utils.IsNull(b.messaging) || utils.IsNull(b.access) {
 		return nil, coreerrors.NewError(constants.DependenciesRequired)
 	}
 

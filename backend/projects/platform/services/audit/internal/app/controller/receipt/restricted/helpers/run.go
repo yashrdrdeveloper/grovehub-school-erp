@@ -23,18 +23,18 @@ func Run[Q request.Contract, R any](
 ) {
 	policy := controllerhelpers.RestrictedPolicy{
 		Route: authorization.RoutePolicy{
-			Level: scope.Tenant,
+			Level:        scope.Tenant,
 			ProjectParam: fields.ProjectID,
-			Capability: permission,
-			TenantParam: fields.TenantID,
+			Capability:   permission,
+			TenantParam:  fields.TenantID,
 			// Evidence remains available after tenant disablement.
 			// Live exact grants are still mandatory.
 			AllowInactiveTarget: true,
 		},
-		Timeout: constants.RequestTimeout,
+		Timeout:      constants.RequestTimeout,
 		MaxBodyBytes: constants.MaxBodyBytes,
-		Invalid: definitions.ReceiptInvalid,
-		Fallback: definitions.ReceiptUnavailable,
+		Invalid:      definitions.ReceiptInvalid,
+		Fallback:     definitions.ReceiptUnavailable,
 	}
 
 	// Preserve the domain error for a well-formed body with invalid field values.

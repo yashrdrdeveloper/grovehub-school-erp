@@ -22,14 +22,14 @@ func Run[Q request.Contract, R any](
 ) {
 	policy := controllerhelpers.RestrictedPolicy{
 		Route: authorization.RoutePolicy{
-			Level: scope.Project,
+			Level:        scope.Project,
 			ProjectParam: fields.ProjectID,
-			Capability: permission,
+			Capability:   permission,
 		},
-		Timeout: constants.RequestTimeout,
+		Timeout:      constants.RequestTimeout,
 		MaxBodyBytes: constants.MaxBodyBytes,
-		Invalid: definitions.ProjectActivityInvalid,
-		Fallback: definitions.ProjectActivityUnavailable,
+		Invalid:      definitions.ProjectActivityInvalid,
+		Fallback:     definitions.ProjectActivityUnavailable,
 	}
 
 	controllerhelpers.RunRestricted(writer, req, verifier, policy, config)

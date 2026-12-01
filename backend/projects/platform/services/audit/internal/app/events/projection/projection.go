@@ -5,16 +5,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 
-	"github.com/google/uuid"
-
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/events/identity"
 	validator "grovehub/services/audit/internal/app/validators/events"
 )
-
-var ErrInvalidEvent = validator.ErrInvalidEvent
-var namespace = uuid.MustParse(identity.NamespaceID)
 
 func optionalID(value string) *string {
 	if utils.IsInvalidUUID(value) {
@@ -37,16 +32,16 @@ func versionedKey(entry entity.Activity) []any {
 func finalizeProjection(entry entity.Activity, keyFields []any, semanticFields ...any) (entity.Activity, error) {
 	key, err := json.Marshal(keyFields)
 	if err != nil {
-		return entity.Activity{}, ErrInvalidEvent
+		return entity.Activity{}, validator.ErrInvalidEvent
 	}
 
 	semantic, err := json.Marshal(append([]any{string(key)}, semanticFields...))
 	if err != nil {
-		return entity.Activity{}, ErrInvalidEvent
+		return entity.Activity{}, validator.ErrInvalidEvent
 	}
 
 	digest := sha256.Sum256(semantic)
-	entry.AuditID = uuid.NewSHA1(namespace, key).String()
+	entry.AuditID = identity.FromKey(key)
 	entry.SemanticHash = hex.EncodeToString(digest[:])
 	return entry, nil
 }
