@@ -72,7 +72,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		logger:         b.logger,
 		routes:         controllers,
 		projectCatalog: b.newProjectControllers(repositories),
-		client:         b.newClient(controllers),
+		client:         b.newClient(controllers.protectedAccount),
 		verifier:       securityimpl.New(repositories.accounts, repositories.sessions, settings.AdminIDs),
 		policy:         services.policy,
 	}

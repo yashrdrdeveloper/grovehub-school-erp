@@ -2,16 +2,17 @@ package routes
 
 import (
 	"net/http"
-	sessionrestricted "grovehub/services/identity/internal/app/controller/session/restricted"
-	capabilityprotected "grovehub/services/identity/internal/app/controller/capability/protected"
-	roleprotected "grovehub/services/identity/internal/app/controller/role/protected"
-	accountroleprotected "grovehub/services/identity/internal/app/controller/accountrole/protected"
-	approvalprotected "grovehub/services/identity/internal/app/controller/approval/protected"
 
 	accountprotected "grovehub/services/identity/internal/app/controller/account/protected"
+	accountrestricted "grovehub/services/identity/internal/app/controller/account/restricted"
+	accountroleprotected "grovehub/services/identity/internal/app/controller/accountrole/protected"
 	activationpublic "grovehub/services/identity/internal/app/controller/activation/public"
+	approvalprotected "grovehub/services/identity/internal/app/controller/approval/protected"
 	authprotected "grovehub/services/identity/internal/app/controller/authentication/protected"
 	authpublic "grovehub/services/identity/internal/app/controller/authentication/public"
+	capabilityprotected "grovehub/services/identity/internal/app/controller/capability/protected"
+	roleprotected "grovehub/services/identity/internal/app/controller/role/protected"
+	sessionrestricted "grovehub/services/identity/internal/app/controller/session/restricted"
 )
 
 // RegisterHTTP only composes annotated, generated route groups.
@@ -30,4 +31,10 @@ func RegisterHTTP(mux *http.ServeMux, publicAuth authpublic.AuthenticationContro
 
 func RegisterSessionResolution(mux *http.ServeMux, controller sessionrestricted.SessionController) {
 	registerRestrictedSessionRoutes(mux, controller)
+}
+
+// RegisterAccountClient is intentionally separate from the externally mounted
+// route graph. Its controller delegates to the same guarded account service.
+func RegisterAccountClient(mux *http.ServeMux, controller accountrestricted.AccountController) {
+	registerRestrictedAccountRoutes(mux, controller)
 }
