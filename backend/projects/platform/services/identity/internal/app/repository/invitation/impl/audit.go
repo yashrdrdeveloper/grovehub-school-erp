@@ -1,6 +1,7 @@
 package impl
 
 import (
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"context"
 	"encoding/json"
 	"errors"
@@ -27,7 +28,7 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 	// A legacy orphan or tenantless record has no safe tenant visibility.
 	// Do not block suppression of an obsolete job or assign a fabricated tenant.
 	if owner.TenantID == nil || *owner.TenantID == "" {
-		if operation == "QUEUED" {
+		if operation == eventconstants.Queued {
 			return errors.New("invitation audit requires tenant scope")
 		}
 		return nil
@@ -44,8 +45,8 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 		return scope.ErrDenied
 	}
 	purpose := entry.Purpose
-	if purpose != "ACCOUNT_SETUP" && purpose != "PASSWORD_RESET" {
-		purpose = "UNKNOWN"
+	if purpose != eventconstants.PurposeAccountSetup && purpose != eventconstants.PurposePasswordReset {
+		purpose = eventconstants.PurposeUnknown
 	}
 	eventID := uuid.NewSHA1(deliveryNamespace, []byte(entry.ID+"/"+strconv.Itoa(entry.Attempts)+"/"+operation)).String()
 	data := invitation.Delivery{TenantID: *owner.TenantID, AccountID: entry.AccountID, Purpose: purpose, Operation: operation, Attempt: entry.Attempts, Reason: reason, NextAttemptAt: next}

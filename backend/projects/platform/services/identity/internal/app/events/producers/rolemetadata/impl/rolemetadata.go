@@ -22,7 +22,7 @@ import (
 )
 
 const EventType = eventconstants.RoleMetadataChanged
-const Topic = "identity_role_metadata_changed"
+const Topic = eventconstants.RoleMetadataChangedTopic
 
 var ErrInvalid = errors.New("invalid role metadata audit transition")
 
@@ -42,13 +42,13 @@ func (recorder *Recorder) Record(ctx context.Context, before *resource.Snapshot,
 	if err != nil {
 		return err
 	}
-	operation := "CREATED"
+	operation := eventconstants.Created
 	if before == nil {
 		if after.Version != 1 || len(after.Role.Permissions) != 0 {
 			return ErrInvalid
 		}
 	} else {
-		operation = "UPDATED"
+		operation = eventconstants.Updated
 		if before.ID != after.ID || before.Version < 1 || after.Version <= before.Version || after.Version-before.Version != 1 || before.Role == nil || before.Account != nil || before.Role.Status != entity.RoleInactive || !slices.Equal(before.Role.Permissions, after.Role.Permissions) {
 			return ErrInvalid
 		}

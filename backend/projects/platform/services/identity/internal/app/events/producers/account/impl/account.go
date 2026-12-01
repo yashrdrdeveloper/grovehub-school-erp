@@ -82,20 +82,20 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 		return err
 	}
 	metadata := map[string]string{
-		"event-id": eventID,
-		"event-type": eventconstants.AccountChanged,
-		"source": "identity",
-		"scope-level": string(execution.Target.Level),
+		eventconstants.MetadataEventID: eventID,
+		eventconstants.MetadataEventType: eventconstants.AccountChanged,
+		eventconstants.MetadataSource: eventconstants.Source,
+		eventconstants.MetadataScopeLevel: string(execution.Target.Level),
 	}
-	if execution.Target.ProjectID != "" {
-		metadata["project-id"] = execution.Target.ProjectID
+	if utils.IsNotEmpty(execution.Target.ProjectID) {
+		metadata[eventconstants.MetadataProjectID] = execution.Target.ProjectID
 	}
-	if execution.Target.TenantID != "" {
-		metadata["tenant-id"] = execution.Target.TenantID
+	if utils.IsNotEmpty(execution.Target.TenantID) {
+		metadata[eventconstants.MetadataTenantID] = execution.Target.TenantID
 	}
 	return publisher.events.Enqueue(ctx, infrastructure.Event{
 		EventID: eventID,
-		Topic:   "identity_account_changed",
+		Topic:   eventconstants.AccountChangedTopic,
 		Payload: payload,
 		Metadata: metadata,
 	})
@@ -108,21 +108,21 @@ func matchesTarget(target scope.Target, old, next *entity.Account) bool {
 	if old == nil && next == nil {
 		return false
 	}
-	if old != nil && next != nil && old.AccountID != next.AccountID {
+	if old != nil && next != nil && utils.IsNotEqual(old.AccountID, next.AccountID) {
 		return false
 	}
 	for _, account := range []*entity.Account{old, next} {
 		if account == nil {
 			continue
 		}
-		if account.AccountID == "" {
+		if utils.IsEmpty(account.AccountID) {
 			return false
 		}
 		if account.TenantID == nil {
 			if target.Level != scope.Platform {
 				return false
 			}
-		} else if target.Level != scope.Tenant || *account.TenantID != target.TenantID {
+		} else if target.Level != scope.Tenant || utils.IsNotEqual(*account.TenantID, target.TenantID) {
 			return false
 		}
 	}

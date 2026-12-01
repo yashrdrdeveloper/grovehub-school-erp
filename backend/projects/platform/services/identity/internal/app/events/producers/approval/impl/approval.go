@@ -19,7 +19,7 @@ import (
 )
 
 const EventType = eventconstants.ApprovalChanged
-const Topic = "identity_approval_changed"
+const Topic = eventconstants.ApprovalChangedTopic
 
 var ErrUnavailable = errors.New("approval audit unavailable")
 
@@ -49,7 +49,7 @@ func (recorder *Recorder) Record(ctx context.Context, operation string, before *
 		return ErrUnavailable
 	}
 	if before == nil {
-		if operation != "CREATED" || after.Version != 1 || actor.AccountID != after.RequesterID {
+		if operation != eventconstants.Created || after.Version != 1 || actor.AccountID != after.RequesterID {
 			return ErrUnavailable
 		}
 	} else if before.TenantID != after.TenantID || before.RequestID != after.RequestID || after.Version != before.Version+1 {

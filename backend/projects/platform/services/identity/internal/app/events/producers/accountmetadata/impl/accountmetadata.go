@@ -20,7 +20,7 @@ import (
 )
 
 const EventType = eventconstants.AccountMetadataChanged
-const Topic = "identity_account_metadata_changed"
+const Topic = eventconstants.AccountMetadataChangedTopic
 
 type Recorder struct {
 	events auditclient.Client
@@ -47,7 +47,7 @@ func (recorder *Recorder) Record(ctx context.Context, before entity.Account, aft
 	if !reflect.DeepEqual(expected, after) {
 		return account.ErrConflict
 	}
-	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, Operation: "UPDATED", Old: changed.Snapshot{AccountID: before.AccountID, Username: before.Username, Version: before.Version}, New: changed.Snapshot{AccountID: after.AccountID, Username: after.Username, Version: after.Version}}
+	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, Operation: eventconstants.Updated, Old: changed.Snapshot{AccountID: before.AccountID, Username: before.Username, Version: before.Version}, New: changed.Snapshot{AccountID: after.AccountID, Username: after.Username, Version: after.Version}}
 	projectID, err := eventscope.TenantProject(ctx, actor.TenantID)
 	if err != nil {
 		return err

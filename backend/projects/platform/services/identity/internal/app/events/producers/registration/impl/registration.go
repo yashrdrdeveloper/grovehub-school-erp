@@ -15,7 +15,7 @@ import (
 )
 
 const EventType = eventconstants.RegistrationChanged
-const Topic = "identity_account_registration_changed"
+const Topic = eventconstants.RegistrationChangedTopic
 
 type Snapshot struct {
 	AccountID string               `json:"accountId"`
@@ -44,7 +44,7 @@ func (producer *Producer) Enqueue(ctx context.Context, registration repo.Registr
 	if producer.store == nil || !coredatabase.TransactionActive(ctx) {
 		return repo.ErrConflict
 	}
-	data := Changed{TenantID: registration.TenantID, ActorID: registration.ActorID, Operation: "CREATED", New: Snapshot{AccountID: registration.AccountID, PersonGID: registration.PersonGID, Status: entity.PendingSetup, Version: 1}}
+	data := Changed{TenantID: registration.TenantID, ActorID: registration.ActorID, Operation: eventconstants.Created, New: Snapshot{AccountID: registration.AccountID, PersonGID: registration.PersonGID, Status: entity.PendingSetup, Version: 1}}
 	projectID, err := eventscope.TenantProject(ctx, registration.TenantID)
 	if err != nil {
 		return err

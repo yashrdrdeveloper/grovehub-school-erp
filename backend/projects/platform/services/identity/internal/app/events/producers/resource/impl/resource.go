@@ -71,11 +71,11 @@ func eventContract(operation kind.RequestType, before changed.Snapshot, after ch
 	switch operation {
 	case kind.RoleLifecycleChange, kind.RolePermissionChange:
 		if before.Role != nil && after.Role != nil && before.Account == nil && after.Account == nil {
-			return eventconstants.AssetRole, eventconstants.RoleChanged, "identity_role_changed", nil
+			return eventconstants.AssetRole, eventconstants.RoleChanged, eventconstants.RoleChangedTopic, nil
 		}
 	case kind.RoleAssignmentChange, kind.AccountLifecycleChange:
 		if before.Account != nil && after.Account != nil && before.Role == nil && after.Role == nil {
-			return eventconstants.AssetAccount, eventconstants.AccountAuthorityChanged, "identity_account_authority_changed", nil
+			return eventconstants.AssetAccount, eventconstants.AccountAuthorityChanged, eventconstants.AccountAuthorityChangedTopic, nil
 		}
 	}
 	return "", "", "", ErrInvalid

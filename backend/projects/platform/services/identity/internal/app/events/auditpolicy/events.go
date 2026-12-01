@@ -28,21 +28,21 @@ func projectEvent(event producer.Event) (producer.Projection, bool) {
 
 func validateInvitation(data invitation.Delivery) bool {
 	switch data.Purpose {
-	case "ACCOUNT_SETUP", "PASSWORD_RESET", "UNKNOWN":
+	case eventconstants.PurposeAccountSetup, eventconstants.PurposePasswordReset, eventconstants.PurposeUnknown:
 	default:
 		return false
 	}
 
 	switch data.Operation {
-	case "QUEUED":
+	case eventconstants.Queued:
 		return data.Attempt == 0 && utils.IsEmpty(data.Reason) && data.NextAttemptAt == nil
-	case "CLAIMED", "DELIVERED":
+	case eventconstants.Claimed, eventconstants.Delivered:
 		return data.Attempt >= 1 && utils.IsEmpty(data.Reason) && data.NextAttemptAt == nil
-	case "SUPPRESSED":
+	case eventconstants.Suppressed:
 		return data.Attempt >= 1 && data.NextAttemptAt == nil &&
-			(utils.IsEqual(data.Reason, "INVALID_PROOF") || utils.IsEqual(data.Reason, "ACCOUNT_INELIGIBLE") || utils.IsEqual(data.Reason, "DELIVERY_UNCERTAIN"))
-	case "RETRY_SCHEDULED":
-		return data.Attempt >= 1 && utils.IsEqual(data.Reason, "DELIVERY_FAILED") &&
+			(utils.IsEqual(data.Reason, eventconstants.ReasonInvalidProof) || utils.IsEqual(data.Reason, eventconstants.ReasonAccountIneligible) || utils.IsEqual(data.Reason, eventconstants.ReasonDeliveryUncertain))
+	case eventconstants.RetryScheduled:
+		return data.Attempt >= 1 && utils.IsEqual(data.Reason, eventconstants.ReasonDeliveryFailed) &&
 			data.NextAttemptAt != nil && !data.NextAttemptAt.IsZero()
 	default:
 		return false
