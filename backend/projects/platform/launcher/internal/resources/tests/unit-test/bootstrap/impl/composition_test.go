@@ -118,8 +118,7 @@ func newCompositionFixture(failure string) *compositionFixture {
 	}
 	f.dependencies.BuildIdentity = func(input identity.Dependencies) (identity.Module, error) {
 		Expect(input.DB).To(BeIdenticalTo(db))
-		Expect(input.TenantState).To(HaveLen(1))
-		Expect(input.TenantState[0]).NotTo(BeNil())
+		Expect(input.TenantState).NotTo(BeNil())
 		if err := record("identity"); err != nil {
 			return nil, err
 		}

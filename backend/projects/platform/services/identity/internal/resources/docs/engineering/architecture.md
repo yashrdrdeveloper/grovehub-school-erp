@@ -58,3 +58,7 @@ Startup now requires an Integration client and a valid 32-byte `IDENTITY_INVITAT
 ## Test resource layout
 
 Service-owned test directories live under `internal/resources/tests/`, including unit and integration suites, helpers and mocks. Generated suites mirror the resource paths under `.generated/`.
+
+## Bootstrap alignment (Batch 2)
+
+Runtime requires one authoritative tenant-state resolver, initialized PostgreSQL, Foundation, Integration and Infrastructure event store. A bounded read-only check verifies core Identity tables before creating the Audit producer and starting workers. It does not certify column, index, constraint or receipt parity. Repository construction is centralized; shared mapper, invitation sender and event producer are reused in service/approval composition. Project catalog HTTP registration is isolated. Runtime retains cancellation, join and idempotent Close. The independent architecture workflow compiles maintained production packages (root, internal/app and required resources); stale integration support is tracked separately and must be repaired in the testing phase.

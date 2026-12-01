@@ -18,7 +18,7 @@ func NewServiceBootstrap() bootstrap.Service {
 	return platformbootstrap.RuntimeRegistration[*gorm.DB, bootstrap.Dependencies, bootstrap.Runtime]{
 		Service: NewOperatorBootstrap(runMigration),
 		BuildRuntime: func(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
-			return New(input.Logger, input.DB, input.Foundation, input.Integration, input.Events, input.TenantState...).Build()
+			return New(input).Build()
 		},
 	}
 }

@@ -73,7 +73,7 @@ func (b *builder) newServices(ctx context.Context, db *gorm.DB, tenantState sess
 		Foundation:  modules.foundation.Client(),
 		Integration: modules.integration.Client(),
 		Events:      modules.infrastructure.EventStore(),
-		TenantState: []session.TenantStateLookup{tenantState},
+		TenantState: tenantState,
 	})
 	if err != nil {
 		return serviceModules{}, fmt.Errorf("initialize Identity: %w", err)

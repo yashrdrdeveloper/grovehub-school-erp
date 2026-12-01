@@ -13,9 +13,6 @@ type invitationRunner interface {
 }
 
 func (module *runtime) startWorkers(worker invitationRunner) {
-	if worker == nil {
-		return
-	}
 	ctx, stop := context.WithCancel(context.Background())
 	module.stop = stop
 	module.done = make(chan struct{})

@@ -9,16 +9,23 @@ import (
 	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
 	approvalrepo "grovehub/services/identity/internal/app/repository/approval"
 	approvalimpl "grovehub/services/identity/internal/app/repository/approval/impl"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
+	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	authorizationimpl "grovehub/services/identity/internal/app/repository/authorization/impl"
+	"grovehub/services/identity/internal/app/repository/capability"
+	capabilityimpl "grovehub/services/identity/internal/app/repository/capability/impl"
 	credentialrepo "grovehub/services/identity/internal/app/repository/credential"
 	credentialimpl "grovehub/services/identity/internal/app/repository/credential/impl"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
 	invitationimpl "grovehub/services/identity/internal/app/repository/invitation/impl"
 	passwordtokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	passwordtokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
+	projectcatalogclient "grovehub/services/identity/client/projectcatalog"
+	projectcatalogrepo "grovehub/services/identity/internal/app/repository/projectcatalog"
+	projectcatalogimpl "grovehub/services/identity/internal/app/repository/projectcatalog/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 	registryimpl "grovehub/services/identity/internal/app/repository/registry/impl"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
@@ -28,19 +35,35 @@ import (
 )
 
 type repositories struct {
-	accountRoles  accountrolerepo.Repository
-	approval      approvalrepo.Repository
-	approvalReads approvalrepo.Reader
-	authority     authority.Locker
-	accounts      accountrepo.Repository
-	authorization authorizationrepo.Repository
-	registry      registryrepo.Repository
-	roles         rolerepo.Repository
-	credentials   credentialrepo.Repository
-	sessions      sessionrepo.Repository
-	tokens        passwordtokenrepo.Repository
-	mail          invitationrepo.Repository
-	unit          coredatabase.UnitOfWork
+	accountRoles     accountrolerepo.Repository
+	approval         approvalrepo.Repository
+	approvalReads    approvalrepo.Reader
+	authority        authority.Locker
+	accounts         accountrepo.Repository
+	authorization    authorizationrepo.Repository
+	registry         registryrepo.Repository
+	roles            rolerepo.Repository
+	credentials      credentialrepo.Repository
+	sessions         sessionrepo.Repository
+	tokens           passwordtokenrepo.Repository
+	mail             invitationrepo.Repository
+	unit             coredatabase.UnitOfWork
+	registration     accountrepo.RegistrationWriter
+	setup            accountrepo.SetupWriter
+	metadata         accountrepo.MetadataWriter
+	status           accountrepo.StatusWriter
+	readiness        approvalpolicy.Readiness
+	capabilities     capability.Reader
+	cooldown         invitationrepo.CooldownReader
+	catalog          rolerepo.CatalogReader
+	draftInspector   rolerepo.DraftInspector
+	draftWriter      rolerepo.DraftPermissionWriter
+	roleLifecycle    rolerepo.LifecycleWriter
+	assignmentWriter accountrolerepo.Writer
+	administrator    authority.AdministratorReader
+	projectCatalog   projectcatalogrepo.Repository
+	projectLifecycle projectcatalogclient.Lifecycle
+	projectProvision projectcatalogclient.Provisioner
 }
 
 func (b *builder) newRepository() repositories {
@@ -58,5 +81,21 @@ func (b *builder) newRepository() repositories {
 		tokens:        passwordtokenimpl.New(b.db),
 		mail:          invitationimpl.New(b.db, b.audit),
 		unit:          coredatabase.NewUnitOfWork(b.db),
+		registration: accountimpl.NewRegistrationWriter(b.db),
+		setup: accountimpl.NewSetupWriter(b.db),
+		metadata: accountimpl.NewMetadataWriter(b.db),
+		status: accountimpl.NewStatusWriter(b.db),
+		readiness: policyimpl.NewReadiness(b.db),
+		capabilities: capabilityimpl.New(b.db),
+		cooldown: invitationimpl.NewCooldownReader(b.db),
+		catalog: roleimpl.NewCatalogReader(b.db),
+		draftInspector: roleimpl.NewDraftInspector(b.db),
+		draftWriter: roleimpl.NewDraftWriter(b.db),
+		roleLifecycle: roleimpl.NewLifecycleWriter(b.db),
+		assignmentWriter: accountroleimpl.NewWriter(b.db),
+		administrator: authorityimpl.NewAdministratorReader(b.db),
+		projectCatalog: projectcatalogimpl.New(b.db),
+		projectLifecycle: projectcatalogimpl.NewLifecycle(b.db, b.tenantState),
+		projectProvision: projectcatalogimpl.NewProvisioner(b.db, b.tenantState),
 	}
 }

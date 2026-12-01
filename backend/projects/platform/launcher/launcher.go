@@ -15,8 +15,8 @@ import (
 	external "grovehub/launcher/internal/src/services/gateway/operations/external/impl"
 	"grovehub/launcher/internal/src/services/gateway/operations/workload"
 	coregateway "grovehub/libs/core/gateway"
+	"grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/session"
-	"grovehub/services/registry/client/authorization"
 )
 
 func Run(logger *slog.Logger) error {

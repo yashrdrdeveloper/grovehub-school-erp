@@ -14,12 +14,12 @@ import (
 
 // Dependencies specifies the typed inputs needed to construct the service runtime.
 type Dependencies struct {
-	Logger *slog.Logger
-	DB *gorm.DB
-	Foundation person.Client
+	Logger      *slog.Logger
+	DB          *gorm.DB
+	Foundation  person.Client
 	Integration connection.Client
-	Events messaging.EventStore
-	TenantState []session.TenantStateLookup
+	Events      messaging.EventStore
+	TenantState session.TenantStateLookup
 }
 
 type Service = platformbootstrap.RuntimeService[*gorm.DB, Dependencies, Runtime]
