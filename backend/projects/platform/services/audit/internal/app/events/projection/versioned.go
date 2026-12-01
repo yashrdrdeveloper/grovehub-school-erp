@@ -6,13 +6,13 @@ import (
 	"strings"
 
 	"grovehub/libs/core/utils"
-	client "grovehub/services/audit/internal/app/dto/producer"
+	dto "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/entity"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 func projectVersioned(kind string, raw []byte) (entity.Activity, error) {
-	event, err := validationhelpers.DecodeEnvelope[client.Projection](raw, kind)
+	event, err := validationhelpers.DecodeEnvelope[dto.Projection](raw, kind)
 	if err != nil {
 		return entity.Activity{}, err
 	}
