@@ -2,16 +2,17 @@ package bootstrap
 
 import (
 	"context"
+
 	"grovehub/libs/core/module"
-	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/libs/platform/session"
 	accountclient "grovehub/services/identity/client/account"
 )
 
 type Runtime interface {
 	module.Module
-	schoolgateway.AccessVerifier
-	VerifyDelegatedSession(context.Context, string) (schoolgateway.Principal, error)
-	schoolgateway.ProtectedRouteAuthorizer
+	session.AccessVerifier
+	VerifyDelegatedSession(context.Context, string) (session.Principal, error)
+	session.ProtectedRouteAuthorizer
 	AccountClient() accountclient.Client
 	RouteLimits() map[string]int
 }

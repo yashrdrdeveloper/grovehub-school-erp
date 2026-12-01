@@ -4,11 +4,13 @@ package identity
 import (
 	"context"
 	"log/slog"
+
 	"gorm.io/gorm"
+
 	"grovehub/libs/platform/session"
+	"grovehub/services/identity/client/invitation"
 	"grovehub/services/identity/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/identity/internal/app/bootstrap/impl"
-	"grovehub/services/identity/client/invitation"
 )
 
 type Module = bootstrap.Runtime

@@ -1,43 +1,43 @@
 package impl
 
 import (
-	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/libs/platform/session"
+	"grovehub/services/identity/internal/app/config"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
-	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	registrationproducer "grovehub/services/identity/internal/app/events/producers/registration/impl"
-	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
-	mailrepo "grovehub/services/identity/internal/app/repository/invitation/impl"
-	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
-	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
-	"grovehub/services/identity/internal/app/services/registration/operations/register"
-	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"
 	metadataproducer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
+	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
+	accountread "grovehub/services/identity/internal/app/repository/account/impl"
+	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	capabilityrepo "grovehub/services/identity/internal/app/repository/capability/impl"
-	"grovehub/services/identity/internal/app/services/capability"
-	capabilityimpl "grovehub/services/identity/internal/app/services/capability/impl"
-	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	mailrepo "grovehub/services/identity/internal/app/repository/invitation/impl"
+	roleread "grovehub/services/identity/internal/app/repository/role/impl"
+	account "grovehub/services/identity/internal/app/services/account"
+	accountimpl "grovehub/services/identity/internal/app/services/account/impl"
+	catalog "grovehub/services/identity/internal/app/services/account/operations/roles"
+	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
+	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
+	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	"grovehub/services/identity/internal/app/services/accountrole"
 	accountroleimpl "grovehub/services/identity/internal/app/services/accountrole/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
-	"grovehub/services/identity/internal/app/config"
-	accountread "grovehub/services/identity/internal/app/repository/account/impl"
-	roleread "grovehub/services/identity/internal/app/repository/role/impl"
-	catalog "grovehub/services/identity/internal/app/services/account/operations/roles"
-	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
-	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
-	account "grovehub/services/identity/internal/app/services/account"
-	accountimpl "grovehub/services/identity/internal/app/services/account/impl"
+	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	authimpl "grovehub/services/identity/internal/app/services/authentication/impl"
 	authorization "grovehub/services/identity/internal/app/services/authorization"
 	authorizationimpl "grovehub/services/identity/internal/app/services/authorization/impl"
+	"grovehub/services/identity/internal/app/services/capability"
+	capabilityimpl "grovehub/services/identity/internal/app/services/capability/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	"grovehub/services/identity/internal/app/services/registration/operations/register"
+	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"
 	registry "grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	role "grovehub/services/identity/internal/app/services/role"
 	roleimpl "grovehub/services/identity/internal/app/services/role/impl"
+	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
 )
 
@@ -54,7 +54,7 @@ type serviceGraph struct {
 	registry      registry.Service
 	roles         role.Service
 	auth          auth.Service
-	worker        *invitation.Worker
+	worker        invitationRunner
 }
 
 func (b *builder) newServices(repositories repositories, cfg config.Config) serviceGraph {
@@ -76,14 +76,14 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		repositories.unit,
 	)
 
-	var worker *invitation.Worker
+	var worker invitationRunner
 	if b.integration != nil && len(cfg.EncryptionKey) == 32 {
 		worker = invitation.NewWorker(repositories.mail, reader, repositories.tokens, repositories.authority, repositories.accountRoles, repositories.authorization, b.integration, cfg, b.tenantState)
 	}
 
 	authorizer := authorizationimpl.New(repositories.authorization)
 	gate := cutover.New(b.tenantState)
-	policy := routepolicy.NewWithExecution(authorizer, gate, schoolgateway.ActiveTenantCheck(b.tenantState))
+	policy := routepolicy.NewWithExecution(authorizer, gate, session.ActiveTenantCheck(b.tenantState))
 	readiness := policyimpl.NewReadiness(b.db)
 	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 	approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)

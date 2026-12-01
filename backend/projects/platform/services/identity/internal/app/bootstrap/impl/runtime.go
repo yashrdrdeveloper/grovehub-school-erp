@@ -7,12 +7,13 @@ import (
 	"net/http"
 	"sync"
 
-	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/libs/platform/session"
 	accountclient "grovehub/services/identity/client/account"
 	"grovehub/services/identity/client/projectcatalog"
+	"grovehub/services/identity/internal/app/bootstrap"
+	"grovehub/services/identity/internal/app/bootstrap/constants"
 	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
 	"grovehub/services/identity/internal/app/routes"
-	"grovehub/services/identity/internal/app/bootstrap"
 	security "grovehub/services/identity/internal/app/services/security"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 )
@@ -43,7 +44,7 @@ func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
 	routes.RegisterSessionResolution(mux, sessioncontroller.New(module.verifier))
 }
 
-func (module *runtime) VerifyAccess(ctx context.Context, secret string) (schoolgateway.Principal, error) {
+func (module *runtime) VerifyAccess(ctx context.Context, secret string) (session.Principal, error) {
 	return module.verifier.VerifyAccess(ctx, secret)
 }
 
@@ -66,10 +67,13 @@ func (module *runtime) AuthorizeProtectedRoute(ctx context.Context, pattern stri
 	return module.policy.Authorize(ctx, pattern)
 }
 
-func (module *runtime) VerifyDelegatedSession(ctx context.Context, sessionID string) (schoolgateway.Principal, error) {
- verifier, ok := module.verifier.(interface {
-  VerifyDelegatedSession(context.Context,string)(schoolgateway.Principal,error)
- })
- if !ok { return schoolgateway.Principal{}, errors.New("delegated session unavailable") }
- return verifier.VerifyDelegatedSession(ctx, sessionID)
+func (module *runtime) VerifyDelegatedSession(ctx context.Context, sessionID string) (session.Principal, error) {
+	verifier, ok := module.verifier.(interface {
+		VerifyDelegatedSession(context.Context, string) (session.Principal, error)
+	})
+	if !ok {
+		return session.Principal{}, errors.New(constants.DelegatedSessionUnavailable)
+	}
+
+	return verifier.VerifyDelegatedSession(ctx, sessionID)
 }

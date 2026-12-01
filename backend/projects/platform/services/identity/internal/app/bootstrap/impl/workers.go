@@ -4,15 +4,15 @@ import (
 	"context"
 	"time"
 
-	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	"grovehub/services/identity/internal/app/bootstrap/constants"
 )
 
-const (
-	invitationPollInterval = 10 * time.Second
-	invitationRunTimeout   = 20 * time.Second
-)
+// invitationRunner is the narrow worker contract consumed by runtime.
+type invitationRunner interface {
+	RunOnce(context.Context) (bool, error)
+}
 
-func (module *runtime) startWorkers(worker *invitation.Worker) {
+func (module *runtime) startWorkers(worker invitationRunner) {
 	if worker == nil {
 		return
 	}
@@ -22,10 +22,10 @@ func (module *runtime) startWorkers(worker *invitation.Worker) {
 	go module.runWorker(ctx, worker)
 }
 
-func (module *runtime) runWorker(ctx context.Context, worker *invitation.Worker) {
+func (module *runtime) runWorker(ctx context.Context, worker invitationRunner) {
 	defer close(module.done)
 
-	ticker := time.NewTicker(invitationPollInterval)
+	ticker := time.NewTicker(constants.InvitationPollInterval)
 	defer ticker.Stop()
 
 	for {
@@ -33,11 +33,11 @@ func (module *runtime) runWorker(ctx context.Context, worker *invitation.Worker)
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			runCtx, cancel := context.WithTimeout(ctx, invitationRunTimeout)
+			runCtx, cancel := context.WithTimeout(ctx, constants.InvitationRunTimeout)
 			_, err := worker.RunOnce(runCtx)
 			cancel()
 			if err != nil {
-				module.logger.Warn("Identity invitation delivery failed; retry scheduled")
+				module.logger.Warn(constants.InvitationDeliveryWarning)
 			}
 		}
 	}
