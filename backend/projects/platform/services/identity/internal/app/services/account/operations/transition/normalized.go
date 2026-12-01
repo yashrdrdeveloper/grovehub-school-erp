@@ -5,37 +5,38 @@ import (
 	"slices"
 	"time"
 
-	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/constants/permission"
+	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	accountproducer "grovehub/services/identity/internal/app/events/producers/account"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
+	"grovehub/services/identity/internal/app/repository/authority"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	"grovehub/services/identity/internal/app/services/account/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 type Request struct {
 	AccountID string
-	Action string
-	Version int64
+	Action    string
+	Version   int64
 }
 
 type Normalized struct {
-	guard authority.Guard
-	readiness approvalpolicy.Readiness
-	authorizer authorization.Service
-	accounts accountrepo.Reader
-	writer accountrepo.StatusWriter
+	guard       authority.Guard
+	readiness   approvalpolicy.Readiness
+	authorizer  authorization.Service
+	accounts    accountrepo.Reader
+	writer      accountrepo.StatusWriter
 	assignments accountrole.Repository
-	sessions sessionrepo.Repository
-	mapper accountmapper.Mapper
-	events accountproducer.ChangedProducer
+	sessions    sessionrepo.Repository
+	mapper      accountmapper.Mapper
+	events      accountproducer.ChangedProducer
 }
 
 // NewNormalized is intentionally not wired into live routes. The approval
@@ -140,7 +141,7 @@ func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, cu
 			return accountrole.ErrIneligible
 		}
 		for _, code := range candidate.Codes {
-			if !permission.SchoolDelegable(code) || !slices.Contains(effective, code) {
+			if !delegation.HoldsEffective(effective, code) {
 				return authorization.ErrForbidden
 			}
 		}

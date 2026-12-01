@@ -57,3 +57,10 @@ func Preview(effective []permission.Code, current []permission.Code, requested [
 	return change, nil
 }
 
+// HoldsEffective checks a delegation candidate against the actor's authoritative
+// Effective snapshot. The snapshot must come from authorization.Service.Effective
+// in the current authority transaction, never from request data or cached grants.
+// A project namespace by itself does not authorize delegation.
+func HoldsEffective(effective []permission.Code, code permission.Code) bool {
+	return permission.IsDelegationCandidate(code) && slices.Contains(effective, code)
+}

@@ -1,0 +1,75 @@
+name: Identity architecture
+
+on:
+  push:
+    branches:
+      - refactor-identity
+    paths:
+      - 'backend/projects/platform/services/identity/**'
+      - 'backend/projects/platform/services/foundation/**'
+      - 'backend/projects/platform/services/integration/**'
+      - 'backend/projects/platform/services/registry/**'
+      - 'backend/projects/platform/services/infrastructure/**'
+      - 'backend/projects/platform/services/audit/**'
+      - 'backend/libs/core/**'
+      - 'backend/libs/platform/**'
+      - 'backend/projects/platform/go.mod'
+      - 'backend/projects/platform/go.sum'
+      - 'scripts/backend/generate-annotations.sh'
+      - 'scripts/backend/format.sh'
+      - '.github/workflows/identity-architecture.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GOWORK: 'off'
+  GOTOOLCHAIN: local
+
+jobs:
+  formatting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Verify Identity source and resource formatting
+        shell: bash
+        run: |
+          root=backend/projects/platform/services/identity
+          git ls-files -z -- ":(glob)$root/**/*.go" | xargs -0 -r gofmt -w
+          git diff --check -- "$root"
+          git diff -- "$root" > "$RUNNER_TEMP/identity-format.patch"
+          if [[ -s "$RUNNER_TEMP/identity-format.patch" ]]; then
+            git diff --stat -- "$root"
+            git diff -- "$root"
+            echo 'Identity source requires gofmt; review and apply the attached patch.'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-format-patch
+          path: ${{ runner.temp }}/identity-format.patch
+          if-no-files-found: ignore
+
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.3'
+          cache-dependency-path: |
+            backend/projects/platform/go.sum
+            backend/libs/core/go.sum
+      - name: Generate annotated source
+        run: bash scripts/backend/generate-annotations.sh
+      - name: Compile Identity independently of the platform executable
+        working-directory: backend/projects/platform
+        run: go build -overlay=.generated/overlay.json ./services/identity/...

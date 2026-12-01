@@ -1,7 +1,6 @@
 -- +goose Up
-DROP SCHEMA IF EXISTS identity CASCADE;
-DROP TABLE IF EXISTS identity_schema_migrations;
-
+-- Refuse to overwrite an existing schema or erase migration history.
+-- Reconcile existing databases explicitly before applying an unapplied baseline.
 CREATE SCHEMA identity;
 
 CREATE TABLE identity.accounts (
@@ -62,4 +61,10 @@ CREATE TABLE identity.password_credentials (
 -- through the Foundation client boundary.
 
 -- +goose Down
-DROP SCHEMA IF EXISTS identity CASCADE;
+-- +goose StatementBegin
+DO $$
+BEGIN
+    RAISE EXCEPTION 'Identity history must be preserved; use a fresh disposable database';
+END;
+$$;
+-- +goose StatementEnd

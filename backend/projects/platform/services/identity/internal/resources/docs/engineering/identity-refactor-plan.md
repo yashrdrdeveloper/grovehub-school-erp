@@ -2,7 +2,7 @@
 
 **Branch:** `refactor-identity`  
 **Baseline:** merged `develop` at `3756fee76859c72eca2dee676a870f4a3e5cf386`  
-**Status:** Planning and baseline assessment only. No application code, migration, generated files, or tests changed by this plan.
+**Status:** Batch 1 implementation: obsolete delegation references replaced using the live Effective authority contract; destructive baseline migration removed and nonempty legacy audit-journal retirement blocked. Independent Identity CI added. Remaining architecture work and actual build/test results are tracked separately.
 
 Read [identity-refactor-inventory.md](identity-refactor-inventory.md) alongside this roadmap. The inventory enumerates all 464 tracked Identity files from the exact baseline, with work package, action and review gate. Selected high-risk implementations, contracts, migration SQL, CI logs, and the actual reference architectures were inspected. The remaining files are assigned explicit review work; path-based inventory is not a claim of a completed line-by-line implementation audit.
 

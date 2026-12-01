@@ -15,27 +15,28 @@ import (
 	mapper "grovehub/services/identity/internal/app/mappers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/authority"
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/account/helpers"
 	"grovehub/services/identity/internal/app/services/account/operations/update"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	validator "grovehub/services/identity/internal/app/validators/account"
 )
 
 type Normalized struct {
-	accounts repo.Reader
-	writer repo.MetadataWriter
+	accounts    repo.Reader
+	writer      repo.MetadataWriter
 	assignments accountrole.Repository
-	tokens tokens.Repository
-	locker authority.Locker
-	readiness approvalpolicy.Readiness
-	authorizer authorization.Service
-	mapper mapper.Mapper
-	validator validator.Validator
-	audit accountmetadata.Recorder
+	tokens      tokens.Repository
+	locker      authority.Locker
+	readiness   approvalpolicy.Readiness
+	authorizer  authorization.Service
+	mapper      mapper.Mapper
+	validator   validator.Validator
+	audit       accountmetadata.Recorder
 }
 
 func NewNormalized(accounts repo.Reader, writer repo.MetadataWriter, assignments accountrole.Repository, tokens tokens.Repository, locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, mapper mapper.Mapper, validator validator.Validator, audit accountmetadata.Recorder) update.Operation {
@@ -145,7 +146,7 @@ func (operation *Normalized) requireDelegation(ctx context.Context, tenantID str
 	}
 	for _, candidate := range candidates {
 		for _, code := range candidate.Codes {
-			if !permission.SchoolDelegable(code) || !slices.Contains(effective, code) {
+			if !delegation.HoldsEffective(effective, code) {
 				return authorization.ErrForbidden
 			}
 		}

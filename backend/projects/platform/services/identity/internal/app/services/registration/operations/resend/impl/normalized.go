@@ -9,10 +9,11 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/invitation"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 	"grovehub/services/identity/internal/app/services/registration/operations/resend"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -22,12 +23,12 @@ type ApprovedSender interface {
 }
 
 type Normalized struct {
-	locker authority.Locker
-	readiness approvalpolicy.Readiness
-	authorizer authorization.Service
+	locker      authority.Locker
+	readiness   approvalpolicy.Readiness
+	authorizer  authorization.Service
 	assignments accountrole.Repository
-	sender ApprovedSender
-	cooldown invitation.CooldownReader
+	sender      ApprovedSender
+	cooldown    invitation.CooldownReader
 }
 
 func NewNormalized(locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, assignments accountrole.Repository, sender ApprovedSender, cooldown invitation.CooldownReader) resend.Operation {
@@ -67,7 +68,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string) erro
 		}
 		for _, candidate := range candidates {
 			for _, code := range candidate.Codes {
-				if !permission.SchoolDelegable(code) || !slices.Contains(effective, code) {
+				if !delegation.HoldsEffective(effective, code) {
 					return authorization.ErrForbidden
 				}
 			}
