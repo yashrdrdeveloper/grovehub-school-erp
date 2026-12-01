@@ -2,7 +2,6 @@ package impl
 
 import (
 	"time"
-
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/mappers/projectactivity"
@@ -17,16 +16,11 @@ func NewProjectActivityMapper() projectactivity.ProjectActivityMapper {
 }
 
 func (mapper *ProjectActivityMapper) ToEntity(projectID, workloadID string, input dto.Input) entity.ProjectActivity {
-	return entity.ProjectActivity{
-		ProjectID:     projectID,
-		WorkloadID:    workloadID,
-		EventID:       input.EventID,
-		ActorID:       input.ActorID,
-		ResourceID:    input.ResourceID,
-		Operation:     input.Operation,
-		OccurredAt:    input.OccurredAt.UTC().Truncate(time.Microsecond),
-		CorrelationID: input.CorrelationID,
-	}
+	return mapper.MapEntity(dto.EntityInput{
+		ProjectID: projectID,
+		WorkloadID: workloadID,
+		Input: input,
+	})
 }
 
 func (mapper *ProjectActivityMapper) ToResponse(value entity.ProjectActivity) dto.Response {
@@ -35,4 +29,8 @@ func (mapper *ProjectActivityMapper) ToResponse(value entity.ProjectActivity) dt
 		WorkloadID: value.WorkloadID,
 		Input:      mapper.ToInput(value),
 	}
+}
+
+func (mapper *ProjectActivityMapper) normalizeOccurredAt(value time.Time) time.Time {
+	return value.UTC().Truncate(time.Microsecond)
 }

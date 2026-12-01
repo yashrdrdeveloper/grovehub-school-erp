@@ -25,3 +25,7 @@ Audit derives deterministic logical IDs and semantic digests independently of br
 Previous raw typed events, old per-event topics and events lacking provenance are not supported. If needed, reset disposable development outbox, broker and Audit data together; do not bypass ownership checks or erase non-disposable records.
 
 Migrations are embedded in internal/resources/migrations. Service-owned unit and integration suites, helpers and mocks live under internal/resources/tests; generated suites mirror resource paths under .generated. Compile, regenerate annotations and run the platform command and Audit/Identity tests before deployment. Integration tests require disposable PostgreSQL.
+
+## Annotation ownership
+
+Entities use Entity for table names, repositories use Repository for ownership, and concrete services and validators use the checked Service and Validator markers. Project activity and mutation receipt entity construction use generated Mapper/Mapping methods with single typed internal inputs assembled from verified scope and validated payloads. Timestamp normalization remains an explicit mapper helper. Embedded response mappings and slice mappings remain maintained Go because the current mapper generator does not support those targets. Scoped search, transactional persistence, producer provenance, subscription lifecycle and bootstrap wiring remain explicit; annotations do not implement authorization or transaction guarantees. Generated files must be reproduced through the owner overlay, not committed as maintained source.

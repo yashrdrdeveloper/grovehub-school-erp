@@ -9,6 +9,7 @@ import (
 	"grovehub/services/audit/internal/app/validators/activity/helpers"
 )
 
+// @Validator
 type ActivityValidator struct{}
 
 var _ activity.ActivityValidator = (*ActivityValidator)(nil)

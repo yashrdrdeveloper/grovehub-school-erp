@@ -7,6 +7,7 @@ import (
 	"grovehub/services/audit/internal/app/validators/events/impl/occurrence"
 )
 
+// @Validator
 type EventValidator struct{}
 
 var _ events.EventValidator = (*EventValidator)(nil)

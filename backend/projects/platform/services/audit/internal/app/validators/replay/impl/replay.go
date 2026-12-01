@@ -7,6 +7,7 @@ import (
 	"grovehub/services/audit/internal/app/validators/replay/helpers"
 )
 
+// @Validator
 type ReplayValidator struct{}
 
 var _ replay.ReplayValidator = (*ReplayValidator)(nil)

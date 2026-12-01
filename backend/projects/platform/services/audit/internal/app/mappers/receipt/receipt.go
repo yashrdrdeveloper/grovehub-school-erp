@@ -13,6 +13,18 @@ type ReceiptMapper interface {
 	// @Mapping ProjectID=value.ProjectID
 	// @Mapping TenantID=value.TenantID
 	// @Mapping WorkloadID=value.WorkloadID
+	// @Mapping ExecutionID=value.Input.ExecutionID
+	// @Mapping ResourceType=value.Input.ResourceType
+	// @Mapping ResourceID=value.Input.ResourceID
+	// @Mapping Operation=value.Input.Operation
+	// @Mapping PreviousVersion=value.Input.PreviousVersion
+	// @Mapping CorrelationID=value.Input.CorrelationID
+	// @Mapping OccurredAt=mapper.normalizeOccurredAt(value.Input.OccurredAt)
+	MapEntity(value dto.EntityInput) entity.MutationReceipt
+
+	// @Mapping ProjectID=value.ProjectID
+	// @Mapping TenantID=value.TenantID
+	// @Mapping WorkloadID=value.WorkloadID
 	// @Mapping ExecutionID=value.ExecutionID
 	// @Mapping ResourceType=value.ResourceType
 	// @Mapping ResourceID=value.ResourceID

@@ -1,8 +1,8 @@
 package impl
 
 import (
-	"strconv"
 	"time"
+	"strconv"
 
 	"grovehub/libs/platform/scope"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
@@ -19,15 +19,18 @@ func NewReceiptMapper() receipt.ReceiptMapper {
 }
 
 func (mapper *ReceiptMapper) ToEntity(target scope.Target, workloadID string, input dto.Input) entity.MutationReceipt {
-	return entity.MutationReceipt{
-		ProjectID: target.ProjectID, TenantID: target.TenantID,
-		ExecutionID: input.ExecutionID, WorkloadID: workloadID,
-		ResourceType: input.ResourceType, ResourceID: input.ResourceID,
-		Operation: input.Operation, PreviousVersion: input.PreviousVersion,
-		CorrelationID: input.CorrelationID, OccurredAt: input.OccurredAt.UTC().Truncate(time.Microsecond),
-	}
+	return mapper.MapEntity(dto.EntityInput{
+		ProjectID: target.ProjectID,
+		TenantID: target.TenantID,
+		WorkloadID: workloadID,
+		Input: input,
+	})
 }
 
 func (mapper *ReceiptMapper) formatPreviousVersion(value int64) string {
 	return strconv.FormatInt(value, 10)
+}
+
+func (mapper *ReceiptMapper) normalizeOccurredAt(value time.Time) time.Time {
+	return value.UTC().Truncate(time.Microsecond)
 }

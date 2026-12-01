@@ -18,11 +18,14 @@ import (
 	validatorimpl "grovehub/services/audit/internal/app/validators/projectactivity/impl"
 )
 
+// @Service
 type service struct {
 	repo      repository.Repository
 	validator validator.ProjectActivityValidator
 	mapper    mapper.ProjectActivityMapper
 }
+
+var _ projectactivity.Service = (*service)(nil)
 
 func New(repo repository.Repository) projectactivity.Service { return &service{repo: repo, validator: validatorimpl.New(), mapper: mapperimpl.NewProjectActivityMapper()} }
 

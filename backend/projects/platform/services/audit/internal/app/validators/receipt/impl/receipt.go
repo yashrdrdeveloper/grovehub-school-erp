@@ -7,6 +7,7 @@ import (
 	"grovehub/services/audit/internal/app/validators/receipt/helpers"
 )
 
+// @Validator
 type ReceiptValidator struct{}
 
 var _ receipt.ReceiptValidator = (*ReceiptValidator)(nil)
