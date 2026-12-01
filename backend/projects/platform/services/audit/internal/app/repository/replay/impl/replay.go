@@ -2,6 +2,7 @@ package impl
 
 import (
 	"gorm.io/gorm"
+
 	"grovehub/services/audit/internal/app/repository/replay"
 )
 

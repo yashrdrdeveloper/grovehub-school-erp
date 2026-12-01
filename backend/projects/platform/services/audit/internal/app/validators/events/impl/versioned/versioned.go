@@ -7,6 +7,7 @@ import (
 	dto "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/validators/events"
 	"grovehub/services/audit/internal/app/validators/events/helpers"
+	validationhelpers "grovehub/services/audit/internal/app/validators/helpers"
 )
 
 // Validate checks the normalized versioned envelope and canonicalizes its
@@ -25,7 +26,7 @@ func Validate(kind string, raw []byte) (coreevents.Envelope[dto.Projection], err
 		return event, events.ErrInvalidEvent
 	}
 
-	if !helpers.ValidNullableIDs(data.ActorID, data.PersonID, data.SubjectAccountID) {
+	if !validationhelpers.ValidNullableIDs(data.ActorID, data.PersonID, data.SubjectAccountID) {
 		return event, events.ErrInvalidEvent
 	}
 

@@ -7,6 +7,6 @@ import (
 )
 
 type Service interface {
-	Write(context.Context,string,dto.Input) error
-	Search(context.Context,string,dto.SearchInput) (dto.SearchPage,error)
+	Write(context.Context, string, dto.Input) error
+	Search(context.Context, string, dto.SearchInput) (dto.SearchPage, error)
 }

@@ -3,9 +3,11 @@ package impl
 import (
 	"context"
 	"errors"
-	coreerrors "grovehub/libs/core/errors"
+
 	coreannotation "grovehub/libs/core/annotation"
+	coreerrors "grovehub/libs/core/errors"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	capability "grovehub/services/audit/internal/app/constants/capability"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	mapper "grovehub/services/audit/internal/app/mappers/receipt"
@@ -19,8 +21,8 @@ import (
 // @Strategy
 type Writer struct {
 	repository repository.Repository
-	validator validator.ReceiptValidator
-	mapper mapper.ReceiptMapper
+	validator  validator.ReceiptValidator
+	mapper     mapper.ReceiptMapper
 }
 
 var _ strategies.WriteStrategy = (*Writer)(nil)
@@ -35,6 +37,10 @@ func (strategy *Writer) Authorize(ctx context.Context, state *flows.Write) corep
 		return corepipeline.Fail[corepipeline.Empty](err)
 	}
 	state.WorkloadID = execution.WorkloadID
+	if utils.IsNull(strategy.repository) || utils.IsNull(strategy.validator) || utils.IsNull(strategy.mapper) {
+		return corepipeline.Fail[corepipeline.Empty](coreerrors.NewError(definitions.ReceiptUnavailable))
+	}
+
 	return corepipeline.Next[corepipeline.Empty]()
 }
 

@@ -22,7 +22,7 @@ func ValidateWrite(input dto.Input) error {
 		!validText(input.ResourceID, constants.MaxResourceIDBytes) ||
 		!validText(input.Operation, constants.MaxOperationBytes) ||
 		input.PreviousVersion < 0 || input.OccurredAt.IsZero() ||
-		(utils.IsNotNull(input.CorrelationID) && utils.IsInvalidUUID(*input.CorrelationID)) {
+		!validationhelpers.ValidNullableIDs(input.CorrelationID) {
 		return coreerrors.NewError(definitions.ReceiptInvalid)
 	}
 	return nil

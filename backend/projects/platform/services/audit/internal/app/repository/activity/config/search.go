@@ -3,33 +3,34 @@ package config
 import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/services/audit/internal/app/constants/data/fields"
+	queries "grovehub/services/audit/internal/app/repository/activity/constants/query"
 )
 
 // Search metadata only: never search raw payload, digest or tenant identifier.
 var SearchConfig = coresearch.Config{
-	SearchExpression: "(a.asset_type || ' ' || a.asset_id::text || ' ' || a.audit_type || ' ' || a.operation || ' ' || a.source || ' ' || a.audit_id::text)",
-	CursorExpression: "a.audit_id",
+	SearchExpression: queries.SearchExpression,
+	CursorExpression: queries.AuditIDColumn,
 	ScalarFields: map[string]coresearch.ScalarField{
-		fields.AuditID: {Expression: "a.audit_id::text"},
-		fields.AssetID: {Expression: "a.asset_id::text"},
-		fields.ActorID: {Expression: "a.actor_id::text"},
-		fields.PersonID: {Expression: "a.person_id::text"},
-		fields.SubjectAccountID: {Expression: "a.subject_account_id::text"},
-		fields.OccurrenceID: {Expression: "a.occurrence_id::text"},
-		fields.AssetType: {Expression: "a.asset_type"},
-		fields.AuditType: {Expression: "a.audit_type"},
-		fields.Operation: {Expression: "a.operation"},
-		fields.Source: {Expression: "a.source"},
-		fields.OccurredAt: {Expression: "a.occurred_at", Cast: "::timestamptz"},
-		fields.IngestedAt: {Expression: "a.ingested_at", Cast: "::timestamptz"},
+		fields.AuditID:           {Expression: queries.AuditIDColumn + queries.CastText},
+		fields.AssetID:           {Expression: queries.AssetIDColumn + queries.CastText},
+		fields.ActorID:           {Expression: queries.ActorIDColumn + queries.CastText},
+		fields.PersonID:          {Expression: queries.PersonIDColumn + queries.CastText},
+		fields.SubjectAccountID:  {Expression: queries.SubjectAccountIDColumn + queries.CastText},
+		fields.OccurrenceID:      {Expression: queries.OccurrenceIDColumn + queries.CastText},
+		fields.AssetType:         {Expression: queries.AssetTypeColumn},
+		fields.AuditType:         {Expression: queries.AuditTypeColumn},
+		fields.Operation:         {Expression: queries.OperationColumn},
+		fields.Source:            {Expression: queries.SourceColumn},
+		fields.OccurredAt:        {Expression: queries.OccurredAtColumn, Cast: queries.CastTimestamp},
+		fields.IngestedAt:        {Expression: queries.IngestedAtColumn, Cast: queries.CastTimestamp},
 	},
 	SortFields: map[string]coresearch.SortField{
-		fields.AuditID: {Expression: "a.audit_id", Cast: "::uuid"},
-		fields.OccurredAt: {Expression: "a.occurred_at", Cast: "::timestamptz"},
-		fields.IngestedAt: {Expression: "a.ingested_at", Cast: "::timestamptz"},
-		fields.AssetType: {Expression: "a.asset_type", Cast: "::text"},
-		fields.AuditType: {Expression: "a.audit_type", Cast: "::text"},
-		fields.Operation: {Expression: "a.operation", Cast: "::text"},
-		fields.Source: {Expression: "a.source", Cast: "::text"},
+		fields.AuditID:           {Expression: queries.AuditIDColumn, Cast: queries.CastUUID},
+		fields.OccurredAt:        {Expression: queries.OccurredAtColumn, Cast: queries.CastTimestamp},
+		fields.IngestedAt:        {Expression: queries.IngestedAtColumn, Cast: queries.CastTimestamp},
+		fields.AssetType:         {Expression: queries.AssetTypeColumn, Cast: queries.CastText},
+		fields.AuditType:         {Expression: queries.AuditTypeColumn, Cast: queries.CastText},
+		fields.Operation:         {Expression: queries.OperationColumn, Cast: queries.CastText},
+		fields.Source:            {Expression: queries.SourceColumn, Cast: queries.CastText},
 	},
 }

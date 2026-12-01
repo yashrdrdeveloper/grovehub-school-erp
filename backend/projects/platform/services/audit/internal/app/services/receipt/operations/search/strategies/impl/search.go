@@ -37,6 +37,10 @@ func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) co
 	if _, err := helpers.Authorize(ctx, state.Target, capability.ReceiptRead); err != nil {
 		return corepipeline.Fail[dto.SearchPage](err)
 	}
+	if utils.IsNull(strategy.repository) || utils.IsNull(strategy.validator) || utils.IsNull(strategy.mapper) {
+		return corepipeline.Fail[dto.SearchPage](coreerrors.NewError(definitions.ReceiptUnavailable))
+	}
+
 	return corepipeline.Next[dto.SearchPage]()
 }
 

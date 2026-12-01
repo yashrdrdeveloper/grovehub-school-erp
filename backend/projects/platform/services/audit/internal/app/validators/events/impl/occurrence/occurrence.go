@@ -7,6 +7,7 @@ import (
 	"grovehub/services/audit/internal/app/events/identity"
 	"grovehub/services/audit/internal/app/validators/events"
 	"grovehub/services/audit/internal/app/validators/events/helpers"
+	validationhelpers "grovehub/services/audit/internal/app/validators/helpers"
 )
 
 func Occurrence(raw []byte) (coreevents.Envelope[dto.Activity], error) {
@@ -17,7 +18,7 @@ func Occurrence(raw []byte) (coreevents.Envelope[dto.Activity], error) {
 
 	data := event.Data
 	if event.EventID != data.OccurrenceID || event.AggregateID != data.AssetID ||
-		!helpers.ValidOptionalIDs(data.ActorID, data.PersonID, data.SubjectAccountID) ||
+		!validationhelpers.ValidOptionalIDs(data.ActorID, data.PersonID, data.SubjectAccountID) ||
 		data.AssetVersion < 0 || !helpers.ValidTenantID(data.TenantID) ||
 		data.OccurredAt.IsZero() || !event.OccurredAt.Equal(data.OccurredAt) ||
 		!helpers.ValidSource(data.Source) ||

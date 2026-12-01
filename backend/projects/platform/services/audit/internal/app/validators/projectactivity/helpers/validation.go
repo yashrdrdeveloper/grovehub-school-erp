@@ -9,6 +9,7 @@ import (
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/helpers/pagination"
+	validationhelpers "grovehub/services/audit/internal/app/validators/helpers"
 	"grovehub/services/audit/internal/app/validators/projectactivity/constants"
 )
 
@@ -17,7 +18,7 @@ var operation = regexp.MustCompile(constants.OperationPattern)
 func ValidInput(input dto.Input) bool {
 	return utils.IsValidUUID(input.EventID) && utils.IsValidUUID(input.ActorID) &&
 		utils.IsValidUUID(input.ResourceID) && operation.MatchString(input.Operation) &&
-		(utils.IsNull(input.CorrelationID) || utils.IsValidUUID(*input.CorrelationID)) &&
+		validationhelpers.ValidNullableIDs(input.CorrelationID) &&
 		!input.OccurredAt.IsZero() && !input.OccurredAt.After(time.Now().Add(constants.MaxFutureSkew))
 }
 

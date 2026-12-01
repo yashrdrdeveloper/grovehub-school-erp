@@ -14,7 +14,7 @@ import (
 )
 
 type Controller struct {
-	service receipt.Service
+	service  receipt.Service
 	verifier authorization.Verifier
 }
 
