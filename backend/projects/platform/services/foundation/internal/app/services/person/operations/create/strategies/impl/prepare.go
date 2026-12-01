@@ -18,25 +18,28 @@ import (
 // Prepare builds domain contact values from an already validated request.
 func (strategy *Creator) Prepare(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
 	state.Contacts = servicehelpers.BuildContacts(state.Request.RequestBody.Contacts, nil)
+	rawKey := headercontext.IdempotencyKey(ctx)
 	return corepipeline.Decide(ctx, state,
 		corepipeline.When(
 			func(state *personflow.Create) bool {
-				return utils.IsEmpty(state.Contacts) && utils.IsEmpty(headercontext.IdempotencyKey(ctx))
+				return utils.IsEmpty(state.Contacts) && utils.IsEmpty(rawKey)
 			},
 			func(context.Context, *personflow.Create) corepipeline.Outcome[persondto.Person] {
 				return corepipeline.Fail[persondto.Person](coreerrors.NewError(personerror.InvalidPersonIdempotencyKey))
 			},
 		),
 		corepipeline.When(
-			func(*personflow.Create) bool { return utils.IsEmpty(headercontext.IdempotencyKey(ctx)) },
+			func(*personflow.Create) bool { return utils.IsEmpty(rawKey) },
 			corepipeline.Continue[personflow.Create, persondto.Person],
 		),
-		corepipeline.Otherwise(strategy.prepareIdempotency),
+		corepipeline.Otherwise(func(_ context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
+			return strategy.prepareIdempotency(rawKey, state)
+		}),
 	)
 }
 
-func (strategy *Creator) prepareIdempotency(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
-	key, err := coreidempotency.ValidateKey(headercontext.IdempotencyKey(ctx))
+func (strategy *Creator) prepareIdempotency(rawKey string, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
+	key, err := coreidempotency.ValidateKey(rawKey)
 	return corepipeline.ResolveResult(key, err,
 		func(key string) corepipeline.Outcome[persondto.Person] {
 			state.IdempotencyKey = key

@@ -13,28 +13,8 @@ import (
 )
 
 func ApplyPersonUpdate(ctx context.Context, person entity.Person, contacts []entity.Contact, request persondto.UpdatePerson, contactRepository contactrepository.ContactRepository, mapper foundationmappers.PersonMapper) (entity.Person, []entity.Contact, bool, error) {
-	updatedPerson := person
+	updatedPerson, changed := applyNames(person, request)
 	updatedContacts := servicehelpers.CopyContacts(contacts)
-	changed := false
-	if request.FirstName.Set && coreutils.IsNotNull(request.FirstName.Value) && coreutils.IsNotEqual(*request.FirstName.Value, person.FirstName) {
-		updatedPerson.FirstName = *request.FirstName.Value
-		changed = true
-	}
-	if request.MiddleName.Set {
-		if coreutils.IsNull(request.MiddleName.Value) {
-			if coreutils.IsNotNull(person.MiddleName) {
-				updatedPerson.MiddleName = nil
-				changed = true
-			}
-		} else if coreutils.IsNotEqual(*request.MiddleName.Value, coreutils.NullableString(person.MiddleName)) {
-			updatedPerson.MiddleName = coreutils.OptionalString(*request.MiddleName.Value)
-			changed = true
-		}
-	}
-	if request.LastName.Set && coreutils.IsNotNull(request.LastName.Value) && coreutils.IsNotEqual(*request.LastName.Value, person.LastName) {
-		updatedPerson.LastName = *request.LastName.Value
-		changed = true
-	}
 	if !request.Contacts.Set {
 		return updatedPerson, updatedContacts, changed, nil
 	}

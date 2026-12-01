@@ -16,17 +16,18 @@ import (
 
 // ReadPerson loads the Person aggregate for GetByGID, Update and Deactivate.
 func ReadPerson(ctx context.Context, gid string, personRepository personrepository.PersonRepository, contactRepository contactrepository.ContactRepository, mapper foundationmappers.PersonMapper) (entity.Person, []entity.Contact, error) {
-	if err := validatorhelpers.ValidateGID(gid); err != nil {
+	normalizedGID, err := validatorhelpers.NormalizeGID(gid)
+	if err != nil {
 		return entity.Person{}, nil, coreerrors.NewErrorWithMetadata(personerror.InvalidPersonGID, mapper.ToPersonErrorMetadata(gid))
 	}
-	person, err := personRepository.FindByGID(ctx, gid)
+	person, err := personRepository.FindByGID(ctx, normalizedGID)
 	if errors.Is(err, repositoryerrors.ErrPersonNotFound) {
 		return entity.Person{}, nil, coreerrors.NewErrorWithMetadata(personerror.PersonNotFound, mapper.ToPersonErrorMetadata(gid))
 	}
 	if err != nil {
 		return entity.Person{}, nil, coreerrors.WrapWithMetadata(personerror.PersonReadFailed, err, mapper.ToPersonErrorMetadata(gid))
 	}
-	contacts, err := contactRepository.FindByPersonGID(ctx, gid)
+	contacts, err := contactRepository.FindByPersonGID(ctx, normalizedGID)
 	if err != nil {
 		return entity.Person{}, nil, coreerrors.WrapWithMetadata(personerror.PersonReadFailed, err, mapper.ToPersonErrorMetadata(gid))
 	}

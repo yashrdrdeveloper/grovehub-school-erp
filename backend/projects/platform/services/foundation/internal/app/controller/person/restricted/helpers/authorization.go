@@ -15,7 +15,7 @@ func Allow(writer http.ResponseWriter, request *http.Request, next restricted.Pe
 
 	if utils.IsNotNull(request) && utils.IsNotNull(next) {
 		execution, err := scope.Require(request.Context(), scope.Target{Level: scope.Platform}, capability)
-		if err == nil && scope.ValidateExecution(execution) == nil && execution.PrincipalType == scope.Workload {
+		if err == nil && scope.ValidateExecution(execution) == nil && utils.IsEqual(execution.PrincipalType, scope.Workload) {
 			return true
 		}
 	}

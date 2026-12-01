@@ -50,13 +50,13 @@ func (strategy *Creator) persistPrepared(ctx context.Context, state *personflow.
 
 // @Transactional
 func (strategy *Creator) persistWrites(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
-	return corepipeline.Sequence(ctx, strategy.mapper.ToPersonResponse(state.Person, state.Contacts), true,
+	next := strategy.mapper.ToPersonResponse(state.Person, state.Contacts)
+	return corepipeline.Sequence(ctx, next, true,
 		func(ctx context.Context) error { return strategy.persons.Create(ctx, state.Person) },
 		func(ctx context.Context) error {
 			return strategy.contacts.ReplaceForPerson(ctx, state.Person.GID, state.Contacts)
 		},
 		func(ctx context.Context) error {
-			next := strategy.mapper.ToPersonResponse(state.Person, state.Contacts)
 			return strategy.events.Enqueue(ctx, foundationevents.Created, nil, &next)
 		},
 	)

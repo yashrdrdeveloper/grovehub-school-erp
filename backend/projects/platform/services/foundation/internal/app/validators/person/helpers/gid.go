@@ -6,9 +6,16 @@ import (
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 )
 
-func ValidateGID(gid string) error {
-	if _, err := coreutils.NormalizeUUIDv7(gid); err != nil {
-		return coreerrors.NewError(personerror.InvalidPersonGID)
+// NormalizeGID returns the canonical UUIDv7 used in repository queries.
+func NormalizeGID(gid string) (string, error) {
+	normalized, err := coreutils.NormalizeUUIDv7(gid)
+	if err != nil {
+		return "", coreerrors.NewError(personerror.InvalidPersonGID)
 	}
-	return nil
+	return normalized, nil
+}
+
+func ValidateGID(gid string) error {
+	_, err := NormalizeGID(gid)
+	return err
 }

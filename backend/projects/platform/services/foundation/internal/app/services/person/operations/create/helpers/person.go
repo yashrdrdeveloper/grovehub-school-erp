@@ -5,6 +5,7 @@ import (
 	"time"
 
 	coreutils "grovehub/libs/core/utils"
+	"grovehub/services/foundation/internal/app/constants/data/person"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
 )
@@ -17,7 +18,7 @@ func NewPerson(gid string, input persondto.CreatePerson, now time.Time) entity.P
 		MiddleName: coreutils.OptionalString(input.MiddleName),
 		LastName:   input.LastName,
 		Status:     entity.PersonStatusActive,
-		Version:    1,
+		Version:    person.InitialVersion,
 		CreatedAt:  now,
 		UpdatedAt:  now,
 	}

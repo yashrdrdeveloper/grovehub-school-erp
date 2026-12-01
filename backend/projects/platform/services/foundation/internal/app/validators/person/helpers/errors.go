@@ -6,7 +6,9 @@ import (
 
 	coreannotation "grovehub/libs/core/annotation"
 	coreerrors "grovehub/libs/core/errors"
+	"grovehub/libs/core/utils"
 	personerror "grovehub/services/foundation/internal/app/constants/error"
+	validationconstants "grovehub/services/foundation/internal/app/validators/person/constants"
 )
 
 func invalidPersonSearch() error {
@@ -22,8 +24,8 @@ func MapPersonDTOError(err error) error {
 	if !errors.As(err, &fieldError) {
 		return err
 	}
-	field := strings.TrimPrefix(fieldError.Field, "RequestBody.")
-	if strings.HasPrefix(field, "Contacts.") || field == "Contacts" {
+	field := strings.TrimPrefix(fieldError.Field, validationconstants.RequestBodyPrefix)
+	if strings.HasPrefix(field, validationconstants.ContactsPrefix) || utils.IsEqual(field, validationconstants.ContactsField) {
 		return coreerrors.NewError(personerror.InvalidPersonContact)
 	}
 	return coreerrors.NewError(personerror.InvalidPersonRequest)

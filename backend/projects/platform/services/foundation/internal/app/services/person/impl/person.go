@@ -9,6 +9,7 @@ import (
 	contactrepository "grovehub/services/foundation/internal/app/repository/contact"
 	personrepository "grovehub/services/foundation/internal/app/repository/person"
 	foundationservices "grovehub/services/foundation/internal/app/services/person"
+	serviceconstants "grovehub/services/foundation/internal/app/services/person/constants"
 	createoperation "grovehub/services/foundation/internal/app/services/person/operations/create"
 	createimpl "grovehub/services/foundation/internal/app/services/person/operations/create/strategies/impl"
 	deactivateoperation "grovehub/services/foundation/internal/app/services/person/operations/deactivate"
@@ -41,8 +42,19 @@ func NewPersonService(
 	validator foundationvalidators.PersonValidator,
 	publisher eventproducers.ChangedProducer,
 ) foundationservices.PersonService {
-	if utils.IsNull(publisher) {
-		panic("foundation PersonService requires an event producer")
+	switch {
+	case utils.IsNull(publisher):
+		panic(serviceconstants.EventProducerRequired)
+	case utils.IsNull(personRepository):
+		panic(serviceconstants.PersonRepositoryRequired)
+	case utils.IsNull(contactRepository):
+		panic(serviceconstants.ContactRepositoryRequired)
+	case utils.IsNull(unitOfWork):
+		panic(serviceconstants.UnitOfWorkRequired)
+	case utils.IsNull(mapper):
+		panic(serviceconstants.MapperRequired)
+	case utils.IsNull(validator):
+		panic(serviceconstants.ValidatorRequired)
 	}
 	return &PersonService{
 		CreateOperation:     createoperation.New(createimpl.NewCreateStrategy(personRepository, contactRepository, unitOfWork, mapper, publisher)),

@@ -11,31 +11,14 @@ import (
 
 // MapUpdateError preserves Person mutation error codes across operations.
 func MapUpdateError(gid string, err error, mapper foundationmappers.PersonMapper) error {
-	mapped := map[error]func() error{
-		repositoryerrors.ErrPersonNotFound: func() error {
-			return coreerrors.NewErrorWithMetadata(
-				personerror.PersonNotFound,
-				mapper.ToPersonErrorMetadata(gid),
-			)
-		},
-		repositoryerrors.ErrContactAlreadyExists: func() error {
-			return coreerrors.NewError(personerror.PersonContactConflict)
-		},
-		repositoryerrors.ErrPersonVersionConflict: func() error {
-			return coreerrors.NewErrorWithMetadata(
-				personerror.PersonConcurrentModification,
-				mapper.ToPersonErrorMetadata(gid),
-			)
-		},
+	switch {
+	case errors.Is(err, repositoryerrors.ErrPersonNotFound):
+		return coreerrors.NewErrorWithMetadata(personerror.PersonNotFound, mapper.ToPersonErrorMetadata(gid))
+	case errors.Is(err, repositoryerrors.ErrContactAlreadyExists):
+		return coreerrors.NewError(personerror.PersonContactConflict)
+	case errors.Is(err, repositoryerrors.ErrPersonVersionConflict):
+		return coreerrors.NewErrorWithMetadata(personerror.PersonConcurrentModification, mapper.ToPersonErrorMetadata(gid))
+	default:
+		return coreerrors.WrapWithMetadata(personerror.PersonUpdateFailed, err, mapper.ToPersonErrorMetadata(gid))
 	}
-	for repositoryError, factory := range mapped {
-		if errors.Is(err, repositoryError) {
-			return factory()
-		}
-	}
-	return coreerrors.WrapWithMetadata(
-		personerror.PersonUpdateFailed,
-		err,
-		mapper.ToPersonErrorMetadata(gid),
-	)
 }
