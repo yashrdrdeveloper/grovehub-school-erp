@@ -14,6 +14,8 @@ type Activity struct {
 	AssetID      string    `json:"assetId"`
 	ActorID      string    `json:"actorId,omitempty"`
 	PersonID     string    `json:"personId,omitempty"`
+	// SubjectAccountID is assigned by the owning publication policy.
+	SubjectAccountID string `json:"subjectAccountId,omitempty"`
 	AssetVersion int64     `json:"assetVersion,omitempty"`
 	Operation    string    `json:"operation"`
 	OccurredAt   time.Time `json:"occurredAt"`

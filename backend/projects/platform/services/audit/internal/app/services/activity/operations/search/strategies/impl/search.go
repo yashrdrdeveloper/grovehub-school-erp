@@ -47,6 +47,9 @@ func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) co
 	state.ProjectID = actor.ProjectID
 	state.TenantID = actor.TenantID
 	if state.Request.Scope == validatorconstants.ScopeMe {
+		if utils.IsInvalidUUID(actor.AccountID) {
+			return corepipeline.Fail[dto.Page](activity.ErrForbidden)
+		}
 		state.SelfAccountID = actor.AccountID
 	} else if strategy.access.AuthorizeProtectedRoute(ctx, constants.TenantSearchRoute) != nil {
 		return corepipeline.Fail[dto.Page](activity.ErrForbidden)

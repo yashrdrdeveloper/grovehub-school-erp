@@ -20,7 +20,19 @@ const (
 )
 
 func Policy() producer.Policy {
-	return producer.Policy{Source: Source, ValidateActivity: ValidateActivity, ProjectEvent: ProjectEvent}
+	return producer.Policy{
+		Source: Source,
+		ValidateActivity: ValidateActivity,
+		SubjectAccount: subjectAccount,
+		ProjectEvent: ProjectEvent,
+	}
+}
+
+func subjectAccount(data producer.Activity) string {
+	if data.Source == Source && data.AssetType == AssetAccount {
+		return data.AssetID
+	}
+	return ""
 }
 
 func ValidateActivity(data producer.Activity) bool {

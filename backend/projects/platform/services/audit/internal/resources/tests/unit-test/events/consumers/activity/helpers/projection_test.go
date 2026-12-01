@@ -73,7 +73,7 @@ func ptr(value string) *string { return &value }
 func TestOccurrenceProjection(t *testing.T) {
 	now := time.Now().UTC()
 	for _, data := range []producer.Activity{
-		{TenantID: "tenant", Source: "identity", AssetType: "ACCOUNT", AssetID: assetID, ActorID: assetID, Operation: "LOGIN_SUCCEEDED", OccurrenceID: eventID, OccurredAt: now},
+		{TenantID: "tenant", Source: "identity", AssetType: "ACCOUNT", AssetID: assetID, ActorID: assetID, SubjectAccountID: assetID, Operation: "LOGIN_SUCCEEDED", OccurrenceID: eventID, OccurredAt: now},
 		{TenantID: "tenant", Source: "foundation", AssetType: "PERSON", AssetID: assetID, ActorID: assetID, PersonID: assetID, Operation: "UPDATED", AssetVersion: 2, OccurredAt: now},
 	} {
 		if data.AssetVersion > 0 {

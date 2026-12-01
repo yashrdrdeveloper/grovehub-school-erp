@@ -23,11 +23,6 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		occurrence = nil
 	}
 
-	var subject *string
-	if data.AssetType == "ACCOUNT" {
-		subject = &data.AssetID
-	}
-
 	entry := entity.Activity{
 		ProjectID:        event.ProjectID,
 		SourceEventID:    event.EventID,
@@ -41,7 +36,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		AssetVersion:     data.AssetVersion,
 		ActorID:          optionalID(data.ActorID),
 		PersonID:         optionalID(data.PersonID),
-		SubjectAccountID: subject,
+		SubjectAccountID: optionalID(data.SubjectAccountID),
 		Data:             json.RawMessage("{}"),
 		OccurredAt:       data.OccurredAt.UTC(),
 	}
@@ -50,7 +45,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		event.ProjectID, data.TenantID, data.Source, data.AssetType,
 		data.AssetID, client.ActivityOccurred, data.Operation, identity,
 	}
-	return finalizeProjection(entry, key, data.ActorID, data.PersonID, entry.OccurredAt)
+	return finalizeProjection(entry, key, data.ActorID, data.PersonID, data.SubjectAccountID, entry.OccurredAt)
 }
 
 // VersionEventID preserves the producer-facing deterministic ID helper.

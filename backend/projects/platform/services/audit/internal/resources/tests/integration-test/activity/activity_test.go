@@ -187,7 +187,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	now := time.Now().UTC()
 	occurrence := uuid.NewString()
-	failed := client.Activity{OccurrenceID: occurrence, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, Operation: "LOGIN_FAILED", OccurredAt: now}
+	failed := client.Activity{OccurrenceID: occurrence, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, SubjectAccountID: account, Operation: "LOGIN_FAILED", OccurredAt: now}
 	envelope := func(value client.Activity) []byte {
 		raw, err := json.Marshal(map[string]any{"projectId": projectID, "eventId": value.OccurrenceID, "eventType": client.ActivityOccurred, "version": 1, "aggregateId": value.AssetID, "occurredAt": value.OccurredAt, "data": value})
 		if err != nil {

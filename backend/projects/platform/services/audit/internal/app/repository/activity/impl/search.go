@@ -15,7 +15,7 @@ func (repository *Repository) Search(ctx context.Context, projectID string, tena
 	}
 	db := repository.db.WithContext(ctx).Table(queries.ActivitySearchTable).Where(queries.TenantScope, projectID, tenantID)
 	if selfAccountID != "" {
-		db = db.Where(queries.SelfScope, selfAccountID, selfAccountID)
+		db = db.Where(queries.SelfScope, selfAccountID)
 	}
 	return coresearch.Execute[string, entity.Activity](db, query, queries.SearchConfig)
 }

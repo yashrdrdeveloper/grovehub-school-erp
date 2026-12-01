@@ -47,10 +47,24 @@ func (strategy *Producer) Project(ctx context.Context, state *flows.Produce) cor
 	}
 
 	if state.Event.Type == client.ActivityOccurred {
-		var envelope struct {
-			Data client.Activity `json:"data"`
+		envelope, err := validationhelpers.DecodeEnvelope[client.Activity](state.Event.Payload, state.Event.Type)
+		if err != nil {
+			return corepipeline.Fail[corepipeline.Empty](err)
 		}
-		if strategy.policy.ValidateActivity == nil || json.Unmarshal(state.Event.Payload, &envelope) != nil || !strategy.policy.ValidateActivity(envelope.Data) {
+		// Visibility is assigned by trusted service policy, not the input.
+		supplied := envelope.Data.SubjectAccountID
+		envelope.Data.SubjectAccountID = ""
+		if strategy.policy.ValidateActivity == nil || !strategy.policy.ValidateActivity(envelope.Data) {
+			return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
+		}
+		if strategy.policy.SubjectAccount != nil {
+			envelope.Data.SubjectAccountID = strategy.policy.SubjectAccount(envelope.Data)
+		}
+		if supplied != "" && supplied != envelope.Data.SubjectAccountID {
+			return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
+		}
+		state.Event.Payload, err = json.Marshal(envelope)
+		if err != nil {
 			return corepipeline.Fail[corepipeline.Empty](eventhelpers.ErrInvalidEvent)
 		}
 	} else {
