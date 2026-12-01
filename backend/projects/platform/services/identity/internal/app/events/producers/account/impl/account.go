@@ -1,6 +1,8 @@
 package impl
 
 import (
+	"grovehub/services/identity/internal/app/events/producers/account/helpers"
+	"grovehub/services/identity/internal/app/events/producers/account/mappers"
 	"context"
 	"encoding/json"
 	"time"
@@ -36,7 +38,7 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 		(execution.Target.Level != scope.Platform && utils.ValidateUUID(execution.Target.ProjectID) != nil) {
 		return scope.ErrDenied
 	}
-	if !matchesTarget(execution.Target, old, next) {
+	if !helpers.MatchesTarget(execution.Target, old, next) {
 		return scope.ErrDenied
 	}
 	eventID := uuid.NewString()
@@ -56,8 +58,8 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 		OccurredAt:  time.Now().UTC(),
 	}, changed.Changed{
 		Operation: operation,
-		Old:       snapshot(old),
-		New:       snapshot(next),
+		Old:       mappers.Snapshot(old),
+		New:       mappers.Snapshot(next),
 	})
 	payload, err := json.Marshal(envelope)
 	if err != nil {

@@ -1,4 +1,4 @@
-package impl
+package helpers
 
 import (
 	"grovehub/libs/core/utils"
@@ -6,10 +6,10 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 )
 
-// matchesTarget checks every snapshot, including the old owner on updates.
+// MatchesTarget checks every snapshot, including the old owner on updates.
 // A tenantless account is platform-owned; the schema has no project owner
 // column that could establish a project-only account.
-func matchesTarget(target scope.Target, old, next *entity.Account) bool {
+func MatchesTarget(target scope.Target, old, next *entity.Account) bool {
 	if old == nil && next == nil {
 		return false
 	}

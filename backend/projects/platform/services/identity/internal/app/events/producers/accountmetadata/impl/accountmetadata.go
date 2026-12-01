@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"grovehub/services/identity/internal/app/events/producers/accountmetadata/helpers"
 	"context"
 	"encoding/json"
 
@@ -34,7 +35,7 @@ func (recorder *Recorder) Record(ctx context.Context, before entity.Account, aft
 	if err != nil {
 		return err
 	}
-	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || !validTransition(actor.TenantID, before, after) {
+	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || !helpers.ValidTransition(actor.TenantID, before, after) {
 		return account.ErrConflict
 	}
 	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, Operation: eventconstants.Updated, Old: changed.Snapshot{AccountID: before.AccountID, Username: before.Username, Version: before.Version}, New: changed.Snapshot{AccountID: after.AccountID, Username: after.Username, Version: after.Version}}

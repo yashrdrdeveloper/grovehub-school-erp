@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"grovehub/services/identity/internal/app/events/producers/registration/operations/changed"
 	"context"
 	"encoding/json"
 
@@ -17,21 +18,6 @@ import (
 const EventType = eventconstants.RegistrationChanged
 const Topic = eventconstants.RegistrationChangedTopic
 
-type Snapshot struct {
-	AccountID string               `json:"accountId"`
-	PersonGID string               `json:"personGid"`
-	Status    entity.AccountStatus `json:"status"`
-	Version   int64                `json:"version"`
-}
-
-type Changed struct {
-	TenantID  string    `json:"tenantId"`
-	ActorID   string    `json:"actorId"`
-	Operation string    `json:"operation"`
-	Old       *Snapshot `json:"old"`
-	New       Snapshot  `json:"new"`
-}
-
 type Producer struct {
 	store auditclient.Client
 }
@@ -44,7 +30,7 @@ func (producer *Producer) Enqueue(ctx context.Context, registration repo.Registr
 	if producer.store == nil || !coredatabase.TransactionActive(ctx) {
 		return repo.ErrConflict
 	}
-	data := Changed{TenantID: registration.TenantID, ActorID: registration.ActorID, Operation: eventconstants.Created, New: Snapshot{AccountID: registration.AccountID, PersonGID: registration.PersonGID, Status: entity.PendingSetup, Version: 1}}
+	data := changed.Changed{TenantID: registration.TenantID, ActorID: registration.ActorID, Operation: eventconstants.Created, New: changed.Snapshot{AccountID: registration.AccountID, PersonGID: registration.PersonGID, Status: entity.PendingSetup, Version: 1}}
 	projectID, err := eventscope.TenantProject(ctx, registration.TenantID)
 	if err != nil {
 		return err

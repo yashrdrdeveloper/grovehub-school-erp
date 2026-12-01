@@ -1,11 +1,11 @@
-package impl
+package mappers
 
 import (
 	"grovehub/services/identity/internal/app/entity"
 	changed "grovehub/services/identity/internal/app/events/producers/account/operations/changed"
 )
 
-func snapshot(account *entity.Account) *changed.Snapshot {
+func Snapshot(account *entity.Account) *changed.Snapshot {
 	if account == nil {
 		return nil
 	}

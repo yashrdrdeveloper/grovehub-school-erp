@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"grovehub/services/identity/internal/app/events/producers/approval/mappers"
 	"context"
 	"encoding/json"
 	"errors"
@@ -51,9 +52,9 @@ func (recorder *Recorder) Record(ctx context.Context, operation string, before *
 	} else if before.TenantID != after.TenantID || before.RequestID != after.RequestID || after.Version != before.Version+1 {
 		return ErrUnavailable
 	}
-	data := changed.Changed{TenantID: after.TenantID, RequestID: after.RequestID, RequestType: after.RequestType, PolicyID: after.PolicyID, RequesterID: after.RequesterID, ActorID: actor.AccountID, PayloadSHA256: after.PayloadSHA256, Operation: operation, New: snapshot(after)}
+	data := changed.Changed{TenantID: after.TenantID, RequestID: after.RequestID, RequestType: after.RequestType, PolicyID: after.PolicyID, RequesterID: after.RequesterID, ActorID: actor.AccountID, PayloadSHA256: after.PayloadSHA256, Operation: operation, New: mappers.Snapshot(after)}
 	if before != nil {
-		old := snapshot(*before)
+		old := mappers.Snapshot(*before)
 		data.Old = &old
 	}
 	eventID, err := uuid.NewRandom()
