@@ -1,33 +1,24 @@
-// Package auditpolicy owns foundation's Audit publication rules.
+// Package auditpolicy exposes the Foundation-owned publication policy to trusted composition.
 package auditpolicy
 
 import (
 	"grovehub/services/audit/client/producer"
+	"grovehub/services/foundation/internal/app/constants/events"
+	policy "grovehub/services/foundation/internal/app/events/auditpolicy"
 )
 
 const (
-	Source      = "foundation"
-	AssetPerson = "PERSON"
-	Created     = "CREATED"
-	Updated     = "UPDATED"
-	Deactivated = "DEACTIVATED"
+	Source = events.Source
+	AssetPerson = events.AssetPerson
+	Created = string(events.Created)
+	Updated = string(events.Updated)
+	Deactivated = string(events.Deactivated)
 )
 
 func Policy() producer.Policy {
-	return producer.Policy{Source: Source, ValidateActivity: ValidateActivity}
+	return policy.Policy()
 }
 
 func ValidateActivity(data producer.Activity) bool {
-	if data.Source != Source {
-		return false
-	}
-	if data.AssetType != AssetPerson || data.AssetVersion < 1 || data.ActorID == "" || data.PersonID != data.AssetID {
-		return false
-	}
-	switch data.Operation {
-	case Created, Updated, Deactivated:
-		return true
-	default:
-		return false
-	}
+	return policy.ValidateActivity(data)
 }

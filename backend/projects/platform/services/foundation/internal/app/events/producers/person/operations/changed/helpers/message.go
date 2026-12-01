@@ -9,6 +9,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 
+	foundationevents "grovehub/services/foundation/internal/app/constants/events"
 	personevents "grovehub/services/foundation/internal/app/events/producers/person/operations/changed"
 	eventflows "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/flows"
 	messagingclient "grovehub/services/infrastructure/client/messaging"
@@ -30,12 +31,12 @@ func BuildMessage(ctx context.Context, change eventflows.Change) (messagingclien
 	// not exclusive ownership of the person record.
 	envelope.ProjectID = execution.Target.ProjectID
 	metadata := ChangedMetadata(eventID)
-	metadata["scope-level"] = string(execution.Target.Level)
+	metadata[foundationevents.ScopeLevelMetadata] = string(execution.Target.Level)
 	if execution.Target.ProjectID != "" {
-		metadata["project-id"] = execution.Target.ProjectID
+		metadata[foundationevents.ProjectIDMetadata] = execution.Target.ProjectID
 	}
 	if execution.Target.TenantID != "" {
-		metadata["tenant-id"] = execution.Target.TenantID
+		metadata[foundationevents.TenantIDMetadata] = execution.Target.TenantID
 	}
 	payload, err := json.Marshal(envelope)
 	if err != nil {

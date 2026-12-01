@@ -7,11 +7,12 @@ import (
 
 // HasChanged makes eligibility explicit and suppresses replay, no-op and read events.
 func HasChanged(change eventflows.Change) bool {
-	predicates := map[foundationevents.Operation]func(eventflows.Change) bool{
-		foundationevents.Created:     func(c eventflows.Change) bool { return c.Old == nil && c.New != nil },
-		foundationevents.Updated:     func(c eventflows.Change) bool { return c.Old != nil && c.New != nil && c.Old.Version != c.New.Version },
-		foundationevents.Deactivated: func(c eventflows.Change) bool { return c.Old != nil && c.New != nil && c.Old.Version != c.New.Version },
+	switch change.Operation {
+	case foundationevents.Created:
+		return change.Old == nil && change.New != nil
+	case foundationevents.Updated, foundationevents.Deactivated:
+		return change.Old != nil && change.New != nil && change.Old.Version != change.New.Version
+	default:
+		return false
 	}
-	predicate, ok := predicates[change.Operation]
-	return ok && predicate(change)
 }

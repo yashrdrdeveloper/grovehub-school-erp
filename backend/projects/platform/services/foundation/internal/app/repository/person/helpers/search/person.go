@@ -2,7 +2,6 @@ package search
 
 import (
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/foundation/internal/app/constants/searchfield"
 	"grovehub/services/foundation/internal/app/entity"
 	"grovehub/services/foundation/internal/app/repository/person/constants/query"
 )
@@ -12,32 +11,33 @@ import (
  * expressions for Foundation Person. All user-supplied fields are allowlisted
  * through these maps before SQL execution.
  */
+// The generator statically checks literal field keys and cursor expressions.
 var PersonConfig = coresearch.Config{
 	SearchExpression: query.SearchDetailsExpression,
-	CursorExpression: query.CursorExpression,
+	CursorExpression: "p.gid",
 	ScalarFields: map[string]coresearch.ScalarField{
-		searchfield.GID: {Expression: query.GIDTextExpression},
-		searchfield.FirstName: {Expression: query.FirstNameExpression},
-		searchfield.MiddleName: {Expression: query.MiddleNameExpression},
-		searchfield.LastName: {Expression: query.LastNameExpression},
-		searchfield.Status: {Expression: query.StatusExpression},
-		searchfield.CreatedAt: {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
-		searchfield.UpdatedAt: {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
+		"gid":                    {Expression: query.GIDTextExpression},
+		"firstName":              {Expression: query.FirstNameExpression},
+		"middleName":             {Expression: query.MiddleNameExpression},
+		"lastName":               {Expression: query.LastNameExpression},
+		"status":                 {Expression: query.StatusExpression},
+		"createdAt":              {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
+		"updatedAt":              {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
 	},
 	RelationFields: map[string]coresearch.RelationField{
-		searchfield.Email: contactSearchField(entity.ContactTypeEmail),
-		searchfield.Phone: contactSearchField(entity.ContactTypePhone),
-		searchfield.PrimaryEmail: contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
-		searchfield.PrimaryPhone: contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
-		searchfield.VerifiedEmail: contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
-		searchfield.VerifiedPhone: contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
+		"contacts.email":         contactSearchField(entity.ContactTypeEmail),
+		"contacts.phone":         contactSearchField(entity.ContactTypePhone),
+		"contacts.primaryEmail":  contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
+		"contacts.primaryPhone":  contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
+		"contacts.verifiedEmail": contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
+		"contacts.verifiedPhone": contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
 	},
 	SortFields: map[string]coresearch.SortField{
-		searchfield.GID: {Expression: query.CursorExpression, Cast: "::uuid"},
-		searchfield.FirstName: {Expression: query.FirstNameExpression, Cast: "::text"},
-		searchfield.LastName: {Expression: query.LastNameExpression, Cast: "::text"},
-		searchfield.CreatedAt: {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
-		searchfield.UpdatedAt: {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
+		"gid":                    {Expression: "p.gid", Cast: "::uuid"},
+		"firstName":              {Expression: query.FirstNameExpression, Cast: "::text"},
+		"lastName":               {Expression: query.LastNameExpression, Cast: "::text"},
+		"createdAt":              {Expression: query.CreatedAtExpression, Cast: "::timestamptz"},
+		"updatedAt":              {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
 	},
 }
 

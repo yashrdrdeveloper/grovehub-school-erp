@@ -2,45 +2,56 @@ package impl
 
 import (
 	"context"
-	schoolgateway "grovehub/libs/platform/session"
-	auditclient "grovehub/services/audit/client/producer"
-	eventhelpers "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/helpers"
 
+	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/scope"
+	auditclient "grovehub/services/audit/client/producer"
 	foundationevents "grovehub/services/foundation/internal/app/constants/events"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	eventproducers "grovehub/services/foundation/internal/app/events/producers/person"
 	eventpipelines "grovehub/services/foundation/internal/app/events/producers/person/operations/changed"
 	eventflows "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/flows"
+	eventhelpers "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/helpers"
 )
 
 type PersonProducer struct {
-	pipeline *eventpipelines.ChangedPipeline
-	audit    auditclient.Client
+	pipeline eventpipelines.Pipeline
+	audit auditclient.Client
 }
 
 var _ eventproducers.ChangedProducer = (*PersonProducer)(nil)
 
-func New(pipeline *eventpipelines.ChangedPipeline, clients ...auditclient.Client) eventproducers.ChangedProducer {
-	producer := &PersonProducer{pipeline: pipeline}
-	if len(clients) > 0 {
-		producer.audit = clients[0]
-	}
-	return producer
+// New requires explicit composition of the domain pipeline and Audit client.
+// An absent Audit client is permitted only for events without a tenant user actor.
+func New(pipeline eventpipelines.Pipeline, audit auditclient.Client) eventproducers.ChangedProducer {
+	return &PersonProducer{pipeline: pipeline, audit: audit}
 }
 
 func (producer *PersonProducer) Enqueue(ctx context.Context, operation foundationevents.Operation, old, next *persondto.Person) error {
 	change := eventflows.Change{Operation: operation, Old: old, New: next}
+	if !eventhelpers.HasChanged(change) {
+		return nil
+	}
+	if utils.IsNull(ctx) || utils.IsNull(producer.pipeline) {
+		return scope.ErrDenied
+	}
+	execution, ok := scope.From(ctx)
+	if !ok || scope.ValidateExecution(execution) != nil {
+		return scope.ErrDenied
+	}
+
+	// Only verified tenant user execution can produce an account-attributed Audit
+	// occurrence. Platform, project and non-user executions never invent an actor.
+	auditRequired := execution.Target.Level == scope.Tenant && execution.PrincipalType == scope.User
+	if auditRequired && utils.IsNull(producer.audit) {
+		return scope.ErrDenied
+	}
 	if err := producer.pipeline.Enqueue(ctx, change); err != nil {
 		return err
 	}
-	if producer.audit == nil || !eventhelpers.HasChanged(change) {
+	if !auditRequired {
 		return nil
 	}
-	// Foundation persons are global. Only a trusted tenant principal can
-	// establish the scope of the activity, never the person's contacts.
-	actor, ok := schoolgateway.PrincipalFrom(ctx)
-	if !ok || actor.TenantID == "" {
-		return nil
-	}
-	return producer.audit.Record(ctx, auditclient.Activity{TenantID: actor.TenantID, Source: "foundation", AssetType: "PERSON", AssetID: next.GID, PersonID: next.GID, ActorID: actor.AccountID, Operation: string(operation), AssetVersion: next.Version, OccurredAt: next.UpdatedAt})
+
+	return producer.audit.Record(ctx, eventhelpers.AuditActivity(execution, change))
 }
