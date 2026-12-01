@@ -5,6 +5,7 @@ import (
 	producer "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/validators/events"
 	"grovehub/services/audit/internal/app/validators/events/impl/occurrence"
+	"grovehub/services/audit/internal/app/validators/events/impl/versioned"
 )
 
 // @Validator
@@ -18,4 +19,8 @@ func New() events.EventValidator {
 
 func (validator *EventValidator) Occurrence(raw []byte) (coreevents.Envelope[producer.Activity], error) {
 	return occurrence.Occurrence(raw)
+}
+
+func (validator *EventValidator) Versioned(kind string, raw []byte) (coreevents.Envelope[producer.Projection], error) {
+	return versioned.Validate(kind, raw)
 }

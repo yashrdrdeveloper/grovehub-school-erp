@@ -5,7 +5,8 @@ import (
 	producer "grovehub/services/audit/internal/app/dto/producer"
 )
 
-// EventValidator validates each registered envelope before projection.
+// EventValidator validates occurrence and normalized versioned envelopes before projection.
 type EventValidator interface {
 	Occurrence(raw []byte) (coreevents.Envelope[producer.Activity], error)
+	Versioned(kind string, raw []byte) (coreevents.Envelope[producer.Projection], error)
 }
