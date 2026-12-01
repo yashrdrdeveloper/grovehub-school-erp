@@ -1,13 +1,13 @@
 # Foundation — Person API Execution Guide
 
-**Base URL:** set `BASE_URL` to your isolated backend HTTP endpoint (for example `http://127.0.0.1:<port>`). **Preconditions:** backend started, Foundation and Infrastructure migrations applied, PostgreSQL reachable, permitted development principal or IAM policy in place. Request/response envelopes follow the linked OpenAPI.
+**Base URL:** set `BASE_URL` to your isolated backend HTTP endpoint (for example `http://127.0.0.1:<port>`). **Preconditions:** backend started, Foundation and Infrastructure migrations applied, PostgreSQL reachable, an authorized platform workload bearer for each operation with its exact capability (use WORKLOAD_TOKEN for the applicable operation). Request/response envelopes follow the linked OpenAPI.
 
 ## 1. Create Person
 
 **Use case:** Create a permanent Person GID, with optional email/phone contacts and primary flags.
 
 ```bash
-curl -i -X POST "$BASE_URL/foundation/protected/persons" \
+curl -i -H "Authorization: Bearer $WORKLOAD_TOKEN" -X POST "$BASE_URL/foundation/restricted/persons" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: demo-person-create-001" \
   -d '{
@@ -27,7 +27,7 @@ Expect HTTP **201** for a newly created aggregate and `success: true` with `data
 ## 2. Get Person by GID
 
 ```bash
-curl -i "$BASE_URL/foundation/protected/persons/$GID"
+curl -i -H "Authorization: Bearer $WORKLOAD_TOKEN" "$BASE_URL/foundation/restricted/persons/$GID"
 ```
 
 Expect **200** with the complete Person and contacts. An invalid GID should yield **400**; an unknown valid GID **404**. The GID is a permanent UUIDv7 identifier.
@@ -35,7 +35,7 @@ Expect **200** with the complete Person and contacts. An invalid GID should yiel
 ## 3. Search Persons
 
 ```bash
-curl -i -X POST "$BASE_URL/foundation/protected/persons/search" \
+curl -i -H "Authorization: Bearer $WORKLOAD_TOKEN" -X POST "$BASE_URL/foundation/restricted/persons/search" \
   -H "Content-Type: application/json" \
   -d '{
     "searchText":"Demo",
@@ -52,7 +52,7 @@ Expect **200**, `data.items` and `data.pageInfo` with `rows`, `hasNext`, and opt
 **Use case:** Rename and/or replace contacts while retaining the same GID.
 
 ```bash
-curl -i -X PATCH "$BASE_URL/foundation/protected/persons/$GID" \
+curl -i -H "Authorization: Bearer $WORKLOAD_TOKEN" -X PATCH "$BASE_URL/foundation/restricted/persons/$GID" \
   -H "Content-Type: application/json" \
   -d '{"middleName":"Test"}'
 ```
@@ -64,7 +64,7 @@ Verify unchanged PATCH does not increment business version or emit a second even
 ## 5. Deactivate Person
 
 ```bash
-curl -i -X PATCH "$BASE_URL/foundation/protected/persons/$GID/deactivate"
+curl -i -H "Authorization: Bearer $WORKLOAD_TOKEN" -X PATCH "$BASE_URL/foundation/restricted/persons/$GID/deactivate"
 ```
 
 Expect **200**, `data.status = "DEACTIVATED"`. The GID is preserved; calling again returns the already-deactivated Person without a new mutation. Unknown GID **404**, invalid GID **400**. There is no public delete endpoint.
@@ -77,6 +77,6 @@ Expect **200**, `data.status = "DEACTIVATED"`. The GID is preserved; calling aga
 4. PATCH optional name and contacts, then verify read/search and no unauthorized `isVerified` write.
 5. Deactivate, fetch and verify stable GID/status.
 6. Confirm duplicate create/no-op/deactivate do not emit duplicate changed events.
-7. Confirm unauthorized callers are denied **by actual middleware/policy** before any production use; route labels alone are insufficient.
+7. Confirm unauthorized callers receive 403 from the verified platform workload boundary before DTO binding. Tenant/project grants and user sessions must not authorize these routes.
 
 All examples use synthetic data; actual response and HTTP status details are governed by `internal/resources/api/openapi/v1/openapi.yaml`.

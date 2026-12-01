@@ -1,4 +1,4 @@
-package protected
+package restricted
 
 import "net/http"
 

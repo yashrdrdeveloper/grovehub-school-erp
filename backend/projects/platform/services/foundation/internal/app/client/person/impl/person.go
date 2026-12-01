@@ -12,6 +12,8 @@ type personClient struct {
 	handler http.Handler
 }
 
+var _ foundationclient.Client = (*personClient)(nil)
+
 func NewPersonClient(handler http.Handler) foundationclient.Client {
 	return &personClient{handler: handler}
 }

@@ -9,14 +9,14 @@ import (
 	foundationclient "grovehub/services/foundation/client/person"
 	"grovehub/services/foundation/internal/app/bootstrap"
 	"grovehub/services/foundation/internal/app/bootstrap/constants"
-	"grovehub/services/foundation/internal/app/controller/person/protected"
-	controllerimpl "grovehub/services/foundation/internal/app/controller/person/protected/impl"
+	"grovehub/services/foundation/internal/app/controller/person/restricted"
+	controllerimpl "grovehub/services/foundation/internal/app/controller/person/restricted/impl"
 	"grovehub/services/foundation/internal/app/routes"
 )
 
 type runtime struct {
 	logger     *slog.Logger
-	controller protected.PersonController
+	controller restricted.PersonController
 	client     foundationclient.Client
 }
 

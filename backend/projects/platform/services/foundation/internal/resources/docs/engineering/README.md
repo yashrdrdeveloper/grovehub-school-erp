@@ -8,6 +8,7 @@ Foundation owns the permanent Person GID and Person–Contact aggregate; it does
 
 ## Read in order
 
+- [foundation-refactor-plan.md](foundation-refactor-plan.md) — planned file-level refactor and verification gates.
 - [architecture.md](architecture.md) — bootstrap, folders, data ownership, access boundary and migration.
 - [person_events_and_search.md](person_events_and_search.md) — event schema, transaction, search projection and cursor specifics.
 - [../product/README.md](../product/README.md) — business surface and execution scenarios.

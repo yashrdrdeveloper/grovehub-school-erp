@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"grovehub/libs/platform/scope"
-	"grovehub/services/foundation/internal/app/controller/person/protected"
-	"grovehub/services/foundation/internal/app/controller/person/protected/impl"
+	"grovehub/services/foundation/internal/app/controller/person/restricted"
+	"grovehub/services/foundation/internal/app/controller/person/restricted/impl"
 )
 
 type recordingPersonController struct{ calls int }
@@ -28,13 +28,13 @@ func TestRestrictedPersonController(t *testing.T) {
 	guard := impl.Restrict(next)
 	for _, tc := range []struct {
 		capability string
-		invoke     func(protected.PersonController, http.ResponseWriter, *http.Request)
+		invoke     func(restricted.PersonController, http.ResponseWriter, *http.Request)
 	}{
-		{"foundation.persons.create", protected.PersonController.Create},
-		{"foundation.persons.get", protected.PersonController.GetByGID},
-		{"foundation.persons.update", protected.PersonController.Update},
-		{"foundation.persons.search", protected.PersonController.Search},
-		{"foundation.persons.deactivate", protected.PersonController.Deactivate},
+		{"foundation.persons.create", restricted.PersonController.Create},
+		{"foundation.persons.get", restricted.PersonController.GetByGID},
+		{"foundation.persons.update", restricted.PersonController.Update},
+		{"foundation.persons.search", restricted.PersonController.Search},
+		{"foundation.persons.deactivate", restricted.PersonController.Deactivate},
 	} {
 		t.Run(tc.capability, func(t *testing.T) {
 			start := next.calls

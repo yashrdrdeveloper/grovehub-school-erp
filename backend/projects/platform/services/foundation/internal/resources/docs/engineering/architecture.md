@@ -18,11 +18,10 @@ services/foundation/
     │   ├── mappers/person/
     │   ├── repository/{person,contact}/
     │   ├── services/person/{impl,operations,helpers}/
-    │   ├── controller/person/protected/
+    │   ├── controller/person/restricted/
     │   ├── routes/http.go
     │   └── events/producers/person/
-    ├── resources/{resources.go,migrations/,api/openapi/v1/}
-    └── tests/{unit-test/,mocks/,fixtures/}
+    └── resources/{resources.go,migrations/,api/openapi/v1/,docs/,tests/}
 ```
 
 `foundation.Bootstrap().Build(foundation.Dependencies{Logger: logger, DB: db, Events: eventStore})` composes the typed public client, request validation, Person and Contact repositories, the Person service operations and the event producer. `foundation.Bootstrap().Migration().Run(ctx, db)` applies only the embedded Foundation schema migrations. Generated annotated methods and routes live under an ignored service `.generated/` overlay rather than the maintained source tree.
@@ -37,7 +36,7 @@ services/foundation/
 - `mappers/person/`: entity-to-response and request-to-command representation changes.
 - `services/person/impl/`: wires operation implementations, not the algorithms themselves.
 - `services/person/operations/`: `create`, `getbygid`, `update`, `search`, `deactivate`. Multistep operations own flows/strategies; simple reads avoid artificial chains.
-- `controller/person/protected/`: generated route contract and actual request/response adapter.
+- `controller/person/restricted/`: generated route contract and actual request/response adapter.
 - `events/producers/person/`: changed event type/pipeline; transport delivery stays in Infrastructure.
 
 ## Atomicity and conflicts
@@ -57,3 +56,7 @@ Embeds `internal/resources/migrations/000001_create_foundation_schema.sql`. Infr
 ## Tests
 
 Tests mirror app ownership under `internal/resources/tests/unit-test` for controllers, event producer/pipeline, operations, helpers and generated client/route constraints. PostgreSQL integration tests should cover contact uniqueness, transaction rollback, optimistic version and outbox atomicity; a mock alone does not establish these guarantees.
+
+## Restricted controller composition
+
+The annotated Person controller lives under `controller/person/restricted/`. Each operation owns its typed REST configuration. Shared request helpers enforce a one-MiB JSON body limit and strict decoding/query binding; PATCH custom decoder behavior remains governed by its generated DTO. The external wrapper verifies the platform workload and exact capability before DTO processing, adds no-store, and retains a bare 403 for denied requests. The private client mux still registers the business controller directly; callers are responsible for trusted authorization. The public client uses the same five restricted URLs, not a compatibility route.

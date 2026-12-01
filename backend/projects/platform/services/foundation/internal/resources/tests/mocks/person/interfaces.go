@@ -4,7 +4,7 @@ package personmocks
 
 import (
 	coredatabase "grovehub/libs/core/database"
-	protected "grovehub/services/foundation/internal/app/controller/person/protected"
+	"grovehub/services/foundation/internal/app/controller/person/restricted"
 	eventperson "grovehub/services/foundation/internal/app/events/producers/person"
 	mapperperson "grovehub/services/foundation/internal/app/mappers/person"
 	"grovehub/services/foundation/internal/app/repository/contact"
@@ -68,4 +68,4 @@ type GetByGIDStrategy interface{ getbygid.GetByGIDStrategy }
 type DeactivateStrategy interface{ deactivate.DeactivateStrategy }
 
 // @Mock
-type PersonController interface{ protected.PersonController }
+type PersonController interface{ restricted.PersonController }
