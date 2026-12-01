@@ -11,7 +11,6 @@ import (
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	mapper "grovehub/services/audit/internal/app/mappers/activity"
-	mapperimpl "grovehub/services/audit/internal/app/mappers/activity/impl"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/activity"
 	"grovehub/services/audit/internal/app/services/activity/helpers"
@@ -32,8 +31,13 @@ type Searcher struct {
 
 var _ strategies.SearchStrategy = (*Searcher)(nil)
 
-func New(repository repo.Repository, access session.ProtectedRouteAuthorizer, rules validator.ActivityValidator) strategies.SearchStrategy {
-	return &Searcher{repository: repository, access: access, validator: rules, mapper: mapperimpl.NewActivityMapper()}
+func New(repository repo.Repository, access session.ProtectedRouteAuthorizer, rules validator.ActivityValidator, mapping mapper.ActivityMapper) strategies.SearchStrategy {
+	return &Searcher{
+		repository: repository,
+		access:     access,
+		validator:  rules,
+		mapper:     mapping,
+	}
 }
 
 func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) corepipeline.Outcome[dto.Page] {

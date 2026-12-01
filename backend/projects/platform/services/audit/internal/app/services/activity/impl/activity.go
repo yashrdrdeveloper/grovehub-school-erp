@@ -2,6 +2,7 @@ package impl
 
 import (
 	"grovehub/libs/platform/session"
+	mapperimpl "grovehub/services/audit/internal/app/mappers/activity/impl"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/activity"
 	"grovehub/services/audit/internal/app/services/activity/operations/search"
@@ -17,5 +18,10 @@ type Service struct {
 var _ activity.Service = (*Service)(nil)
 
 func New(repository repo.Repository, access session.ProtectedRouteAuthorizer) activity.Service {
-	return &Service{SearchOperation: search.New(searchimpl.New(repository, access, validatorimpl.New()))}
+	rules := validatorimpl.New()
+	mapping := mapperimpl.NewActivityMapper()
+
+	return &Service{
+		SearchOperation: search.New(searchimpl.New(repository, access, rules, mapping)),
+	}
 }
