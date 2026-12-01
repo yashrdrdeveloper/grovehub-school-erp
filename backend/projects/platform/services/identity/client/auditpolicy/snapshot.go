@@ -19,33 +19,33 @@ func optionalID(value string) *string {
 
 func projectSnapshot(input producer.Event, assetType string) (producer.Projection, bool) {
 	var event coreevents.Envelope[dto.Payload]
-	if json.Unmarshal(input.Payload, &event) != nil || event.EventType != input.Type ||
+	if json.Unmarshal(input.Payload, &event) != nil || utils.IsNotEqual(event.EventType, input.Type) ||
 		event.Data.New == nil || event.Data.New.Version < 1 {
 		return producer.Projection{}, false
 	}
 
 	data := event.Data
 	tenant := data.TenantID
-	if tenant == "" {
+	if utils.IsEmpty(tenant) {
 		tenant = data.New.TenantID
 	}
-	if tenant == "" || strings.TrimSpace(tenant) != tenant ||
-		(data.New.TenantID != "" && data.New.TenantID != tenant) ||
-		(data.Old != nil && data.Old.TenantID != "" && data.Old.TenantID != tenant) ||
-		data.Operation == "" || len(data.Operation) > 80 {
+	if utils.IsEmpty(tenant) || utils.IsNotEqual(strings.TrimSpace(tenant), tenant) ||
+		(utils.IsNotEmpty(data.New.TenantID) && utils.IsNotEqual(data.New.TenantID, tenant)) ||
+		(data.Old != nil && utils.IsNotEmpty(data.Old.TenantID) && utils.IsNotEqual(data.Old.TenantID, tenant)) ||
+		utils.IsEmpty(data.Operation) || len(data.Operation) > 80 {
 		return producer.Projection{}, false
 	}
 	for _, value := range []*dto.Snapshot{data.Old, data.New} {
 		if value == nil {
 			continue
 		}
-		if (value.ID != "" && value.ID != event.AggregateID) ||
-			(value.AccountID != "" && value.AccountID != event.AggregateID) {
+		if (utils.IsNotEmpty(value.ID) && utils.IsNotEqual(value.ID, event.AggregateID)) ||
+			(utils.IsNotEmpty(value.AccountID) && utils.IsNotEqual(value.AccountID, event.AggregateID)) {
 			return producer.Projection{}, false
 		}
 		value.TenantID = ""
 	}
-	if assetType == "APPROVAL" && data.RequestID != event.AggregateID {
+	if utils.IsEqual(assetType, "APPROVAL") && utils.IsNotEqual(data.RequestID, event.AggregateID) {
 		return producer.Projection{}, false
 	}
 
@@ -68,7 +68,7 @@ func projectSnapshot(input producer.Event, assetType string) (producer.Projectio
 		ActorID: optionalID(data.ActorID), PersonID: optionalID(data.New.PersonGID),
 		Data: details,
 	}
-	if assetType == AssetAccount {
+	if utils.IsEqual(assetType, AssetAccount) {
 		result.SubjectAccountID = optionalID(event.AggregateID)
 	}
 	return result, true
