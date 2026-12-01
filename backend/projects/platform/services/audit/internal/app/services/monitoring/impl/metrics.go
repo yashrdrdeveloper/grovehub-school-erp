@@ -44,8 +44,5 @@ func (monitor *monitor) registerMetrics() error {
 		observer.ObserveInt64(ready, helpers.BoolValue(monitor.readyLocked(time.Now())))
 		return nil
 	}, gauge, ready)
-	if err != nil {
-		return err
-	}
-	return nil
+	return err
 }

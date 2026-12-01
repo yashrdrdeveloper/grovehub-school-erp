@@ -73,3 +73,11 @@ Replay service construction is shared by the public operator entry point and the
 Monitoring exposes a typed interface; its metrics, readiness and delivery implementations remain private. Common row collection and bounded-text checks are shared within their respective Audit layers. Concrete service strategies receive mapper interfaces rather than constructing generated mappers themselves.
 
 The current mapper generator emits single-input struct mappings; slice and embedded response mappings must remain explicit. The current Searchable generator requires a two-parameter delegate and cannot express Audit’s explicit project, tenant and self-account scope. Do not use it by dropping these predicates or hiding scope in an unverified context. Repository, Service and Validator metadata do not replace explicit dependency composition. No generated output is committed.
+
+## Phase 2 refinement conventions
+
+Producer policy is owned by the internal producer DTO package and exposed as a public client alias. Internal service and strategy implementations consume the DTO directly. Schema checks are typed registrations executed in a fixed order; missing or nil required checks fail startup. Generated route registrations are selected through typed registration groups, retaining the protected and restricted mux boundaries.
+
+Pagination limits remain constants; pagination validation belongs to a shared helper. Activity search field names are defined once under constants/data/fields and shared by cursor construction, validation and repository search configuration. The repository's search configuration remains explicit so project, tenant and subject predicates cannot be bypassed. DTO tags and annotation syntax keep their required literal forms.
+
+Delivery verification compares canonical expected ownership metadata, including Infrastructure producer provenance, and rejects noncanonical casing. The Core empty and null helpers replace suitable raw checks without trimming strings or equating numeric zero or false with emptiness. Error comparisons, timestamp checks and numeric limits remain explicit. Occurrence and versioned publication helpers are separate; canonical JSON normalization stays within the event validator. Generated mapping methods continue to use explicit mapper-owned transformations, with timestamp normalization shared across resource mappers.

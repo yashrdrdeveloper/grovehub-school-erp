@@ -26,7 +26,13 @@ func RegisterHTTP(mux *http.ServeMux, controllers Controllers) {
 		constants.Receipt:         helpers.Registration(mux, controllers.Receipt, registerRestrictedReceiptRoutes),
 	}
 
-	for _, group := range []constants.RouteGroup{constants.Activity, constants.ProjectActivity, constants.Receipt} {
+	order := []constants.RouteGroup{
+		constants.Activity,
+		constants.ProjectActivity,
+		constants.Receipt,
+	}
+
+	for _, group := range order {
 		register := registrations[group]
 		if utils.IsNotNull(register) {
 			register()

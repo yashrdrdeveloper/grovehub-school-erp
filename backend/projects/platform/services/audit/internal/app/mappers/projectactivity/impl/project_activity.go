@@ -5,6 +5,7 @@ import (
 
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/mappers/helpers"
 	"grovehub/services/audit/internal/app/mappers/projectactivity"
 )
 
@@ -33,5 +34,5 @@ func (mapper *ProjectActivityMapper) ToResponse(value entity.ProjectActivity) dt
 }
 
 func (mapper *ProjectActivityMapper) normalizeOccurredAt(value time.Time) time.Time {
-	return value.UTC().Truncate(time.Microsecond)
+	return helpers.NormalizeOccurredAt(value)
 }

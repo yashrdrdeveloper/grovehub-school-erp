@@ -7,6 +7,7 @@ import (
 	"grovehub/libs/platform/scope"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/mappers/helpers"
 	"grovehub/services/audit/internal/app/mappers/receipt"
 )
 
@@ -32,5 +33,5 @@ func (mapper *ReceiptMapper) formatPreviousVersion(value int64) string {
 }
 
 func (mapper *ReceiptMapper) normalizeOccurredAt(value time.Time) time.Time {
-	return value.UTC().Truncate(time.Microsecond)
+	return helpers.NormalizeOccurredAt(value)
 }
