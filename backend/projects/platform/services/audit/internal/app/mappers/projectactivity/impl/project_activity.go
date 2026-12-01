@@ -2,6 +2,7 @@ package impl
 
 import (
 	"time"
+
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/mappers/projectactivity"
@@ -17,9 +18,9 @@ func NewProjectActivityMapper() projectactivity.ProjectActivityMapper {
 
 func (mapper *ProjectActivityMapper) ToEntity(projectID, workloadID string, input dto.Input) entity.ProjectActivity {
 	return mapper.MapEntity(dto.EntityInput{
-		ProjectID: projectID,
+		ProjectID:  projectID,
 		WorkloadID: workloadID,
-		Input: input,
+		Input:      input,
 	})
 }
 

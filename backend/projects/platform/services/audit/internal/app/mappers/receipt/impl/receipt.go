@@ -1,8 +1,8 @@
 package impl
 
 import (
-	"time"
 	"strconv"
+	"time"
 
 	"grovehub/libs/platform/scope"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
@@ -20,10 +20,10 @@ func NewReceiptMapper() receipt.ReceiptMapper {
 
 func (mapper *ReceiptMapper) ToEntity(target scope.Target, workloadID string, input dto.Input) entity.MutationReceipt {
 	return mapper.MapEntity(dto.EntityInput{
-		ProjectID: target.ProjectID,
-		TenantID: target.TenantID,
+		ProjectID:  target.ProjectID,
+		TenantID:   target.TenantID,
 		WorkloadID: workloadID,
-		Input: input,
+		Input:      input,
 	})
 }
 

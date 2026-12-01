@@ -8,14 +8,14 @@ import (
 )
 
 type (
-	Input = dto.Input
-	Response = dto.Response
-	Params = dto.Params
-	SearchInput = dto.SearchInput
-	SearchPage = dto.SearchPage
-	WriteRequest = dto.WriteRequest
+	Input         = dto.Input
+	Response      = dto.Response
+	Params        = dto.Params
+	SearchInput   = dto.SearchInput
+	SearchPage    = dto.SearchPage
+	WriteRequest  = dto.WriteRequest
 	SearchRequest = dto.SearchRequest
-	Empty = request.Empty
+	Empty         = request.Empty
 )
 
 // Client dispatches project activity requests through authenticated HTTP routes.

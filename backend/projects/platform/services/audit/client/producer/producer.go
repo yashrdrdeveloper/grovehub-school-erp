@@ -10,14 +10,14 @@ import (
 
 // Client-facing aliases preserve the event envelope and payload contracts.
 type (
-	Event               = dto.Event
-	Activity            = dto.Activity
-	Projection          = dto.Projection
+	Event      = dto.Event
+	Activity   = dto.Activity
+	Projection = dto.Projection
 )
 
 const (
-	ActivityOccurred   = constants.ActivityOccurred
-	ActivityTopic      = constants.ActivityTopic
+	ActivityOccurred = constants.ActivityOccurred
+	ActivityTopic    = constants.ActivityTopic
 )
 
 // Client publishes through the caller's transaction. The proxy is intentionally

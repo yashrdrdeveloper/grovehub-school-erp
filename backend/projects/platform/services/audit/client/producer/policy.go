@@ -10,6 +10,6 @@ package producer
 type Policy struct {
 	Source           string
 	ValidateActivity func(Activity) bool
-	SubjectAccount func(Activity) string
+	SubjectAccount   func(Activity) string
 	ProjectEvent     func(Event) (Projection, bool)
 }

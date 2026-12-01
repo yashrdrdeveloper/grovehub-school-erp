@@ -3,6 +3,7 @@ package impl
 import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/repository/activity"
 	queries "grovehub/services/audit/internal/app/repository/activity/constants/query"

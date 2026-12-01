@@ -36,7 +36,7 @@ Project activity write/search and mutation receipt write/get/search use resource
 
 ## Bootstrap and runtime lifecycle
 
-The build implementation checks typed dependencies and repository-owned schema readiness before constructing services, the protected controller and monitoring. Repository and service graphs expose interfaces; no migration runs during runtime startup. Runtime owns cancellation, joining and idempotent shutdown. The probe and consumer implement a private worker contract and own their respective loops. The consumer depends on a typed delivery processor, uses the unified topic, and reports delivery outcomes and subscription readiness. Dependency probing retains a bounded timeout. Restricted controller registration remains separate and requires the distinct owner mux and explicit workload verifier. The public bootstrap, producer, client and replay contracts remain unchanged.
+The build implementation checks typed dependencies and repository-owned schema readiness before constructing services, the protected controller and monitoring. Repository and service graphs expose interfaces; no migration runs during runtime startup. Runtime owns cancellation, joining and idempotent shutdown. The probe and consumer implement a private worker contract and own their respective loops. The consumer depends on a typed delivery processor, uses the unified topic, and reports delivery outcomes and subscription readiness. Process is the single internal delivery entry point; no error-only Handle wrapper remains. Dependency probing retains a bounded timeout. Restricted controller registration remains separate and requires the distinct owner mux and explicit workload verifier. The public bootstrap, producer, client and replay contracts remain unchanged.
 
 ## Controller transport boundary
 
@@ -56,7 +56,7 @@ The public HTTP client groups project activity and receipt capabilities. All fiv
 
 ## Shared validation and metadata
 
-Event type, source, activity token and tenant identifier validation share one implementation across occurrence and versioned projections. Publication and delivery verification reference the same canonical metadata keys. Monitoring uses the consumer's bounded outcome constants. Receipt transport and service errors share definitions; invalid receipt requests now use the canonical domain message rather than a second definition with the same code and status. Wire metadata, identity inputs and numeric limits are unchanged.
+Occurrence and versioned envelope validation are exposed by the same EventValidator interface. Versioned payload validation and lossless JSON canonicalization run before activity construction; projection owns logical identity and semantic hashing. Event type, source, activity token and tenant identifier checks are shared. Publication and delivery verification reference the same canonical metadata keys. Monitoring and consumption share bounded outcomes from constants/delivery. Receipt transport and service errors share definitions; invalid receipt requests now use the canonical domain message rather than a second definition with the same code and status. Wire metadata, identity inputs and numeric limits are unchanged.
 
 ## Generic subject visibility
 
@@ -64,7 +64,7 @@ Occurrence subject-account selection belongs to the publishing service policy, j
 
 ## Dependency direction
 
-Projection, canonical identity and delivery verification live in events/projection, a shared event-domain package used by producer, consumer and replay. Projection uses internal event DTOs instead of the public producer facade; no publication path depends on consumer implementation packages. Search validators depend on shared error definitions rather than the service layer, and the existing service error contract references those same sentinels. Receipt retrieval translates SQL absence into a repository-owned not-found error; service strategies map that error to the domain response without importing GORM. These changes do not alter route policies, visibility predicates or event identity.
+Projection and delivery verification live in events/projection; deterministic source event identity is shared through events/identity. Producer, consumer, replay and event validators use these event-domain packages. Projection uses internal event DTOs instead of the public producer facade; no publication path depends on consumer implementation packages. Search validators depend on shared error definitions rather than the service layer, and the existing service error contract references those same sentinels. Receipt retrieval translates SQL absence into a repository-owned not-found error; service strategies map that error to the domain response without importing GORM. These changes do not alter route policies, visibility predicates or event identity.
 
 ## Phase 2 composition and generator boundaries
 

@@ -3,11 +3,11 @@ package constants
 const (
 	ProjectFlag        = "project-id"
 	ProjectDescription = "Exact project UUID"
-	TenantFlag        = "tenant-id"
-	EventFlag         = "event-id"
-	AuditDatabaseFlag = "audit-database"
-	OperatorFlag      = "operator"
-	ApplyFlag         = "apply"
+	TenantFlag         = "tenant-id"
+	EventFlag          = "event-id"
+	AuditDatabaseFlag  = "audit-database"
+	OperatorFlag       = "operator"
+	ApplyFlag          = "apply"
 
 	TenantDescription        = "Exact tenant identifier"
 	EventDescription         = "Exact original published event UUID"
