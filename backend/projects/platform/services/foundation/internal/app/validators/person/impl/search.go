@@ -1,13 +1,10 @@
 package impl
 
 import (
-	coreannotation "grovehub/libs/core/annotation"
-	persondto "grovehub/services/foundation/internal/app/dto/person"
+	coresearch "grovehub/libs/core/search"
 	validatorhelpers "grovehub/services/foundation/internal/app/validators/person/helpers"
 )
 
-func (validator *PersonValidator) SearchRules() coreannotation.ValidationRules[persondto.SearchPersonsRequest] {
-	return coreannotation.ValidationRules[persondto.SearchPersonsRequest]{
-		Validate: validatorhelpers.ValidateSearchPersonRequest,
-	}
+func (validator *PersonValidator) NormalizeSearch(request coresearch.Request) (coresearch.Query[string], coresearch.CursorPayload, error) {
+	return validatorhelpers.NormalizePersonSearchRequest(request)
 }

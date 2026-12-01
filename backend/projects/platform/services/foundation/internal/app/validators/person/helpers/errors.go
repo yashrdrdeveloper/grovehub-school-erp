@@ -24,6 +24,9 @@ func MapPersonDTOError(err error) error {
 	if !errors.As(err, &fieldError) {
 		return err
 	}
+	if utils.IsEqual(fieldError.Field, validationconstants.GIDParamField) {
+		return coreerrors.NewError(personerror.InvalidPersonGID)
+	}
 	field := strings.TrimPrefix(fieldError.Field, validationconstants.RequestBodyPrefix)
 	if strings.HasPrefix(field, validationconstants.ContactsPrefix) || utils.IsEqual(field, validationconstants.ContactsField) {
 		return coreerrors.NewError(personerror.InvalidPersonContact)

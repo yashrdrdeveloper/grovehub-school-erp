@@ -7,6 +7,10 @@ import (
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 )
 
+// PersonService is internal to Foundation. Create and Update receive canonical
+// DTOs from the owning controller's annotation and custom validation pipeline.
+// External callers must use client/person, which traverses that same pipeline.
+// Search owns query preparation through the injected validator before repository access.
 type PersonService interface {
 	Create(ctx context.Context, request persondto.CreatePersonRequest) (persondto.Person, bool, error)
 	GetByGID(ctx context.Context, request persondto.GetPersonByGIDRequest) (persondto.Person, error)

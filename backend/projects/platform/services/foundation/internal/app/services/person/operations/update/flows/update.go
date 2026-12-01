@@ -7,7 +7,6 @@ import (
 
 type Update struct {
 	Request         persondto.UpdatePersonRequest
-	Validated       persondto.UpdatePersonRequest
 	GID             string
 	Person          entity.Person
 	Contacts        []entity.Contact

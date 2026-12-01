@@ -2,7 +2,7 @@
 
 **Working branch:** `foundation-refactor` (created from `develop` at `e708c1722e21732500717d6fc5f160d5c4a4ec7e`).
 **Reference:** Audit architecture and independent CI at the same commit.
-**Status:** Planning only. No production source implementation or test execution in this commit.
+**Status:** Architecture implementation in progress; independent formatting, generation and compilation passed through Batch 10 (`c11393a4`). Batch 11 consolidates mutation validation at the shared controller boundary and search query preparation at the service boundary. Full platform verification, integration tests and measured coverage are pending.
 
 ## Scope and findings
 

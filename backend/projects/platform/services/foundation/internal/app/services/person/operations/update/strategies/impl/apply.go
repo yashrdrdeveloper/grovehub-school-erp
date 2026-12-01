@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	personhelpers "grovehub/services/foundation/internal/app/services/person/helpers"
@@ -13,12 +12,7 @@ import (
 )
 
 func (strategy *Updater) Apply(ctx context.Context, state *updateflow.Update) corepipeline.Outcome[persondto.Person] {
-	validated, err := coreannotation.Process(state.Request, strategy.validator.UpdateRules())
-	if err != nil {
-		return corepipeline.Fail[persondto.Person](err)
-	}
-	state.Validated = validated
-	updated, contacts, changed, err := updatehelpers.ApplyPersonUpdate(ctx, state.Person, state.Contacts, validated.RequestBody, strategy.contacts, strategy.mapper)
+	updated, contacts, changed, err := updatehelpers.ApplyPersonUpdate(ctx, state.Person, state.Contacts, state.Request.RequestBody, strategy.contacts, strategy.mapper)
 	if err != nil {
 		return corepipeline.Fail[persondto.Person](err)
 	}

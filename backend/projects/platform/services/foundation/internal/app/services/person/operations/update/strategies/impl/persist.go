@@ -34,7 +34,7 @@ func (strategy *Updater) Persist(ctx context.Context, state *updateflow.Update) 
 			if readErr != nil {
 				return corepipeline.Fail[persondto.Person](readErr)
 			}
-			_, _, stillChanged, reconcileErr := updatehelpers.ApplyPersonUpdate(ctx, latest, latestContacts, state.Validated.RequestBody, strategy.contacts, strategy.mapper)
+			_, _, stillChanged, reconcileErr := updatehelpers.ApplyPersonUpdate(ctx, latest, latestContacts, state.Request.RequestBody, strategy.contacts, strategy.mapper)
 			if reconcileErr != nil {
 				return corepipeline.Fail[persondto.Person](reconcileErr)
 			}

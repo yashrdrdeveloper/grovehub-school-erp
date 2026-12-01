@@ -59,8 +59,8 @@ func NewPersonService(
 	return &PersonService{
 		CreateOperation:     createoperation.New(createimpl.NewCreateStrategy(personRepository, contactRepository, unitOfWork, mapper, publisher)),
 		GetByGIDOperation:   getoperation.New(getimpl.New(personRepository, contactRepository, mapper)),
-		UpdateOperation:     updateoperation.New(updateimpl.New(personRepository, contactRepository, unitOfWork, mapper, validator, publisher)),
-		SearchOperation:     searchoperation.New(searchimpl.New(personRepository, contactRepository, mapper)),
+		UpdateOperation:     updateoperation.New(updateimpl.New(personRepository, contactRepository, unitOfWork, mapper, publisher)),
+		SearchOperation:     searchoperation.New(searchimpl.New(personRepository, contactRepository, mapper, validator)),
 		DeactivateOperation: deactivateoperation.New(deactivateimpl.New(personRepository, contactRepository, unitOfWork, mapper, publisher)),
 	}
 }

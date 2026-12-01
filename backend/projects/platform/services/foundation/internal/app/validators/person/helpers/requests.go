@@ -40,8 +40,3 @@ func ValidateUpdatePersonRequest(request persondto.UpdatePersonRequest) error {
 	}
 	return ValidateContacts(*contacts.Value)
 }
-
-func ValidateSearchPersonRequest(request persondto.SearchPersonsRequest) error {
-	_, _, err := NormalizePersonSearchRequest(request.RequestBody)
-	return err
-}

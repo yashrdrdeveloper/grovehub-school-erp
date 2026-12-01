@@ -41,6 +41,10 @@ services/foundation/
 - `events/producers/person/`: changed event type, pipeline and transaction-bound store; transport delivery stays in Infrastructure.
 - `events/auditpolicy/`: internal publication policy with a private validation callback. Only bootstrap constructs the Audit client; no public Foundation Audit policy package is needed.
 
+## Validation ownership
+
+Both registered restricted routes and the trusted in-process Person client enter the same controller pipeline. Create and Update run annotation normalization, resource normalization, DTO tag validation and resource validation once before invoking the internal service. Update reuses that canonical PATCH in its mutation and conflict reconciliation rather than normalizing again. The internal mutation service is not an entrypoint for raw external requests. Search performs transport DTO checks in the controller, then builds its normalized typed query and cursor once in the service Prepare stage through the injected PersonValidator. Invalid search never reaches the repository. Get and Deactivate retain canonical UUIDv7 checks at aggregate reads.
+
 ## Atomicity and conflicts
 
 The Create, Update and Deactivate flows operate through shared PostgreSQL transaction scope when writing associated rows, idempotency state and the outbox event. Contact normalized values and primary flags must not violate the aggregate's constraints. Requests returning the same idempotent result must not emit another event. Version predicates protect updates; a conflict is reported with a stable error, not an unseen overwrite.

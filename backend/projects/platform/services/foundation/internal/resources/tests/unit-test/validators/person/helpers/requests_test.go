@@ -69,9 +69,10 @@ func RequestSpecs() {
 			Expect(helpers.ValidateUpdatePersonRequest(dto.UpdatePersonRequest{RequestBody: patch})).To(HaveOccurred())
 		})
 	})
-	Describe("ValidateSearchPersonRequest", func() {
+	Describe("NormalizePersonSearchRequest", func() {
 		It("accepts a minimal search request", func() {
-			Expect(helpers.ValidateSearchPersonRequest(dto.SearchPersonsRequest{})).To(Succeed())
+			_, _, err := helpers.NormalizePersonSearchRequest(dto.SearchPersonsRequest{}.RequestBody)
+			Expect(err).NotTo(HaveOccurred())
 		})
 	})
 }
