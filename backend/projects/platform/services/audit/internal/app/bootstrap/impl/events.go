@@ -20,12 +20,12 @@ type consumerWorker struct {
 	logger    *slog.Logger
 	client    messaging.MessagingClient
 	processor deliveryProcessor
-	monitor   *monitoring.Monitor
+	monitor   monitoring.Monitor
 }
 
 var _ worker = (*consumerWorker)(nil)
 
-func newConsumerWorker(logger *slog.Logger, client messaging.MessagingClient, processor deliveryProcessor, monitor *monitoring.Monitor) worker {
+func newConsumerWorker(logger *slog.Logger, client messaging.MessagingClient, processor deliveryProcessor, monitor monitoring.Monitor) worker {
 	return &consumerWorker{logger: logger, client: client, processor: processor, monitor: monitor}
 }
 

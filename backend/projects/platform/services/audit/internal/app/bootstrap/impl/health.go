@@ -7,23 +7,24 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/services/audit/internal/app/services/monitoring"
+	monitoringconstants "grovehub/services/audit/internal/app/services/monitoring/constants"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
 type probeWorker struct {
 	db      *gorm.DB
 	client  messaging.MessagingClient
-	monitor *monitoring.Monitor
+	monitor monitoring.Monitor
 }
 
 var _ worker = (*probeWorker)(nil)
 
-func newProbeWorker(db *gorm.DB, client messaging.MessagingClient, monitor *monitoring.Monitor) worker {
+func newProbeWorker(db *gorm.DB, client messaging.MessagingClient, monitor monitoring.Monitor) worker {
 	return &probeWorker{db: db, client: client, monitor: monitor}
 }
 
 func (w *probeWorker) Run(ctx context.Context) {
-	ticker := time.NewTicker(monitoring.ProbeInterval)
+	ticker := time.NewTicker(monitoringconstants.ProbeInterval)
 	defer ticker.Stop()
 
 	for ctx.Err() == nil {
@@ -38,7 +39,7 @@ func (w *probeWorker) Run(ctx context.Context) {
 }
 
 func (w *probeWorker) probe(ctx context.Context) {
-	bounded, cancel := context.WithTimeout(ctx, monitoring.ProbeTimeout)
+	bounded, cancel := context.WithTimeout(ctx, monitoringconstants.ProbeTimeout)
 	defer cancel()
 
 	sqlDB, err := w.db.DB()

@@ -8,7 +8,7 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"grovehub/services/audit/internal/app/services/monitoring"
+	monitoringimpl "grovehub/services/audit/internal/app/services/monitoring/impl"
 )
 
 func TestMonitoring(t *testing.T) {
@@ -18,7 +18,7 @@ func TestMonitoring(t *testing.T) {
 
 var _ = Describe("Ready", func() {
 	It("requires a fresh dependency check and every subscription", func() {
-		monitor, err := monitoring.New(map[string]string{"one": "event.one", "two": "event.two"})
+		monitor, err := monitoringimpl.New([]string{"one", "two"})
 		Expect(err).NotTo(HaveOccurred())
 		DeferCleanup(monitor.Close)
 		Expect(monitor.Ready()).To(BeFalse())

@@ -13,10 +13,10 @@ import (
 
 type runtime struct {
 	controller protected.ActivityController
-	monitor *monitoring.Monitor
-	stop context.CancelFunc
-	wait sync.WaitGroup
-	once sync.Once
+	monitor    monitoring.Monitor
+	stop       context.CancelFunc
+	wait       sync.WaitGroup
+	once       sync.Once
 }
 
 var _ bootstrap.Runtime = (*runtime)(nil)

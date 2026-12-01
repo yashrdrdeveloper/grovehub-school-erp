@@ -10,7 +10,7 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/constants/events"
-	"grovehub/services/audit/internal/app/services/monitoring"
+	monitoringimpl "grovehub/services/audit/internal/app/services/monitoring/impl"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
@@ -44,7 +44,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 
 	services := newServices(repositories, b.access)
 	controller := newActivityController(services.activity)
-	monitor, err := monitoring.New(map[string]string{events.ActivityTopic: events.ActivityTopic})
+	monitor, err := monitoringimpl.New([]string{events.ActivityTopic})
 	if err != nil {
 		return nil, coreerrors.Wrap(constants.MonitoringFailed, err)
 	}
