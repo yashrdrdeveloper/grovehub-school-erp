@@ -13,7 +13,7 @@ import (
 
 func projectInvitation(input producer.Event) (producer.Projection, bool) {
 	var event coreevents.Envelope[invitation.Delivery]
-	if json.Unmarshal(input.Payload, &event) != nil || event.EventType != input.Type ||
+	if json.Unmarshal(input.Payload, &event) != nil || utils.IsNotEqual(event.EventType, input.Type) ||
 		!validateInvitation(event.Data) || utils.IsInvalidUUID(event.Data.AccountID) ||
 		int64(event.Data.Attempt) == math.MaxInt64 {
 		return producer.Projection{}, false
