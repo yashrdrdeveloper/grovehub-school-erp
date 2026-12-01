@@ -1,10 +1,10 @@
 package projection
 
 import (
-	eventtypes "grovehub/services/audit/internal/app/constants/events"
 	"encoding/json"
 
-	client "grovehub/services/audit/internal/app/dto/producer"
+	"grovehub/services/audit/internal/app/constants/events"
+	dto "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/entity"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 )
@@ -30,7 +30,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		TenantID:         data.TenantID,
 		AssetType:        data.AssetType,
 		AssetID:          data.AssetID,
-		AuditType:        eventtypes.ActivityOccurred,
+		AuditType:        events.ActivityOccurred,
 		Operation:        data.Operation,
 		Source:           data.Source,
 		OccurrenceID:     occurrence,
@@ -44,12 +44,12 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 
 	key := []any{
 		event.ProjectID, data.TenantID, data.Source, data.AssetType,
-		data.AssetID, eventtypes.ActivityOccurred, data.Operation, identity,
+		data.AssetID, events.ActivityOccurred, data.Operation, identity,
 	}
 	return finalizeProjection(entry, key, data.ActorID, data.PersonID, data.SubjectAccountID, entry.OccurredAt)
 }
 
 // VersionEventID preserves the producer-facing deterministic ID helper.
-func VersionEventID(projectID string, data client.Activity) string {
+func VersionEventID(projectID string, data dto.Activity) string {
 	return validationhelpers.VersionEventID(projectID, data)
 }
