@@ -6,6 +6,7 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
+	processconstants "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/constants"
 	constants "grovehub/services/audit/internal/app/constants/delivery"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/flows"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies"
@@ -48,6 +49,10 @@ func (strategy *Processor) VerifyDelivery(ctx context.Context, state *flows.Proc
 }
 
 func (strategy *Processor) Persist(ctx context.Context, state *flows.Process) corepipeline.Outcome[string] {
+	if utils.IsNull(strategy.repository) {
+		return corepipeline.Fail[string](processconstants.ErrRepositoryRequired)
+	}
+
 	err := strategy.repository.Insert(ctx, state.Entry)
 	if errors.Is(err, activity.ErrConflict) {
 		return strategy.reject(ctx, state, constants.IdentityConflict, constants.IdentityConflictReason, err)
