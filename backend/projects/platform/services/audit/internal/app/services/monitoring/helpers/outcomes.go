@@ -1,6 +1,6 @@
 package helpers
 
-import outcomes "grovehub/services/audit/internal/app/events/consumers/activity/constants"
+import outcomes "grovehub/services/audit/internal/app/constants/delivery"
 
 func NormalizeOutcome(outcome string, err error) string {
 	if err != nil {

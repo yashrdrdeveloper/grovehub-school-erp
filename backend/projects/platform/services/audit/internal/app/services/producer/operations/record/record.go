@@ -9,9 +9,9 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/producer"
+	"grovehub/services/audit/internal/app/events/identity"
 	validator "grovehub/services/audit/internal/app/validators/events"
 	eventconstants "grovehub/services/audit/internal/app/validators/events/constants"
-	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 type Publisher interface {
@@ -38,7 +38,7 @@ func (operation *RecordOperation) Record(ctx context.Context, activity dto.Activ
 	}
 
 	if activity.AssetVersion > 0 && activity.OccurrenceID == "" {
-		activity.OccurrenceID = validationhelpers.VersionEventID(execution.Target.ProjectID, activity)
+		activity.OccurrenceID = identity.VersionEventID(execution.Target.ProjectID, activity)
 	}
 
 	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{

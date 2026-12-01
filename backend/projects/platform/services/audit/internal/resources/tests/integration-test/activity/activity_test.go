@@ -14,7 +14,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"grovehub/libs/platform/scope"
-	schoolgateway "grovehub/libs/platform/session"
+	session "grovehub/libs/platform/session"
 	"grovehub/services/audit"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
@@ -122,7 +122,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := repository.Insert(ctx, foreignProjectEntry); err != nil {
 		t.Fatal("foreign project insert", err)
 	}
-	authCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{ProjectID: projectID, TenantID: tenant, AccountID: account, SessionID: "verified"})
+	authCtx := session.WithPrincipal(ctx, session.Principal{ProjectID: projectID, TenantID: tenant, AccountID: account, SessionID: "verified"})
 	reader := service.New(repository, access{tenantDeny: true})
 	page, err := reader.Search(authCtx, dto.Search{Scope: "ME", Request: coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 1}}})
 	if err != nil || len(page.Items) != 1 || page.PageInfo.NextCursor == "" {
@@ -149,7 +149,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if _, err := admin.Search(authCtx, dto.Search{Request: coresearch.Request{Filters: []coresearch.Filter{{Field: "tenantId", Operator: coresearch.OperatorEquals, Values: []string{tenant}}}}}); err == nil {
 		t.Fatal("tenant override accepted")
 	}
-	other := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{ProjectID: projectID, TenantID: tenant, AccountID: actor, SessionID: "verified"})
+	other := session.WithPrincipal(ctx, session.Principal{ProjectID: projectID, TenantID: tenant, AccountID: actor, SessionID: "verified"})
 	empty, err := reader.Search(other, dto.Search{Scope: "ME"})
 	if err != nil || len(empty.Items) != 0 {
 		t.Fatal("actor-only access exposed another account")
@@ -167,7 +167,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	handler := consumer.New(repository, rejection.New(db))
 	malformed := messaging.Message{Payload: []byte("never-store invalid data")}
 	for range 2 {
-		if err := handler.Handle(ctx, eventType, malformed); err != nil {
+		if _, err := handler.Process(ctx, eventType, malformed); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -175,7 +175,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	delivery := func(id, kind string) map[string]string {
 		return map[string]string{"scope-level": "TENANT", "project-id": projectID, "tenant-id": tenant, "event-id": id, "event-type": kind, "source": "identity", "producer-source": "identity"}
 	}
-	if err := handler.Handle(ctx, eventType, messaging.Message{Payload: raw(conflictID, tenant, "changed", 2), Metadata: delivery(conflictID, eventType)}); err != nil {
+	if _, err := handler.Process(ctx, eventType, messaging.Message{Payload: raw(conflictID, tenant, "changed", 2), Metadata: delivery(conflictID, eventType)}); err != nil {
 		t.Fatal(err)
 	}
 	var rejected int64
@@ -200,7 +200,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		t.Fatalf("failed login projection: %v", err)
 	}
 	for range 2 {
-		if err := handler.Handle(ctx, client.ActivityOccurred, messaging.Message{Payload: envelope(failed), Metadata: delivery(failed.OccurrenceID, client.ActivityOccurred)}); err != nil {
+		if _, err := handler.Process(ctx, client.ActivityOccurred, messaging.Message{Payload: envelope(failed), Metadata: delivery(failed.OccurrenceID, client.ActivityOccurred)}); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -1,4 +1,4 @@
-package constants
+package delivery
 
 const (
 	Accepted               = "accepted"

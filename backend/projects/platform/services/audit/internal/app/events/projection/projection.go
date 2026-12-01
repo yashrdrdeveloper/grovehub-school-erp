@@ -9,12 +9,12 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/entity"
+	"grovehub/services/audit/internal/app/events/identity"
 	validator "grovehub/services/audit/internal/app/validators/events"
-	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 var ErrInvalidEvent = validator.ErrInvalidEvent
-var namespace = uuid.MustParse(validationhelpers.NamespaceID)
+var namespace = uuid.MustParse(identity.NamespaceID)
 
 func optionalID(value string) *string {
 	if utils.IsInvalidUUID(value) {

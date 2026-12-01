@@ -10,7 +10,7 @@ import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/events/consumers/activity"
-	"grovehub/services/audit/internal/app/events/consumers/activity/constants"
+	constants "grovehub/services/audit/internal/app/constants/delivery"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/infrastructure/client/messaging"
 )
@@ -90,7 +90,7 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 		})
 	}
 	a := &activities{}
-	if err := activity.New(a, nil).Handle(context.Background(), kind, messaging.Message{}); err == nil || a.calls != 0 {
+	if _, err := activity.New(a, nil).Process(context.Background(), kind, messaging.Message{}); err == nil || a.calls != 0 {
 		t.Fatal("invalid event without quarantine was acknowledged")
 	}
 	cancelled, cancel := context.WithCancel(context.Background())

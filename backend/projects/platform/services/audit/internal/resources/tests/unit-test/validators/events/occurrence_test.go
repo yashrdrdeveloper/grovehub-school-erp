@@ -9,8 +9,8 @@ import (
 	coreevents "grovehub/libs/core/events"
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/dto/producer"
+	"grovehub/services/audit/internal/app/events/identity"
 	validator "grovehub/services/audit/internal/app/validators/events"
-	"grovehub/services/audit/internal/app/validators/events/helpers"
 	validatorimpl "grovehub/services/audit/internal/app/validators/events/impl"
 )
 
@@ -21,8 +21,8 @@ func TestOccurrenceVersionIdentity(t *testing.T) {
 		ActorID: asset, PersonID: asset, AssetVersion: 1, Operation: "CREATED",
 		OccurredAt: time.Now().UTC(),
 	}
-	data.OccurrenceID = helpers.VersionEventID(asset, data)
-	if data.OccurrenceID == helpers.VersionEventID("e93696cc-15f0-4e06-9577-0d5cfc2a83c9", data) {
+	data.OccurrenceID = identity.VersionEventID(asset, data)
+	if data.OccurrenceID == identity.VersionEventID("e93696cc-15f0-4e06-9577-0d5cfc2a83c9", data) {
 		t.Fatal("different projects share a versioned event ID")
 	}
 	event := coreevents.Envelope[producer.Activity]{

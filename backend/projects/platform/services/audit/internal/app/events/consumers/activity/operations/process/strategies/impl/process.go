@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	"grovehub/services/audit/internal/app/events/consumers/activity/constants"
+	constants "grovehub/services/audit/internal/app/constants/delivery"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/flows"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies"
 	"grovehub/services/audit/internal/app/events/projection"

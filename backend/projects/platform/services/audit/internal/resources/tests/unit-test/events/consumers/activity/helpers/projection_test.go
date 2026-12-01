@@ -10,6 +10,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/dto/producer"
+	"grovehub/services/audit/internal/app/events/identity"
 	helpers "grovehub/services/audit/internal/app/events/projection"
 )
 
@@ -77,7 +78,7 @@ func TestOccurrenceProjection(t *testing.T) {
 		{TenantID: "tenant", Source: "foundation", AssetType: "PERSON", AssetID: assetID, ActorID: assetID, PersonID: assetID, Operation: "UPDATED", AssetVersion: 2, OccurredAt: now},
 	} {
 		if data.AssetVersion > 0 {
-			data.OccurrenceID = helpers.VersionEventID(projectID, data)
+			data.OccurrenceID = identity.VersionEventID(projectID, data)
 		}
 		event := coreevents.Envelope[producer.Activity]{
 			ProjectID: projectID, EventID: data.OccurrenceID, EventType: eventtypes.ActivityOccurred,
