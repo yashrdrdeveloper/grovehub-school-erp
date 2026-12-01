@@ -97,7 +97,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	_, err = sessions.FindAccess(ctx, firstSession.AccessHash, now)
 	Expect(err).NotTo(HaveOccurred())
 
-	controller := approvalcontroller.NewWithMutations(nil, service, executor)
+	controller := approvalcontroller.New(nil, service, executor)
 	request := httptest.NewRequest(http.MethodPost, "/identity/protected/approvals/"+suspended.RequestID+"/execute", strings.NewReader(`{"version":2}`)).WithContext(requesterCtx)
 	request.SetPathValue("requestId", suspended.RequestID)
 	response := httptest.NewRecorder()

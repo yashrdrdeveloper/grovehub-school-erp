@@ -3,13 +3,14 @@ package impl
 import (
 	"context"
 
+	"net/http"
+
 	corepipeline "grovehub/libs/core/pipeline"
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/transport/cookies"
-	"net/http"
 )
 
 func (controller *Controller) exchange(writer http.ResponseWriter, request *http.Request, prefix string, purpose string, cookie string, path string) {
@@ -28,8 +29,8 @@ func (controller *Controller) exchange(writer http.ResponseWriter, request *http
 			http.SetCookie(writer, &http.Cookie{
 				Name:     cookies.CSRFName,
 				Value:    csrf,
-				Path:     "/",
-				MaxAge:   600,
+				Path:     cookies.SessionPath,
+				MaxAge:   cookies.GrantMaxAge,
 				Secure:   true,
 				SameSite: http.SameSiteStrictMode,
 			})

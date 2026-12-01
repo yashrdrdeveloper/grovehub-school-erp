@@ -1,16 +1,12 @@
-// Package restricted declares the private in-process account read contract.
+// Package restricted declares the private in-process Account read contract.
 package restricted
 
 import "net/http"
 
-// AccountController is registered only on the private client mux. The shared
-// protected implementation invokes the guarded account service, so a caller
-// still requires a verified tenant principal and the matching live permission.
-// @Routes /accounts
+// AccountController is deliberately not annotated: the platform generator
+// rewrites protected routes to restricted paths in restricted-only mode.
+// Private client registration is separate from that externally mounted graph.
 type AccountController interface {
-	// @GET /{accountId}
 	Get(writer http.ResponseWriter, request *http.Request)
-
-	// @POST /search
 	Search(writer http.ResponseWriter, request *http.Request)
 }

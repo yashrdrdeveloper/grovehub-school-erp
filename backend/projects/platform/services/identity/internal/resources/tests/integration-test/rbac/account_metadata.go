@@ -73,7 +73,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	Expect(preserved).To(Equal(before))
 
 	service := accountservice.NewOnboarding(nil, cutover.New(testTenantLookup(tenant)), nil, nil, nil, nil, operation)
-	api := controller.New(service)
+	api := controller.New(service, nil, nil)
 	httpUpdate := func(body string) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(http.MethodPatch, "/identity/protected/accounts/"+target, strings.NewReader(body)).WithContext(requesterCtx)
 		request.SetPathValue("accountId", target)

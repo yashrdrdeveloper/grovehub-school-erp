@@ -126,7 +126,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	detail, err := reads.Detail(reviewerCtx, created.RequestID)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(detail.Reason).To(Equal(intent.Reason))
-	controller := approvalcontroller.New(reads)
+	controller := approvalcontroller.New(reads, nil, nil)
 	httpRequest := httptest.NewRequest(http.MethodGet, "/identity/protected/approvals/"+created.RequestID, nil).WithContext(reviewerCtx)
 	httpRequest.SetPathValue("requestId", created.RequestID)
 	response := httptest.NewRecorder()
@@ -217,7 +217,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	_, err = service.Decide(reviewerCtx, dto.Review{RequestID: expired.RequestID, Version: 1, Decision: kind.Approve})
 	Expect(err).To(MatchError(state.ErrExpired))
 
-	mutationController := approvalcontroller.NewWithMutations(reads, service, nil)
+	mutationController := approvalcontroller.New(reads, service, nil)
 	body, err := json.Marshal(intent)
 	Expect(err).NotTo(HaveOccurred())
 	submit := func(key string) *httptest.ResponseRecorder {

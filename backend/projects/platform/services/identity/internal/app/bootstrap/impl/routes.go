@@ -42,10 +42,10 @@ func (b *builder) newControllers(services serviceGraph) controllerGraph {
 		publicAuth:            authpublicimpl.New(services.auth, manager),
 		protectedAuth:         authprotectedimpl.New(services.auth, manager),
 		publicActivation:      activationpublicimpl.New(services.account, manager),
-		protectedAccount:      accountprotectedimpl.NewWithProfile(services.account, services.catalog, personprofile.New(services.account, b.foundation, services.policy)),
+		protectedAccount:      accountprotectedimpl.New(services.account, services.catalog, personprofile.New(services.account, b.foundation, services.policy)),
 		roleController:        roleprotectedimpl.New(services.roles),
 		accountroleController: accountroleprotectedimpl.New(services.accountRoles),
-		approvalController:    approvalprotectedimpl.NewWithMutations(services.approvalReads, services.approvalMutations, services.approvalExecutor),
+		approvalController:    approvalprotectedimpl.New(services.approvalReads, services.approvalMutations, services.approvalExecutor),
 	}
 }
 
