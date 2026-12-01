@@ -2,16 +2,17 @@ package impl
 
 import (
 	"context"
-	createhelpers "grovehub/services/foundation/internal/app/services/person/operations/create/helpers"
 
 	coreerrors "grovehub/libs/core/errors"
 	headercontext "grovehub/libs/core/headercontext"
 	coreidempotency "grovehub/libs/core/idempotency"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	servicehelpers "grovehub/services/foundation/internal/app/services/person/helpers"
 	personflow "grovehub/services/foundation/internal/app/services/person/operations/create/flows"
+	createhelpers "grovehub/services/foundation/internal/app/services/person/operations/create/helpers"
 )
 
 // Prepare builds domain contact values from an already validated request.
@@ -20,14 +21,14 @@ func (strategy *Creator) Prepare(ctx context.Context, state *personflow.Create) 
 	return corepipeline.Decide(ctx, state,
 		corepipeline.When(
 			func(state *personflow.Create) bool {
-				return len(state.Contacts) == 0 && headercontext.IdempotencyKey(ctx) == ""
+				return utils.IsEmpty(state.Contacts) && utils.IsEmpty(headercontext.IdempotencyKey(ctx))
 			},
 			func(context.Context, *personflow.Create) corepipeline.Outcome[persondto.Person] {
 				return corepipeline.Fail[persondto.Person](coreerrors.NewError(personerror.InvalidPersonIdempotencyKey))
 			},
 		),
 		corepipeline.When(
-			func(*personflow.Create) bool { return headercontext.IdempotencyKey(ctx) == "" },
+			func(*personflow.Create) bool { return utils.IsEmpty(headercontext.IdempotencyKey(ctx)) },
 			corepipeline.Continue[personflow.Create, persondto.Person],
 		),
 		corepipeline.Otherwise(strategy.prepareIdempotency),

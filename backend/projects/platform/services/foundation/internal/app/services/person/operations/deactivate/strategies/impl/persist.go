@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	foundationevents "grovehub/services/foundation/internal/app/constants/events"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
@@ -29,7 +30,7 @@ func (strategy *Deactivator) Persist(ctx context.Context, state *deactivateflow.
 			if readErr != nil {
 				return corepipeline.Fail[persondto.Person](readErr)
 			}
-			if latest.Status == entity.PersonStatusDeactivated {
+			if utils.IsEqual(latest.Status, entity.PersonStatusDeactivated) {
 				return corepipeline.Return(strategy.mapper.ToPersonResponse(latest, contacts), false)
 			}
 		}

@@ -32,7 +32,7 @@ func nameSearchField() coresearch.FieldSpec {
 		Operators: coresearch.TextOperators(),
 		Normalizer: func(_ coresearch.Operator, value string) (string, error) {
 			normalized := strings.ToLower(strings.TrimSpace(value))
-			if normalized == "" {
+			if coreutils.IsEmpty(normalized) {
 				return "", invalidPersonSearch()
 			}
 			return normalized, nil
@@ -83,7 +83,7 @@ func normalizeTimeSearchValue(_ coresearch.Operator, value string) (string, erro
 func normalizeEmailSearchValue(operator coresearch.Operator, value string) (string, error) {
 	value = strings.TrimSpace(value)
 	if coresearch.IsPartialOperator(operator) {
-		if value == "" {
+		if coreutils.IsEmpty(value) {
 			return "", invalidPersonSearch()
 		}
 		return strings.ToLower(value), nil
@@ -94,7 +94,7 @@ func normalizeEmailSearchValue(operator coresearch.Operator, value string) (stri
 func normalizePhoneSearchFieldValue(operator coresearch.Operator, value string) (string, error) {
 	if coresearch.IsPartialOperator(operator) {
 		normalized, err := coreutils.NormalizePhoneCharacters(value)
-		if err != nil || normalized == "" {
+		if err != nil || coreutils.IsEmpty(normalized) {
 			return "", invalidPersonSearch()
 		}
 		return normalized, nil

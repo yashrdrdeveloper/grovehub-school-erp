@@ -17,12 +17,12 @@ import (
 
 // BuildMessage creates the immutable bytes and metadata stored by the outbox.
 func BuildMessage(ctx context.Context, change eventflows.Change) (messagingclient.Event, error) {
-	if ctx == nil || ctx.Err() != nil {
+	if utils.IsNull(ctx) || ctx.Err() != nil {
 		return messagingclient.Event{}, scope.ErrDenied
 	}
 	execution, ok := scope.From(ctx)
 	if !ok || scope.ValidateExecution(execution) != nil ||
-		(execution.Target.Level != scope.Platform && utils.ValidateUUID(execution.Target.ProjectID) != nil) {
+		(utils.IsNotEqual(execution.Target.Level, scope.Platform) && utils.IsInvalidUUID(execution.Target.ProjectID)) {
 		return messagingclient.Event{}, scope.ErrDenied
 	}
 	eventID := uuid.NewString()
@@ -32,10 +32,10 @@ func BuildMessage(ctx context.Context, change eventflows.Change) (messagingclien
 	envelope.ProjectID = execution.Target.ProjectID
 	metadata := ChangedMetadata(eventID)
 	metadata[foundationevents.ScopeLevelMetadata] = string(execution.Target.Level)
-	if execution.Target.ProjectID != "" {
+	if utils.IsNotEmpty(execution.Target.ProjectID) {
 		metadata[foundationevents.ProjectIDMetadata] = execution.Target.ProjectID
 	}
-	if execution.Target.TenantID != "" {
+	if utils.IsNotEmpty(execution.Target.TenantID) {
 		metadata[foundationevents.TenantIDMetadata] = execution.Target.TenantID
 	}
 	payload, err := json.Marshal(envelope)

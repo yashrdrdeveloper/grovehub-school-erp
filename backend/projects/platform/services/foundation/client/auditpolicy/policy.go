@@ -18,7 +18,3 @@ const (
 func Policy() producer.Policy {
 	return policy.Policy()
 }
-
-func ValidateActivity(data producer.Activity) bool {
-	return policy.ValidateActivity(data)
-}

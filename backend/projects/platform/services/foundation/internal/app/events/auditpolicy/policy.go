@@ -8,14 +8,14 @@ import (
 )
 
 func Policy() producer.Policy {
-	return producer.Policy{Source: events.Source, ValidateActivity: ValidateActivity}
+	return producer.Policy{Source: events.Source, ValidateActivity: validateActivity}
 }
 
-func ValidateActivity(data producer.Activity) bool {
-	return data.Source == events.Source &&
-		data.AssetType == events.AssetPerson &&
+func validateActivity(data producer.Activity) bool {
+	return utils.IsEqual(data.Source, events.Source) &&
+		utils.IsEqual(data.AssetType, events.AssetPerson) &&
 		data.AssetVersion >= 1 &&
-		!utils.IsEmpty(data.ActorID) &&
-		data.PersonID == data.AssetID &&
+		utils.IsNotEmpty(data.ActorID) &&
+		utils.IsEqual(data.PersonID, data.AssetID) &&
 		events.ValidOperation(events.Operation(data.Operation))
 }

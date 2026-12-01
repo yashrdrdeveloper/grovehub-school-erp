@@ -4,6 +4,7 @@ import (
 	"context"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/foundation/internal/app/entity"
 	"grovehub/services/foundation/internal/app/repository/contact/constants/query"
 	queryhelpers "grovehub/services/foundation/internal/app/repository/contact/helpers/query"
@@ -16,7 +17,7 @@ func (repository *ContactRepository) FindByPersonGID(ctx context.Context, gid st
 
 func (repository *ContactRepository) FindByPersonGIDs(ctx context.Context, gids []string) (map[string][]entity.Contact, error) {
 	contactsByGID := make(map[string][]entity.Contact, len(gids))
-	if len(gids) == 0 {
+	if utils.IsEmpty(gids) {
 		return contactsByGID, nil
 	}
 	contacts := make([]entity.Contact, 0)
@@ -33,7 +34,7 @@ func (repository *ContactRepository) FindByPersonGIDs(ctx context.Context, gids 
 }
 
 func (repository *ContactRepository) FindPersonGIDsByContacts(ctx context.Context, contacts []entity.Contact) ([]string, error) {
-	if len(contacts) == 0 {
+	if utils.IsEmpty(contacts) {
 		return []string{}, nil
 	}
 	predicate, args := queryhelpers.ContactIdentityPredicate(contacts)

@@ -4,6 +4,7 @@ import (
 	"sort"
 	"strings"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/foundation/internal/app/entity"
 )
 
@@ -12,14 +13,14 @@ import (
 func BuildPersonSearchDetails(person entity.Person, personContacts []entity.Contact) string {
 	contacts := CopyContacts(personContacts)
 	sort.Slice(contacts, func(i, j int) bool {
-		if contacts[i].Type == contacts[j].Type {
+		if utils.IsEqual(contacts[i].Type, contacts[j].Type) {
 			return contacts[i].NormalizedValue < contacts[j].NormalizedValue
 		}
 		return contacts[i].Type < contacts[j].Type
 	})
 	parts := make([]string, 0, 4+len(contacts)*2)
 	parts = append(parts, person.GID, person.FirstName)
-	if person.MiddleName != nil {
+	if utils.IsNotNull(person.MiddleName) {
 		parts = append(parts, *person.MiddleName)
 	}
 	parts = append(parts, person.LastName)

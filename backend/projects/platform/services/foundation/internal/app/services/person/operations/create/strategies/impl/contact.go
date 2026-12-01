@@ -2,20 +2,21 @@ package impl
 
 import (
 	"context"
-	createhelpers "grovehub/services/foundation/internal/app/services/person/operations/create/helpers"
 
 	coreerrors "grovehub/libs/core/errors"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
 	personflow "grovehub/services/foundation/internal/app/services/person/operations/create/flows"
+	createhelpers "grovehub/services/foundation/internal/app/services/person/operations/create/helpers"
 )
 
 func (strategy *Creator) Contacts(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
 	return corepipeline.Decide(ctx, state,
 		corepipeline.When(
-			func(state *personflow.Create) bool { return len(state.Contacts) == 0 },
+			func(state *personflow.Create) bool { return utils.IsEmpty(state.Contacts) },
 			corepipeline.Continue[personflow.Create, persondto.Person],
 		),
 		corepipeline.Otherwise(strategy.readContacts),
@@ -28,7 +29,7 @@ func (strategy *Creator) readContacts(ctx context.Context, state *personflow.Cre
 		func(gids []string) corepipeline.Outcome[persondto.Person] {
 			return corepipeline.Decide(ctx, state,
 				corepipeline.When(
-					func(*personflow.Create) bool { return len(gids) == 0 },
+					func(*personflow.Create) bool { return utils.IsEmpty(gids) },
 					corepipeline.Continue[personflow.Create, persondto.Person],
 				),
 				corepipeline.When(

@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"grovehub/libs/core/utils"
 	"context"
 	"time"
 
@@ -13,9 +14,9 @@ import (
 // BuildChanged uses the stable versioned Person Changed event envelope.
 func BuildChanged(ctx context.Context, eventID string, operation foundationevents.Operation, old, next *persondto.Person) coreevents.Envelope[personevents.Changed] {
 	gid := ""
-	if next != nil {
+	if utils.IsNotNull(next) {
 		gid = next.GID
-	} else if old != nil {
+	} else if utils.IsNotNull(old) {
 		gid = old.GID
 	}
 	return coreevents.NewEnvelope(ctx, coreevents.Metadata{

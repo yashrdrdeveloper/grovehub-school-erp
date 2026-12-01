@@ -7,6 +7,7 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	coreid "grovehub/libs/core/id"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 	foundationevents "grovehub/services/foundation/internal/app/constants/events"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
@@ -29,7 +30,7 @@ func (strategy *Creator) Persist(ctx context.Context, state *personflow.Create) 
 
 func (strategy *Creator) buildPerson(state *personflow.Create, gid string) {
 	person := createhelpers.NewPerson(gid, state.Request.RequestBody, time.Now().UTC())
-	if state.IdempotencyKey != "" {
+	if utils.IsNotEmpty(state.IdempotencyKey) {
 		person.IdempotencyKey = &state.IdempotencyKey
 		person.RequestHash = &state.RequestHash
 	}

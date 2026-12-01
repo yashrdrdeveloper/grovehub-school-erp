@@ -5,8 +5,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/foundation/internal/app/entity"
 	repositoryerrors "grovehub/services/foundation/internal/app/repository/constants/errors"
 	"grovehub/services/foundation/internal/app/repository/contact/constants/query"
@@ -19,11 +19,11 @@ import (
 // It joins the outer PersonService transaction or creates its own transaction
 // when called without one, so primary-reset, upsert, and deletion never partially commit.
 func (repository *ContactRepository) ReplaceForPerson(ctx context.Context, gid string, contacts []entity.Contact) error {
-	if gid == "" {
+	if utils.IsEmpty(gid) {
 		return repositoryerrors.ErrContactOwnerMismatch
 	}
 	for _, contact := range contacts {
-		if contact.PersonGID != gid {
+		if utils.IsNotEqual(contact.PersonGID, gid) {
 			return repositoryerrors.ErrContactOwnerMismatch
 		}
 	}
@@ -41,7 +41,7 @@ func (repository *ContactRepository) ReplaceForPerson(ctx context.Context, gid s
 			Update(query.ColumnIsPrimary, false).Error; err != nil {
 			return err
 		}
-		if len(contacts) > 0 {
+		if utils.IsNotEmpty(contacts) {
 			if err := db.Clauses(clause.OnConflict{
 				Columns: []clause.Column{
 					{Name: query.ColumnPersonGID}, {Name: query.ColumnType}, {Name: query.ColumnNormalizedValue},
@@ -57,7 +57,7 @@ func (repository *ContactRepository) ReplaceForPerson(ctx context.Context, gid s
 
 func deleteStalePersonContacts(tx *gorm.DB, gid string, contacts []entity.Contact) error {
 	stale := tx.Where(query.ByPersonGID, gid)
-	if len(contacts) == 0 {
+	if utils.IsEmpty(contacts) {
 		return stale.Delete(&entity.Contact{}).Error
 	}
 	predicate, args := queryhelpers.ContactIdentityPredicate(contacts)

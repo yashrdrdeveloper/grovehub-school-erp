@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"grovehub/libs/core/utils"
 	foundationevents "grovehub/services/foundation/internal/app/constants/events"
 	eventflows "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/flows"
 )
@@ -9,9 +10,9 @@ import (
 func HasChanged(change eventflows.Change) bool {
 	switch change.Operation {
 	case foundationevents.Created:
-		return change.Old == nil && change.New != nil
+		return utils.IsNull(change.Old) && utils.IsNotNull(change.New)
 	case foundationevents.Updated, foundationevents.Deactivated:
-		return change.Old != nil && change.New != nil && change.Old.Version != change.New.Version
+		return utils.IsNotNull(change.Old) && utils.IsNotNull(change.New) && utils.IsNotEqual(change.Old.Version, change.New.Version)
 	default:
 		return false
 	}

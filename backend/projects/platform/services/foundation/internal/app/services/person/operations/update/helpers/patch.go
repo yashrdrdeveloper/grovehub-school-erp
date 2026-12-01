@@ -16,22 +16,22 @@ func ApplyPersonUpdate(ctx context.Context, person entity.Person, contacts []ent
 	updatedPerson := person
 	updatedContacts := servicehelpers.CopyContacts(contacts)
 	changed := false
-	if request.FirstName.Set && request.FirstName.Value != nil && *request.FirstName.Value != person.FirstName {
+	if request.FirstName.Set && coreutils.IsNotNull(request.FirstName.Value) && coreutils.IsNotEqual(*request.FirstName.Value, person.FirstName) {
 		updatedPerson.FirstName = *request.FirstName.Value
 		changed = true
 	}
 	if request.MiddleName.Set {
-		if request.MiddleName.Value == nil {
-			if person.MiddleName != nil {
+		if coreutils.IsNull(request.MiddleName.Value) {
+			if coreutils.IsNotNull(person.MiddleName) {
 				updatedPerson.MiddleName = nil
 				changed = true
 			}
-		} else if *request.MiddleName.Value != coreutils.NullableString(person.MiddleName) {
+		} else if coreutils.IsNotEqual(*request.MiddleName.Value, coreutils.NullableString(person.MiddleName)) {
 			updatedPerson.MiddleName = coreutils.OptionalString(*request.MiddleName.Value)
 			changed = true
 		}
 	}
-	if request.LastName.Set && request.LastName.Value != nil && *request.LastName.Value != person.LastName {
+	if request.LastName.Set && coreutils.IsNotNull(request.LastName.Value) && coreutils.IsNotEqual(*request.LastName.Value, person.LastName) {
 		updatedPerson.LastName = *request.LastName.Value
 		changed = true
 	}
@@ -39,7 +39,7 @@ func ApplyPersonUpdate(ctx context.Context, person entity.Person, contacts []ent
 		return updatedPerson, updatedContacts, changed, nil
 	}
 	var newContacts []entity.Contact
-	if request.Contacts.Value != nil {
+	if coreutils.IsNotNull(request.Contacts.Value) {
 		newContacts = servicehelpers.BuildContacts(*request.Contacts.Value, contacts)
 		if err := ensureContactsBelongToPerson(ctx, person.GID, newContacts, contactRepository, mapper); err != nil {
 			return entity.Person{}, nil, false, err

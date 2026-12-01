@@ -42,7 +42,7 @@ func (producer *PersonProducer) Enqueue(ctx context.Context, operation foundatio
 
 	// Only verified tenant user execution can produce an account-attributed Audit
 	// occurrence. Platform, project and non-user executions never invent an actor.
-	auditRequired := execution.Target.Level == scope.Tenant && execution.PrincipalType == scope.User
+	auditRequired := utils.IsEqual(execution.Target.Level, scope.Tenant) && utils.IsEqual(execution.PrincipalType, scope.User)
 	if auditRequired && utils.IsNull(producer.audit) {
 		return scope.ErrDenied
 	}

@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	createhelpers "grovehub/services/foundation/internal/app/services/person/operations/create/helpers"
 
 	coreerrors "grovehub/libs/core/errors"
 	corepipeline "grovehub/libs/core/pipeline"
@@ -12,12 +11,13 @@ import (
 	"grovehub/services/foundation/internal/app/entity"
 	repositoryerrors "grovehub/services/foundation/internal/app/repository/constants/errors"
 	personflow "grovehub/services/foundation/internal/app/services/person/operations/create/flows"
+	createhelpers "grovehub/services/foundation/internal/app/services/person/operations/create/helpers"
 )
 
 func (strategy *Creator) Idempotency(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
 	return corepipeline.Decide(ctx, state,
 		corepipeline.When(
-			func(state *personflow.Create) bool { return state.IdempotencyKey == "" },
+			func(state *personflow.Create) bool { return coreutils.IsEmpty(state.IdempotencyKey) },
 			corepipeline.Continue[personflow.Create, persondto.Person],
 		),
 		corepipeline.Otherwise(strategy.readIdempotency),
@@ -31,7 +31,7 @@ func (strategy *Creator) readIdempotency(ctx context.Context, state *personflow.
 			return corepipeline.Decide(ctx, state,
 				corepipeline.When(
 					func(*personflow.Create) bool {
-						return coreutils.NullableString(person.RequestHash) != state.RequestHash
+						return coreutils.IsNotEqual(coreutils.NullableString(person.RequestHash), state.RequestHash)
 					},
 					func(context.Context, *personflow.Create) corepipeline.Outcome[persondto.Person] {
 						return corepipeline.Fail[persondto.Person](coreerrors.NewError(personerror.PersonIdempotencyConflict))

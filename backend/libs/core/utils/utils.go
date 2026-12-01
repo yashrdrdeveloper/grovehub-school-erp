@@ -84,3 +84,13 @@ func IsNull(value any) bool {
 func IsNotNull(value any) bool {
 	return !IsNull(value)
 }
+
+// IsEqual compares values of the same comparable type.
+func IsEqual[T comparable](left, right T) bool {
+	return validation.IsEqual(left, right)
+}
+
+// IsNotEqual reports whether comparable values differ.
+func IsNotEqual[T comparable](left, right T) bool {
+	return validation.IsNotEqual(left, right)
+}

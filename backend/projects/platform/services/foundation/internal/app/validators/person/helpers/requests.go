@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"grovehub/libs/core/utils"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 )
 
@@ -21,7 +22,7 @@ func ValidateCreatePersonRequest(request persondto.CreatePersonRequest) error {
 // NormalizeUpdatePersonRequest touches only explicitly supplied, non-null contacts.
 func NormalizeUpdatePersonRequest(request persondto.UpdatePersonRequest) (persondto.UpdatePersonRequest, error) {
 	contacts := request.RequestBody.Contacts
-	if !contacts.Set || contacts.Value == nil {
+	if !contacts.Set || utils.IsNull(contacts.Value) {
 		return request, nil
 	}
 	normalized, err := NormalizeContacts(*contacts.Value)
@@ -34,7 +35,7 @@ func NormalizeUpdatePersonRequest(request persondto.UpdatePersonRequest) (person
 
 func ValidateUpdatePersonRequest(request persondto.UpdatePersonRequest) error {
 	contacts := request.RequestBody.Contacts
-	if !contacts.Set || contacts.Value == nil {
+	if !contacts.Set || utils.IsNull(contacts.Value) {
 		return nil
 	}
 	return ValidateContacts(*contacts.Value)

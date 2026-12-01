@@ -2,6 +2,7 @@
 package helpers
 
 import (
+	"grovehub/libs/core/utils"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
 )
@@ -61,7 +62,7 @@ func AssociateContacts(person entity.Person, contacts []entity.Contact) []entity
 
 // CopyContacts preserves the previous service API's defensive-copy semantics.
 func CopyContacts(contacts []entity.Contact) []entity.Contact {
-	if len(contacts) == 0 {
+	if utils.IsEmpty(contacts) {
 		return nil
 	}
 	return append([]entity.Contact(nil), contacts...)

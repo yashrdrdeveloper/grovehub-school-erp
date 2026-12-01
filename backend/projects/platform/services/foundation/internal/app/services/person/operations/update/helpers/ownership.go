@@ -4,6 +4,7 @@ import (
 	"context"
 
 	coreerrors "grovehub/libs/core/errors"
+	"grovehub/libs/core/utils"
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 	"grovehub/services/foundation/internal/app/entity"
 	foundationmappers "grovehub/services/foundation/internal/app/mappers/person"
@@ -11,7 +12,7 @@ import (
 )
 
 func ensureContactsBelongToPerson(ctx context.Context, gid string, contacts []entity.Contact, contactRepository contactrepository.ContactRepository, mapper foundationmappers.PersonMapper) error {
-	if len(contacts) == 0 {
+	if utils.IsEmpty(contacts) {
 		return nil
 	}
 	gids, err := contactRepository.FindPersonGIDsByContacts(ctx, contacts)
@@ -23,7 +24,7 @@ func ensureContactsBelongToPerson(ctx context.Context, gid string, contacts []en
 		)
 	}
 	for _, matchedGID := range gids {
-		if matchedGID != gid {
+		if utils.IsNotEqual(matchedGID, gid) {
 			return coreerrors.NewError(personerror.PersonContactConflict)
 		}
 	}

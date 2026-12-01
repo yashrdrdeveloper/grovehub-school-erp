@@ -3,6 +3,7 @@ package impl
 
 import (
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	eventproducers "grovehub/services/foundation/internal/app/events/producers/person"
 	foundationmappers "grovehub/services/foundation/internal/app/mappers/person"
 	contactrepository "grovehub/services/foundation/internal/app/repository/contact"
@@ -40,7 +41,7 @@ func NewPersonService(
 	validator foundationvalidators.PersonValidator,
 	publisher eventproducers.ChangedProducer,
 ) foundationservices.PersonService {
-	if publisher == nil {
+	if utils.IsNull(publisher) {
 		panic("foundation PersonService requires an event producer")
 	}
 	return &PersonService{

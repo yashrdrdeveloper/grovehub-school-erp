@@ -1,10 +1,13 @@
 package helpers
 
-import "grovehub/services/foundation/internal/app/entity"
+import (
+	"grovehub/libs/core/utils"
+	"grovehub/services/foundation/internal/app/entity"
+)
 
 // ContactsEqual compares PATCH contact values without considering audit timestamps.
 func ContactsEqual(left, right []entity.Contact) bool {
-	if len(left) != len(right) {
+	if utils.IsNotEqual(len(left), len(right)) {
 		return false
 	}
 	rightByKey := make(map[entity.ContactIdentity]entity.Contact, len(right))
@@ -14,9 +17,9 @@ func ContactsEqual(left, right []entity.Contact) bool {
 	for _, contact := range left {
 		other, exists := rightByKey[contact.Identity()]
 		if !exists ||
-			other.Value != contact.Value ||
-			other.IsPrimary != contact.IsPrimary ||
-			other.IsVerified != contact.IsVerified {
+			utils.IsNotEqual(other.Value, contact.Value) ||
+			utils.IsNotEqual(other.IsPrimary, contact.IsPrimary) ||
+			utils.IsNotEqual(other.IsVerified, contact.IsVerified) {
 			return false
 		}
 	}
