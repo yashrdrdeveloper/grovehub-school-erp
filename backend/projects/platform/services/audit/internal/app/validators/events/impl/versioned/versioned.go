@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	coreevents "grovehub/libs/core/events"
-	"grovehub/libs/core/utils"
 	dto "grovehub/services/audit/internal/app/dto/producer"
 	"grovehub/services/audit/internal/app/validators/events"
 	"grovehub/services/audit/internal/app/validators/events/helpers"
@@ -26,10 +25,8 @@ func Validate(kind string, raw []byte) (coreevents.Envelope[dto.Projection], err
 		return event, events.ErrInvalidEvent
 	}
 
-	for _, id := range []*string{data.ActorID, data.PersonID, data.SubjectAccountID} {
-		if utils.IsNotNull(id) && utils.IsInvalidUUID(*id) {
-			return event, events.ErrInvalidEvent
-		}
+	if !helpers.ValidNullableIDs(data.ActorID, data.PersonID, data.SubjectAccountID) {
+		return event, events.ErrInvalidEvent
 	}
 
 	projected, err := canonicalize(data.Data)

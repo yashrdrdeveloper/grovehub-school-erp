@@ -8,9 +8,9 @@ import (
 	"time"
 
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/audit/internal/app/entity"
-	"grovehub/services/audit/internal/app/events/consumers/activity"
 	constants "grovehub/services/audit/internal/app/constants/delivery"
+	"grovehub/services/audit/internal/app/entity"
+	activity "grovehub/services/audit/internal/app/events/consumers/activity/impl"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/infrastructure/client/messaging"
 )

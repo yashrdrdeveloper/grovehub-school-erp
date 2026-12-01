@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"gorm.io/gorm"
 
 	coreannotation "grovehub/libs/core/annotation"
 	coredatabase "grovehub/libs/core/database"
@@ -25,7 +24,7 @@ import (
 
 // @Strategy
 type Replayer struct {
-	db         *gorm.DB
+	unit       coredatabase.UnitOfWork
 	source     messaging.ReplaySource
 	activities activity.Repository
 	runs       replayrepo.Repository
@@ -34,12 +33,12 @@ type Replayer struct {
 
 var _ strategies.ReplayStrategy = (*Replayer)(nil)
 
-func New(db *gorm.DB, source messaging.ReplaySource, activities activity.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) strategies.ReplayStrategy {
-	return &Replayer{db: db, source: source, activities: activities, runs: runs, validator: rules}
+func New(unit coredatabase.UnitOfWork, source messaging.ReplaySource, activities activity.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) strategies.ReplayStrategy {
+	return &Replayer{unit: unit, source: source, activities: activities, runs: runs, validator: rules}
 }
 
 func (strategy *Replayer) Prepare(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
-	if utils.IsNull(ctx) || utils.IsNull(strategy.db) || utils.IsNull(strategy.source) ||
+	if utils.IsNull(ctx) || utils.IsNull(strategy.unit) || utils.IsNull(strategy.source) ||
 		utils.IsNull(strategy.activities) || utils.IsNull(strategy.runs) || utils.IsNull(strategy.validator) || coredatabase.TransactionActive(ctx) {
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
@@ -77,7 +76,7 @@ func (strategy *Replayer) Resolve(ctx context.Context, state *flows.Replay) core
 func (strategy *Replayer) Apply(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
 	input := state.Request
 	replayID := uuid.NewString()
-	err := coredatabase.RunTransaction(ctx, strategy.db, func(tx context.Context) error {
+	err := strategy.unit.Run(ctx, func(tx context.Context) error {
 		if err := strategy.activities.Insert(tx, state.Entry); err != nil {
 			return err
 		}

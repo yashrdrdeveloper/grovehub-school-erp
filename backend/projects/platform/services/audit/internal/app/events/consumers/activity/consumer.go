@@ -1,16 +1,12 @@
 package activity
 
 import (
-	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process"
-	processimpl "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies/impl"
-	"grovehub/services/audit/internal/app/repository/activity"
-	"grovehub/services/audit/internal/app/repository/rejection"
+	"context"
+
+	"grovehub/services/infrastructure/client/messaging"
 )
 
-type Consumer struct {
-	*process.ProcessOperation
-}
-
-func New(repository activity.Repository, rejected rejection.Repository) *Consumer {
-	return &Consumer{ProcessOperation: process.New(processimpl.New(repository, rejected))}
+// Consumer is the Audit delivery processing contract.
+type Consumer interface {
+	Process(context.Context, string, messaging.Message) (string, error)
 }

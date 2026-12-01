@@ -12,18 +12,24 @@ import (
 func SearchQuery(target scope.Target, input dto.SearchInput) (string, []any) {
 	query := queries.Search
 	args := []any{target.ProjectID, target.TenantID}
-	if utils.IsNotEmpty(input.ResourceType) {
-		query += queries.ResourceTypeFilter
-		args = append(args, input.ResourceType)
+	filters := []struct {
+		predicate string
+		value     string
+	}{
+		{predicate: queries.ResourceTypeFilter, value: input.ResourceType},
+		{predicate: queries.ResourceIDFilter, value: input.ResourceID},
+		{predicate: queries.OperationFilter, value: input.Operation},
 	}
-	if utils.IsNotEmpty(input.ResourceID) {
-		query += queries.ResourceIDFilter
-		args = append(args, input.ResourceID)
+
+	for _, filter := range filters {
+		if utils.IsEmpty(filter.value) {
+			continue
+		}
+
+		query += filter.predicate
+		args = append(args, filter.value)
 	}
-	if utils.IsNotEmpty(input.Operation) {
-		query += queries.OperationFilter
-		args = append(args, input.Operation)
-	}
+
 	query += queries.SearchOrder
 	args = append(args, pagination.Lookahead(input.RowSize), pagination.Offset(input.PageNumber, input.RowSize))
 	return query, args

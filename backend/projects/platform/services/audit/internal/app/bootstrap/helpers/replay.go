@@ -3,6 +3,8 @@ package helpers
 import (
 	"gorm.io/gorm"
 
+	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	activityrepo "grovehub/services/audit/internal/app/repository/activity/impl"
 	replayrepo "grovehub/services/audit/internal/app/repository/replay/impl"
 	"grovehub/services/audit/internal/app/services/replay"
@@ -13,8 +15,13 @@ import (
 
 // NewReplayService composes the operator's Audit-local repositories and validator.
 func NewReplayService(db *gorm.DB, source messaging.ReplaySource) replay.Service {
+	var unit coredatabase.UnitOfWork
+	if utils.IsNotNull(db) {
+		unit = coredatabase.NewUnitOfWork(db)
+	}
+
 	return replayimpl.New(
-		db,
+		unit,
 		source,
 		activityrepo.New(db),
 		replayrepo.New(db),

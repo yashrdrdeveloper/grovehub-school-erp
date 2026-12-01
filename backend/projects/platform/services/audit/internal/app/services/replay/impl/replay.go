@@ -1,8 +1,7 @@
 package impl
 
 import (
-	"gorm.io/gorm"
-
+	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/audit/internal/app/repository/activity"
 	replayrepo "grovehub/services/audit/internal/app/repository/replay"
 	"grovehub/services/audit/internal/app/services/replay"
@@ -19,8 +18,8 @@ type Service struct {
 
 var _ replay.Service = (*Service)(nil)
 
-func New(db *gorm.DB, source messaging.ReplaySource, repository activity.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) replay.Service {
+func New(unit coredatabase.UnitOfWork, source messaging.ReplaySource, repository activity.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) replay.Service {
 	return &Service{ReplayOperation: operation.New(strategy.New(
-		db, source, repository, runs, rules,
+		unit, source, repository, runs, rules,
 	))}
 }

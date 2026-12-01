@@ -7,25 +7,22 @@ import (
 
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/constants/events"
+	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
 	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/services/monitoring"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
-type deliveryProcessor interface {
-	Process(context.Context, string, messaging.Message) (string, error)
-}
-
 type consumerWorker struct {
 	logger    *slog.Logger
 	client    messaging.MessagingClient
-	processor deliveryProcessor
+	processor consumer.Consumer
 	monitor   monitoring.Monitor
 }
 
 var _ worker = (*consumerWorker)(nil)
 
-func newConsumerWorker(logger *slog.Logger, client messaging.MessagingClient, processor deliveryProcessor, monitor monitoring.Monitor) worker {
+func newConsumerWorker(logger *slog.Logger, client messaging.MessagingClient, processor consumer.Consumer, monitor monitoring.Monitor) worker {
 	return &consumerWorker{logger: logger, client: client, processor: processor, monitor: monitor}
 }
 

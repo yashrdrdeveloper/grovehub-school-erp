@@ -27,7 +27,7 @@ func New(publisher Publisher) *RecordOperation {
 }
 
 func (operation *RecordOperation) Record(ctx context.Context, activity dto.Activity) error {
-	if utils.IsNull(ctx) || ctx.Err() != nil {
+	if utils.IsNull(ctx) || ctx.Err() != nil || utils.IsNull(operation.publisher) {
 		return validator.ErrInvalidEvent
 	}
 	execution, ok := scope.From(ctx)
