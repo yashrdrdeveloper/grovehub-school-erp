@@ -11,7 +11,7 @@ import (
 // AuthorizeWorkload verifies the context-bound execution against the exact
 // resource scope and capability. It is not a credential verifier.
 func AuthorizeWorkload(ctx context.Context, target scope.Target, level scope.Level, permission string, denied coreerrors.Definition) (scope.Execution, error) {
-	if ctx == nil || ctx.Err() != nil || target.Level != level ||
+	if utils.IsNull(ctx) || ctx.Err() != nil || target.Level != level ||
 		utils.IsInvalidUUID(target.ProjectID) || scope.ValidateTarget(target) != nil ||
 		(level == scope.Tenant && utils.IsInvalidUUID(target.TenantID)) {
 		return scope.Execution{}, coreerrors.NewError(denied)

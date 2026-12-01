@@ -42,8 +42,8 @@ func New(repository repo.Repository, access session.ProtectedRouteAuthorizer, ru
 
 func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) corepipeline.Outcome[dto.Page] {
 	actor, ok := session.PrincipalFrom(ctx)
-	if !ok || utils.ValidateUUID(actor.ProjectID) != nil || actor.TenantID == "" ||
-		strategy.access == nil || strategy.repository == nil ||
+	if !ok || utils.IsInvalidUUID(actor.ProjectID) || utils.IsEmpty(actor.TenantID) ||
+		utils.IsNull(strategy.access) || utils.IsNull(strategy.repository) ||
 		strategy.access.AuthorizeProtectedRoute(ctx, constants.SearchRoute) != nil {
 		return corepipeline.Fail[dto.Page](activity.ErrForbidden)
 	}
@@ -85,7 +85,7 @@ func (strategy *Searcher) MapResponse(_ context.Context, state *flows.Search) co
 		Items:    strategy.mapper.ToResponses(rows.Items),
 		PageInfo: coresearch.NewPageResponse(state.Query, rows),
 	}
-	if rows.HasNext && len(rows.Items) > 0 {
+	if rows.HasNext && utils.IsNotEmpty(rows.Items) {
 		cursor, err := helpers.NextCursor(state.Query, state.Request.PageInfo, rows.Items[len(rows.Items)-1])
 		if err != nil {
 			return corepipeline.Fail[dto.Page](coreerrors.Wrap(definitions.Internal, err))

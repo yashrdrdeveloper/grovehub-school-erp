@@ -45,7 +45,7 @@ func (w *consumerWorker) Run(ctx context.Context) {
 		}
 
 		w.monitor.Interrupted(ctx, topic)
-		w.logger.Warn("audit subscription interrupted", "topic", topic)
+		w.logger.Warn(constants.SubscriptionInterrupted, constants.TopicAttribute, topic)
 
 		select {
 		case <-ctx.Done():
@@ -61,7 +61,7 @@ func (w *consumerWorker) process(ctx context.Context, message messaging.Message)
 	w.monitor.Delivery(ctx, events.ActivityTopic, outcome, time.Since(started), err)
 
 	if err != nil {
-		w.logger.Warn("audit event not persisted", "topic", events.ActivityTopic)
+		w.logger.Warn(constants.EventNotPersisted, constants.TopicAttribute, events.ActivityTopic)
 	}
 
 	return err

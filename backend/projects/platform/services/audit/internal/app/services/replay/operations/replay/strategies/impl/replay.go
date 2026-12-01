@@ -9,6 +9,7 @@ import (
 	coreannotation "grovehub/libs/core/annotation"
 	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/entity"
@@ -38,8 +39,8 @@ func New(db *gorm.DB, source messaging.ReplaySource, activities activity.Reposit
 }
 
 func (strategy *Replayer) Prepare(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
-	if ctx == nil || strategy.db == nil || strategy.source == nil ||
-		strategy.activities == nil || strategy.runs == nil || coredatabase.TransactionActive(ctx) {
+	if utils.IsNull(ctx) || utils.IsNull(strategy.db) || utils.IsNull(strategy.source) ||
+		utils.IsNull(strategy.activities) || utils.IsNull(strategy.runs) || utils.IsNull(strategy.validator) || coredatabase.TransactionActive(ctx) {
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
 	validated, err := coreannotation.Process(state.Request, strategy.validator.ReplayRules())

@@ -6,6 +6,7 @@ import (
 
 	"go.opentelemetry.io/otel/metric"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/services/monitoring"
 )
 
@@ -49,7 +50,7 @@ func (monitor *monitor) Close() {
 	}
 	monitor.closed = true
 	monitor.mu.Unlock()
-	if monitor.registration != nil {
+	if utils.IsNotNull(monitor.registration) {
 		_ = monitor.registration.Unregister()
 	}
 }

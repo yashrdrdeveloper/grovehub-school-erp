@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coreerrors "grovehub/libs/core/errors"
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
@@ -28,12 +29,12 @@ func New(logger *slog.Logger, db *gorm.DB, client messaging.MessagingClient, acc
 }
 
 func (b *builder) Build() (bootstrap.Runtime, error) {
-	if b.db == nil || b.db.Config == nil || b.db.Statement == nil || b.messaging == nil || b.access == nil {
+	if utils.IsNull(b.db) || utils.IsNull(b.db.Config) || utils.IsNull(b.db.Statement) || utils.IsNull(b.messaging) || utils.IsNull(b.access) {
 		return nil, coreerrors.NewError(constants.DependenciesRequired)
 	}
 
 	logger := b.logger
-	if logger == nil {
+	if utils.IsNull(logger) {
 		logger = slog.Default()
 	}
 

@@ -1,8 +1,6 @@
 package versioned
 
 import (
-	"bytes"
-	"encoding/json"
 	"strings"
 
 	coreevents "grovehub/libs/core/events"
@@ -34,16 +32,9 @@ func Validate(kind string, raw []byte) (coreevents.Envelope[dto.Projection], err
 		}
 	}
 
-	// Canonicalize object ordering without losing integer precision.
-	var details map[string]any
-	decoder := json.NewDecoder(bytes.NewReader(data.Data))
-	decoder.UseNumber()
-	if !json.Valid(data.Data) || decoder.Decode(&details) != nil || utils.IsNull(details) {
-		return event, events.ErrInvalidEvent
-	}
-	projected, err := json.Marshal(details)
+	projected, err := canonicalize(data.Data)
 	if err != nil {
-		return event, events.ErrInvalidEvent
+		return event, err
 	}
 
 	event.Data.Data = projected

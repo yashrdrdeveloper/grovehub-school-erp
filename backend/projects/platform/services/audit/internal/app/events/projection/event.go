@@ -3,6 +3,7 @@ package projection
 import (
 	"context"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
@@ -29,7 +30,7 @@ func DeliveryType(metadata map[string]string) string {
 }
 
 func Project(ctx context.Context, kind string, raw []byte) (entity.Activity, error) {
-	if ctx == nil {
+	if utils.IsNull(ctx) {
 		return entity.Activity{}, ErrInvalidEvent
 	}
 	if err := ctx.Err(); err != nil {

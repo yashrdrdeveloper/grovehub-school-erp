@@ -18,9 +18,7 @@ func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
 
 	data := event.Data
 	if event.EventID != data.OccurrenceID || event.AggregateID != data.AssetID ||
-		(utils.IsNotEmpty(data.ActorID) && utils.IsInvalidUUID(data.ActorID)) ||
-		(utils.IsNotEmpty(data.PersonID) && utils.IsInvalidUUID(data.PersonID)) ||
-		(utils.IsNotEmpty(data.SubjectAccountID) && utils.IsInvalidUUID(data.SubjectAccountID)) ||
+		!validOptionalIDs(data.ActorID, data.PersonID, data.SubjectAccountID) ||
 		data.AssetVersion < 0 || !helpers.ValidTenantID(data.TenantID) ||
 		data.OccurredAt.IsZero() || !event.OccurredAt.Equal(data.OccurredAt) ||
 		!helpers.ValidSource(data.Source) ||
@@ -34,4 +32,14 @@ func Occurrence(raw []byte) (coreevents.Envelope[client.Activity], error) {
 	}
 
 	return event, nil
+}
+
+func validOptionalIDs(values ...string) bool {
+	for _, value := range values {
+		if utils.IsNotEmpty(value) && utils.IsInvalidUUID(value) {
+			return false
+		}
+	}
+
+	return true
 }

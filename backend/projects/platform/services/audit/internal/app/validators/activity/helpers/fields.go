@@ -18,17 +18,17 @@ func sortFields() map[string]coresearch.CursorValueValidator {
 }
 
 func filterFields() map[string]coresearch.FieldSpec {
-	fields := map[string]coresearch.FieldSpec{}
+	specs := map[string]coresearch.FieldSpec{}
 
 	for _, field := range []string{fields.AuditID, fields.AssetID, fields.ActorID, fields.PersonID, fields.SubjectAccountID, fields.OccurrenceID} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.EqualityOperators(), Normalizer: NormalizeID}
+		specs[field] = coresearch.FieldSpec{Operators: coresearch.EqualityOperators(), Normalizer: NormalizeID}
 	}
 	for _, field := range []string{fields.AssetType, fields.AuditType, fields.Source, fields.Operation} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.TextOperators(), Normalizer: NormalizeText}
+		specs[field] = coresearch.FieldSpec{Operators: coresearch.TextOperators(), Normalizer: NormalizeText}
 	}
 	for _, field := range []string{fields.OccurredAt, fields.IngestedAt} {
-		fields[field] = coresearch.FieldSpec{Operators: coresearch.TimeOperators(), Normalizer: NormalizeTime}
+		specs[field] = coresearch.FieldSpec{Operators: coresearch.TimeOperators(), Normalizer: NormalizeTime}
 	}
 
-	return fields
+	return specs
 }

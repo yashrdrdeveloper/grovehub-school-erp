@@ -3,6 +3,7 @@ package impl
 import (
 	"time"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/services/monitoring/constants"
 )
 
@@ -20,7 +21,7 @@ func (monitor *monitor) Ready() bool {
 }
 
 func (monitor *monitor) readyLocked(now time.Time) bool {
-	if monitor.closed || !monitor.dependenciesReady || monitor.probedAt.IsZero() || now.Sub(monitor.probedAt) > constants.ProbeMaxAge || len(monitor.topics) == 0 {
+	if monitor.closed || !monitor.dependenciesReady || monitor.probedAt.IsZero() || now.Sub(monitor.probedAt) > constants.ProbeMaxAge || utils.IsEmpty(monitor.topics) {
 		return false
 	}
 	for _, state := range monitor.topics {

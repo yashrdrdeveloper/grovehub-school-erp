@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/authorization"
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
@@ -26,15 +27,14 @@ func newActivityController(service activityservice.Service) protected.ActivityCo
 // RegisterHTTP composes protected and independently authorized restricted routes.
 // The audit database must already be migrated; runtime never creates tables.
 func RegisterHTTP(mux, ownedMux *http.ServeMux, runtime bootstrap.Runtime, db *gorm.DB, verifier authorization.Verifier) error {
-	if mux == nil || ownedMux == nil || mux == ownedMux || runtime == nil || db == nil || db.Config == nil || db.Statement == nil || verifier == nil {
+	if utils.IsNull(mux) || utils.IsNull(ownedMux) || mux == ownedMux || utils.IsNull(runtime) || utils.IsNull(db) || utils.IsNull(db.Config) || utils.IsNull(db.Statement) || utils.IsNull(verifier) {
 		return errors.New(constants.ScopedDependenciesRequired)
 	}
 	repositories := newRestrictedRepositories(db)
-	if err := repositories.receipt.Check(); err != nil {
-		return err
-	}
-	if err := repositories.projectActivity.Check(); err != nil {
-		return err
+	for _, check := range []func() error{repositories.receipt.Check, repositories.projectActivity.Check} {
+		if err := check(); err != nil {
+			return err
+		}
 	}
 
 	controllers := newRestrictedControllers(repositories, verifier)

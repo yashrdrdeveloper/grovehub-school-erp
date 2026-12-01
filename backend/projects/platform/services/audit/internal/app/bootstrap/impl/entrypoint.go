@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coreerrors "grovehub/libs/core/errors"
+	"grovehub/libs/core/utils"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
@@ -26,7 +27,7 @@ func NewServiceBootstrap() bootstrap.Service {
 }
 
 func runMigration(ctx context.Context, db *gorm.DB) error {
-	if db == nil {
+	if utils.IsNull(db) {
 		return coreerrors.NewError(constants.DatabaseRequired)
 	}
 	sqlDB, err := db.DB()

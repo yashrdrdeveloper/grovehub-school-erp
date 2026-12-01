@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	constants "grovehub/services/audit/internal/app/constants/delivery"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/flows"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies"
@@ -61,7 +62,7 @@ func (strategy *Processor) Persist(ctx context.Context, state *flows.Process) co
 
 func (strategy *Processor) reject(ctx context.Context, state *flows.Process, outcome, reason string, original error) corepipeline.Outcome[string] {
 	state.Outcome = outcome
-	if strategy.rejected == nil {
+	if utils.IsNull(strategy.rejected) {
 		return corepipeline.Fail[string](original)
 	}
 	if err := strategy.rejected.Record(ctx, state.EventType, state.Message.Payload, reason); err != nil {

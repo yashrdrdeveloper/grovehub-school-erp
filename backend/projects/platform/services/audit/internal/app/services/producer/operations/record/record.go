@@ -27,7 +27,7 @@ func New(publisher Publisher) *RecordOperation {
 }
 
 func (operation *RecordOperation) Record(ctx context.Context, activity dto.Activity) error {
-	if ctx == nil || ctx.Err() != nil {
+	if utils.IsNull(ctx) || ctx.Err() != nil {
 		return validator.ErrInvalidEvent
 	}
 	execution, ok := scope.From(ctx)
@@ -37,7 +37,7 @@ func (operation *RecordOperation) Record(ctx context.Context, activity dto.Activ
 		return validator.ErrInvalidEvent
 	}
 
-	if activity.AssetVersion > 0 && activity.OccurrenceID == "" {
+	if activity.AssetVersion > 0 && utils.IsEmpty(activity.OccurrenceID) {
 		activity.OccurrenceID = identity.VersionEventID(execution.Target.ProjectID, activity)
 	}
 
