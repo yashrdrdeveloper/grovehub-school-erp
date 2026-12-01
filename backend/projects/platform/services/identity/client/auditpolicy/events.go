@@ -1,6 +1,7 @@
 package auditpolicy
 
 import (
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
 	"grovehub/services/identity/internal/app/events/producers/invitation"
 )
@@ -33,14 +34,14 @@ func validateInvitation(data invitation.Delivery) bool {
 
 	switch data.Operation {
 	case "QUEUED":
-		return data.Attempt == 0 && data.Reason == "" && data.NextAttemptAt == nil
+		return data.Attempt == 0 && utils.IsEmpty(data.Reason) && data.NextAttemptAt == nil
 	case "CLAIMED", "DELIVERED":
-		return data.Attempt >= 1 && data.Reason == "" && data.NextAttemptAt == nil
+		return data.Attempt >= 1 && utils.IsEmpty(data.Reason) && data.NextAttemptAt == nil
 	case "SUPPRESSED":
 		return data.Attempt >= 1 && data.NextAttemptAt == nil &&
-			(data.Reason == "INVALID_PROOF" || data.Reason == "ACCOUNT_INELIGIBLE" || data.Reason == "DELIVERY_UNCERTAIN")
+			(utils.IsEqual(data.Reason, "INVALID_PROOF") || utils.IsEqual(data.Reason, "ACCOUNT_INELIGIBLE") || utils.IsEqual(data.Reason, "DELIVERY_UNCERTAIN"))
 	case "RETRY_SCHEDULED":
-		return data.Attempt >= 1 && data.Reason == "DELIVERY_FAILED" &&
+		return data.Attempt >= 1 && utils.IsEqual(data.Reason, "DELIVERY_FAILED") &&
 			data.NextAttemptAt != nil && !data.NextAttemptAt.IsZero()
 	default:
 		return false
