@@ -6,8 +6,8 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
-	processconstants "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/constants"
 	constants "grovehub/services/audit/internal/app/constants/delivery"
+	processconstants "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/constants"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/flows"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies"
 	"grovehub/services/audit/internal/app/events/projection"

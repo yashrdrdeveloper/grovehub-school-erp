@@ -18,6 +18,9 @@ case "${scope}" in
   platform-library)
     path="${PLATFORM_LIB_DIR}"
     ;;
+  audit)
+    path="${BACKEND_DIR}/services/audit"
+    ;;
   integration)
     path="${BACKEND_DIR}/services/integration"
     ;;
@@ -28,7 +31,7 @@ case "${scope}" in
     path="${BACKEND_DIR}/services/foundation/internal/app/repository"
     ;;
   *)
-    die "Unsupported format scope: ${scope}. Expected all, core, platform-library, foundation, foundation-repository, or integration."
+    die "Unsupported format scope: ${scope}. Expected all, core, platform-library, foundation, foundation-repository, audit, or integration."
     ;;
 esac
 

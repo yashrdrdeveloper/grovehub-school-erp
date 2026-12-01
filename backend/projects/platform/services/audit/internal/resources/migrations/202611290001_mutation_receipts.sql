@@ -19,9 +19,9 @@ CREATE TRIGGER mutation_receipts_no_truncate BEFORE TRUNCATE ON audit.mutation_r
 FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
 -- +goose Down
 -- +goose StatementBegin
-DO $
+DO $$
 BEGIN
     RAISE EXCEPTION 'mutation receipt history must be preserved';
 END;
-$;
+$$;
 -- +goose StatementEnd

@@ -38,3 +38,7 @@ The bootstrap registers `audit-storage` and `audit-replay`. Storage inspection u
 Run the Audit migration before starting runtime or restricted routes. Do not commit generated code; regenerate the owning platform annotation overlay before compilation. Unit and integration suites remain separated under `internal/resources/tests/`. Integration verification requires disposable PostgreSQL. The old per-event topics and unscoped payloads are not supported; reset only disposable development data when necessary.
 
 Project-specific routes, deployment credentials and business rules belong to their owning projects, not this platform service.
+
+## Phase 2 verification
+
+Use `make backend-format FORMAT_SCOPE=audit` for the Audit-only project formatter and `bash scripts/backend/format.sh audit --check` for its lint mode. The Phase 2 Audit architecture workflow checks tracked Audit Go files with gofmt and generates the shared annotation overlay, then compiles Audit packages independently of the platform executable. Formatting differences are attached as a patch for review; the workflow never pushes source changes. Unit and integration test execution and coverage improvements are separate follow-up work.
