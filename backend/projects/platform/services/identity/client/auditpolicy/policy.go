@@ -2,6 +2,7 @@
 package auditpolicy
 
 import (
+	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
 )
 
@@ -29,23 +30,23 @@ func Policy() producer.Policy {
 }
 
 func subjectAccount(data producer.Activity) string {
-	if data.Source == Source && data.AssetType == AssetAccount {
+	if utils.IsEqual(data.Source, Source) && utils.IsEqual(data.AssetType, AssetAccount) {
 		return data.AssetID
 	}
 	return ""
 }
 
 func ValidateActivity(data producer.Activity) bool {
-	if data.Source != Source {
+	if utils.IsNotEqual(data.Source, Source) {
 		return false
 	}
-	if data.AssetType != AssetAccount || data.AssetVersion != 0 || data.PersonID != "" {
+	if utils.IsNotEqual(data.AssetType, AssetAccount) || data.AssetVersion != 0 || utils.IsNotEmpty(data.PersonID) {
 		return false
 	}
-	if data.Operation == LoginFailed {
-		return data.ActorID == ""
+	if utils.IsEqual(data.Operation, LoginFailed) {
+		return utils.IsEmpty(data.ActorID)
 	}
-	if data.ActorID != data.AssetID {
+	if utils.IsNotEqual(data.ActorID, data.AssetID) {
 		return false
 	}
 	switch data.Operation {
