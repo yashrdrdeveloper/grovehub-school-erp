@@ -6,10 +6,10 @@ import (
 )
 
 const (
-	Source = "foundation"
+	Source      = "foundation"
 	AssetPerson = "PERSON"
-	Created = "CREATED"
-	Updated = "UPDATED"
+	Created     = "CREATED"
+	Updated     = "UPDATED"
 	Deactivated = "DEACTIVATED"
 )
 

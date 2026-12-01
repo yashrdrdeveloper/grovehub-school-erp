@@ -1,7 +1,7 @@
 package constants
 
 const (
-	Dialect = "postgres"
+	Dialect    = "postgres"
 	StateTable = "foundation_schema_state"
-	Directory = "migrations"
+	Directory  = "migrations"
 )

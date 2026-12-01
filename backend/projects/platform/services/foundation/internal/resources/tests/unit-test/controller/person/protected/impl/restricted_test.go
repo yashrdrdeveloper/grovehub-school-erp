@@ -13,11 +13,14 @@ import (
 
 type recordingPersonController struct{ calls int }
 
-func (c *recordingPersonController) respond(w http.ResponseWriter) { c.calls++; w.WriteHeader(http.StatusNoContent) }
-func (c *recordingPersonController) Create(w http.ResponseWriter, _ *http.Request) { c.respond(w) }
-func (c *recordingPersonController) GetByGID(w http.ResponseWriter, _ *http.Request) { c.respond(w) }
-func (c *recordingPersonController) Update(w http.ResponseWriter, _ *http.Request) { c.respond(w) }
-func (c *recordingPersonController) Search(w http.ResponseWriter, _ *http.Request) { c.respond(w) }
+func (c *recordingPersonController) respond(w http.ResponseWriter) {
+	c.calls++
+	w.WriteHeader(http.StatusNoContent)
+}
+func (c *recordingPersonController) Create(w http.ResponseWriter, _ *http.Request)     { c.respond(w) }
+func (c *recordingPersonController) GetByGID(w http.ResponseWriter, _ *http.Request)   { c.respond(w) }
+func (c *recordingPersonController) Update(w http.ResponseWriter, _ *http.Request)     { c.respond(w) }
+func (c *recordingPersonController) Search(w http.ResponseWriter, _ *http.Request)     { c.respond(w) }
 func (c *recordingPersonController) Deactivate(w http.ResponseWriter, _ *http.Request) { c.respond(w) }
 
 func TestRestrictedPersonController(t *testing.T) {
@@ -25,7 +28,7 @@ func TestRestrictedPersonController(t *testing.T) {
 	guard := impl.Restrict(next)
 	for _, tc := range []struct {
 		capability string
-		invoke func(protected.PersonController, http.ResponseWriter, *http.Request)
+		invoke     func(protected.PersonController, http.ResponseWriter, *http.Request)
 	}{
 		{"foundation.persons.create", protected.PersonController.Create},
 		{"foundation.persons.get", protected.PersonController.GetByGID},
@@ -54,17 +57,27 @@ func TestRestrictedPersonController(t *testing.T) {
 					capability = "foundation.other"
 				}
 				ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{Target: target, Capability: capability, PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload"})
-				if err != nil { t.Fatal(err) }
+				if err != nil {
+					t.Fatal(err)
+				}
 				check(ctx, http.StatusForbidden)
 			}
 			system, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{Target: scope.Target{Level: scope.Platform}, Capability: tc.capability, PrincipalType: scope.System, PrincipalID: "worker"})
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			check(system, http.StatusForbidden)
-			if next.calls != start { t.Fatal("denied request reached controller") }
+			if next.calls != start {
+				t.Fatal("denied request reached controller")
+			}
 			verified, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{Target: scope.Target{Level: scope.Platform}, Capability: tc.capability, PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload"})
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			check(verified, http.StatusNoContent)
-			if next.calls != start+1 { t.Fatal("allowed request did not reach controller") }
+			if next.calls != start+1 {
+				t.Fatal("allowed request did not reach controller")
+			}
 		})
 	}
 }

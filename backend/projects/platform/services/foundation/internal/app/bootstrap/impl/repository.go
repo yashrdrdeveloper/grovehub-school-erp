@@ -16,16 +16,16 @@ import (
 )
 
 type repositories struct {
-	persons person.PersonRepository
-	contacts contact.ContactRepository
+	persons    person.PersonRepository
+	contacts   contact.ContactRepository
 	unitOfWork coredatabase.UnitOfWork
-	schema contracts.SchemaChecks
+	schema     contracts.SchemaChecks
 }
 
 func newRepositories(db *gorm.DB) repositories {
 	return repositories{
-		persons: personimpl.NewPersonRepository(db),
-		contacts: contactimpl.NewContactRepository(db),
+		persons:    personimpl.NewPersonRepository(db),
+		contacts:   contactimpl.NewContactRepository(db),
 		unitOfWork: coredatabase.NewUnitOfWork(db),
 		schema: contracts.SchemaChecks{
 			constants.PersonSchema: {

@@ -14,4 +14,3 @@ type Service = bootstrap.Service
 func Bootstrap() Service {
 	return bootstrapimpl.NewServiceBootstrap()
 }
-

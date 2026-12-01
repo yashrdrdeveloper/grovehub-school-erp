@@ -10,7 +10,7 @@ import (
 )
 
 type services struct {
-	person person.PersonService
+	person    person.PersonService
 	validator validator.PersonValidator
 }
 
