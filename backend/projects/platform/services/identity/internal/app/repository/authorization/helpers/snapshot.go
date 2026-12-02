@@ -38,18 +38,18 @@ ORDER BY r.role_id, p.code`
 
 // Null columns represent missing joins; absence is never treated as active.
 type SnapshotRow struct {
-	AccountID string
-	TenantID string
-	AccountStatus entity.AccountStatus
-	RoleID *string
-	RoleTenantID *string
-	RoleStatus *string
-	PermissionCode *permission.Code
-	PermissionActive *bool
+	AccountID           string
+	TenantID            string
+	AccountStatus       entity.AccountStatus
+	RoleID              *string
+	RoleTenantID        *string
+	RoleStatus          *string
+	PermissionCode      *permission.Code
+	PermissionActive    *bool
 	PermissionProjectID *string
-	FeatureCode *feature.Code
-	FeatureActive *bool
-	FeatureEnabled *bool
+	FeatureCode         *feature.Code
+	FeatureActive       *bool
+	FeatureEnabled      *bool
 }
 
 func HydrateSnapshot(rows []SnapshotRow) (authorizationrepo.Snapshot, error) {
@@ -58,11 +58,11 @@ func HydrateSnapshot(rows []SnapshotRow) (authorizationrepo.Snapshot, error) {
 	}
 	first := rows[0]
 	snapshot := authorizationrepo.Snapshot{
-		AccountID: first.AccountID,
-		TenantID: first.TenantID,
-		Status: first.AccountStatus,
+		AccountID:   first.AccountID,
+		TenantID:    first.TenantID,
+		Status:      first.AccountStatus,
 		Permissions: make(map[permission.Code]authorizationrepo.PermissionState),
-		Features: make(map[feature.Code]authorizationrepo.FeatureState),
+		Features:    make(map[feature.Code]authorizationrepo.FeatureState),
 	}
 	roleIndexes := make(map[string]int)
 	for _, row := range rows {

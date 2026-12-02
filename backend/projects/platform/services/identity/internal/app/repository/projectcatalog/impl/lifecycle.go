@@ -15,7 +15,7 @@ import (
 )
 
 type lifecycle struct {
-	db *gorm.DB
+	db     *gorm.DB
 	lookup session.TenantStateLookup
 }
 

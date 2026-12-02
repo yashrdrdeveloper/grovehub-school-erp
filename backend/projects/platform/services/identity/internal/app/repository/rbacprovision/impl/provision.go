@@ -23,7 +23,7 @@ import (
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
 )
 
-type repository struct { db *gorm.DB }
+type repository struct{ db *gorm.DB }
 
 func New(db *gorm.DB) rbacprovision.Repository { return &repository{db: db} }
 
@@ -56,28 +56,48 @@ func validate(m rbacprovision.Manifest, operator, digest string) error {
 		}
 	}
 	for _, code := range permission.AdministratorRecoveryCapabilities() {
-		if !codes[code] { return rbacprovision.ErrInvalid }
+		if !codes[code] {
+			return rbacprovision.ErrInvalid
+		}
 	}
 	return nil
 }
 
 func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operator, digest string) (rbacprovision.Result, error) {
-	if err := validate(m, operator, digest); err != nil { return rbacprovision.Result{}, err }
-	if r.db == nil { return rbacprovision.Result{}, coredb.ErrMissingDatabase }
-	if coredb.TransactionActive(ctx) { return rbacprovision.Result{}, rbacprovision.ErrConflict }
+	if err := validate(m, operator, digest); err != nil {
+		return rbacprovision.Result{}, err
+	}
+	if r.db == nil {
+		return rbacprovision.Result{}, coredb.ErrMissingDatabase
+	}
+	if coredb.TransactionActive(ctx) {
+		return rbacprovision.Result{}, rbacprovision.ErrConflict
+	}
 	var result rbacprovision.Result
 	err := coredb.RunTransaction(ctx, r.db, func(tx context.Context) error {
 		db := coredb.TransactionDB(tx, r.db)
-		if err := db.Exec(authorityconstants.LockGlobalExclusive).Error; err != nil { return err }
-		if err := db.Exec(constants.Lock).Error; err != nil { return err }
+		if err := db.Exec(authorityconstants.LockGlobalExclusive).Error; err != nil {
+			return err
+		}
+		if err := db.Exec(constants.Lock).Error; err != nil {
+			return err
+		}
 		var existing bool
-		if err := db.Raw(constants.Existing, m.TenantID, m.TenantID, m.TenantID).Scan(&existing).Error; err != nil { return err }
-		if existing { return rbacprovision.ErrConflict }
+		if err := db.Raw(constants.Existing, m.TenantID, m.TenantID, m.TenantID).Scan(&existing).Error; err != nil {
+			return err
+		}
+		if existing {
+			return rbacprovision.ErrConflict
+		}
 		for _, a := range m.Administrators {
 			var version int64
 			row := db.Raw(constants.Account, m.TenantID, a.AccountID).Scan(&version)
-			if row.Error != nil { return row.Error }
-			if row.RowsAffected != 1 || version != a.Version { return rbacprovision.ErrConflict }
+			if row.Error != nil {
+				return row.Error
+			}
+			if row.RowsAffected != 1 || version != a.Version {
+				return rbacprovision.ErrConflict
+			}
 		}
 		// Derive initial entitlements from the reviewed platform permission manifest.
 		// Project permissions require their separate Registry-backed lifecycle.
@@ -106,35 +126,67 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 			return rbacprovision.ErrInvalid
 		}
 		for _, definition := range permission.Catalog() {
-			if !slices.Contains(m.Permissions, definition.Code) { continue }
-			if _, err := registryhelpers.RegisterPermission(db, definition); err != nil { return err }
-			if err := db.Exec(constants.ActivatePermission, definition.Code).Error; err != nil { return err }
+			if !slices.Contains(m.Permissions, definition.Code) {
+				continue
+			}
+			if _, err := registryhelpers.RegisterPermission(db, definition); err != nil {
+				return err
+			}
+			if err := db.Exec(constants.ActivatePermission, definition.Code).Error; err != nil {
+				return err
+			}
 		}
 		ids, err := rolehelpers.ResolvePermissionIDs(db, m.Permissions)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		roleID, err := coreid.NewUUIDv7()
-		if err != nil { return err }
-		if err := db.Exec(constants.Role, roleID, m.TenantID, operator, operator).Error; err != nil { return err }
-		if err := db.Exec(constants.Persona, m.TenantID, roleID).Error; err != nil { return err }
+		if err != nil {
+			return err
+		}
+		if err := db.Exec(constants.Role, roleID, m.TenantID, operator, operator).Error; err != nil {
+			return err
+		}
+		if err := db.Exec(constants.Persona, m.TenantID, roleID).Error; err != nil {
+			return err
+		}
 		for _, id := range ids {
-			if err := db.Exec(constants.Grant, m.TenantID, roleID, id, operator).Error; err != nil { return err }
+			if err := db.Exec(constants.Grant, m.TenantID, roleID, id, operator).Error; err != nil {
+				return err
+			}
 		}
 		for _, a := range m.Administrators {
-			if err := db.Exec(constants.Assignment, m.TenantID, a.AccountID, roleID, operator).Error; err != nil { return err }
+			if err := db.Exec(constants.Assignment, m.TenantID, a.AccountID, roleID, operator).Error; err != nil {
+				return err
+			}
 			update := db.Exec(constants.Advance, m.TenantID, a.AccountID, a.Version)
-			if update.Error != nil { return update.Error }
-			if update.RowsAffected != 1 { return rbacprovision.ErrConflict }
+			if update.Error != nil {
+				return update.Error
+			}
+			if update.RowsAffected != 1 {
+				return rbacprovision.ErrConflict
+			}
 		}
 		count, err := authorityimpl.NewAdministratorReader(r.db).Count(tx, m.TenantID)
-		if err != nil { return err }
-		if count != int64(len(m.Administrators)) { return rbacprovision.ErrInvalid }
+		if err != nil {
+			return err
+		}
+		if count != int64(len(m.Administrators)) {
+			return rbacprovision.ErrInvalid
+		}
 		receiptID, err := coreid.NewUUIDv7()
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		result = rbacprovision.Result{ReceiptID: receiptID, RoleID: roleID, Administrators: len(m.Administrators), Permissions: len(ids)}
 		payload, err := json.Marshal(result)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		return db.Exec(constants.Receipt, receiptID, m.TenantID, operator, digest, string(payload)).Error
 	})
-	if err != nil { return rbacprovision.Result{}, err }
+	if err != nil {
+		return rbacprovision.Result{}, err
+	}
 	return result, nil
 }

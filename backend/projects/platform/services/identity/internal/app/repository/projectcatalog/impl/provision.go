@@ -12,9 +12,9 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/constants/permission"
+	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	"grovehub/services/identity/internal/app/repository/authorization"
 	authimpl "grovehub/services/identity/internal/app/repository/authorization/impl"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
@@ -23,7 +23,7 @@ import (
 )
 
 type provisioner struct {
-	db *gorm.DB
+	db     *gorm.DB
 	lookup session.TenantStateLookup
 }
 
@@ -163,7 +163,7 @@ func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, reque
 		}
 	}
 	var counts struct {
-		PrimaryCount int
+		PrimaryCount   int
 		SecondaryCount int
 	}
 	if err := db.Raw(constants.AssignmentCounts, request.TenantID, request.AccountID).Scan(&counts).Error; err != nil {

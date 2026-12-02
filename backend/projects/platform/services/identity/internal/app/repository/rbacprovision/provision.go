@@ -12,20 +12,20 @@ var ErrConflict = errors.New("tenant RBAC already initialized or account version
 
 type Administrator struct {
 	AccountID string `json:"accountId"`
-	Version int64 `json:"version"`
+	Version   int64  `json:"version"`
 }
 
 type Manifest struct {
-	TenantID string `json:"tenantId"`
-	Administrators []Administrator `json:"administrators"`
-	Permissions []permission.Code `json:"permissions"`
+	TenantID       string            `json:"tenantId"`
+	Administrators []Administrator   `json:"administrators"`
+	Permissions    []permission.Code `json:"permissions"`
 }
 
 type Result struct {
-	ReceiptID string `json:"receiptId"`
-	RoleID string `json:"roleId"`
-	Administrators int `json:"administrators"`
-	Permissions int `json:"permissions"`
+	ReceiptID      string `json:"receiptId"`
+	RoleID         string `json:"roleId"`
+	Administrators int    `json:"administrators"`
+	Permissions    int    `json:"permissions"`
 }
 
 type Repository interface {

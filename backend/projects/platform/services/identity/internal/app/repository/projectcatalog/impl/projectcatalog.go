@@ -24,9 +24,9 @@ func New(db *gorm.DB) repo.Repository {
 }
 
 type definition struct {
-	ID string
-	Module string
-	Name string
+	ID        string
+	Module    string
+	Name      string
 	FeatureID string
 }
 

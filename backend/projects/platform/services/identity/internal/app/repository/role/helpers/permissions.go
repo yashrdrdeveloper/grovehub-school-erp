@@ -43,7 +43,7 @@ func NormalizePermissionUpdate(update role.DraftPermissionUpdate) (role.DraftPer
 }
 
 type registeredPermission struct {
-	ProjectID string
+	ProjectID   string
 	ID          string
 	Module      string
 	FeatureCode string

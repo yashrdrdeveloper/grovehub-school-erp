@@ -9,7 +9,7 @@ import (
 
 var (
 	ErrInvalidPermissions = errors.New("invalid or unavailable role permission set")
-	ErrLiveRole          = errors.New("role is active or assigned; approved authority execution required")
+	ErrLiveRole           = errors.New("role is active or assigned; approved authority execution required")
 )
 
 type DraftPermissionUpdate struct {

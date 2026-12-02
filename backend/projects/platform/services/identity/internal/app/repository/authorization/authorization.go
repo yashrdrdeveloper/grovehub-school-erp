@@ -6,8 +6,8 @@ import (
 )
 
 var (
-	ErrScopeRequired = errors.New("authorization snapshot requires tenant and account scope")
-	ErrNotFound = errors.New("authorization account not found")
+	ErrScopeRequired   = errors.New("authorization snapshot requires tenant and account scope")
+	ErrNotFound        = errors.New("authorization account not found")
 	ErrInvalidSnapshot = errors.New("inconsistent authorization snapshot")
 )
 

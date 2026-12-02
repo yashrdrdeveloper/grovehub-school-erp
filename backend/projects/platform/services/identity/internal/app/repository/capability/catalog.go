@@ -8,10 +8,10 @@ import (
 )
 
 type Entry struct {
-	Name string
+	Name      string
 	ProjectID string
-	Code permission.Code
-	Feature feature.Code
+	Code      permission.Code
+	Feature   feature.Code
 }
 
 type Reader interface {

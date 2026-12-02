@@ -1,20 +1,20 @@
 package impl
 
 import (
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"context"
 	"encoding/json"
 	"errors"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"strconv"
 	"time"
 
 	"github.com/google/uuid"
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
-	auditclient "grovehub/services/audit/client/producer"
-	"grovehub/services/identity/internal/app/events/producers/invitation"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/libs/platform/scope"
+	auditclient "grovehub/services/audit/client/producer"
+	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/events/producers/invitation"
 	"grovehub/services/identity/internal/app/services/security/execution"
 )
 
