@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
@@ -22,7 +23,7 @@ func New(locker authority.Locker, reader authority.AdministratorReader) authorit
 // Run keeps the check and mutation under one tenant authority lock. A failed
 // postcondition rolls back the mutation, provided the caller propagates errors.
 func (guard *Guard) Run(ctx context.Context, tenantID string, operation func(context.Context) error) error {
-	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID || operation == nil {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) || operation == nil {
 		return authority.ErrScopeRequired
 	}
 	if guard.locker == nil || guard.reader == nil {

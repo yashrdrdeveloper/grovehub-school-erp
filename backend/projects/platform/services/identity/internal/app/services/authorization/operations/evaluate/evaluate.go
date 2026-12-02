@@ -5,7 +5,8 @@ package evaluate
 import (
 	"context"
 
-	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/libs/core/utils"
+	platformsession "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -18,7 +19,7 @@ type FeatureState = authorizationrepo.FeatureState
 type Snapshot = authorizationrepo.Snapshot
 
 func Allowed(ctx context.Context, requested permission.Code, snapshot Snapshot) bool {
-	principal, verified := schoolgateway.PrincipalFrom(ctx)
+	principal, verified := platformsession.PrincipalFrom(ctx)
 	if !verified {
 		return false
 	}
@@ -28,7 +29,7 @@ func Allowed(ctx context.Context, requested permission.Code, snapshot Snapshot) 
 // AllowedFor evaluates a database-loaded identity, not a browser credential.
 // Only trusted callers may supply the subject; it never authenticates a session.
 func AllowedFor(accountID string, tenantID string, requested permission.Code, snapshot Snapshot) bool {
-	if accountID == "" || tenantID == "" || tenantID != snapshot.TenantID || accountID != snapshot.AccountID || snapshot.Status != entity.Active {
+	if utils.IsEmpty(accountID) || utils.IsEmpty(tenantID) || utils.IsNotEqual(tenantID, snapshot.TenantID) || utils.IsNotEqual(accountID, snapshot.AccountID) || utils.IsNotEqual(snapshot.Status, entity.Active) {
 		return false
 	}
 
@@ -39,7 +40,7 @@ func AllowedFor(accountID string, tenantID string, requested permission.Code, sn
 	if !permission.MatchesTenantRegistration(requested, state.Feature, state.ProjectID, snapshot.ProjectID) {
 		return false
 	}
-	if state.Feature != "" {
+	if utils.IsNotEmpty(state.Feature) {
 		entitlement, enabled := snapshot.Features[state.Feature]
 		if !enabled || !entitlement.Active || !entitlement.Enabled {
 			return false
@@ -47,11 +48,11 @@ func AllowedFor(accountID string, tenantID string, requested permission.Code, sn
 	}
 
 	for _, role := range snapshot.Roles {
-		if !role.Active || role.RoleID == "" || role.TenantID != tenantID {
+		if !role.Active || utils.IsEmpty(role.RoleID) || utils.IsNotEqual(role.TenantID, tenantID) {
 			continue
 		}
 		for _, granted := range role.Permissions {
-			if granted == requested {
+			if utils.IsEqual(granted, requested) {
 				return true
 			}
 		}

@@ -22,17 +22,17 @@ func AccountOperation(ctx context.Context, tenantID *string, capability string) 
 	// authentication request may emit only its explicitly allowed internal side effects.
 	if current, ok := scope.From(ctx); ok && current.Target.Level != scope.Platform {
 		if scope.ValidateExecution(current) != nil || tenantID == nil ||
-			utils.ValidateUUID(current.Target.ProjectID) != nil {
+			utils.IsInvalidUUID(current.Target.ProjectID) {
 			return nil, scope.ErrDenied
 		}
 		if current.Target.Level == scope.Tenant {
-			if current.Target.TenantID != *tenantID {
+			if utils.IsNotEqual(current.Target.TenantID, *tenantID) {
 				return nil, scope.ErrDenied
 			}
 			return ctx, nil
 		}
 		if current.Target.Level != scope.Project || current.PrincipalType != scope.Workload ||
-			current.CallerProjectID != current.Target.ProjectID || !authenticationSideEffect(current.Capability, capability) {
+			utils.IsNotEqual(current.CallerProjectID, current.Target.ProjectID) || !authenticationSideEffect(current.Capability, capability) {
 			return nil, scope.ErrDenied
 		}
 		// ResolveTenantState enforces same-project ownership. The result
@@ -40,7 +40,7 @@ func AccountOperation(ctx context.Context, tenantID *string, capability string) 
 	}
 	if tenantID != nil {
 		state, err := session.ResolveTenantState(ctx, *tenantID)
-		if err != nil || utils.ValidateUUID(state.ProjectID) != nil {
+		if err != nil || utils.IsInvalidUUID(state.ProjectID) {
 			return nil, scope.ErrDenied
 		}
 		target = scope.Target{Level: scope.Tenant, ProjectID: state.ProjectID, TenantID: *tenantID}
@@ -49,17 +49,4 @@ func AccountOperation(ctx context.Context, tenantID *string, capability string) 
 		Target: target, Capability: capability,
 		PrincipalType: scope.System, PrincipalID: "identity.authentication",
 	})
-}
-
-func authenticationSideEffect(source, effect string) bool {
-	switch source {
-	case "identity.auth.login":
-		return effect == "identity.authentication.audit" || effect == "identity.authentication.rejected-login"
-	case "identity.auth.reset":
-		return effect == "identity.authentication.audit"
-	case "identity.auth.setup":
-		return effect == "identity.account.setup"
-	default:
-		return false
-	}
 }
