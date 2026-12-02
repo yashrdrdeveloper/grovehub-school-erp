@@ -1,10 +1,10 @@
 package impl
 
 import (
-	"grovehub/services/identity/internal/app/events/producers/account/helpers"
-	"grovehub/services/identity/internal/app/events/producers/account/mappers"
 	"context"
 	"encoding/json"
+	"grovehub/services/identity/internal/app/events/producers/account/helpers"
+	"grovehub/services/identity/internal/app/events/producers/account/mappers"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,11 +12,11 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/account"
 	changed "grovehub/services/identity/internal/app/events/producers/account/operations/changed"
 	infrastructure "grovehub/services/infrastructure/client/messaging"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 type Producer struct {
@@ -66,9 +66,9 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 		return err
 	}
 	metadata := map[string]string{
-		eventconstants.MetadataEventID: eventID,
-		eventconstants.MetadataEventType: eventconstants.AccountChanged,
-		eventconstants.MetadataSource: eventconstants.Source,
+		eventconstants.MetadataEventID:    eventID,
+		eventconstants.MetadataEventType:  eventconstants.AccountChanged,
+		eventconstants.MetadataSource:     eventconstants.Source,
 		eventconstants.MetadataScopeLevel: string(execution.Target.Level),
 	}
 	if utils.IsNotEmpty(execution.Target.ProjectID) {
@@ -78,9 +78,9 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 		metadata[eventconstants.MetadataTenantID] = execution.Target.TenantID
 	}
 	return publisher.events.Enqueue(ctx, infrastructure.Event{
-		EventID: eventID,
-		Topic:   eventconstants.AccountChangedTopic,
-		Payload: payload,
+		EventID:  eventID,
+		Topic:    eventconstants.AccountChangedTopic,
+		Payload:  payload,
 		Metadata: metadata,
 	})
 }

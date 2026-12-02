@@ -1,22 +1,22 @@
 package impl
 
 import (
-	"grovehub/services/identity/internal/app/events/producers/approval/mappers"
 	"context"
 	"encoding/json"
 	"errors"
+	"grovehub/services/identity/internal/app/events/producers/approval/mappers"
 
 	"github.com/google/uuid"
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
-	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditclient "grovehub/services/audit/client/producer"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
+	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	producer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/events/producers/approval/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 const EventType = eventconstants.ApprovalChanged

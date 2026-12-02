@@ -1,22 +1,22 @@
 package impl
 
 import (
-	"grovehub/services/identity/internal/app/events/producers/accountmetadata/helpers"
 	"context"
 	"encoding/json"
+	"grovehub/services/identity/internal/app/events/producers/accountmetadata/helpers"
 
 	"github.com/google/uuid"
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
-	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditclient "grovehub/services/audit/client/producer"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
+	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata/operations/changed"
 	"grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/security/principal"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 const EventType = eventconstants.AccountMetadataChanged

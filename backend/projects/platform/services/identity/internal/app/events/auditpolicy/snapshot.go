@@ -7,8 +7,8 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
-	"grovehub/services/identity/internal/app/events/auditpolicy/internal/dto"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	"grovehub/services/identity/internal/app/events/auditpolicy/internal/dto"
 )
 
 func optionalID(value string) *string {

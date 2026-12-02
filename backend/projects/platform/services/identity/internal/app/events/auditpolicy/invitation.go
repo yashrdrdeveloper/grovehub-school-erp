@@ -8,8 +8,8 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
-	"grovehub/services/identity/internal/app/events/producers/invitation"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	"grovehub/services/identity/internal/app/events/producers/invitation"
 )
 
 func projectInvitation(input producer.Event) (producer.Projection, bool) {
