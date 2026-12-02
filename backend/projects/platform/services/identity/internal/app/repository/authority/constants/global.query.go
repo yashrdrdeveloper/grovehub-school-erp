@@ -10,3 +10,5 @@ UNION SELECT tenant_id FROM identity.tenant_rbac_provision_receipts
 ORDER BY tenant_id`
 
 const Bootstrapped = `SELECT EXISTS (SELECT 1 FROM identity.tenant_rbac_provision_receipts WHERE tenant_id = ?)`
+
+const LockTenant = `SELECT pg_advisory_xact_lock(hashtextextended('identity:authority:' || CAST(? AS text), 0))`

@@ -12,3 +12,12 @@ AND EXISTS (
  AND (s.required_role_id IS NULL OR s.required_role_id::text = g.role_id)
  WHERE s.tenant_id = r.tenant_id AND s.request_id = r.request_id AND s.step_number = r.current_step
 )`
+
+const (
+	RequestTable       = "identity.approval_requests AS r"
+	TenantPredicate    = "r.tenant_id = ?"
+	RequesterPredicate = "r.requester_id = ?"
+	CountProjection    = "COUNT(*)"
+	RequestProjection  = "r.*"
+	RequestPredicate   = "r.request_id = ?"
+)

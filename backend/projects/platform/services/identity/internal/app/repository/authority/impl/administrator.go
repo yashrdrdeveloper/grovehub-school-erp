@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/authority"
@@ -24,7 +25,7 @@ func NewAdministratorReader(db *gorm.DB) authority.AdministratorReader {
 }
 
 func (reader *AdministratorReader) Count(ctx context.Context, tenantID string) (int64, error) {
-	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return 0, authority.ErrScopeRequired
 	}
 	if reader.db == nil {

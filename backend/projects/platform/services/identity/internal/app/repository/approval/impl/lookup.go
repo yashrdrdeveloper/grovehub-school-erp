@@ -1,0 +1,51 @@
+package impl
+
+import (
+	"context"
+
+	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/repository/approval"
+	"grovehub/services/identity/internal/app/repository/approval/constants"
+)
+
+func (repository *Repository) FindByKey(ctx context.Context, tenantID string, requesterID string, key string) (entity.ApprovalRequest, error) {
+	var request entity.ApprovalRequest
+	result := repository.dbFor(ctx).Raw(constants.FindByKey, tenantID, requesterID, key).Scan(&request)
+	if result.Error != nil {
+		return entity.ApprovalRequest{}, result.Error
+	}
+	if result.RowsAffected != 1 {
+		return entity.ApprovalRequest{}, approval.ErrNotFound
+	}
+	return request, nil
+}
+
+func (repository *Repository) Lock(ctx context.Context, tenantID string, requestID string) (entity.ApprovalRequest, error) {
+	var request entity.ApprovalRequest
+	result := repository.dbFor(ctx).Raw(constants.LockRequest, tenantID, requestID).Scan(&request)
+	if result.Error != nil {
+		return entity.ApprovalRequest{}, result.Error
+	}
+	if result.RowsAffected != 1 {
+		return entity.ApprovalRequest{}, approval.ErrNotFound
+	}
+	return request, nil
+}
+
+func (repository *Repository) Step(ctx context.Context, tenantID string, requestID string, number int) (approval.Step, error) {
+	var step approval.Step
+	result := repository.dbFor(ctx).Raw(constants.RequestStep, tenantID, requestID, number).Scan(&step)
+	if result.Error != nil {
+		return approval.Step{}, result.Error
+	}
+	if result.RowsAffected != 1 {
+		return approval.Step{}, approval.ErrPolicy
+	}
+	return step, nil
+}
+
+func (repository *Repository) Decisions(ctx context.Context, tenantID string, requestID string) ([]approval.ReviewRecord, error) {
+	var records []approval.ReviewRecord
+	err := repository.dbFor(ctx).Raw(constants.Decisions, tenantID, requestID).Scan(&records).Error
+	return records, err
+}

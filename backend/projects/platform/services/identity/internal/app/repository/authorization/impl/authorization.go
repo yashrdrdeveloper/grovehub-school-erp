@@ -6,7 +6,9 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
+	"grovehub/services/identity/internal/app/repository/authorization/constants"
 	"grovehub/services/identity/internal/app/repository/authorization/helpers"
 	"grovehub/services/identity/internal/app/repository/ownership"
 )
@@ -22,7 +24,7 @@ func New(db *gorm.DB) authorizationrepo.Repository {
 }
 
 func (repository *Repository) LoadSnapshot(ctx context.Context, tenantID string, accountID string) (authorizationrepo.Snapshot, error) {
-	if tenantID == "" || accountID == "" {
+	if utils.IsEmpty(tenantID) || utils.IsEmpty(accountID) {
 		return authorizationrepo.Snapshot{}, authorizationrepo.ErrScopeRequired
 	}
 	if repository.db == nil {
@@ -33,7 +35,7 @@ func (repository *Repository) LoadSnapshot(ctx context.Context, tenantID string,
 		return authorizationrepo.Snapshot{}, err
 	}
 	var rows []helpers.SnapshotRow
-	result := coredatabase.TransactionDB(ctx, repository.db).Raw(helpers.SnapshotQuery, projectID, tenantID, accountID).Scan(&rows)
+	result := coredatabase.TransactionDB(ctx, repository.db).Raw(constants.SnapshotQuery, projectID, tenantID, accountID).Scan(&rows)
 	if result.Error != nil {
 		return authorizationrepo.Snapshot{}, result.Error
 	}
@@ -41,7 +43,7 @@ func (repository *Repository) LoadSnapshot(ctx context.Context, tenantID string,
 	if err != nil {
 		return authorizationrepo.Snapshot{}, err
 	}
-	if snapshot.AccountID != accountID || snapshot.TenantID != tenantID {
+	if utils.IsNotEqual(snapshot.AccountID, accountID) || utils.IsNotEqual(snapshot.TenantID, tenantID) {
 		return authorizationrepo.Snapshot{}, authorizationrepo.ErrInvalidSnapshot
 	}
 	snapshot.ProjectID = projectID

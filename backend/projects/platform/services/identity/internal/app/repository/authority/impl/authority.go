@@ -7,11 +7,10 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/authority/constants"
 )
-
-const lockTenant = `SELECT pg_advisory_xact_lock(hashtextextended('identity:authority:' || CAST(? AS text), 0))`
 
 type Locker struct {
 	db *gorm.DB
@@ -24,14 +23,14 @@ func New(db *gorm.DB) authority.Locker {
 }
 
 func (locker *Locker) Run(ctx context.Context, tenantID string, operation func(context.Context) error) error {
-	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID || operation == nil {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) || operation == nil {
 		return authority.ErrScopeRequired
 	}
 	return coredatabase.RunTransaction(ctx, locker.db, func(tx context.Context) error {
 		if err := coredatabase.TransactionDB(tx, locker.db).Exec(constants.LockGlobalShared).Error; err != nil {
 			return err
 		}
-		if err := coredatabase.TransactionDB(tx, locker.db).Exec(lockTenant, tenantID).Error; err != nil {
+		if err := coredatabase.TransactionDB(tx, locker.db).Exec(constants.LockTenant, tenantID).Error; err != nil {
 			return err
 		}
 		return operation(tx)
