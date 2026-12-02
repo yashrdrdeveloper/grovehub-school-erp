@@ -21,7 +21,7 @@ type runtime struct {
 	projectCatalog projectControllers
 	client         accountclient.Client
 	verifier       security.AccessVerifier
-	policy         *routepolicy.Policy
+	policy         routepolicy.Authorizer
 	stop           context.CancelFunc
 	done           chan struct{}
 	once           sync.Once

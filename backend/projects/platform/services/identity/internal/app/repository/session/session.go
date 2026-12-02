@@ -22,3 +22,9 @@ type Repository interface {
 	Revoke(ctx context.Context, accountID string, sessionID string) error
 	RevokeAll(ctx context.Context, accountID string) (int64, error)
 }
+
+// AccessReader supplies the two session lookups needed by the access verifier.
+type AccessReader interface {
+	FindAccess(ctx context.Context, digest string, now time.Time) (entity.Session, error)
+	FindDelegated(ctx context.Context, sessionID string, now time.Time) (entity.Session, error)
+}

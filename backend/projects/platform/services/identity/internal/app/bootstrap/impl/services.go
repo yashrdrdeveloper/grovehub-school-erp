@@ -44,7 +44,7 @@ type serviceGraph struct {
 	approvalExecutor  approval.Executor
 	account           account.Service
 	authorization     authorization.Service
-	policy            *routepolicy.Policy
+	policy            routepolicy.Authorizer
 	catalog           *catalog.Operation
 	registry          registry.Service
 	roles             role.Service

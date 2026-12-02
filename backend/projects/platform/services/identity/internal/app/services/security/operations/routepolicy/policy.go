@@ -6,22 +6,33 @@ import (
 
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
+// Authorizer is the route authorization contract used by runtime and services.
+type Authorizer interface {
+	Authorize(ctx context.Context, pattern string) error
+}
+
+// ExecutionGate guards operations that require recent, scoped authentication.
+type ExecutionGate interface {
+	Require(ctx context.Context) error
+}
+
 type Policy struct {
 	authorizer  authorization.Service
-	execution   *cutover.Gate
+	execution   ExecutionGate
 	tenantCheck platformsession.TenantCheck
 }
+
+var _ Authorizer = (*Policy)(nil)
 
 func New(authorizer authorization.Service) *Policy {
 	return NewWithExecution(authorizer, nil)
 }
 
-func NewWithExecution(authorizer authorization.Service, gate *cutover.Gate, checks ...platformsession.TenantCheck) *Policy {
+func NewWithExecution(authorizer authorization.Service, gate ExecutionGate, checks ...platformsession.TenantCheck) *Policy {
 	policy := &Policy{authorizer: authorizer, execution: gate}
 	if len(checks) == 1 {
 		policy.tenantCheck = checks[0]
@@ -56,7 +67,7 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 		return principal.ErrTenantForbidden
 	}
 	if rule.BlockedUntilCutover {
-		if policy.execution == nil {
+		if utils.IsNull(policy.execution) {
 			return authorization.ErrForbidden
 		}
 		switch pattern {

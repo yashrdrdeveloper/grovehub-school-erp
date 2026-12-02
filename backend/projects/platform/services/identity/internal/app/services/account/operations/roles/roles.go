@@ -3,6 +3,7 @@ package roles
 import (
 	"context"
 
+	"grovehub/libs/core/utils"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -12,15 +13,15 @@ import (
 
 type Operation struct {
 	reader role.CatalogReader
-	policy *routepolicy.Policy
+	policy routepolicy.Authorizer
 }
 
-func New(reader role.CatalogReader, policy *routepolicy.Policy) *Operation {
+func New(reader role.CatalogReader, policy routepolicy.Authorizer) *Operation {
 	return &Operation{reader: reader, policy: policy}
 }
 
 func (operation *Operation) Execute(ctx context.Context) ([]accountdto.Role, error) {
-	if operation.policy == nil {
+	if utils.IsNull(operation.policy) {
 		return nil, authorization.ErrUnavailable
 	}
 	if err := operation.policy.Authorize(ctx, "GET /identity/protected/accounts/roles"); err != nil {

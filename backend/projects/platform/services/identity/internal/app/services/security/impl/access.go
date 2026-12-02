@@ -14,7 +14,7 @@ import (
 
 type Verifier struct {
 	accounts accountrepo.Repository
-	sessions sessionrepo.Repository
+	sessions sessionrepo.AccessReader
 	adminIDs map[string]bool
 }
 

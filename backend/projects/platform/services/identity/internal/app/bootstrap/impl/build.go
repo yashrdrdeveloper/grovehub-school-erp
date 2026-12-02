@@ -73,7 +73,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		routes:         controllers,
 		projectCatalog: b.newProjectControllers(repositories),
 		client:         b.newClient(controllers.protectedAccount),
-		verifier:       securityimpl.New(repositories.accounts, repositories.sessions, settings.AdminIDs),
+		verifier:       securityimpl.New(repositories.accounts, repositories.sessionAccess, settings.AdminIDs),
 		policy:         services.policy,
 	}
 	module.startWorkers(services.worker)

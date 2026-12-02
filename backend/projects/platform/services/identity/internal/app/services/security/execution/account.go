@@ -6,6 +6,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
+	"grovehub/services/identity/internal/app/services/security/execution/constants"
 )
 
 // AccountOperation is used only after a stored account and the operation's
@@ -47,6 +48,6 @@ func AccountOperation(ctx context.Context, tenantID *string, capability string) 
 	}
 	return scope.WithVerifiedExecution(ctx, scope.Execution{
 		Target: target, Capability: capability,
-		PrincipalType: scope.System, PrincipalID: "identity.authentication",
+		PrincipalType: scope.System, PrincipalID: constants.AuthenticationPrincipal,
 	})
 }

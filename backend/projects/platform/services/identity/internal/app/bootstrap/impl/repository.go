@@ -45,6 +45,7 @@ type repositories struct {
 	roles            rolerepo.Repository
 	credentials      credentialrepo.Repository
 	sessions         sessionrepo.Repository
+	sessionAccess    sessionrepo.AccessReader
 	tokens           passwordtokenrepo.Repository
 	mail             invitationrepo.Repository
 	unit             coredatabase.UnitOfWork
@@ -78,6 +79,7 @@ func (b *builder) newRepository() repositories {
 		roles:            roleimpl.New(b.db),
 		credentials:      credentialimpl.New(b.db),
 		sessions:         sessionimpl.New(b.db),
+		sessionAccess:    sessionimpl.NewAccessReader(b.db),
 		tokens:           passwordtokenimpl.New(b.db),
 		mail:             invitationimpl.New(b.db, b.audit),
 		unit:             coredatabase.NewUnitOfWork(b.db),
