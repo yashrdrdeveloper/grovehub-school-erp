@@ -2,24 +2,23 @@ package impl
 
 import (
 	"context"
-	"errors"
 	"strings"
 
 	"gorm.io/gorm"
+
 	coredb "grovehub/libs/core/database"
 	coreid "grovehub/libs/core/id"
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/constants/permission"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	"grovehub/services/identity/internal/app/repository/authorization"
 	authimpl "grovehub/services/identity/internal/app/repository/authorization/impl"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
 	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
-	accountvalidator "grovehub/services/identity/internal/app/validators/accountrole"
 )
 
 type provisioner struct {
@@ -53,13 +52,13 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 	execution, _ := scope.From(ctx)
 	ctx = session.WithTenantStateLookup(ctx, r.lookup)
 	state, err := session.ResolveTenantState(ctx, request.TenantID)
-	if err != nil || !state.Active || state.ProjectID != projectID {
+	if err != nil || !state.Active || utils.IsNotEqual(state.ProjectID, projectID) {
 		return projectcatalog.ProvisionResult{}, scope.ErrDenied
 	}
 	var result projectcatalog.ProvisionResult
 	err = authorityimpl.New(r.db).Run(ctx, request.TenantID, func(tx context.Context) error {
 		current, err := session.ResolveTenantState(tx, request.TenantID)
-		if err != nil || !current.Active || current.ProjectID != projectID || current.Generation != state.Generation {
+		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || current.Generation != state.Generation {
 			return scope.ErrDenied
 		}
 		db := coredb.TransactionDB(tx, r.db)
@@ -68,7 +67,7 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 		}
 		codes := make([]permission.Code, 0, len(request.Permissions))
 		for _, code := range request.Permissions {
-			if permission.ProjectCodeOwner(code) != projectID {
+			if utils.IsNotEqual(permission.ProjectCodeOwner(code), projectID) {
 				return scope.ErrDenied
 			}
 			codes = append(codes, permission.Code(code))
@@ -136,41 +135,4 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 		return projectcatalog.ProvisionResult{}, err
 	}
 	return result, nil
-}
-
-func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, request projectcatalog.ProvisionRequest) error {
-	var version int64
-	locked := db.Raw(constants.LockAdministrator, request.TenantID, request.AccountID).Scan(&version)
-	if locked.Error != nil {
-		return locked.Error
-	}
-	if locked.RowsAffected != 1 {
-		return scope.ErrDenied
-	}
-	if version != request.AccountVersion {
-		return projectcatalog.ErrConflict
-	}
-	snapshot, err := authimpl.New(r.db).LoadSnapshot(ctx, request.TenantID, request.AccountID)
-	if errors.Is(err, authorization.ErrNotFound) {
-		return scope.ErrDenied
-	}
-	if err != nil {
-		return err
-	}
-	for _, code := range permission.AdministratorRecoveryCapabilities() {
-		if !evaluate.AllowedFor(request.AccountID, request.TenantID, code, snapshot) {
-			return scope.ErrDenied
-		}
-	}
-	var counts struct {
-		PrimaryCount   int
-		SecondaryCount int
-	}
-	if err := db.Raw(constants.AssignmentCounts, request.TenantID, request.AccountID).Scan(&counts).Error; err != nil {
-		return err
-	}
-	if counts.PrimaryCount != 1 || counts.SecondaryCount >= accountvalidator.MaxSecondaryRoles {
-		return projectcatalog.ErrConflict
-	}
-	return nil
 }

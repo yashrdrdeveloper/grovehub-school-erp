@@ -1,7 +1,7 @@
 package constants
 
 const (
-	Consume             = `
+	Consume = `
 		UPDATE identity.password_tokens
 		SET used_at = ?
 		WHERE token_hash = ?

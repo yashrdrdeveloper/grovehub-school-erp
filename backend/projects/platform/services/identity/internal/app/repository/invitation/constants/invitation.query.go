@@ -1,7 +1,7 @@
 package constants
 
 const (
-	Claim            = `
+	Claim = `
 		UPDATE identity.invitations
 		SET lease_until = ?, attempts = attempts + 1
 		WHERE id = (
@@ -16,9 +16,9 @@ const (
 		)
 		RETURNING *
 	`
-	Delivered        = "UPDATE identity.invitations SET sent_at = ?, lease_until = NULL WHERE id = ? AND sent_at IS NULL AND suppressed_at IS NULL AND lease_until IS NOT NULL RETURNING *"
-	Retry            = "UPDATE identity.invitations SET next_attempt_at = ?, lease_until = NULL WHERE id = ? AND sent_at IS NULL AND suppressed_at IS NULL AND lease_until IS NOT NULL RETURNING *"
-	LockClaim        = `
+	Delivered = "UPDATE identity.invitations SET sent_at = ?, lease_until = NULL WHERE id = ? AND sent_at IS NULL AND suppressed_at IS NULL AND lease_until IS NOT NULL RETURNING *"
+	Retry     = "UPDATE identity.invitations SET next_attempt_at = ?, lease_until = NULL WHERE id = ? AND sent_at IS NULL AND suppressed_at IS NULL AND lease_until IS NOT NULL RETURNING *"
+	LockClaim = `
 		SELECT id FROM identity.invitations
 		WHERE id = ? AND attempts = ? AND lease_until > ?
 		  AND sent_at IS NULL AND suppressed_at IS NULL
@@ -33,5 +33,5 @@ SELECT i.id::text AS delivery_id, i.account_id::text AS account_id,
 FROM identity.invitations i JOIN identity.accounts a ON a.account_id = i.account_id
 WHERE a.tenant_id = ? AND i.id > CAST(? AS uuid)
 ORDER BY i.id LIMIT ?`
-	AuditOwner       = "SELECT tenant_id FROM identity.accounts WHERE account_id = ?"
+	AuditOwner = "SELECT tenant_id FROM identity.accounts WHERE account_id = ?"
 )

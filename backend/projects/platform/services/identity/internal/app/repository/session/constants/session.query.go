@@ -21,7 +21,7 @@ const (
   WHERE a.tenant_id > ? AND s.revoked_at IS NULL
     AND s.refresh_expires_at > now()
   ORDER BY a.tenant_id LIMIT ?`
-	RevokeBefore      = `
+	RevokeBefore = `
   UPDATE identity.sessions s SET revoked_at = now(), updated_at = now()
   FROM identity.accounts a
   WHERE s.account_id = a.account_id AND a.tenant_id = ?

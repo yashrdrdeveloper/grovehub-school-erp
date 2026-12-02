@@ -1,0 +1,56 @@
+package impl
+
+import (
+	"context"
+
+	coredb "grovehub/libs/core/database"
+	"grovehub/libs/platform/scope"
+	"grovehub/services/identity/client/projectcatalog"
+	authority "grovehub/services/identity/internal/app/repository/authority/constants"
+	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
+	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
+)
+
+// Activate never assigns a role or enables a tenant entitlement.
+func (r *lifecycle) Activate(ctx context.Context, request projectcatalog.ActivationRequest) (projectcatalog.ActivationResult, error) {
+	projectID, err := prepare.OwnerFor(ctx, projectcatalog.ActivationCapability)
+	if err != nil {
+		return projectcatalog.ActivationResult{}, err
+	}
+	batch, err := prepare.Activation(projectID, request)
+	if err != nil {
+		return projectcatalog.ActivationResult{}, err
+	}
+	if r.db == nil {
+		return projectcatalog.ActivationResult{}, coredb.ErrMissingDatabase
+	}
+	if coredb.TransactionActive(ctx) {
+		return projectcatalog.ActivationResult{}, scope.ErrDenied
+	}
+	var result projectcatalog.ActivationResult
+	err = coredb.RunTransaction(ctx, r.db, func(tx context.Context) error {
+		db := coredb.TransactionDB(tx, r.db)
+		if err := db.Exec(authority.LockGlobalExclusive).Error; err != nil {
+			return err
+		}
+		for _, code := range batch.Features {
+			changed, err := activate(db, constants.ActivateFeature, constants.ActiveFeature, projectID, code)
+			if err != nil {
+				return err
+			}
+			result.FeaturesActivated += changed
+		}
+		for _, code := range batch.Permissions {
+			changed, err := activate(db, constants.ActivatePermission, constants.ActivePermission, projectID, code)
+			if err != nil {
+				return err
+			}
+			result.PermissionsActivated += changed
+		}
+		return nil
+	})
+	if err != nil {
+		return projectcatalog.ActivationResult{}, err
+	}
+	return result, nil
+}

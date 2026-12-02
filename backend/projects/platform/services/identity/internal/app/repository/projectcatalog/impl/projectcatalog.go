@@ -4,12 +4,11 @@ import (
 	"context"
 
 	"gorm.io/gorm"
+
 	coredb "grovehub/libs/core/database"
-	coreid "grovehub/libs/core/id"
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
 	repo "grovehub/services/identity/internal/app/repository/projectcatalog"
-	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
 )
 
@@ -48,53 +47,16 @@ func (r *repository) Register(ctx context.Context, request projectcatalog.Reques
 		if err := db.Exec(authority.LockGlobalShared).Error; err != nil {
 			return err
 		}
-		for _, entry := range batch.Features {
-			id, err := coreid.NewUUIDv7()
-			if err != nil {
-				return err
-			}
-			insert := db.Exec(constants.InsertFeature, id, entry.Code, entry.Module, entry.Name, projectID)
-			if insert.Error != nil {
-				return insert.Error
-			}
-			var stored definition
-			found := db.Raw(constants.FindFeature, entry.Code, projectID).Scan(&stored)
-			if found.Error != nil {
-				return found.Error
-			}
-			if found.RowsAffected != 1 || stored.ID == "" || stored.Module != entry.Module || stored.Name != entry.Name {
-				return projectcatalog.ErrConflict
-			}
-			result.FeaturesCreated += int(insert.RowsAffected)
+		features, err := registerFeatures(db, projectID, batch.Features)
+		if err != nil {
+			return err
 		}
-		for _, entry := range batch.Permissions {
-			var feature definition
-			found := db.Raw(constants.FindFeature, entry.FeatureCode, projectID).Scan(&feature)
-			if found.Error != nil {
-				return found.Error
-			}
-			if found.RowsAffected != 1 || feature.ID == "" || feature.Module != entry.Module {
-				return projectcatalog.ErrConflict
-			}
-			id, err := coreid.NewUUIDv7()
-			if err != nil {
-				return err
-			}
-			insert := db.Exec(constants.InsertPermission, id, entry.Code, entry.Module, entry.Name, feature.ID, projectID)
-			if insert.Error != nil {
-				return insert.Error
-			}
-			var stored definition
-			found = db.Raw(constants.FindPermission, entry.Code, projectID).Scan(&stored)
-			if found.Error != nil {
-				return found.Error
-			}
-			if found.RowsAffected != 1 || stored.ID == "" || stored.Module != entry.Module ||
-				stored.Name != entry.Name || stored.FeatureID != feature.ID {
-				return projectcatalog.ErrConflict
-			}
-			result.PermissionsCreated += int(insert.RowsAffected)
+		permissions, err := registerPermissions(db, projectID, batch.Permissions)
+		if err != nil {
+			return err
 		}
+		result.FeaturesCreated = features
+		result.PermissionsCreated = permissions
 		return nil
 	})
 	if err != nil {
