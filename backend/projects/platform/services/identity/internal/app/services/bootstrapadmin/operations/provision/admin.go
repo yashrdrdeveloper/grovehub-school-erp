@@ -19,8 +19,8 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreid "grovehub/libs/core/id"
-	passwords "grovehub/services/identity/internal/app/services/credential/helpers"
 	authorityconstants "grovehub/services/identity/internal/app/repository/authority/constants"
+	passwords "grovehub/services/identity/internal/app/services/credential/helpers"
 )
 
 // Run is a privileged operator entrypoint, never an HTTP handler.

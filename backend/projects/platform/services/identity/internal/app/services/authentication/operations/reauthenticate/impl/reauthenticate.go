@@ -2,16 +2,16 @@ package impl
 
 import (
 	"context"
-	auth "grovehub/services/identity/internal/app/services/authentication"
-	"time"
-	"grovehub/services/identity/internal/app/services/security/principal"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
-	credential "grovehub/services/identity/internal/app/services/credential"
+	auth "grovehub/services/identity/internal/app/services/authentication"
 	reauthenticate "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate"
+	credential "grovehub/services/identity/internal/app/services/credential"
+	"grovehub/services/identity/internal/app/services/security/principal"
+	"time"
 )
 
 type Service struct {
-	sessions sessionrepo.Repository
+	sessions   sessionrepo.Repository
 	credential credential.Service
 }
 

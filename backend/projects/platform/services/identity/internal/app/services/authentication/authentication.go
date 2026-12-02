@@ -8,23 +8,23 @@ import (
 )
 
 type Cookies struct {
-	Access string
+	Access  string
 	Refresh string
 }
 
 type SessionResult struct {
-	Data authdto.LoginResult
+	Data    authdto.LoginResult
 	Cookies Cookies
 }
 
 type RefreshResult struct {
-	Data authdto.RefreshResult
+	Data    authdto.RefreshResult
 	Cookies Cookies
 }
 
 type Grant struct {
 	Secret string
-	Data authdto.GrantResult
+	Data   authdto.GrantResult
 }
 
 // Service owns the complete authentication use-case surface.

@@ -2,7 +2,7 @@ package refresh
 
 import (
 	"context"
- schoolgateway "grovehub/libs/platform/session"
+	schoolgateway "grovehub/libs/platform/session"
 	"time"
 
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
@@ -41,9 +41,13 @@ func (operation *RefreshOperation) Execute(ctx context.Context, token string) (a
 		return auth.RefreshResult{}, auth.ErrInvalidRefreshToken
 	}
 
-	tenant:=""
-	if account.TenantID!=nil{tenant=*account.TenantID}
-	if schoolgateway.CheckTenantSession(ctx,tenant,session.SessionGeneration)!=nil{return auth.RefreshResult{},auth.ErrInvalidRefreshToken}
+	tenant := ""
+	if account.TenantID != nil {
+		tenant = *account.TenantID
+	}
+	if schoolgateway.CheckTenantSession(ctx, tenant, session.SessionGeneration) != nil {
+		return auth.RefreshResult{}, auth.ErrInvalidRefreshToken
+	}
 
 	access, err := secrets.NewSecret(32)
 	if err != nil {

@@ -2,9 +2,9 @@ package impl
 
 import (
 	"context"
-	"grovehub/services/identity/internal/app/services/security/principal"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	logout "grovehub/services/identity/internal/app/services/authentication/operations/logout"
+	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 type Service struct {

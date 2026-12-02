@@ -2,10 +2,10 @@ package impl
 
 import (
 	"context"
-	"grovehub/services/identity/internal/app/services/security/principal"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	sessions "grovehub/services/identity/internal/app/services/authentication/operations/sessions"
+	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 type Service struct {
@@ -31,11 +31,11 @@ func (op *Service) Execute(ctx context.Context) (authdto.SessionsResult, error) 
 	items := make([]authdto.SessionSummary, 0, len(sessions))
 	for _, session := range sessions {
 		items = append(items, authdto.SessionSummary{
-			SessionID: session.SessionID,
-			Current: session.SessionID == actor.SessionID,
-			CreatedAt: session.CreatedAt,
+			SessionID:    session.SessionID,
+			Current:      session.SessionID == actor.SessionID,
+			CreatedAt:    session.CreatedAt,
 			LastActiveAt: session.LastActiveAt,
-			ExpiresAt: session.RefreshExpiresAt,
+			ExpiresAt:    session.RefreshExpiresAt,
 		})
 	}
 	return authdto.SessionsResult{Items: items}, nil

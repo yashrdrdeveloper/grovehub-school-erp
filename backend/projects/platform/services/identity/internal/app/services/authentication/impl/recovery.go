@@ -2,11 +2,11 @@ package impl
 
 import (
 	"context"
-	schoolgateway "grovehub/libs/platform/session"
 	"errors"
+	schoolgateway "grovehub/libs/platform/session"
+	auditclient "grovehub/services/audit/client/producer"
 	"strings"
 	"time"
-	auditclient "grovehub/services/audit/client/producer"
 
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
@@ -25,28 +25,36 @@ import (
 // stored accounts/proofs, never a tenant supplied by an anonymous request.
 type RecoveryGuard struct {
 	authentication.Service
-	accounts accountrepo.Repository
-	tokens tokenrepo.Repository
-	sessions sessionrepo.Repository
-	locker authority.Locker
+	accounts    accountrepo.Repository
+	tokens      tokenrepo.Repository
+	sessions    sessionrepo.Repository
+	locker      authority.Locker
 	invitations registration.InvitationSender
-	audit auditclient.Client
+	audit       auditclient.Client
 }
 
 func NewRecoveryGuard(base authentication.Service, accounts accountrepo.Repository, tokens tokenrepo.Repository, sessions sessionrepo.Repository, locker authority.Locker, invitations registration.InvitationSender, audit auditclient.Client) authentication.Service {
-	return &RecoveryGuard{Service: base, accounts: accounts, tokens: tokens, sessions: sessions, locker: locker, invitations: invitations,audit:audit}
+	return &RecoveryGuard{Service: base, accounts: accounts, tokens: tokens, sessions: sessions, locker: locker, invitations: invitations, audit: audit}
 }
 
 func (service *RecoveryGuard) Forgot(ctx context.Context, email string) error {
 	email = strings.ToLower(strings.TrimSpace(email))
-	if !strings.Contains(email, "@") { return nil }
+	if !strings.Contains(email, "@") {
+		return nil
+	}
 	account, err := service.accounts.FindByEmail(ctx, email)
-	if err != nil || account.Status != entity.Active || account.TenantID == nil || *account.TenantID == "" || secrets.CheckProjectAccount(ctx, account.TenantID) != nil { return nil }
+	if err != nil || account.Status != entity.Active || account.TenantID == nil || *account.TenantID == "" || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
+		return nil
+	}
 	tenant := *account.TenantID
 	return service.locker.Run(ctx, tenant, func(tx context.Context) error {
 		current, err := service.accounts.FindByID(tx, account.AccountID)
-		if err != nil || !eligibleRecoveryAccount(current, tenant) || current.Email != email { return nil }
-		if schoolgateway.CheckTenant(tx, tenant) != nil { return nil }
+		if err != nil || !eligibleRecoveryAccount(current, tenant) || current.Email != email {
+			return nil
+		}
+		if schoolgateway.CheckTenant(tx, tenant) != nil {
+			return nil
+		}
 		return service.invitations.Queue(tx, current, entity.PasswordReset, "there")
 	})
 }
@@ -57,57 +65,87 @@ func eligibleRecoveryAccount(account entity.Account, tenant string) bool {
 
 func (service *RecoveryGuard) withProof(ctx context.Context, secret string, purpose entity.TokenPurpose, operation func(context.Context, entity.Account) error) error {
 	hash, err := secrets.Digest(secret, 32)
-	if err != nil { return tokenrepo.ErrInvalidToken }
+	if err != nil {
+		return tokenrepo.ErrInvalidToken
+	}
 	proof, err := service.tokens.Inspect(ctx, hash, purpose, time.Now().UTC())
-	if err != nil { return tokenrepo.ErrInvalidToken }
+	if err != nil {
+		return tokenrepo.ErrInvalidToken
+	}
 	account, err := service.accounts.FindByID(ctx, proof.AccountID)
-	if err != nil || account.TenantID == nil || *account.TenantID == "" || secrets.CheckProjectAccount(ctx, account.TenantID) != nil { return tokenrepo.ErrInvalidToken }
+	if err != nil || account.TenantID == nil || *account.TenantID == "" || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
+		return tokenrepo.ErrInvalidToken
+	}
 	tenant := *account.TenantID
 	return service.locker.Run(ctx, tenant, func(tx context.Context) error {
 		currentProof, err := service.tokens.Inspect(tx, hash, purpose, time.Now().UTC())
-		if err != nil || currentProof.AccountID != account.AccountID || currentProof.AccountVersion == nil { return tokenrepo.ErrInvalidToken }
+		if err != nil || currentProof.AccountID != account.AccountID || currentProof.AccountVersion == nil {
+			return tokenrepo.ErrInvalidToken
+		}
 		current, err := service.accounts.FindByID(tx, currentProof.AccountID)
-		if err != nil || !eligibleRecoveryAccount(current, tenant) || current.Version != *currentProof.AccountVersion { return tokenrepo.ErrInvalidToken }
-		if schoolgateway.CheckTenantSession(tx, tenant, currentProof.SessionGeneration) != nil { return tokenrepo.ErrInvalidToken }
+		if err != nil || !eligibleRecoveryAccount(current, tenant) || current.Version != *currentProof.AccountVersion {
+			return tokenrepo.ErrInvalidToken
+		}
+		if schoolgateway.CheckTenantSession(tx, tenant, currentProof.SessionGeneration) != nil {
+			return tokenrepo.ErrInvalidToken
+		}
 		return operation(tx, current)
 	})
 }
 
 func (service *RecoveryGuard) Exchange(ctx context.Context, secret string, purpose string) (authentication.Grant, error) {
-	if purpose != "recovery" { return service.Service.Exchange(ctx, secret, purpose) }
+	if purpose != "recovery" {
+		return service.Service.Exchange(ctx, secret, purpose)
+	}
 	var result authentication.Grant
 	err := service.withProof(ctx, secret, entity.PasswordReset, func(tx context.Context, _ entity.Account) error {
 		var err error
 		result, err = service.Service.Exchange(tx, secret, purpose)
 		return err
 	})
-	if err != nil { return authentication.Grant{}, err }
+	if err != nil {
+		return authentication.Grant{}, err
+	}
 	return result, nil
 }
 
 func (service *RecoveryGuard) InspectProof(ctx context.Context, secret string, purpose string) (dto.GrantResult, error) {
-	if purpose != "recovery" && purpose != "reset-grant" { return service.Service.InspectProof(ctx, secret, purpose) }
+	if purpose != "recovery" && purpose != "reset-grant" {
+		return service.Service.InspectProof(ctx, secret, purpose)
+	}
 	tokenPurpose := entity.PasswordReset
-	if purpose == "reset-grant" { tokenPurpose = entity.ResetGrant }
+	if purpose == "reset-grant" {
+		tokenPurpose = entity.ResetGrant
+	}
 	var result dto.GrantResult
 	err := service.withProof(ctx, secret, tokenPurpose, func(tx context.Context, _ entity.Account) error {
 		var err error
 		if tokenPurpose == entity.ResetGrant {
 			hash, err := secrets.Digest(secret, 32)
-			if err != nil { return tokenrepo.ErrInvalidToken }
+			if err != nil {
+				return tokenrepo.ErrInvalidToken
+			}
 			proof, err := service.tokens.Inspect(tx, hash, tokenPurpose, time.Now().UTC())
-			if err != nil { return err }
-			if proof.Attempts >= 2 { return tokenrepo.ErrResetAttemptsExceeded }
+			if err != nil {
+				return err
+			}
+			if proof.Attempts >= 2 {
+				return tokenrepo.ErrResetAttemptsExceeded
+			}
 		}
 		result, err = service.Service.InspectProof(tx, secret, purpose)
 		return err
 	})
-	if err != nil { return dto.GrantResult{}, err }
+	if err != nil {
+		return dto.GrantResult{}, err
+	}
 	return result, nil
 }
 
 func (service *RecoveryGuard) invalidateRecovery(ctx context.Context, accountID string) error {
-	if err := service.tokens.Invalidate(ctx, accountID, entity.PasswordReset); err != nil { return err }
+	if err := service.tokens.Invalidate(ctx, accountID, entity.PasswordReset); err != nil {
+		return err
+	}
 	return service.tokens.Invalidate(ctx, accountID, entity.ResetGrant)
 }
 
@@ -118,58 +156,94 @@ func (service *RecoveryGuard) ResetPassword(ctx context.Context, secret string, 
 		return err
 	}
 	hash, err := secrets.Digest(secret, 32)
-	if err != nil { return tokenrepo.ErrInvalidToken }
-	if err := service.tokens.ReserveResetAttempt(ctx, hash, time.Now().UTC()); err != nil { return err }
+	if err != nil {
+		return tokenrepo.ErrInvalidToken
+	}
+	if err := service.tokens.ReserveResetAttempt(ctx, hash, time.Now().UTC()); err != nil {
+		return err
+	}
 	return service.withProof(ctx, secret, entity.ResetGrant, func(tx context.Context, account entity.Account) error {
-		if err := service.Service.ResetPassword(tx, secret, password); err != nil { return err }
-		if err:=service.invalidateRecovery(tx,account.AccountID);err!=nil { return err }
-		return service.record(tx,*account.TenantID,account.AccountID,"PASSWORD_RESET")
+		if err := service.Service.ResetPassword(tx, secret, password); err != nil {
+			return err
+		}
+		if err := service.invalidateRecovery(tx, account.AccountID); err != nil {
+			return err
+		}
+		return service.record(tx, *account.TenantID, account.AccountID, "PASSWORD_RESET")
 	})
 }
 
 func (service *RecoveryGuard) Login(ctx context.Context, input dto.Login, userAgent string) (authentication.SessionResult, error) {
 	email := strings.ToLower(strings.TrimSpace(input.Identifier))
 	account, err := service.accounts.FindByEmail(ctx, email)
-	if err != nil || secrets.CheckProjectAccount(ctx, account.TenantID) != nil { return authentication.SessionResult{}, authentication.ErrInvalidCredentials }
-	if account.Status != entity.Active {
-		service.recordRejectedLogin(ctx,account,email)
+	if err != nil || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
 	}
-	if account.TenantID == nil || *account.TenantID == "" { return service.Service.Login(ctx, input, userAgent) }
+	if account.Status != entity.Active {
+		service.recordRejectedLogin(ctx, account, email)
+		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
+	}
+	if account.TenantID == nil || *account.TenantID == "" {
+		return service.Service.Login(ctx, input, userAgent)
+	}
 	tenant := *account.TenantID
 	var result authentication.SessionResult
 	err = service.locker.Run(ctx, tenant, func(tx context.Context) error {
 		current, err := service.accounts.FindByEmail(tx, email)
-		if err != nil || current.AccountID != account.AccountID || !eligibleRecoveryAccount(current, tenant) { return authentication.ErrInvalidCredentials }
+		if err != nil || current.AccountID != account.AccountID || !eligibleRecoveryAccount(current, tenant) {
+			return authentication.ErrInvalidCredentials
+		}
 		result, err = service.Service.Login(tx, input, userAgent)
-		if err!=nil { return err }
-		return service.record(tx,tenant,current.AccountID,"LOGIN_SUCCEEDED")
+		if err != nil {
+			return err
+		}
+		return service.record(tx, tenant, current.AccountID, "LOGIN_SUCCEEDED")
 	})
 	if err != nil {
-		if errors.Is(err,authentication.ErrInvalidCredentials) { service.recordRejectedLogin(ctx,account,email) }
-		return authentication.SessionResult{},err
+		if errors.Is(err, authentication.ErrInvalidCredentials) {
+			service.recordRejectedLogin(ctx, account, email)
+		}
+		return authentication.SessionResult{}, err
 	}
-	return result,nil
+	return result, nil
 }
 
 func (service *RecoveryGuard) ChangePassword(ctx context.Context, password string) error {
 	actor, err := principal.Require(ctx)
-	if err != nil { return err }
-	if actor.TenantID == "" { return service.Service.ChangePassword(ctx, password) }
-	if err := principal.Recent(ctx, 5*time.Minute); err != nil { return err }
+	if err != nil {
+		return err
+	}
+	if actor.TenantID == "" {
+		return service.Service.ChangePassword(ctx, password)
+	}
+	if err := principal.Recent(ctx, 5*time.Minute); err != nil {
+		return err
+	}
 	return service.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
 		account, err := service.accounts.FindByID(tx, actor.AccountID)
-		if err != nil || !eligibleRecoveryAccount(account, actor.TenantID) { return principal.ErrAuthenticationRequired }
+		if err != nil || !eligibleRecoveryAccount(account, actor.TenantID) {
+			return principal.ErrAuthenticationRequired
+		}
 		now := time.Now().UTC()
 		session, err := service.sessions.LockActive(tx, actor.AccountID, actor.SessionID, now)
-		if errors.Is(err, sessionrepo.ErrInvalidSession) { return principal.ErrAuthenticationRequired }
-		if err != nil { return err }
-		if schoolgateway.CheckTenantSession(tx, actor.TenantID, session.SessionGeneration) != nil { return principal.ErrAuthenticationRequired }
+		if errors.Is(err, sessionrepo.ErrInvalidSession) {
+			return principal.ErrAuthenticationRequired
+		}
+		if err != nil {
+			return err
+		}
+		if schoolgateway.CheckTenantSession(tx, actor.TenantID, session.SessionGeneration) != nil {
+			return principal.ErrAuthenticationRequired
+		}
 		if session.ReauthenticatedAt == nil || session.ReauthenticatedAt.After(now) || now.Sub(*session.ReauthenticatedAt) > 5*time.Minute {
 			return principal.ErrRecentAuthenticationRequired
 		}
-		if err := service.Service.ChangePassword(tx, password); err != nil { return err }
-		if err:=service.invalidateRecovery(tx,actor.AccountID);err!=nil { return err }
-		return service.record(tx,actor.TenantID,actor.AccountID,"PASSWORD_CHANGED")
+		if err := service.Service.ChangePassword(tx, password); err != nil {
+			return err
+		}
+		if err := service.invalidateRecovery(tx, actor.AccountID); err != nil {
+			return err
+		}
+		return service.record(tx, actor.TenantID, actor.AccountID, "PASSWORD_CHANGED")
 	})
 }

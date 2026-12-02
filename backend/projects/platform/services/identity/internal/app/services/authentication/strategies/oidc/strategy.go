@@ -8,17 +8,17 @@ import "context"
 // audience, nonce, state, and provider signature before issuing a session.
 type BeginRequest struct {
 	RedirectURI string
-	Provider string
+	Provider    string
 }
 
 type BeginResult struct {
 	AuthorizationURL string
-	State string
+	State            string
 }
 
 type Claims struct {
-	Issuer string
-	Subject string
+	Issuer        string
+	Subject       string
 	VerifiedEmail string
 }
 
