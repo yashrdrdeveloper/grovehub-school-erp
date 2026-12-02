@@ -9,26 +9,26 @@ import (
 )
 
 var (
-	ErrScopeRequired = errors.New("account role lookup requires tenant scope")
-	ErrNotFound = errors.New("account or role not found")
+	ErrScopeRequired     = errors.New("account role lookup requires tenant scope")
+	ErrNotFound          = errors.New("account or role not found")
 	ErrInvalidAssignment = errors.New("invalid account role assignment")
-	ErrIneligible = errors.New("account or role is ineligible for assignment")
-	ErrVersionConflict = errors.New("account role assignment version conflict")
+	ErrIneligible        = errors.New("account or role is ineligible for assignment")
+	ErrVersionConflict   = errors.New("account role assignment version conflict")
 )
 
 type Assignment struct {
-	AccountID string
-	Status entity.AccountStatus
-	Version int64
-	PrimaryRoleID string
+	AccountID        string
+	Status           entity.AccountStatus
+	Version          int64
+	PrimaryRoleID    string
 	SecondaryRoleIDs []string
 }
 
 type Candidate struct {
-	RoleID string
-	Status entity.RoleStatus
+	RoleID  string
+	Status  entity.RoleStatus
 	Version int64
-	Codes []permission.Code
+	Codes   []permission.Code
 }
 
 type Repository interface {

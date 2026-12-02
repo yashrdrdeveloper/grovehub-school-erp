@@ -12,29 +12,29 @@ import (
 
 var (
 	ErrNotFound = errors.New("approval request not found")
-	ErrPolicy = errors.New("no valid active approval policy")
+	ErrPolicy   = errors.New("no valid active approval policy")
 	ErrConflict = errors.New("approval request conflict")
-	ErrInvalid = errors.New("invalid approval request")
+	ErrInvalid  = errors.New("invalid approval request")
 )
 
 type Step struct {
-	Number int
+	Number     int
 	Permission permission.Code
-	RoleID *string
+	RoleID     *string
 }
 
 type Policy struct {
 	PolicyID string
-	Steps []Step
+	Steps    []Step
 }
 
 type ReviewRecord struct {
 	RequesterID string
-	ReviewerID string
-	Decision approval.Decision
-	Comment string
-	Step int
-	At time.Time
+	ReviewerID  string
+	Decision    approval.Decision
+	Comment     string
+	Step        int
+	At          time.Time
 }
 
 // Repository is an internal persistence contract. Every mutation and its

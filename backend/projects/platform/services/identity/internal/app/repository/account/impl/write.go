@@ -26,12 +26,12 @@ func (repository *Repository) Update(ctx context.Context, account entity.Account
 		Model(&entity.Account{}).
 		Where("account_id = ? AND tenant_id IS NOT DISTINCT FROM ? AND version = ?", account.AccountID, account.TenantID, account.Version-1).
 		Updates(map[string]any{
-			"username":           account.Username,
-			"email":              account.Email,
-			"status":             account.Status,
-			"version":            account.Version,
-			"search_details":     account.SearchDetails,
-			"updated_at":         account.UpdatedAt,
+			"username":       account.Username,
+			"email":          account.Email,
+			"status":         account.Status,
+			"version":        account.Version,
+			"search_details": account.SearchDetails,
+			"updated_at":     account.UpdatedAt,
 		})
 	if result.Error != nil {
 		return mapWriteError(result.Error)

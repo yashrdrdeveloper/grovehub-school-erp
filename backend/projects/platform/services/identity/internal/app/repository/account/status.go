@@ -8,11 +8,11 @@ import (
 )
 
 type StatusChange struct {
-	TenantID string
+	TenantID  string
 	AccountID string
-	Version int64
-	Before entity.AccountStatus
-	After entity.AccountStatus
+	Version   int64
+	Before    entity.AccountStatus
+	After     entity.AccountStatus
 	UpdatedAt time.Time
 }
 

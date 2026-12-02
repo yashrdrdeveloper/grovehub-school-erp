@@ -3,18 +3,18 @@ package accountrole
 import "context"
 
 type RoleVersion struct {
-	RoleID string
+	RoleID  string
 	Version int64
 }
 
 type Replacement struct {
-	TenantID string
-	ActorID string
-	AccountID string
-	Version int64
-	PrimaryRoleID string
+	TenantID         string
+	ActorID          string
+	AccountID        string
+	Version          int64
+	PrimaryRoleID    string
 	SecondaryRoleIDs []string
-	RoleVersions []RoleVersion
+	RoleVersions     []RoleVersion
 }
 
 // Writer is an internal persistence primitive. It must not be exposed through

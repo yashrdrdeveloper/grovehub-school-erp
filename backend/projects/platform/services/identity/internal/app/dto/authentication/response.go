@@ -33,11 +33,11 @@ type GrantResult struct {
 }
 
 type SessionSummary struct {
-	SessionID string `json:"sessionId"`
-	Current bool `json:"current"`
-	CreatedAt time.Time `json:"createdAt"`
+	SessionID    string     `json:"sessionId"`
+	Current      bool       `json:"current"`
+	CreatedAt    time.Time  `json:"createdAt"`
 	LastActiveAt *time.Time `json:"lastActiveAt,omitempty"`
-	ExpiresAt time.Time `json:"expiresAt"`
+	ExpiresAt    time.Time  `json:"expiresAt"`
 }
 
 type SessionsResult struct {
@@ -45,11 +45,11 @@ type SessionsResult struct {
 }
 
 type RevocationResult struct {
-	Status string `json:"status"`
-	RevokedCount int64 `json:"revokedCount"`
+	Status       string `json:"status"`
+	RevokedCount int64  `json:"revokedCount"`
 }
 
 type SessionRevokedResult struct {
 	SessionID string `json:"sessionId"`
-	Status string `json:"status"`
+	Status    string `json:"status"`
 }
