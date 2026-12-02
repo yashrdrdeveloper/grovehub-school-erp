@@ -10,7 +10,7 @@ import (
 
 func TestRoleAssignment(t *testing.T) {
 	result, err := helpers.NormalizeRoleAssignment(accountdto.RoleAssignment{
-		PrimaryRoleID: "TEACHER",
+		PrimaryRoleID:    "TEACHER",
 		SecondaryRoleIDs: []string{"LIBRARIAN", "COORDINATOR"},
 	})
 	if err != nil || !reflect.DeepEqual(result.SecondaryRoleIDs, []string{"COORDINATOR", "LIBRARIAN"}) {

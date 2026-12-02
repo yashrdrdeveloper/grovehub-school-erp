@@ -2,10 +2,10 @@ package routepolicy_test
 
 import (
 	"context"
-	"testing"
-	"time"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/security/principal"
+	"testing"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -19,7 +19,7 @@ import (
 
 type authorizer struct {
 	code permission.Code
-	err error
+	err  error
 }
 
 func (auth *authorizer) Require(ctx context.Context, code permission.Code) error {
@@ -67,13 +67,13 @@ var _ = Describe("RBAC read routes", func() {
 		auth := &authorizer{}
 		policy := routepolicy.New(auth)
 		for pattern, code := range map[string]permission.Code{
-			"AUDIT tenant search": permission.AuditView,
-			"POST /identity/protected/roles/search": permission.RoleView,
-			"GET /identity/protected/roles/{roleId}": permission.RoleView,
-			"GET /identity/protected/roles/{roleId}/permissions": permission.RolePermissionView,
+			"AUDIT tenant search":                                         permission.AuditView,
+			"POST /identity/protected/roles/search":                       permission.RoleView,
+			"GET /identity/protected/roles/{roleId}":                      permission.RoleView,
+			"GET /identity/protected/roles/{roleId}/permissions":          permission.RolePermissionView,
 			"POST /identity/protected/roles/{roleId}/permissions/preview": permission.RolePermissionManage,
-			"GET /identity/protected/account-roles/{accountId}": permission.AccountRoleView,
-			"POST /identity/protected/account-roles/{accountId}/preview": permission.AccountRoleAssign,
+			"GET /identity/protected/account-roles/{accountId}":           permission.AccountRoleView,
+			"POST /identity/protected/account-roles/{accountId}/preview":  permission.AccountRoleAssign,
 		} {
 			Expect(policy.Authorize(ctx, pattern)).To(Succeed())
 			Expect(auth.code).To(Equal(code))
@@ -83,7 +83,6 @@ var _ = Describe("RBAC read routes", func() {
 		Expect(auth.code).To(Equal(permission.RoleCreate))
 		Expect(policy.Authorize(ctx, "PATCH /identity/protected/roles/{roleId}")).To(Succeed())
 		Expect(auth.code).To(Equal(permission.RoleUpdate))
-
 
 		Expect(policy.Authorize(ctx, "DELETE /identity/protected/roles/{roleId}")).To(MatchError(authorization.ErrForbidden))
 	})
@@ -110,7 +109,7 @@ var _ = Describe("Approval mutation routes", func() {
 		auth := &authorizer{}
 		policy := routepolicy.New(auth)
 		for _, path := range []string{"/lifecycle", "/{requestId}/approve", "/{requestId}/reject", "/{requestId}/cancel"} {
-			pattern := "POST /identity/protected/approvals"+path
+			pattern := "POST /identity/protected/approvals" + path
 			Expect(policy.Authorize(ctx, pattern)).To(Succeed())
 			Expect(policy.Authorize(context.Background(), pattern)).NotTo(Succeed())
 
@@ -134,71 +133,96 @@ var _ = Describe("Execution cutover", func() {
 		Expect(routepolicy.NewWithExecution(nil, cutover.New(nil)).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
 		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
 
-		actor.AuthenticatedAt = now.Add(-10*time.Minute)
+		actor.AuthenticatedAt = now.Add(-10 * time.Minute)
 		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school"))).Authorize(verifiedActor(actor), pattern)).To(MatchError(principal.ErrRecentAuthenticationRequired))
 		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school"))).Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
 	})
 })
 
 var _ = Describe("Onboarding cutover", func() {
- It("requires exact tenant, recent authentication and the operation permission", func() {
-  actor := schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", AuthenticatedAt: time.Now().UTC()}
-  ctx := verifiedActor(actor)
-  auth := &authorizer{}
-  for pattern, code := range map[string]permission.Code{
-   "POST /identity/protected/accounts": permission.AccountCreate,
-   "POST /identity/protected/accounts/{accountId}/resend-invitation": permission.AccountResendInvitation,
-   "PATCH /identity/protected/accounts/{accountId}": permission.AccountUpdate,
-  } {
-   Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
-   Expect(auth.code).To(Equal(code))
-   Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
-   Expect(routepolicy.New(auth).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
-  }
- })
+	It("requires exact tenant, recent authentication and the operation permission", func() {
+		actor := schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", AuthenticatedAt: time.Now().UTC()}
+		ctx := verifiedActor(actor)
+		auth := &authorizer{}
+		for pattern, code := range map[string]permission.Code{
+			"POST /identity/protected/accounts":                               permission.AccountCreate,
+			"POST /identity/protected/accounts/{accountId}/resend-invitation": permission.AccountResendInvitation,
+			"PATCH /identity/protected/accounts/{accountId}":                  permission.AccountUpdate,
+		} {
+			Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
+			Expect(auth.code).To(Equal(code))
+			Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+			Expect(routepolicy.New(auth).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+		}
+	})
 })
 
 func TestConfiguredTenantPolicyForDirectCallers(t *testing.T) {
- active, available := true, true
- generation := int64(2)
- calls := 0
- policy := routepolicy.NewWithExecution(&authorizer{}, cutover.New(testTenantLookup("school")), func(_ context.Context, tenant string)(int64,error){
-  calls++
-  if tenant!="school" || !active || !available { return 0,schoolgateway.ErrTenantDenied }
-  return generation,nil
- })
- actor := schoolgateway.Principal{AccountID:"actor",TenantID:"school",SessionID:"session",SessionGeneration:2,AuthenticatedAt:time.Now().UTC()}
- ctx := verifiedActor(actor)
- paths := []string{
-  "GET /identity/protected/auth/me",
-  "GET /identity/protected/auth/sessions",
-  "POST /identity/protected/auth/change-password",
-  "GET /identity/protected/accounts/{accountId}",
-  "GET /identity/protected/accounts/{accountId}/person",
-  "POST /identity/protected/accounts/search",
-  "POST /identity/protected/roles/search",
-  "POST /identity/protected/approvals/{requestId}/execute",
-  "POST /audit/protected/search",
-  "AUDIT tenant search",
- }
- for _,path:=range paths{if err:=policy.Authorize(ctx,path);err!=nil{t.Fatal(path,err)}}
- active=false
- for _,path:=range paths{if err:=policy.Authorize(ctx,path);err!=authorization.ErrForbidden{t.Fatal("disabled tenant accepted",path,err)}}
- active=true;generation++
- for _,path:=range paths{if err:=policy.Authorize(ctx,path);err!=authorization.ErrForbidden{t.Fatal("stale session accepted",path,err)}}
- // A caller cannot override the configured policy with a permissive context.
- forged:=schoolgateway.WithTenantCheck(ctx,func(context.Context,string)(int64,error){return 2,nil})
- if err:=policy.Authorize(forged,paths[0]);err!=authorization.ErrForbidden{t.Fatal("caller policy overrode configuration",err)}
- actor.SessionGeneration=3
- ctx=verifiedActor(actor)
- available=false
- if err:=policy.Authorize(ctx,paths[0]);err!=authorization.ErrForbidden{t.Fatal("unavailable registry accepted",err)}
- before:=calls
- for _,path:=range []string{"POST /identity/protected/auth/logout","POST /identity/protected/auth/logout-all","DELETE /identity/protected/auth/sessions/{sessionId}"}{
-  if err:=policy.Authorize(ctx,path);err!=nil{t.Fatal("cleanup denied",err)}
-  if err:=policy.Authorize(context.Background(),path);err==nil{t.Fatal("anonymous cleanup accepted")}
- }
- if calls!=before{t.Fatal("cleanup depends on registry")}
+	active, available := true, true
+	generation := int64(2)
+	calls := 0
+	policy := routepolicy.NewWithExecution(&authorizer{}, cutover.New(testTenantLookup("school")), func(_ context.Context, tenant string) (int64, error) {
+		calls++
+		if tenant != "school" || !active || !available {
+			return 0, schoolgateway.ErrTenantDenied
+		}
+		return generation, nil
+	})
+	actor := schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", SessionGeneration: 2, AuthenticatedAt: time.Now().UTC()}
+	ctx := verifiedActor(actor)
+	paths := []string{
+		"GET /identity/protected/auth/me",
+		"GET /identity/protected/auth/sessions",
+		"POST /identity/protected/auth/change-password",
+		"GET /identity/protected/accounts/{accountId}",
+		"GET /identity/protected/accounts/{accountId}/person",
+		"POST /identity/protected/accounts/search",
+		"POST /identity/protected/roles/search",
+		"POST /identity/protected/approvals/{requestId}/execute",
+		"POST /audit/protected/search",
+		"AUDIT tenant search",
+	}
+	for _, path := range paths {
+		if err := policy.Authorize(ctx, path); err != nil {
+			t.Fatal(path, err)
+		}
+	}
+	active = false
+	for _, path := range paths {
+		if err := policy.Authorize(ctx, path); err != authorization.ErrForbidden {
+			t.Fatal("disabled tenant accepted", path, err)
+		}
+	}
+	active = true
+	generation++
+	for _, path := range paths {
+		if err := policy.Authorize(ctx, path); err != authorization.ErrForbidden {
+			t.Fatal("stale session accepted", path, err)
+		}
+	}
+	// A caller cannot override the configured policy with a permissive context.
+	forged := schoolgateway.WithTenantCheck(ctx, func(context.Context, string) (int64, error) { return 2, nil })
+	if err := policy.Authorize(forged, paths[0]); err != authorization.ErrForbidden {
+		t.Fatal("caller policy overrode configuration", err)
+	}
+	actor.SessionGeneration = 3
+	ctx = verifiedActor(actor)
+	available = false
+	if err := policy.Authorize(ctx, paths[0]); err != authorization.ErrForbidden {
+		t.Fatal("unavailable registry accepted", err)
+	}
+	before := calls
+	for _, path := range []string{"POST /identity/protected/auth/logout", "POST /identity/protected/auth/logout-all", "DELETE /identity/protected/auth/sessions/{sessionId}"} {
+		if err := policy.Authorize(ctx, path); err != nil {
+			t.Fatal("cleanup denied", err)
+		}
+		if err := policy.Authorize(context.Background(), path); err == nil {
+			t.Fatal("anonymous cleanup accepted")
+		}
+	}
+	if calls != before {
+		t.Fatal("cleanup depends on registry")
+	}
 }
 
 func testTenantLookup(tenant string) schoolgateway.TenantStateLookup {
@@ -216,7 +240,7 @@ func verifiedActor(actor schoolgateway.Principal) context.Context {
 		actor.SessionGeneration = 2
 	}
 	ctx, err := scope.WithVerifiedExecution(schoolgateway.WithPrincipal(context.Background(), actor), scope.Execution{
-		Target: scope.Target{Level: scope.Tenant, ProjectID: actor.ProjectID, TenantID: actor.TenantID},
+		Target:     scope.Target{Level: scope.Tenant, ProjectID: actor.ProjectID, TenantID: actor.TenantID},
 		Capability: "identity.test", CallerProjectID: actor.ProjectID,
 		PrincipalType: scope.User, PrincipalID: actor.AccountID, SessionID: actor.SessionID, WorkloadID: "workload",
 	})

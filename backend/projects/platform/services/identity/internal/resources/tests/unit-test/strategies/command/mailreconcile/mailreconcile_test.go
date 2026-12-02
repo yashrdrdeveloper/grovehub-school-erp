@@ -9,8 +9,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"grovehub/services/identity/internal/resources/tests/helpers/operatorfixture"
 	"grovehub/services/identity/internal/app/strategies/command/mailreconcile"
+	"grovehub/services/identity/internal/resources/tests/helpers/operatorfixture"
 	"grovehub/services/integration/client/mail"
 )
 

@@ -21,7 +21,7 @@ func TestLifecycle(t *testing.T) {
 
 type guard struct {
 	tenant string
-	after error
+	after  error
 }
 
 func (g *guard) Run(ctx context.Context, tenantID string, operation func(context.Context) error) error {
@@ -34,7 +34,7 @@ func (g *guard) Run(ctx context.Context, tenantID string, operation func(context
 
 type writer struct {
 	request role.Transition
-	calls int
+	calls   int
 }
 
 func (w *writer) Transition(ctx context.Context, request role.Transition) (role.Detail, error) {

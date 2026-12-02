@@ -29,7 +29,7 @@ func (p catalogPermission) Effective(context.Context) ([]permission.Code, error)
 
 type catalogReader struct {
 	tenant string
-	calls int
+	calls  int
 }
 
 func (r *catalogReader) ListActive(_ context.Context, tenant string) ([]dto.Role, error) {

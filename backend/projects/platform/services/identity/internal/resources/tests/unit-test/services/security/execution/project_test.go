@@ -31,7 +31,7 @@ func TestProjectAuthenticationSideEffects(t *testing.T) {
 			return session.TenantState{ProjectID: tc.owner, Generation: 1, Active: true}, nil
 		})
 		ctx, err := scope.WithVerifiedExecution(ctx, scope.Execution{
-			Target: scope.Target{Level: scope.Project, ProjectID: project},
+			Target:     scope.Target{Level: scope.Project, ProjectID: project},
 			Capability: tc.source, CallerProjectID: project,
 			PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
 		})
