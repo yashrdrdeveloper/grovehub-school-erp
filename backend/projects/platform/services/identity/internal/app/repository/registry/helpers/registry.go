@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 
 	coreid "grovehub/libs/core/id"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/registry"
@@ -40,7 +41,7 @@ func findFeature(db *gorm.DB, code feature.Code, module string) (string, error) 
 	if result.RowsAffected == 0 {
 		return "", registry.ErrFeatureMissing
 	}
-	if result.RowsAffected != 1 || stored.ID == "" || stored.Module != module {
+	if result.RowsAffected != 1 || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, module) {
 		return "", registry.ErrConflict
 	}
 	return stored.ID, nil
@@ -68,7 +69,7 @@ func RegisterPermission(db *gorm.DB, definition permission.Definition) (int, err
 	if found.Error != nil {
 		return 0, found.Error
 	}
-	if found.RowsAffected != 1 || stored.ID == "" || stored.Module != definition.Module || !sameBinding(stored.FeatureID, featureID) {
+	if found.RowsAffected != 1 || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, definition.Module) || !sameBinding(stored.FeatureID, featureID) {
 		return 0, registry.ErrConflict
 	}
 	return int(result.RowsAffected), nil
@@ -78,5 +79,5 @@ func sameBinding(actual *string, expected *string) bool {
 	if actual == nil || expected == nil {
 		return actual == nil && expected == nil
 	}
-	return *actual == *expected
+	return utils.IsEqual(*actual, *expected)
 }

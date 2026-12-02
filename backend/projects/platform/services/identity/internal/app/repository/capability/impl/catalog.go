@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/capability"
 	"grovehub/services/identity/internal/app/repository/capability/constants"
@@ -22,7 +23,7 @@ func New(db *gorm.DB) capability.Reader {
 }
 
 func (reader *Reader) Available(ctx context.Context, tenantID string) ([]capability.Entry, error) {
-	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return nil, authority.ErrScopeRequired
 	}
 	if reader.db == nil {

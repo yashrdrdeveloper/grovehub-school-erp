@@ -2,13 +2,9 @@ package impl
 
 import (
 	"context"
-	"encoding/hex"
-	"encoding/json"
-	"math"
 	"slices"
-	"strings"
 
-	"github.com/google/uuid"
+	"encoding/json"
 	"gorm.io/gorm"
 
 	coredb "grovehub/libs/core/database"
@@ -26,42 +22,6 @@ import (
 type repository struct{ db *gorm.DB }
 
 func New(db *gorm.DB) rbacprovision.Repository { return &repository{db: db} }
-
-func canonical(value string) bool {
-	id, err := uuid.Parse(value)
-	return err == nil && id != uuid.Nil && id.String() == value
-}
-
-func validate(m rbacprovision.Manifest, operator, digest string) error {
-	_, err := hex.DecodeString(digest)
-	if err != nil || len(digest) != 64 || digest != strings.ToLower(digest) ||
-		!canonical(operator) || !canonical(m.TenantID) || len(m.Administrators) < 1 || len(m.Administrators) > 3 ||
-		len(m.Permissions) < 1 || len(m.Permissions) > len(permission.Catalog()) {
-		return rbacprovision.ErrInvalid
-	}
-	accounts := make(map[string]bool)
-	for _, a := range m.Administrators {
-		if !canonical(a.AccountID) || accounts[a.AccountID] || a.Version < 1 || a.Version == math.MaxInt64 {
-			return rbacprovision.ErrInvalid
-		}
-		accounts[a.AccountID] = true
-	}
-	codes, valid := permission.DelegationSet(m.Permissions)
-	if !valid {
-		return rbacprovision.ErrInvalid
-	}
-	for _, code := range m.Permissions {
-		if !permission.CanDelegateToTenant(code) {
-			return rbacprovision.ErrInvalid
-		}
-	}
-	for _, code := range permission.AdministratorRecoveryCapabilities() {
-		if !codes[code] {
-			return rbacprovision.ErrInvalid
-		}
-	}
-	return nil
-}
 
 func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operator, digest string) (rbacprovision.Result, error) {
 	if err := validate(m, operator, digest); err != nil {

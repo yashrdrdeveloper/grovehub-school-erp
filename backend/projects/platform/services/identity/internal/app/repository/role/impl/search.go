@@ -2,26 +2,27 @@ package impl
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 
+	"encoding/json"
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
 	searchconfig "grovehub/services/identity/internal/app/repository/role/helpers/search"
 )
 
 func (repository *Repository) Search(ctx context.Context, tenantID string, query coresearch.Query[string]) (coresearch.QueryResult[role.Detail], error) {
-	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return coresearch.QueryResult[role.Detail]{}, role.ErrScopeRequired
 	}
 	if repository.db == nil {
 		return coresearch.QueryResult[role.Detail]{}, coredatabase.ErrMissingDatabase
 	}
-	db := coredatabase.TransactionDB(ctx, repository.db).Table("identity.roles AS r").Where("r.tenant_id = ?", tenantID)
+	db := coredatabase.TransactionDB(ctx, repository.db).Table(constants.SearchTable).Where(constants.SearchTenant, tenantID)
 	// Legacy cursor requests also receive the filtered total, as Account Search does.
 	var legacyTotal *int64
 	if query.PageNumber == 0 {
@@ -33,7 +34,7 @@ func (repository *Repository) Search(ctx context.Context, tenantID string, query
 			return coresearch.QueryResult[role.Detail]{}, err
 		}
 		var count int64
-		if err := countDB.Select("COUNT(*)").Limit(-1).Offset(-1).Count(&count).Error; err != nil {
+		if err := countDB.Select(constants.SearchCount).Limit(-1).Offset(-1).Count(&count).Error; err != nil {
 			return coresearch.QueryResult[role.Detail]{}, err
 		}
 		legacyTotal = &count

@@ -25,3 +25,9 @@ const FindPermissions = `SELECT r.role_id::text AS role_id, r.version, COALESCE(
      JOIN identity.permissions p ON p.permission_id = rp.permission_id
      WHERE rp.tenant_id = r.tenant_id AND rp.role_id = r.role_id), '[]') AS codes_json
 FROM identity.roles r WHERE r.tenant_id = ? AND r.role_id = ?`
+
+const (
+	SearchTable  = "identity.roles AS r"
+	SearchTenant = "r.tenant_id = ?"
+	SearchCount  = "COUNT(*)"
+)

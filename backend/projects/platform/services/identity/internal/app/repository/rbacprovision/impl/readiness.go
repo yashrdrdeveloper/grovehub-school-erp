@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/rbacprovision"
 	"grovehub/services/identity/internal/app/repository/rbacprovision/constants"
 )
@@ -22,7 +23,7 @@ func NewReadiness(db *gorm.DB) rbacprovision.Readiness {
 }
 
 func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
-	if reader.db == nil || strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID {
+	if reader.db == nil || utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return rbacprovision.ErrNotReady
 	}
 	var ready bool
