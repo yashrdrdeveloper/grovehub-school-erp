@@ -16,6 +16,7 @@ import (
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	resource "grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata"
+	"grovehub/services/identity/internal/app/events/producers/rolemetadata/helpers"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -41,9 +42,9 @@ func (recorder *Recorder) Record(ctx context.Context, before *resource.Snapshot,
 	if err != nil {
 		return err
 	}
-	operation, err := transitionOperation(before, after)
-	if err != nil {
-		return err
+	operation, ok := helpers.TransitionOperation(before, after)
+	if !ok {
+		return ErrInvalid
 	}
 	at := time.Now().UTC()
 	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, ResourceType: eventconstants.AssetRole, Operation: operation, Old: before, New: after}

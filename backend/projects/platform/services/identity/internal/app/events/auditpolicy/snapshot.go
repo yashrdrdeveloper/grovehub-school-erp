@@ -50,12 +50,7 @@ func projectSnapshot(input producer.Event, assetType string) (producer.Projectio
 		return producer.Projection{}, false
 	}
 
-	details, err := json.Marshal(struct {
-		Old         *dto.Snapshot `json:"old"`
-		New         *dto.Snapshot `json:"new"`
-		RequestID   *string       `json:"requestId,omitempty"`
-		RequestType string        `json:"requestType,omitempty"`
-	}{
+	details, err := json.Marshal(dto.SnapshotDetails{
 		Old: data.Old, New: data.New,
 		RequestID: optionalID(data.RequestID), RequestType: data.RequestType,
 	})

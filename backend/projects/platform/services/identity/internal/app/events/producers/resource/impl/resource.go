@@ -15,6 +15,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	"grovehub/services/identity/internal/app/events/producers/resource"
+	"grovehub/services/identity/internal/app/events/producers/resource/helpers"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -42,9 +43,9 @@ func (recorder *Recorder) Record(ctx context.Context, request entity.ApprovalReq
 	if actor.TenantID != request.TenantID || actor.AccountID != request.RequesterID || request.Status != kind.Approved || before.ID == "" || before.ID != after.ID || before.Version < 1 || after.Version <= before.Version || after.Version-before.Version != 1 || at.IsZero() {
 		return ErrInvalid
 	}
-	resourceType, eventType, _, err := eventContract(request.RequestType, before, after)
-	if err != nil {
-		return err
+	resourceType, eventType, _, ok := helpers.EventContract(request.RequestType, before, after)
+	if !ok {
+		return ErrInvalid
 	}
 	eventID, err := uuid.NewRandom()
 	if err != nil {
