@@ -26,7 +26,7 @@ func (executor *Executor) preparePermissions(ctx context.Context, actor principa
 	if err != nil {
 		return nil, err
 	}
-	if err := validate.Permissions(ctx, executor.service.roles, executor.service.authorizer, actor.TenantID, intent); err != nil {
+	if err := validate.Permissions(ctx, executor.roles, executor.authorizer, actor.TenantID, intent); err != nil {
 		return nil, err
 	}
 	return func(tx context.Context) error {

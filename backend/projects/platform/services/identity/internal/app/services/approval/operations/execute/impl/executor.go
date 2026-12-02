@@ -7,9 +7,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
-	"grovehub/services/identity/internal/app/events/producers/resource"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/approval"
@@ -17,49 +15,36 @@ import (
 	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
-	"grovehub/services/identity/internal/app/services/account/operations/transition"
+	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
+	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-type AccountLifecycle interface {
-	Execute(ctx context.Context, request transition.Request) (accountdto.Account, error)
-}
-
-type RoleLifecycle interface {
-	Execute(ctx context.Context, request rolerepo.Transition) (rolerepo.Detail, error)
-}
-
-type AssignmentEffect interface {
-	Execute(ctx context.Context, request accountrole.Replacement) (accountrole.Assignment, error)
-}
-
-type PendingInvitation interface {
-	Queue(ctx context.Context, tenantID string, assignment accountrole.Assignment) error
-}
-
-type Effects struct {
-	PendingInvitation PendingInvitation
-	Audit             resource.Recorder
-	AccountLifecycle  AccountLifecycle
-	RoleLifecycle     RoleLifecycle
-	Permissions       rolerepo.DraftPermissionWriter
-	Assignment        AssignmentEffect
-}
-
 type Executor struct {
-	service   *Service
-	guard     authority.Guard
-	readiness approvalpolicy.Readiness
-	effects   Effects
+	repository  repo.Repository
+	locker      authority.Locker
+	guard       authority.Guard
+	readiness   approvalpolicy.Readiness
+	authorizer  authorization.Service
+	snapshots   authrepo.Repository
+	accounts    accountrepo.Reader
+	roles       rolerepo.Repository
+	assignments accountrole.Repository
+	effects     execute.Effects
 }
 
-// NewExecutor constructs the transactional effect executor. HTTP callers must
-// pass the explicit tenant cutover gate and use composite policy readiness.
-func NewExecutor(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, authorizer authorization.Service, snapshots authrepo.Repository, accounts accountrepo.Reader, roles rolerepo.Repository, assignments accountrole.Repository, effects Effects) *Executor {
-	return &Executor{service: &Service{repository: repository, locker: locker, authorizer: authorizer, snapshots: snapshots, accounts: accounts, roles: roles, assignments: assignments}, guard: guard, readiness: readiness, effects: effects}
+var _ approval.Executor = (*Executor)(nil)
+
+// New constructs the transactional effect executor. HTTP callers must use the tenant cutover gate.
+func New(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, authorizer authorization.Service, snapshots authrepo.Repository, accounts accountrepo.Reader, roles rolerepo.Repository, assignments accountrole.Repository, effects execute.Effects) *Executor {
+	return &Executor{repository: repository, locker: locker, guard: guard, readiness: readiness, authorizer: authorizer, snapshots: snapshots, accounts: accounts, roles: roles, assignments: assignments, effects: effects}
+}
+
+func (executor *Executor) available() bool {
+	return executor.repository != nil && executor.locker != nil && executor.authorizer != nil && executor.snapshots != nil && executor.accounts != nil && executor.roles != nil
 }
 
 func (executor *Executor) Execute(ctx context.Context, requestID string, version int64) (entity.ApprovalRequest, error) {
@@ -67,7 +52,7 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}
-	if executor.service == nil || !executor.service.available() || executor.guard == nil || executor.readiness == nil || executor.effects.Audit == nil {
+	if !executor.available() || executor.guard == nil || executor.readiness == nil || executor.effects.Audit == nil {
 		return entity.ApprovalRequest{}, authorization.ErrUnavailable
 	}
 	id, err := helpers.NormalizeID(requestID)
@@ -75,9 +60,8 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 		return entity.ApprovalRequest{}, repo.ErrInvalid
 	}
 	var updated entity.ApprovalRequest
-	service := executor.service
-	err = service.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
-		current, err := service.repository.Lock(tx, actor.TenantID, id)
+	err = executor.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
+		current, err := executor.repository.Lock(tx, actor.TenantID, id)
 		if err != nil {
 			return err
 		}
@@ -92,7 +76,7 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 			updated = current
 			return nil
 		}
-		now, err := service.repository.Now(tx)
+		now, err := executor.repository.Now(tx)
 		if err != nil {
 			return err
 		}
@@ -103,7 +87,7 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 				return err
 			}
 			updated = helpers.Advance(current, expired, now)
-			return service.repository.Advance(tx, current, updated)
+			return executor.repository.Advance(tx, current, updated)
 		}
 		if err != nil {
 			return err
@@ -123,7 +107,7 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 				return err
 			}
 			updated = helpers.Advance(current, stale, now)
-			return service.repository.Advance(tx, current, updated)
+			return executor.repository.Advance(tx, current, updated)
 		}
 		if err != nil {
 			return err
@@ -141,7 +125,7 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 			if err != nil {
 				return err
 			}
-			finished, err := service.repository.Now(effectCtx)
+			finished, err := executor.repository.Now(effectCtx)
 			if err != nil {
 				return err
 			}
@@ -154,7 +138,7 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 				return err
 			}
 			updated = helpers.Advance(current, next, finished)
-			return service.repository.Advance(effectCtx, current, updated)
+			return executor.repository.Advance(effectCtx, current, updated)
 		})
 	})
 	if err != nil {

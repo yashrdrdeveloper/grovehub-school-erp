@@ -13,7 +13,7 @@ import (
 )
 
 func (executor *Executor) reviewers(ctx context.Context, request entity.ApprovalRequest) error {
-	records, err := executor.service.repository.Decisions(ctx, request.TenantID, request.RequestID)
+	records, err := executor.repository.Decisions(ctx, request.TenantID, request.RequestID)
 	if err != nil {
 		return err
 	}
@@ -27,11 +27,11 @@ func (executor *Executor) reviewers(ctx context.Context, request entity.Approval
 		if err := helpers.ReviewerIndependent(request, record.ReviewerID); err != nil {
 			return err
 		}
-		step, err := executor.service.repository.Step(ctx, request.TenantID, request.RequestID, record.Step)
+		step, err := executor.repository.Step(ctx, request.TenantID, request.RequestID, record.Step)
 		if err != nil {
 			return err
 		}
-		if err := validate.Reviewer(ctx, executor.service.snapshots, principal.Principal{TenantID: request.TenantID, AccountID: record.ReviewerID}, step); err != nil {
+		if err := validate.Reviewer(ctx, executor.snapshots, principal.Principal{TenantID: request.TenantID, AccountID: record.ReviewerID}, step); err != nil {
 			return err
 		}
 	}

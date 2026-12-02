@@ -27,10 +27,10 @@ func (executor *Executor) prepareLifecycle(ctx context.Context, actor principal.
 	if err != nil {
 		return nil, err
 	}
-	if err := executor.service.authorizer.Require(ctx, code); err != nil {
+	if err := executor.authorizer.Require(ctx, code); err != nil {
 		return nil, err
 	}
-	if err := validate.Target(ctx, executor.service.accounts, executor.service.roles, actor.TenantID, normalized); err != nil {
+	if err := validate.Target(ctx, executor.accounts, executor.roles, actor.TenantID, normalized); err != nil {
 		return nil, err
 	}
 	intent = normalized.Intent
@@ -46,14 +46,14 @@ func (executor *Executor) prepareLifecycle(ctx context.Context, actor principal.
 	if executor.effects.RoleLifecycle == nil {
 		return nil, authorization.ErrUnavailable
 	}
-	grants, err := executor.service.roles.Permissions(ctx, actor.TenantID, intent.TargetID)
+	grants, err := executor.roles.Permissions(ctx, actor.TenantID, intent.TargetID)
 	if err != nil {
 		return nil, err
 	}
 	if grants.Version != intent.Version {
 		return nil, rolerepo.ErrVersionConflict
 	}
-	effective, err := executor.service.authorizer.Effective(ctx)
+	effective, err := executor.authorizer.Effective(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -35,7 +35,8 @@ import (
 	sessionimpl "grovehub/services/identity/internal/app/repository/session/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/transition"
 	"grovehub/services/identity/internal/app/services/approval"
-	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
+	"grovehub/services/identity/internal/app/services/approval/operations/execute"
+	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
@@ -64,12 +65,12 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	snapshots := authrepo.New(db)
 	authorizer := authimpl.New(snapshots)
 	sessions := sessionimpl.New(db)
-	effects := approvalimpl.Effects{
+	effects := execute.Effects{
 		Audit:            resourceproducer.New(audit.NewProducer(store)),
 		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, accounts, accountimpl.NewStatusWriter(db), assignments, sessions, mapper.New(), accountproducer.New(store)),
 	}
-	build := func(effects approvalimpl.Effects) approval.Executor {
-		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), approvalimpl.NewExecutor(approvalrepo.New(db, recorder), locker, guard, readiness, authorizer, snapshots, accounts, roleimpl.New(db), assignments, effects))
+	build := func(effects execute.Effects) approval.Executor {
+		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), executeimpl.New(approvalrepo.New(db, recorder), locker, guard, readiness, authorizer, snapshots, accounts, roleimpl.New(db), assignments, effects))
 	}
 	executor := build(effects)
 	firstSession := entity.Session{SessionID: uuid.NewString(), AccountID: target, AccessHash: strings.Repeat("a", 64), RefreshHash: strings.Repeat("b", 64), AccessExpiresAt: now.Add(time.Hour), RefreshExpiresAt: now.Add(24 * time.Hour), CreatedAt: now, UpdatedAt: now}

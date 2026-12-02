@@ -15,7 +15,7 @@ import (
 )
 
 func (executor *Executor) prepareAssignment(ctx context.Context, actor principal.Principal, request entity.ApprovalRequest) (func(context.Context) error, error) {
-	if executor.effects.Assignment == nil || executor.service.assignments == nil {
+	if executor.effects.Assignment == nil || executor.assignments == nil {
 		return nil, authorization.ErrUnavailable
 	}
 	var intent dto.AssignmentIntent
@@ -26,7 +26,7 @@ func (executor *Executor) prepareAssignment(ctx context.Context, actor principal
 	if err != nil {
 		return nil, err
 	}
-	if err := validate.Assignment(ctx, executor.service.assignments, executor.service.authorizer, actor.TenantID, intent); err != nil {
+	if err := validate.Assignment(ctx, executor.assignments, executor.authorizer, actor.TenantID, intent); err != nil {
 		return nil, err
 	}
 	versions := make([]accountrole.RoleVersion, 0, len(intent.RoleVersions))

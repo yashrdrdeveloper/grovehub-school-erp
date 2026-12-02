@@ -18,11 +18,11 @@ func (executor *Executor) resourceSnapshot(ctx context.Context, request entity.A
 		return changed.Snapshot{}, err
 	}
 	if role {
-		detail, err := executor.service.roles.FindByID(ctx, request.TenantID, id)
+		detail, err := executor.roles.FindByID(ctx, request.TenantID, id)
 		if err != nil {
 			return changed.Snapshot{}, err
 		}
-		grants, err := executor.service.roles.Permissions(ctx, request.TenantID, id)
+		grants, err := executor.roles.Permissions(ctx, request.TenantID, id)
 		if err != nil {
 			return changed.Snapshot{}, err
 		}
@@ -31,10 +31,10 @@ func (executor *Executor) resourceSnapshot(ctx context.Context, request entity.A
 		}
 		return changed.Snapshot{ID: id, Version: detail.Role.Version, Role: &changed.Role{Name: detail.Role.Name, Description: detail.Role.Description, Status: detail.Role.Status, Personas: append([]persona.Code{}, detail.Personas...), Permissions: append([]permission.Code{}, grants.Codes...)}}, nil
 	}
-	if executor.service.assignments == nil {
+	if executor.assignments == nil {
 		return changed.Snapshot{}, authorization.ErrUnavailable
 	}
-	account, err := executor.service.assignments.Find(ctx, request.TenantID, id)
+	account, err := executor.assignments.Find(ctx, request.TenantID, id)
 	if err != nil {
 		return changed.Snapshot{}, err
 	}

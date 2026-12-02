@@ -43,6 +43,8 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
 	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
+	"grovehub/services/identity/internal/app/services/approval/operations/execute"
+	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/authorization"
 	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
@@ -315,9 +317,9 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := migrationimpl.NewReadiness(db)
-	effects := approvalimpl.Effects{Audit: resourceproducer.New(audit.NewProducer(store)), Permissions: roleimpl.NewDraftWriter(db), Assignment: replace.New(guard, assignmentimpl.NewWriter(db)), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db))}
-	buildExecutor := func(effects approvalimpl.Effects) *approvalimpl.Executor {
-		return approvalimpl.NewExecutor(repository.New(db, recorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.NewNormalizedReader(db), roleimpl.New(db), assignmentimpl.New(db), effects)
+	effects := execute.Effects{Audit: resourceproducer.New(audit.NewProducer(store)), Permissions: roleimpl.NewDraftWriter(db), Assignment: replace.New(guard, assignmentimpl.NewWriter(db)), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db))}
+	buildExecutor := func(effects execute.Effects) *executeimpl.Executor {
+		return executeimpl.New(repository.New(db, recorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.NewNormalizedReader(db), roleimpl.New(db), assignmentimpl.New(db), effects)
 	}
 	executor := buildExecutor(effects)
 	_, err = executor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
@@ -343,7 +345,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(persisted.Status).To(Equal(kind.Approved))
 
 	failingRecorder := producerimpl.New(audit.NewProducer(failingOutbox{}))
-	failingExecutor := approvalimpl.NewExecutor(repository.New(db, failingRecorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.NewNormalizedReader(db), roleimpl.New(db), assignmentimpl.New(db), effects)
+	failingExecutor := executeimpl.New(repository.New(db, failingRecorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.NewNormalizedReader(db), roleimpl.New(db), assignmentimpl.New(db), effects)
 	_, err = failingExecutor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	grantSet, err = roleimpl.New(db).Permissions(ctx, tenant, draftID)

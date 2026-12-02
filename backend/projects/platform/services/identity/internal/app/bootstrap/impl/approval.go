@@ -8,7 +8,8 @@ import (
 	"grovehub/services/identity/internal/app/services/account/operations/transition"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
 	"grovehub/services/identity/internal/app/services/approval"
-	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
+	"grovehub/services/identity/internal/app/services/approval/operations/execute"
+	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
@@ -19,7 +20,7 @@ import (
 func (b *builder) newApprovalExecutor(repositories repositories, reader accountrepo.Reader, authorizer authorization.Service, gate *cutover.Gate, mapper accountmapper.Mapper, events accountproducer.ChangedProducer, approved *invitation.Approved) approval.Executor {
 	guard := protect.New(repositories.authority, repositories.administrator)
 	readiness := repositories.readiness
-	effects := approvalimpl.Effects{
+	effects := execute.Effects{
 		PendingInvitation: approved,
 		Audit:             resourceproducer.New(b.audit),
 		AccountLifecycle:  transition.NewNormalized(guard, readiness, authorizer, reader, repositories.status, repositories.accountRoles, repositories.sessions, mapper, events),
@@ -27,6 +28,6 @@ func (b *builder) newApprovalExecutor(repositories repositories, reader accountr
 		Permissions:       repositories.draftWriter,
 		Assignment:        replace.New(guard, repositories.assignmentWriter),
 	}
-	executor := approvalimpl.NewExecutor(repositories.approval, repositories.authority, guard, readiness, authorizer, repositories.authorization, reader, repositories.roles, repositories.accountRoles, effects)
+	executor := executeimpl.New(repositories.approval, repositories.authority, guard, readiness, authorizer, repositories.authorization, reader, repositories.roles, repositories.accountRoles, effects)
 	return cutover.Wrap(gate, executor)
 }
