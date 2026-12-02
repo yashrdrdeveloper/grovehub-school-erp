@@ -12,20 +12,20 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-type ReadService struct {
+type Operation struct {
 	reader     repo.Reader
 	repository repo.Repository
 	locker     authority.Locker
 	snapshots  authrepo.Repository
 }
 
-var _ approval.Reader = (*ReadService)(nil)
+var _ approval.Reader = (*Operation)(nil)
 
-func NewReader(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository) approval.Reader {
-	return &ReadService{reader: reader, repository: repository, locker: locker, snapshots: snapshots}
+func New(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository) approval.Reader {
+	return &Operation{reader: reader, repository: repository, locker: locker, snapshots: snapshots}
 }
 
-func (service *ReadService) read(ctx context.Context, operation func(context.Context, repo.Visibility) error) error {
+func (service *Operation) read(ctx context.Context, operation func(context.Context, repo.Visibility) error) error {
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {
 		return err

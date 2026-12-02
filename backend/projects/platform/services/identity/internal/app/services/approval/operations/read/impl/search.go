@@ -10,15 +10,15 @@ import (
 	validator "grovehub/services/identity/internal/app/validators/approval"
 )
 
-func (service *ReadService) History(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Summary], error) {
+func (service *Operation) History(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Summary], error) {
 	return service.search(ctx, request, false)
 }
 
-func (service *ReadService) Inbox(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Summary], error) {
+func (service *Operation) Inbox(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Summary], error) {
 	return service.search(ctx, request, true)
 }
 
-func (service *ReadService) search(ctx context.Context, request coresearch.Request, inbox bool) (coresearch.Result[dto.Summary], error) {
+func (service *Operation) search(ctx context.Context, request coresearch.Request, inbox bool) (coresearch.Result[dto.Summary], error) {
 	query, err := validator.NormalizeSearch(request)
 	if err != nil {
 		return coresearch.Result[dto.Summary]{}, err

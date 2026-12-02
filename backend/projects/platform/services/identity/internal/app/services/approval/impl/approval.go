@@ -34,8 +34,8 @@ func New(repository repo.Repository, locker authority.Locker, authorizer authori
 	// Preserve fail-closed construction when any of the original required dependencies are absent.
 	if repository == nil || locker == nil || authorizer == nil || snapshots == nil || accounts == nil || roles == nil {
 		return &Service{
-			creator: createimpl.New(nil, nil, nil, nil, nil, nil),
-			decider: decisionimpl.New(nil, nil, nil),
+			creator:   createimpl.New(nil, nil, nil, nil, nil, nil),
+			decider:   decisionimpl.New(nil, nil, nil),
 			canceller: cancelimpl.New(nil, nil, nil),
 		}
 	}

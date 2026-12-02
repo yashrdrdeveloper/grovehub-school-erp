@@ -10,7 +10,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 )
 
-func (service *ReadService) Detail(ctx context.Context, requestID string) (dto.Detail, error) {
+func (service *Operation) Detail(ctx context.Context, requestID string) (dto.Detail, error) {
 	id, err := helpers.NormalizeID(requestID)
 	if err != nil {
 		return dto.Detail{}, err

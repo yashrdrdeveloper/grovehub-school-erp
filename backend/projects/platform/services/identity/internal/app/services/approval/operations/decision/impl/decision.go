@@ -32,7 +32,6 @@ func (operation *Operation) available() bool {
 	return operation.repository != nil && operation.locker != nil && operation.snapshots != nil
 }
 
-
 func (operation *Operation) Decide(ctx context.Context, request dto.Review) (entity.ApprovalRequest, error) {
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {

@@ -17,6 +17,7 @@ import (
 	accountroleimpl "grovehub/services/identity/internal/app/services/accountrole/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
+	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	authimpl "grovehub/services/identity/internal/app/services/authentication/impl"
@@ -91,7 +92,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		capabilities:      capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
 		approvalExecutor:  b.newApprovalExecutor(repositories, reader, authorizer, gate, accountMapper, accountEvents, approved),
 		accountRoles:      accountroleimpl.New(repositories.accountRoles, authorizer),
-		approvalReads:     approvalimpl.NewReader(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),
+		approvalReads:     approvalreadimpl.New(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),
 		approvalMutations: approvalimpl.New(repositories.approval, repositories.authority, authorizer, repositories.authorization, reader, repositories.roles, repositories.accountRoles),
 		account:           accountimpl.NewGuarded(accounts, policy), auth: authentication, worker: worker,
 		policy: policy, catalog: catalog.New(repositories.catalog, policy),

@@ -31,7 +31,6 @@ func (operation *Operation) available() bool {
 	return operation.repository != nil && operation.locker != nil && operation.snapshots != nil
 }
 
-
 func (operation *Operation) Cancel(ctx context.Context, requestID string, version int64) (entity.ApprovalRequest, error) {
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {

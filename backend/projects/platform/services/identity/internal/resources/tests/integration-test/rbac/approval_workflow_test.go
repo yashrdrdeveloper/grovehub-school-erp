@@ -43,6 +43,7 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
 	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
+	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
@@ -105,7 +106,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(created.Status).To(Equal(kind.Pending))
 	Expect(created.StepCount).To(Equal(2))
-	reads := approvalimpl.NewReader(repository.NewReader(db), repository.New(db, recorder), authorityimpl.New(db), snapshots)
+	reads := approvalreadimpl.New(repository.NewReader(db), repository.New(db, recorder), authorityimpl.New(db), snapshots)
 	query := coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 25}}
 	historyQuery := query
 	historyQuery.Filters = []coresearch.Filter{{Field: searchfield.RequestID, Operator: coresearch.OperatorEquals, Values: []string{created.RequestID}}}
