@@ -6,6 +6,7 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
+	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -23,6 +24,6 @@ func (service *Service) CreateLifecycle(ctx context.Context, request dto.CreateL
 		return entity.ApprovalRequest{}, err
 	}
 	return service.create(ctx, actor, request.Type, code, request.Reason, request.IdempotencyKey, payload, digest, func(tx context.Context) error {
-		return service.validateTarget(tx, actor.TenantID, request)
+		return validate.Target(tx, service.accounts, service.roles, actor.TenantID, request)
 	})
 }

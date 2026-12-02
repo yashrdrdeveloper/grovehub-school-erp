@@ -9,6 +9,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
+	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -25,7 +26,7 @@ func (executor *Executor) prepareAssignment(ctx context.Context, actor principal
 	if err != nil {
 		return nil, err
 	}
-	if err := executor.service.validateAssignment(ctx, actor.TenantID, intent); err != nil {
+	if err := validate.Assignment(ctx, executor.service.assignments, executor.service.authorizer, actor.TenantID, intent); err != nil {
 		return nil, err
 	}
 	versions := make([]accountrole.RoleVersion, 0, len(intent.RoleVersions))

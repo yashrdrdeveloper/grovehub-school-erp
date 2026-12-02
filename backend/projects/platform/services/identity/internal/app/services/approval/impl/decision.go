@@ -8,6 +8,7 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
+	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -37,7 +38,7 @@ func (service *Service) Decide(ctx context.Context, request dto.Review) (entity.
 		if err != nil {
 			return err
 		}
-		if err := service.requireReviewer(tx, actor, step); err != nil {
+		if err := validate.Reviewer(tx, service.snapshots, actor, step); err != nil {
 			return err
 		}
 		if err := helpers.VerifyIntent(current); err != nil {

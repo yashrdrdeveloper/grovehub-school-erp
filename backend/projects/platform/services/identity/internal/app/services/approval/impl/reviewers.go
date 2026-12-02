@@ -8,6 +8,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
+	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
@@ -30,7 +31,7 @@ func (executor *Executor) reviewers(ctx context.Context, request entity.Approval
 		if err != nil {
 			return err
 		}
-		if err := executor.service.requireReviewer(ctx, principal.Principal{TenantID: request.TenantID, AccountID: record.ReviewerID}, step); err != nil {
+		if err := validate.Reviewer(ctx, executor.service.snapshots, principal.Principal{TenantID: request.TenantID, AccountID: record.ReviewerID}, step); err != nil {
 			return err
 		}
 	}

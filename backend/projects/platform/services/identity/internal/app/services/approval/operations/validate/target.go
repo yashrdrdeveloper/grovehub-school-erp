@@ -1,4 +1,4 @@
-package impl
+package validate
 
 import (
 	"context"
@@ -12,10 +12,10 @@ import (
 	accounthelpers "grovehub/services/identity/internal/app/services/account/helpers"
 )
 
-func (service *Service) validateTarget(ctx context.Context, tenantID string, request dto.CreateLifecycle) error {
+func Target(ctx context.Context, accounts accountrepo.Reader, roles rolerepo.Repository, tenantID string, request dto.CreateLifecycle) error {
 	switch request.Type {
 	case kind.AccountLifecycleChange:
-		account, err := service.accounts.FindByID(ctx, request.Intent.TargetID)
+		account, err := accounts.FindByID(ctx, request.Intent.TargetID)
 		if err != nil {
 			return err
 		}
@@ -28,7 +28,7 @@ func (service *Service) validateTarget(ctx context.Context, tenantID string, req
 		_, err = accounthelpers.NextStatus(account.Status, request.Intent.Action)
 		return err
 	case kind.RoleLifecycleChange:
-		role, err := service.roles.FindByID(ctx, tenantID, request.Intent.TargetID)
+		role, err := roles.FindByID(ctx, tenantID, request.Intent.TargetID)
 		if err != nil {
 			return err
 		}

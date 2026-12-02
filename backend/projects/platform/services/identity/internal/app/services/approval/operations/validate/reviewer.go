@@ -1,17 +1,18 @@
-package impl
+package validate
 
 import (
 	"context"
 
 	"grovehub/libs/core/utils"
 	repo "grovehub/services/identity/internal/app/repository/approval"
+	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-func (service *Service) requireReviewer(ctx context.Context, actor principal.Principal, step repo.Step) error {
-	snapshot, err := service.snapshots.LoadSnapshot(ctx, actor.TenantID, actor.AccountID)
+func Reviewer(ctx context.Context, snapshots authrepo.Repository, actor principal.Principal, step repo.Step) error {
+	snapshot, err := snapshots.LoadSnapshot(ctx, actor.TenantID, actor.AccountID)
 	if err != nil {
 		return err
 	}

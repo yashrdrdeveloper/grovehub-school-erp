@@ -9,6 +9,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
+	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -25,7 +26,7 @@ func (executor *Executor) preparePermissions(ctx context.Context, actor principa
 	if err != nil {
 		return nil, err
 	}
-	if err := executor.service.validatePermissions(ctx, actor.TenantID, intent); err != nil {
+	if err := validate.Permissions(ctx, executor.service.roles, executor.service.authorizer, actor.TenantID, intent); err != nil {
 		return nil, err
 	}
 	return func(tx context.Context) error {

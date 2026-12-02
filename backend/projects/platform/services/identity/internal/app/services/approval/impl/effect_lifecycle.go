@@ -13,6 +13,7 @@ import (
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/account/operations/transition"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
+	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -29,7 +30,7 @@ func (executor *Executor) prepareLifecycle(ctx context.Context, actor principal.
 	if err := executor.service.authorizer.Require(ctx, code); err != nil {
 		return nil, err
 	}
-	if err := executor.service.validateTarget(ctx, actor.TenantID, normalized); err != nil {
+	if err := validate.Target(ctx, executor.service.accounts, executor.service.roles, actor.TenantID, normalized); err != nil {
 		return nil, err
 	}
 	intent = normalized.Intent
