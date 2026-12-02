@@ -13,21 +13,21 @@ import (
 // UI hints, not resource-specific authorization or approval eligibility.
 func Actions(effective []permission.Code) map[string]bool {
 	patterns := map[string]string{
-		"auditSearch": "AUDIT tenant search",
-		"accountSearch": "POST /identity/protected/accounts/search",
-		"accountView": "GET /identity/protected/accounts/{accountId}",
-		"accountCreate": "POST /identity/protected/accounts",
-		"accountUpdate": "PATCH /identity/protected/accounts/{accountId}",
+		"auditSearch":             "AUDIT tenant search",
+		"accountSearch":           "POST /identity/protected/accounts/search",
+		"accountView":             "GET /identity/protected/accounts/{accountId}",
+		"accountCreate":           "POST /identity/protected/accounts",
+		"accountUpdate":           "PATCH /identity/protected/accounts/{accountId}",
 		"accountResendInvitation": "POST /identity/protected/accounts/{accountId}/resend-invitation",
-		"roleSearch": "POST /identity/protected/roles/search",
-		"roleView": "GET /identity/protected/roles/{roleId}",
-		"roleCreate": "POST /identity/protected/roles",
-		"roleUpdate": "PATCH /identity/protected/roles/{roleId}",
-		"rolePermissionsView": "GET /identity/protected/roles/{roleId}/permissions",
-		"rolePermissionsSubmit": "POST /identity/protected/approvals/permissions",
-		"accountRolesView": "GET /identity/protected/account-roles/{accountId}",
-		"accountRolesSubmit": "POST /identity/protected/approvals/assignments",
-		"permissionCatalog": "GET /identity/protected/capabilities/permissions",
+		"roleSearch":              "POST /identity/protected/roles/search",
+		"roleView":                "GET /identity/protected/roles/{roleId}",
+		"roleCreate":              "POST /identity/protected/roles",
+		"roleUpdate":              "PATCH /identity/protected/roles/{roleId}",
+		"rolePermissionsView":     "GET /identity/protected/roles/{roleId}/permissions",
+		"rolePermissionsSubmit":   "POST /identity/protected/approvals/permissions",
+		"accountRolesView":        "GET /identity/protected/account-roles/{accountId}",
+		"accountRolesSubmit":      "POST /identity/protected/approvals/assignments",
+		"permissionCatalog":       "GET /identity/protected/capabilities/permissions",
 	}
 	actions := make(map[string]bool, len(patterns)+5)
 	for name, pattern := range patterns {

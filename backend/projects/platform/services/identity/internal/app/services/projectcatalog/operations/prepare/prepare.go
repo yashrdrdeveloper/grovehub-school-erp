@@ -56,7 +56,7 @@ func Batch(projectID string, request projectcatalog.Request) (projectcatalog.Req
 		return projectcatalog.Request{}, projectcatalog.ErrInvalid
 	}
 	result := projectcatalog.Request{
-		Features: slices.Clone(request.Features),
+		Features:    slices.Clone(request.Features),
 		Permissions: slices.Clone(request.Permissions),
 	}
 	features := make(map[string]bool)

@@ -8,5 +8,5 @@ import (
 // Register is scoped to one registration request and is never stored globally.
 type Register struct {
 	Request accountdto.Create
-	Person foundation.Person
+	Person  foundation.Person
 }

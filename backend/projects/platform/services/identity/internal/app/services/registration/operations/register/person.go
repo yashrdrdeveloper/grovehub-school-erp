@@ -76,4 +76,3 @@ func resolvePerson(ctx context.Context, client foundation.Client, flow *flows.Re
 	)
 	return err
 }
-

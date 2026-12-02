@@ -7,18 +7,18 @@ import (
 	"errors"
 	"html/template"
 
-	integrationclient "grovehub/services/integration/client/connection"
 	"grovehub/services/identity/internal/resources"
+	integrationclient "grovehub/services/integration/client/connection"
 )
 
 type Mail struct {
-	DeliveryID string
-	Title string
-	Name string
+	DeliveryID  string
+	Title       string
+	Name        string
 	Description string
-	Button string
-	URL string
-	Minutes int
+	Button      string
+	URL         string
+	Minutes     int
 }
 
 func RenderMail(mail Mail) (string, error) {
@@ -47,7 +47,7 @@ func Send(ctx context.Context, client integrationclient.Client, tenantID string,
 	}
 
 	input := map[string]any{
-		"to": []string{recipient},
+		"to":      []string{recipient},
 		"subject": mail.Title,
 		"body": map[string]string{
 			"html": html,

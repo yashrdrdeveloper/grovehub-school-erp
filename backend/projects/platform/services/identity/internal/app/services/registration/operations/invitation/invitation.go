@@ -2,12 +2,12 @@ package invitation
 
 import (
 	"context"
-	schoolgateway "grovehub/libs/platform/session"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	schoolgateway "grovehub/libs/platform/session"
 	"net/url"
 	"time"
 
@@ -15,25 +15,25 @@ import (
 
 	"grovehub/services/identity/internal/app/config"
 	"grovehub/services/identity/internal/app/entity"
-	registration "grovehub/services/identity/internal/app/services/registration"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
 	passwordtokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
+	registration "grovehub/services/identity/internal/app/services/registration"
 )
 
 type Service struct {
 	Tokens passwordtokenrepo.Repository
-	Mail invitationrepo.Repository
+	Mail   invitationrepo.Repository
 	Config config.Config
 }
 
 type Encrypted struct {
-	Title string
-	Name string
+	Title       string
+	Name        string
 	Description string
-	Button string
-	URL string
-	Minutes int
+	Button      string
+	URL         string
+	Minutes     int
 }
 
 var _ registration.InvitationSender = (*Service)(nil)
@@ -51,7 +51,9 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	}
 
 	generation, err := schoolgateway.TenantGeneration(ctx, *account.TenantID)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
 	target := service.Config.SetupURL
 	minutes := 30
@@ -97,13 +99,13 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	}
 	now := time.Now().UTC()
 	if err := service.Tokens.Issue(ctx, entity.PasswordToken{
-		TokenHash: tokenHash,
-		AccountID: account.AccountID,
-		Purpose: purpose,
-		AccountVersion: version,
+		TokenHash:         tokenHash,
+		AccountID:         account.AccountID,
+		Purpose:           purpose,
+		AccountVersion:    version,
 		SessionGeneration: generation,
-		ExpiresAt: now.Add(time.Duration(minutes) * time.Minute),
-		CreatedAt: now,
+		ExpiresAt:         now.Add(time.Duration(minutes) * time.Minute),
+		CreatedAt:         now,
 	}); err != nil {
 		return err
 	}
@@ -111,12 +113,12 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	// A fragment avoids sending the secret in the initial HTTP GET URL.
 	link.Fragment = "proof=" + url.QueryEscape(token)
 	mail := Encrypted{
-		Title: "Welcome to GrooveHub",
-		Name: name,
+		Title:       "Welcome to GrooveHub",
+		Name:        name,
 		Description: "Your GrooveHub school account is ready. Choose your password to finish setup.",
-		Button: "Set up your account",
-		URL: link.String(),
-		Minutes: minutes,
+		Button:      "Set up your account",
+		URL:         link.String(),
+		Minutes:     minutes,
 	}
 	if purpose == entity.PasswordReset {
 		mail.Title = "Reset your GrooveHub password"
@@ -145,13 +147,13 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	messageID := uuid.NewString()
 	ciphertext := aead.Seal(nil, nonce, plain, []byte(account.AccountID))
 	return service.Mail.Queue(ctx, entity.Invitation{
-		ID: messageID,
-		AccountID: account.AccountID,
-		Email: account.Email,
-		Purpose: string(purpose),
-		Nonce: nonce,
-		Ciphertext: ciphertext,
+		ID:            messageID,
+		AccountID:     account.AccountID,
+		Email:         account.Email,
+		Purpose:       string(purpose),
+		Nonce:         nonce,
+		Ciphertext:    ciphertext,
 		NextAttemptAt: now,
-		CreatedAt: now,
+		CreatedAt:     now,
 	})
 }

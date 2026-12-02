@@ -13,11 +13,11 @@ import (
 )
 
 const (
-	passwordHashAlgorithm = "argon2id"
-	passwordHashVersion   = argon2.Version
-	passwordHashMemory    = 64 * 1024
-	passwordHashTime      = 3
-	passwordHashThreads   = 1
+	passwordHashAlgorithm  = "argon2id"
+	passwordHashVersion    = argon2.Version
+	passwordHashMemory     = 64 * 1024
+	passwordHashTime       = 3
+	passwordHashThreads    = 1
 	passwordHashSaltLength = 16
 	passwordHashKeyLength  = 32
 

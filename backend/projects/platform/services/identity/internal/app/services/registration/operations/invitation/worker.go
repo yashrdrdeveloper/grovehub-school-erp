@@ -2,43 +2,45 @@ package invitation
 
 import (
 	"context"
-	schoolgateway "grovehub/libs/platform/session"
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/json"
 	"errors"
+	schoolgateway "grovehub/libs/platform/session"
 	"net/url"
 	"time"
 
-	integrationclient "grovehub/services/integration/client/connection"
 	"grovehub/services/identity/internal/app/config"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/authority"
+	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	mailhelpers "grovehub/services/identity/internal/app/services/registration/operations/register/helpers"
+	integrationclient "grovehub/services/integration/client/connection"
 )
 
 type Worker struct {
-	repository invitationrepo.Repository
-	accounts accountrepo.Reader
-	tokens tokenrepo.Repository
-	locker authority.Locker
+	repository  invitationrepo.Repository
+	accounts    accountrepo.Reader
+	tokens      tokenrepo.Repository
+	locker      authority.Locker
 	assignments accountrole.Repository
-	snapshots authrepo.Repository
-	client integrationclient.Client
-	config config.Config
+	snapshots   authrepo.Repository
+	client      integrationclient.Client
+	config      config.Config
 	tenantState schoolgateway.TenantStateLookup
 }
 
 func NewWorker(repository invitationrepo.Repository, accounts accountrepo.Reader, tokens tokenrepo.Repository, locker authority.Locker, assignments accountrole.Repository, snapshots authrepo.Repository, client integrationclient.Client, config config.Config, lookups ...schoolgateway.TenantStateLookup) *Worker {
 	worker := &Worker{repository: repository, accounts: accounts, tokens: tokens, locker: locker, assignments: assignments, snapshots: snapshots, client: client, config: config}
-	if len(lookups) == 1 { worker.tenantState = lookups[0] }
+	if len(lookups) == 1 {
+		worker.tenantState = lookups[0]
+	}
 	return worker
 }
 
@@ -167,7 +169,9 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if err == nil && reason == "" && state.ProjectID == "" {
 		return "", errors.New("tenant project ownership unavailable")
 	}
-	if err != nil || reason != "" { return reason, err }
+	if err != nil || reason != "" {
+		return reason, err
+	}
 	if purpose == entity.PasswordReset {
 		if account.Status != entity.Active || proof.AccountVersion == nil || *proof.AccountVersion != account.Version {
 			return "ACCOUNT_INELIGIBLE", nil

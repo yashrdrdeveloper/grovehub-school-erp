@@ -16,10 +16,10 @@ import (
 )
 
 type Service struct {
-	reader repo.Reader
-	locker authority.Locker
+	reader     repo.Reader
+	locker     authority.Locker
 	authorizer authorization.Service
-	gate *cutover.Gate
+	gate       *cutover.Gate
 }
 
 var _ capability.Service = (*Service)(nil)

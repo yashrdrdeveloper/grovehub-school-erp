@@ -13,8 +13,8 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/registration"
 	repo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
+	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/flows"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/helpers"
@@ -24,13 +24,13 @@ import (
 
 // Normalized registers a pending account without assigning privileges.
 type Normalized struct {
-	writer repo.RegistrationWriter
+	writer     repo.RegistrationWriter
 	foundation foundation.Client
-	validator validator.Validator
-	locker authority.Locker
-	readiness approvalpolicy.Readiness
+	validator  validator.Validator
+	locker     authority.Locker
+	readiness  approvalpolicy.Readiness
 	authorizer authorization.Service
-	events producer.Producer
+	events     producer.Producer
 }
 
 var _ Operation = (*Normalized)(nil)

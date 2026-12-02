@@ -46,11 +46,11 @@ func (service *Service) Set(ctx context.Context, accountID string, password stri
 	}
 	now := time.Now().UTC()
 	return service.repository.Create(ctx, entity.PasswordCredential{
-		AccountID: accountID,
-		PasswordHash: hash,
-		Version: 1,
-		CreatedAt: now,
-		UpdatedAt: now,
+		AccountID:         accountID,
+		PasswordHash:      hash,
+		Version:           1,
+		CreatedAt:         now,
+		UpdatedAt:         now,
 		PasswordChangedAt: now,
 	})
 }
