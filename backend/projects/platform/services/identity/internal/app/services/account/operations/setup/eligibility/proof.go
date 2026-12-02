@@ -9,22 +9,22 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
-	"grovehub/services/identity/internal/app/repository/authority"
-	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
+	"grovehub/services/identity/internal/app/repository/authority"
+	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 )
 
 // ProofGuard derives the authority lock from the stored account, never
 // a request tenant. Unscoped callers cannot exchange setup proofs.
 type ProofGuard struct {
-	accounts     accountrepo.Reader
-	tokens       tokens.Repository
-	locker       authority.Locker
-	readiness    approvalpolicy.Readiness
-	assignments  accountrole.Repository
-	snapshots    authrepo.Repository
+	accounts    accountrepo.Reader
+	tokens      tokens.Repository
+	locker      authority.Locker
+	readiness   approvalpolicy.Readiness
+	assignments accountrole.Repository
+	snapshots   authrepo.Repository
 }
 
 func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker authority.Locker, readiness approvalpolicy.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository) *ProofGuard {

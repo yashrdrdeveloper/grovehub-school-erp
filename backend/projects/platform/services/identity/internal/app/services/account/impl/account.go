@@ -26,7 +26,7 @@ var _ ReadOperations = (*Service)(nil)
 func New(reader accountrepo.Reader, mapper accountmapper.Mapper, validator accountvalidator.Validator) ReadOperations {
 	return &Service{
 		search: search.New(searchimpl.New(reader, mapper, validator)),
-		get: getimpl.New(reader, mapper),
+		get:    getimpl.New(reader, mapper),
 	}
 }
 

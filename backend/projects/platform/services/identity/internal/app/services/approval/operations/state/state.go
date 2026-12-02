@@ -13,24 +13,24 @@ import (
 )
 
 var (
-	ErrInvalid = errors.New("invalid approval transition")
-	ErrVersion = errors.New("approval version conflict")
+	ErrInvalid   = errors.New("invalid approval transition")
+	ErrVersion   = errors.New("approval version conflict")
 	ErrForbidden = errors.New("approval actor forbidden")
-	ErrExpired = errors.New("approval request expired")
+	ErrExpired   = errors.New("approval request expired")
 )
 
 type Snapshot struct {
-	TenantID string
+	TenantID    string
 	RequesterID string
-	Status approval.Status
+	Status      approval.Status
 	CurrentStep int
-	StepCount int
-	Version int64
-	ExpiresAt time.Time
+	StepCount   int
+	Version     int64
+	ExpiresAt   time.Time
 }
 
 type Actor struct {
-	TenantID string
+	TenantID  string
 	AccountID string
 }
 

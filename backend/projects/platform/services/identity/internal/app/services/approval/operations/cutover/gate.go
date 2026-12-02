@@ -16,7 +16,7 @@ import (
 const RecentAuthenticationWindow = 5 * time.Minute
 
 type Gate struct {
-	lookup   session.TenantStateLookup
+	lookup session.TenantStateLookup
 }
 
 func New(lookup session.TenantStateLookup) *Gate {
@@ -62,7 +62,7 @@ func (gate *Gate) Require(ctx context.Context) error {
 }
 
 type Executor struct {
-	gate *Gate
+	gate   *Gate
 	effect approval.Executor
 }
 

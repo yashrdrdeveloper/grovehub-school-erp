@@ -10,22 +10,22 @@ import (
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/services/account"
 	"grovehub/services/identity/internal/app/services/account/operations/setup"
-	"grovehub/services/identity/internal/app/services/account/operations/update"
-	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
+	"grovehub/services/identity/internal/app/services/account/operations/update"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
 	"grovehub/services/identity/internal/app/services/registration/operations/resend"
 )
 
 type Onboarding struct {
-	reader ReadOperations
-	gate *cutover.Gate
+	reader       ReadOperations
+	gate         *cutover.Gate
 	registration register.Operation
-	resend resend.Operation
-	setup setup.Operation
-	proofs *eligibility.ProofGuard
-	update update.Operation
+	resend       resend.Operation
+	setup        setup.Operation
+	proofs       *eligibility.ProofGuard
+	update       update.Operation
 }
 
 var _ account.Service = (*Onboarding)(nil)
@@ -37,7 +37,9 @@ type ReadOperations interface {
 
 func NewOnboarding(base ReadOperations, gate *cutover.Gate, registration register.Operation, resend resend.Operation, setup setup.Operation, proofs *eligibility.ProofGuard, updates ...update.Operation) account.Service {
 	service := &Onboarding{reader: base, gate: gate, registration: registration, resend: resend, setup: setup, proofs: proofs}
-	if len(updates) == 1 { service.update = updates[0] }
+	if len(updates) == 1 {
+		service.update = updates[0]
+	}
 	return service
 }
 

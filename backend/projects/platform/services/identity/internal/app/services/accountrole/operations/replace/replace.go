@@ -13,7 +13,7 @@ import (
 )
 
 type Operation struct {
-	guard authority.Guard
+	guard  authority.Guard
 	writer accountrole.Writer
 }
 

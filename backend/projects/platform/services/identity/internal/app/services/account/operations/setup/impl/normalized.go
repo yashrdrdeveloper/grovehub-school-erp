@@ -2,8 +2,8 @@ package impl
 
 import (
 	"context"
-	"grovehub/services/identity/internal/app/services/security/execution"
 	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/services/identity/internal/app/services/security/execution"
 	"time"
 
 	dto "grovehub/services/identity/internal/app/dto/account"
@@ -11,27 +11,27 @@ import (
 	producer "grovehub/services/identity/internal/app/events/producers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
-	"grovehub/services/identity/internal/app/repository/authority"
-	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
+	"grovehub/services/identity/internal/app/repository/authority"
+	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/services/account/operations/setup"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
-	"grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/credential"
 )
 
 type Normalized struct {
-	accounts repo.Reader
-	writer repo.SetupWriter
-	tokens tokens.Repository
+	accounts    repo.Reader
+	writer      repo.SetupWriter
+	tokens      tokens.Repository
 	credentials credential.Service
-	locker authority.Locker
-	readiness approvalpolicy.Readiness
+	locker      authority.Locker
+	readiness   approvalpolicy.Readiness
 	assignments accountrole.Repository
-	snapshots authrepo.Repository
-	events producer.ChangedProducer
+	snapshots   authrepo.Repository
+	events      producer.ChangedProducer
 }
 
 func NewNormalized(accounts repo.Reader, writer repo.SetupWriter, tokens tokens.Repository, credentials credential.Service, locker authority.Locker, readiness approvalpolicy.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository, events producer.ChangedProducer) setup.Operation {
@@ -58,7 +58,9 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	tenantID := *initial.TenantID
-	if schoolgateway.CheckTenantSession(ctx, tenantID, proof.SessionGeneration) != nil { return dto.SetupResult{}, tokens.ErrInvalidToken }
+	if schoolgateway.CheckTenantSession(ctx, tenantID, proof.SessionGeneration) != nil {
+		return dto.SetupResult{}, tokens.ErrInvalidToken
+	}
 	if err := operation.tokens.ReserveSetupAttempt(ctx, digest, time.Now().UTC()); err != nil {
 		return dto.SetupResult{}, err
 	}
@@ -74,7 +76,9 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if current.AccountID != proof.AccountID || current.TenantID == nil || *current.TenantID != tenantID || current.Version != *proof.AccountVersion {
 			return tokens.ErrInvalidToken
 		}
-		if schoolgateway.CheckTenantSession(tx, tenantID, proof.SessionGeneration) != nil { return tokens.ErrInvalidToken }
+		if schoolgateway.CheckTenantSession(tx, tenantID, proof.SessionGeneration) != nil {
+			return tokens.ErrInvalidToken
+		}
 		if err := eligibility.Require(tx, current, operation.assignments, operation.snapshots); err != nil {
 			return err
 		}
@@ -102,7 +106,9 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 			return err
 		}
 		eventCtx, err := execution.AccountOperation(tx, current.TenantID, "identity.account.setup")
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		if err := operation.events.Enqueue(eventCtx, "ACTIVATED", &current, &after); err != nil {
 			return err
 		}

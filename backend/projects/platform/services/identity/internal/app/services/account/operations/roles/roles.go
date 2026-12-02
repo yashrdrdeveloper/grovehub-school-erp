@@ -4,10 +4,10 @@ import (
 	"context"
 
 	accountdto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/services/security/principal"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 type Operation struct {

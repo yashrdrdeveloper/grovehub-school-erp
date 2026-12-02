@@ -17,8 +17,8 @@ func RoleIDs(current repo.Assignment, request dto.Replace) []string {
 
 func replacement(request dto.Replace) repo.Replacement {
 	return repo.Replacement{
-		Version: request.Version,
-		PrimaryRoleID: request.PrimaryRoleID,
+		Version:          request.Version,
+		PrimaryRoleID:    request.PrimaryRoleID,
 		SecondaryRoleIDs: request.SecondaryRoleIDs,
 	}
 }
@@ -53,7 +53,7 @@ func Evaluate(current repo.Assignment, request dto.Replace, candidates []repo.Ca
 	return dto.Preview{
 		AccountID: current.AccountID, Version: current.Version,
 		PrimaryRoleID: request.PrimaryRoleID, SecondaryRoleIDs: request.SecondaryRoleIDs,
-		RoleVersions: versions,
+		RoleVersions:     versions,
 		ApprovalRequired: current.PrimaryRoleID != request.PrimaryRoleID || !slices.Equal(current.SecondaryRoleIDs, request.SecondaryRoleIDs),
 	}, nil
 }

@@ -3,15 +3,15 @@ package impl
 import (
 	"context"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/services/security/principal"
-	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
+	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	get "grovehub/services/identity/internal/app/services/account/operations/get"
+	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 type Service struct {
 	accounts accountrepo.Reader
-	mapper accountmapper.Mapper
+	mapper   accountmapper.Mapper
 }
 
 var _ get.Operation = (*Service)(nil)
