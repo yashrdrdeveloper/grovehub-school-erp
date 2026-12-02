@@ -4,6 +4,7 @@ import (
 	"context"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/services/security/execution"
+	executionconstants "grovehub/services/identity/internal/app/services/security/execution/constants"
 	"time"
 
 	dto "grovehub/services/identity/internal/app/dto/account"
@@ -105,7 +106,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err := operation.tokens.Invalidate(tx, id, entity.SetupGrant); err != nil {
 			return err
 		}
-		eventCtx, err := execution.AccountOperation(tx, current.TenantID, "identity.account.setup")
+		eventCtx, err := execution.AccountOperation(tx, current.TenantID, executionconstants.AccountSetup)
 		if err != nil {
 			return err
 		}

@@ -19,6 +19,7 @@ import (
 	"grovehub/services/identity/internal/app/events/producers/invitation"
 	queries "grovehub/services/identity/internal/app/repository/invitation/constants"
 	"grovehub/services/identity/internal/app/services/security/execution"
+	executionconstants "grovehub/services/identity/internal/app/services/security/execution/constants"
 )
 
 var deliveryNamespace = uuid.MustParse("60b74248-62f8-4de1-928a-dca56dc32dab")
@@ -39,7 +40,7 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 	if repository.audit == nil {
 		return errors.New("invitation audit producer unavailable")
 	}
-	ctx, err := execution.AccountOperation(ctx, owner.TenantID, "identity.invitation.audit")
+	ctx, err := execution.AccountOperation(ctx, owner.TenantID, executionconstants.InvitationAudit)
 	if err != nil {
 		return err
 	}

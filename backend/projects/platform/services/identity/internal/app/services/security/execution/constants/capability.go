@@ -8,4 +8,5 @@ const (
 	RejectedLogin           = "identity.authentication.rejected-login"
 	AccountSetup            = "identity.account.setup"
 	AuthenticationPrincipal = "identity.authentication"
+	InvitationAudit         = "identity.invitation.audit"
 )

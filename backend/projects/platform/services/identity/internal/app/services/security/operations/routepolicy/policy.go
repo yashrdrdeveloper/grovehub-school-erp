@@ -29,15 +29,11 @@ type Policy struct {
 var _ Authorizer = (*Policy)(nil)
 
 func New(authorizer authorization.Service) *Policy {
-	return NewWithExecution(authorizer, nil)
+	return NewWithExecution(authorizer, nil, nil)
 }
 
-func NewWithExecution(authorizer authorization.Service, gate ExecutionGate, checks ...platformsession.TenantCheck) *Policy {
-	policy := &Policy{authorizer: authorizer, execution: gate}
-	if len(checks) == 1 {
-		policy.tenantCheck = checks[0]
-	}
-	return policy
+func NewWithExecution(authorizer authorization.Service, gate ExecutionGate, check platformsession.TenantCheck) *Policy {
+	return &Policy{authorizer: authorizer, execution: gate, tenantCheck: check}
 }
 
 func (policy *Policy) Authorize(ctx context.Context, pattern string) error {

@@ -129,13 +129,13 @@ var _ = Describe("Execution cutover", func() {
 		now := time.Now().UTC()
 		actor := schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", AuthenticatedAt: now}
 		ctx := verifiedActor(actor)
-		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
-		Expect(routepolicy.NewWithExecution(nil, cutover.New(nil)).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
-		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school")), nil).Authorize(ctx, pattern)).To(Succeed())
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(nil), nil).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("other")), nil).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
 
 		actor.AuthenticatedAt = now.Add(-10 * time.Minute)
-		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school"))).Authorize(verifiedActor(actor), pattern)).To(MatchError(principal.ErrRecentAuthenticationRequired))
-		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school"))).Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school")), nil).Authorize(verifiedActor(actor), pattern)).To(MatchError(principal.ErrRecentAuthenticationRequired))
+		Expect(routepolicy.NewWithExecution(nil, cutover.New(testTenantLookup("school")), nil).Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
 	})
 })
 
@@ -149,9 +149,9 @@ var _ = Describe("Onboarding cutover", func() {
 			"POST /identity/protected/accounts/{accountId}/resend-invitation": permission.AccountResendInvitation,
 			"PATCH /identity/protected/accounts/{accountId}":                  permission.AccountUpdate,
 		} {
-			Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("school"))).Authorize(ctx, pattern)).To(Succeed())
+			Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("school")), nil).Authorize(ctx, pattern)).To(Succeed())
 			Expect(auth.code).To(Equal(code))
-			Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("other"))).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
+			Expect(routepolicy.NewWithExecution(auth, cutover.New(testTenantLookup("other")), nil).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
 			Expect(routepolicy.New(auth).Authorize(ctx, pattern)).To(MatchError(authorization.ErrForbidden))
 		}
 	})

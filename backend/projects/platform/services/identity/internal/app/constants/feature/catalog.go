@@ -1,6 +1,8 @@
 // Package feature owns the registered feature code vocabulary.
 package feature
 
+import "grovehub/libs/core/utils"
+
 type Code string
 
 const IdentityModule = "IDENTITY"
@@ -27,7 +29,7 @@ func Catalog() []Definition {
 
 func Find(code Code) (Definition, bool) {
 	for _, item := range Catalog() {
-		if item.Code == code {
+		if utils.IsEqual(item.Code, code) {
 			return item, true
 		}
 	}

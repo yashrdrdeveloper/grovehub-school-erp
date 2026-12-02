@@ -6,6 +6,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
+	executionconstants "grovehub/services/identity/internal/app/services/security/execution/constants"
 	"log/slog"
 	"time"
 
@@ -19,7 +20,7 @@ func (service *RecoveryGuard) record(ctx context.Context, tenant string, account
 	if service.audit == nil {
 		return errors.New("authentication audit producer unavailable")
 	}
-	ctx, err := execution.AccountOperation(ctx, &tenant, "identity.authentication.audit")
+	ctx, err := execution.AccountOperation(ctx, &tenant, executionconstants.AuthenticationAudit)
 	if err != nil {
 		return err
 	}
@@ -92,7 +93,7 @@ func (service *RecoveryGuard) recordRejectedLogin(ctx context.Context, account e
 		if service.audit == nil {
 			return errors.New("authentication audit producer unavailable")
 		}
-		tx, err = execution.AccountOperation(tx, &tenant, "identity.authentication.rejected-login")
+		tx, err = execution.AccountOperation(tx, &tenant, executionconstants.RejectedLogin)
 		if err != nil {
 			return err
 		}
