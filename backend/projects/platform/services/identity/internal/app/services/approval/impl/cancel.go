@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
@@ -28,14 +29,14 @@ func (service *Service) Cancel(ctx context.Context, requestID string, version in
 		if err != nil {
 			return err
 		}
-		if current.RequesterID != actor.AccountID {
+		if utils.IsNotEqual(current.RequesterID, actor.AccountID) {
 			return state.ErrForbidden
 		}
 		snapshot, err := service.snapshots.LoadSnapshot(tx, actor.TenantID, actor.AccountID)
 		if err != nil {
 			return err
 		}
-		if snapshot.Status != entity.Active || snapshot.AccountID != actor.AccountID || snapshot.TenantID != actor.TenantID {
+		if utils.IsNotEqual(snapshot.Status, entity.Active) || utils.IsNotEqual(snapshot.AccountID, actor.AccountID) || utils.IsNotEqual(snapshot.TenantID, actor.TenantID) {
 			return authorization.ErrForbidden
 		}
 		now, err := service.repository.Now(tx)
