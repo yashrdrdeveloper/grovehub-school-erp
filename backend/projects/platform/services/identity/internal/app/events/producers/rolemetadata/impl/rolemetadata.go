@@ -10,14 +10,14 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
-	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditclient "grovehub/services/audit/client/producer"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
+	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	resource "grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 const EventType = eventconstants.RoleMetadataChanged

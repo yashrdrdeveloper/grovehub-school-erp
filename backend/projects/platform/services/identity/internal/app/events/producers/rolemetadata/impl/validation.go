@@ -1,10 +1,10 @@
 package impl
 
 import (
-	"slices"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	resource "grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
+	"slices"
 )
 
 func transitionOperation(before *resource.Snapshot, after resource.Snapshot) (string, error) {

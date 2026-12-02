@@ -10,10 +10,10 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
-	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditclient "grovehub/services/audit/client/producer"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/entity"
+	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	"grovehub/services/identity/internal/app/events/producers/resource"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/services/security/principal"

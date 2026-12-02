@@ -3,16 +3,16 @@ package account
 import "time"
 
 type Account struct {
-	AccountID string    `json:"accountId"`
-	PersonGID string    `json:"personGid"`
-	Username  *string   `json:"username"`
-	PrimaryRoleID *string `json:"primaryRoleId"`
-	SecondaryRoleIDs []string `json:"secondaryRoleIds"`
-	Email     string    `json:"email"`
-	Status    string    `json:"status"`
-	Version   int64     `json:"version"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	AccountID        string    `json:"accountId"`
+	PersonGID        string    `json:"personGid"`
+	Username         *string   `json:"username"`
+	PrimaryRoleID    *string   `json:"primaryRoleId"`
+	SecondaryRoleIDs []string  `json:"secondaryRoleIds"`
+	Email            string    `json:"email"`
+	Status           string    `json:"status"`
+	Version          int64     `json:"version"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
 }
 
 type InvitationStatus struct {
@@ -35,15 +35,15 @@ type SetupResult struct {
 }
 
 type SetupStatusResult struct {
-	Verified bool `json:"verified"`
-	ExpiresIn int `json:"expiresIn"`
+	Verified  bool `json:"verified"`
+	ExpiresIn int  `json:"expiresIn"`
 }
 
 // PersonProfile is intentionally limited to names and the authorized account's
 // person reference. Global contacts and other memberships are not exposed.
 type PersonProfile struct {
- PersonGID string `json:"personGid"`
- FirstName string `json:"firstName"`
- MiddleName string `json:"middleName,omitempty"`
- LastName string `json:"lastName"`
+	PersonGID  string `json:"personGid"`
+	FirstName  string `json:"firstName"`
+	MiddleName string `json:"middleName,omitempty"`
+	LastName   string `json:"lastName"`
 }

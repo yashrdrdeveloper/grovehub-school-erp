@@ -1,18 +1,18 @@
 package impl
 
 import (
-	"grovehub/services/identity/internal/app/events/producers/registration/operations/changed"
 	"context"
 	"encoding/json"
+	"grovehub/services/identity/internal/app/events/producers/registration/operations/changed"
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
-	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditclient "grovehub/services/audit/client/producer"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
+	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	producer "grovehub/services/identity/internal/app/events/producers/registration"
 	repo "grovehub/services/identity/internal/app/repository/account"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
 const EventType = eventconstants.RegistrationChanged
