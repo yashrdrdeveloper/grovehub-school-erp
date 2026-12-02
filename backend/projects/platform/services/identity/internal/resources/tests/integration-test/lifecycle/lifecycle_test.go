@@ -33,7 +33,6 @@ import (
 	protected "grovehub/services/identity/internal/app/controller/authentication/protected/impl"
 	public "grovehub/services/identity/internal/app/controller/authentication/public/impl"
 	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
-	identityroutes "grovehub/services/identity/internal/app/routes"
 	"grovehub/services/identity/internal/app/entity"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	accounts "grovehub/services/identity/internal/app/repository/account/impl"
@@ -42,6 +41,7 @@ import (
 	mailrepo "grovehub/services/identity/internal/app/repository/invitation/impl"
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	sessions "grovehub/services/identity/internal/app/repository/session/impl"
+	identityroutes "grovehub/services/identity/internal/app/routes"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	authimpl "grovehub/services/identity/internal/app/services/authentication/impl"
 	reconcile "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
@@ -174,24 +174,24 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	// Seed explicit Registry ownership and exact workload grants in the disposable fixture.
 	must(t, db.Exec("INSERT INTO registry.projects(project_id,code,name,status) VALUES(?, 'school-test', 'School test', 'ACTIVE')", projectID).Error)
 	for _, tenantID := range []string{school, other} {
-		must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'ACTIVE')", tenantID,projectID,"school-"+tenantID).Error)
+		must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'ACTIVE')", tenantID, projectID, "school-"+tenantID).Error)
 	}
-	must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'DISABLED')", pendingTenant,projectID,"school-"+pendingTenant).Error)
+	must(t, db.Exec("INSERT INTO registry.tenants(tenant_id,project_id,external_reference,status) VALUES(?,?,?,'DISABLED')", pendingTenant, projectID, "school-"+pendingTenant).Error)
 	for _, credential := range []key{receiptKey, readerKey, tenantKey, registrationKey} {
 		workloadID := uuid.NewString()
-		must(t, db.Exec("INSERT INTO registry.workloads(workload_id,issuer,subject,status,updated_at) VALUES(?,?,?,'ACTIVE',now()-interval '1 minute')",workloadID,credential.config.Issuer,credential.config.Subject).Error)
+		must(t, db.Exec("INSERT INTO registry.workloads(workload_id,issuer,subject,status,updated_at) VALUES(?,?,?,'ACTIVE',now()-interval '1 minute')", workloadID, credential.config.Issuer, credential.config.Subject).Error)
 		publicKey, err := base64.RawURLEncoding.DecodeString(credential.config.PublicKey)
-		must(t,err)
-		must(t, db.Exec("INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until) VALUES(?,?,?,now()-interval '1 minute',now()+interval '1 hour')",credential.config.KeyID,workloadID,publicKey).Error)
+		must(t, err)
+		must(t, db.Exec("INSERT INTO registry.workload_keys(key_id,workload_id,public_key,valid_from,valid_until) VALUES(?,?,?,now()-interval '1 minute',now()+interval '1 hour')", credential.config.KeyID, workloadID, publicKey).Error)
 		targets := []string{school}
 		if credential.config.KeyID == registrationKey.config.KeyID {
 			targets = append(targets, other, pendingTenant)
 		}
 		for _, target := range targets {
-			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,created_at) VALUES(?,?,?,?,'TENANT',?,now()-interval '1 minute')",uuid.NewString(),workloadID,projectID,target,credential.config.Scopes[0]).Error)
+			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,created_at) VALUES(?,?,?,?,'TENANT',?,now()-interval '1 minute')", uuid.NewString(), workloadID, projectID, target, credential.config.Scopes[0]).Error)
 		}
 		if credential.config.KeyID == tenantKey.config.KeyID {
-			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,created_at) VALUES(?,?,?,?,'TENANT','registry.tenant.read',now()-interval '1 minute')",uuid.NewString(),workloadID,projectID,school).Error)
+			must(t, db.Exec("INSERT INTO registry.workload_grants(grant_id,workload_id,target_project_id,target_tenant_id,scope,capability,created_at) VALUES(?,?,?,?,'TENANT','registry.tenant.read',now()-interval '1 minute')", uuid.NewString(), workloadID, projectID, school).Error)
 		}
 	}
 	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{DB: db, Audience: "platform"})
@@ -284,7 +284,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	scopedMux := http.NewServeMux()
 	registryRuntime.RegisterHTTP(scopedMux)
 	must(t, audit.RegisterScopedHTTP(scopedMux, db, registryRuntime.Authorization()))
-	receiptPath := "/audit/restricted/projects/"+projectID+"/tenants/"+school+"/mutation-receipts"
+	receiptPath := "/audit/restricted/projects/" + projectID + "/tenants/" + school + "/mutation-receipts"
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
 	workloads := gateway.NewRegistryWorkloadVerifier(registryRuntime.Authorization(), actor, integrationModule)
 	const browserOrigin = "http://127.0.0.1:4173"
@@ -316,11 +316,11 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 				w.WriteHeader(rec.Code)
 				return
 			}
-			scopedMux.ServeHTTP(w,r)
+			scopedMux.ServeHTTP(w, r)
 			return
 		}
 		if r.Method == http.MethodPost && r.URL.Path == receiptPath+"/search" {
-			scopedMux.ServeHTTP(w,r)
+			scopedMux.ServeHTTP(w, r)
 			return
 		}
 		restricted.ServeHTTP(w, r)
@@ -375,9 +375,13 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
 		waitFor(t, ctx, 15*time.Second, func() bool {
 			probe, err := http.NewRequestWithContext(ctx, http.MethodGet, schoolOrigin+"/health/ready", nil)
-			if err != nil { return false }
+			if err != nil {
+				return false
+			}
 			response, err := (&http.Client{Timeout: time.Second}).Do(probe)
-			if err != nil { return false }
+			if err != nil {
+				return false
+			}
 			defer response.Body.Close()
 			return response.StatusCode == http.StatusNoContent
 		})
@@ -515,7 +519,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	raw := jsonText(t, map[string]any{"resourceType": "school", "resourceId": school, "operation": "DISABLE", "pageNumber": 1, "rowSize": 25})
 	req, err := http.NewRequestWithContext(ctx, "POST", platform.URL+receiptPath+"/search", bytes.NewBufferString(raw))
 	must(t, err)
-	token, err := core.SignWorkload(readerKey.config.KeyID, readerKey.config.Issuer, readerKey.private, core.WorkloadClaims{Subject: readerKey.config.Subject, Audience: "platform", Scopes: readerKey.config.Scopes, TargetScope:"TENANT", TargetProjectID:projectID, TargetTenantID:school, RequestMethod:"POST", RequestURI:receiptPath+"/search", ExpiresAt: time.Now().Add(time.Minute)})
+	token, err := core.SignWorkload(readerKey.config.KeyID, readerKey.config.Issuer, readerKey.private, core.WorkloadClaims{Subject: readerKey.config.Subject, Audience: "platform", Scopes: readerKey.config.Scopes, TargetScope: "TENANT", TargetProjectID: projectID, TargetTenantID: school, RequestMethod: "POST", RequestURI: receiptPath + "/search", ExpiresAt: time.Now().Add(time.Minute)})
 	must(t, err)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
@@ -524,11 +528,11 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	defer resp.Body.Close()
 	var page struct {
 		Success bool `json:"success"`
-		Data struct {
+		Data    struct {
 			Records []struct {
-				ProjectID string `json:"projectId"`
-				TenantID string `json:"tenantId"`
-				Operation string `json:"operation"`
+				ProjectID       string `json:"projectId"`
+				TenantID        string `json:"tenantId"`
+				Operation       string `json:"operation"`
 				PreviousVersion string `json:"previousVersion"`
 			} `json:"records"`
 		} `json:"data"`
@@ -570,7 +574,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	reissued, err := core.SignWorkload(readerKey.config.KeyID, readerKey.config.Issuer, readerKey.private, core.WorkloadClaims{
 		Subject: readerKey.config.Subject, Audience: "platform", Scopes: readerKey.config.Scopes,
 		TargetScope: "TENANT", TargetProjectID: projectID, TargetTenantID: school,
-		RequestMethod: "POST", RequestURI: receiptPath+"/search", ExpiresAt: time.Now().Add(time.Minute),
+		RequestMethod: "POST", RequestURI: receiptPath + "/search", ExpiresAt: time.Now().Add(time.Minute),
 	})
 	must(t, err)
 	checkReceiptAccess(reissued, 200)

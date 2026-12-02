@@ -2,8 +2,8 @@ package helpers
 
 import (
 	"errors"
-	"strings"
 	"slices"
+	"strings"
 
 	"grovehub/services/identity/internal/app/constants/persona"
 

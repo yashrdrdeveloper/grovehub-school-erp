@@ -14,7 +14,7 @@ func scopedPrincipal(ctx context.Context, principal session.Principal) context.C
 	principal.ProjectID = testProjectID
 	ctx = session.WithPrincipal(ctx, principal)
 	verified, err := scope.WithVerifiedExecution(ctx, scope.Execution{
-		Target: scope.Target{Level: scope.Tenant, ProjectID: testProjectID, TenantID: principal.TenantID},
+		Target:     scope.Target{Level: scope.Tenant, ProjectID: testProjectID, TenantID: principal.TenantID},
 		Capability: "identity.test", CallerProjectID: testProjectID,
 		PrincipalType: scope.User, PrincipalID: principal.AccountID,
 		WorkloadID: "test-workload", SessionID: principal.SessionID,
@@ -27,7 +27,7 @@ func scopedPrincipal(ctx context.Context, principal session.Principal) context.C
 // Session generation and credential validity are tested independently.
 func scopedSystem(ctx context.Context, tenantID string) context.Context {
 	verified, err := scope.WithVerifiedExecution(ctx, scope.Execution{
-		Target: scope.Target{Level: scope.Tenant, ProjectID: testProjectID, TenantID: tenantID},
+		Target:     scope.Target{Level: scope.Tenant, ProjectID: testProjectID, TenantID: tenantID},
 		Capability: "identity.test", PrincipalType: scope.System, PrincipalID: "test-system",
 	})
 	Expect(err).NotTo(HaveOccurred())

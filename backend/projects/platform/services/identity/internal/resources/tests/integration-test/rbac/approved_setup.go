@@ -155,7 +155,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 		return schoolgateway.TenantState{ProjectID: testProjectID, Active: true, Generation: 1}, nil
 	})
 	projectCtx, err = scope.WithVerifiedExecution(projectCtx, scope.Execution{
-		Target: scope.Target{Level: scope.Project, ProjectID: "22222222-2222-4222-8222-222222222222"},
+		Target:     scope.Target{Level: scope.Project, ProjectID: "22222222-2222-4222-8222-222222222222"},
 		Capability: "identity.auth.invitation.exchange", CallerProjectID: "22222222-2222-4222-8222-222222222222",
 		PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
 	})

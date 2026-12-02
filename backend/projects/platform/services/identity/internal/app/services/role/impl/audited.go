@@ -3,9 +3,9 @@ package impl
 import (
 	"context"
 
-	dto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/constants/persona"
+	dto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata"
 	"grovehub/services/identity/internal/app/repository/authority"
@@ -21,9 +21,9 @@ type AuditedService struct {
 	role.Service
 	repository repo.Repository
 	authorizer authorization.Service
-	locker authority.Locker
-	inspector repo.DraftInspector
-	recorder rolemetadata.Recorder
+	locker     authority.Locker
+	inspector  repo.DraftInspector
+	recorder   rolemetadata.Recorder
 }
 
 var _ role.Service = (*AuditedService)(nil)

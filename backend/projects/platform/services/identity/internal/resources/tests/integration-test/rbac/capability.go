@@ -16,9 +16,9 @@ import (
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
 	capabilityrepo "grovehub/services/identity/internal/app/repository/capability/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
-	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
-	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	"grovehub/services/identity/internal/app/services/authorization"
+	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	capabilityimpl "grovehub/services/identity/internal/app/services/capability/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
@@ -45,7 +45,7 @@ func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, 
 	Expect(discovery.Actions["permissionCatalog"]).To(BeTrue())
 	Expect(discovery.ExecutionConfigured).To(BeTrue())
 	Expect(discovery.ExecutionRequiresReauthentication).To(BeFalse())
-	actor.AuthenticatedAt = now.Add(-10*time.Minute)
+	actor.AuthenticatedAt = now.Add(-10 * time.Minute)
 	discovery, err = service.Discover(scopedPrincipal(ctx, actor))
 	Expect(err).NotTo(HaveOccurred())
 	Expect(discovery.ExecutionRequiresReauthentication).To(BeTrue())

@@ -40,13 +40,17 @@ func (verifier *Verifier) VerifyAccess(ctx context.Context, accessSecret string)
 }
 
 func (verifier *Verifier) VerifyDelegatedSession(ctx context.Context, sessionID string) (schoolgateway.Principal, error) {
- reader, ok := verifier.sessions.(interface {
-  FindDelegated(context.Context, string, time.Time) (entity.Session, error)
- })
- if !ok || sessionID == "" { return schoolgateway.Principal{}, errors.New("delegated session unavailable") }
- session, err := reader.FindDelegated(ctx, sessionID, time.Now().UTC())
- if err != nil { return schoolgateway.Principal{}, errors.New("session is invalid") }
- return verifier.principalForSession(ctx, session)
+	reader, ok := verifier.sessions.(interface {
+		FindDelegated(context.Context, string, time.Time) (entity.Session, error)
+	})
+	if !ok || sessionID == "" {
+		return schoolgateway.Principal{}, errors.New("delegated session unavailable")
+	}
+	session, err := reader.FindDelegated(ctx, sessionID, time.Now().UTC())
+	if err != nil {
+		return schoolgateway.Principal{}, errors.New("session is invalid")
+	}
+	return verifier.principalForSession(ctx, session)
 }
 
 func (verifier *Verifier) principalForSession(ctx context.Context, session entity.Session) (schoolgateway.Principal, error) {
@@ -74,13 +78,13 @@ func (verifier *Verifier) principalForSession(ctx context.Context, session entit
 	}
 
 	return schoolgateway.Principal{
-		ProjectID:       projectID,
-		AccountID:       account.AccountID,
-		PersonGID:       account.PersonGID,
-		TenantID:        tenantID,
-		SessionID:       session.SessionID,
+		ProjectID:         projectID,
+		AccountID:         account.AccountID,
+		PersonGID:         account.PersonGID,
+		TenantID:          tenantID,
+		SessionID:         session.SessionID,
 		SessionGeneration: session.SessionGeneration,
-		Admin:           verifier.adminIDs[account.AccountID],
-		AuthenticatedAt: authenticatedAt,
+		Admin:             verifier.adminIDs[account.AccountID],
+		AuthenticatedAt:   authenticatedAt,
 	}, nil
 }

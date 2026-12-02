@@ -65,18 +65,18 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	authorizer := authimpl.New(snapshots)
 	sessions := sessionimpl.New(db)
 	effects := approvalimpl.Effects{
-		Audit: resourceproducer.New(audit.NewProducer(store)),
+		Audit:            resourceproducer.New(audit.NewProducer(store)),
 		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, accounts, accountimpl.NewStatusWriter(db), assignments, sessions, mapper.New(), accountproducer.New(store)),
 	}
 	build := func(effects approvalimpl.Effects) approval.Executor {
 		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), approvalimpl.NewExecutor(approvalrepo.New(db, recorder), locker, guard, readiness, authorizer, snapshots, accounts, roleimpl.New(db), assignments, effects))
 	}
 	executor := build(effects)
-	firstSession := entity.Session{SessionID: uuid.NewString(), AccountID: target, AccessHash: strings.Repeat("a",64), RefreshHash: strings.Repeat("b",64), AccessExpiresAt: now.Add(time.Hour), RefreshExpiresAt: now.Add(24*time.Hour), CreatedAt: now, UpdatedAt: now}
+	firstSession := entity.Session{SessionID: uuid.NewString(), AccountID: target, AccessHash: strings.Repeat("a", 64), RefreshHash: strings.Repeat("b", 64), AccessExpiresAt: now.Add(time.Hour), RefreshExpiresAt: now.Add(24 * time.Hour), CreatedAt: now, UpdatedAt: now}
 	Expect(sessions.Create(ctx, firstSession)).To(Succeed())
 
 	submit := func(action string, version int64) entity.ApprovalRequest {
-		pending, err := service.CreateLifecycle(requesterCtx, dto.CreateLifecycle{Type: kind.AccountLifecycleChange, Intent: dto.LifecycleIntent{TargetID: target, Version: version, Action: action}, Reason: "Lifecycle verification", IdempotencyKey: "cutover-"+action})
+		pending, err := service.CreateLifecycle(requesterCtx, dto.CreateLifecycle{Type: kind.AccountLifecycleChange, Intent: dto.LifecycleIntent{TargetID: target, Version: version, Action: action}, Reason: "Lifecycle verification", IdempotencyKey: "cutover-" + action})
 		Expect(err).NotTo(HaveOccurred())
 		approved, err := service.Decide(reviewerCtx, dto.Review{RequestID: pending.RequestID, Version: pending.Version, Decision: kind.Approve})
 		Expect(err).NotTo(HaveOccurred())
@@ -107,15 +107,15 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	after, err := accounts.FindByID(ctx, target)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(after.Status).To(Equal(entity.Suspended))
-	Expect(after.Version).To(Equal(before.Version+1))
+	Expect(after.Version).To(Equal(before.Version + 1))
 	_, err = sessions.FindAccess(ctx, firstSession.AccessHash, now)
 	Expect(err).To(MatchError(sessionrepo.ErrInvalidSession))
 	_, err = sessions.FindRefresh(ctx, firstSession.RefreshHash, now)
 	Expect(err).To(MatchError(sessionrepo.ErrInvalidSession))
 	secondSession := firstSession
 	secondSession.SessionID = uuid.NewString()
-	secondSession.AccessHash = strings.Repeat("c",64)
-	secondSession.RefreshHash = strings.Repeat("d",64)
+	secondSession.AccessHash = strings.Repeat("c", 64)
+	secondSession.RefreshHash = strings.Repeat("d", 64)
 	Expect(sessions.Create(ctx, secondSession)).To(MatchError(sessionrepo.ErrInvalidSession))
 	var count int64
 	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE tenant_id = ? AND request_id = ? AND event_payload#>>'{data,old,account,status}' = 'ACTIVE' AND event_payload#>>'{data,new,account,status}' = 'SUSPENDED'", tenant, suspended.RequestID).Scan(&count).Error).NotTo(HaveOccurred())

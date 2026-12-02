@@ -84,7 +84,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	const projectID = "10000000-0000-4000-8000-000000000010"
 	bind := func(ctx context.Context, tenantID, accountID, sessionID string) context.Context {
 		verified, err := scope.WithVerifiedExecution(ctx, scope.Execution{
-			Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID},
+			Target:     scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID},
 			Capability: "identity.approval.test", CallerProjectID: projectID,
 			PrincipalType: scope.User, PrincipalID: accountID, WorkloadID: "test-workload", SessionID: sessionID,
 		})

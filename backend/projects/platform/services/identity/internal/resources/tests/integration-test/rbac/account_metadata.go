@@ -86,7 +86,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	updated, err := service.Update(requesterCtx, target, request)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(*updated.Username).To(Equal("updated.account"))
-	Expect(updated.Version).To(Equal(before.Version+1))
+	Expect(updated.Version).To(Equal(before.Version + 1))
 	Expect(updated.PrimaryRoleID).To(Equal(before.PrimaryRoleID))
 	Expect(updated.Email).To(Equal(before.Email))
 	Expect(updated.Status).To(Equal(string(before.Status)))
@@ -103,8 +103,8 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	pending := uuid.NewString()
 	Expect(db.Exec("INSERT INTO identity.accounts(account_id,person_gid,tenant_id,email,status) VALUES (?,?,?,?, 'PENDING_SETUP')", pending, uuid.NewString(), tenant, "metadata-pending@approval.test").Error).NotTo(HaveOccurred())
 	version := int64(1)
-	proofHash := strings.Repeat("e",64)
-	grantHash := strings.Repeat("f",64)
+	proofHash := strings.Repeat("e", 64)
+	grantHash := strings.Repeat("f", 64)
 	for _, proof := range []entity.PasswordToken{
 		{TokenHash: proofHash, AccountID: pending, Purpose: entity.AccountSetup, AccountVersion: &version, CreatedAt: now, ExpiresAt: now.Add(time.Hour)},
 		{TokenHash: grantHash, AccountID: pending, Purpose: entity.SetupGrant, AccountVersion: &version, CreatedAt: now, ExpiresAt: now.Add(time.Hour)},
