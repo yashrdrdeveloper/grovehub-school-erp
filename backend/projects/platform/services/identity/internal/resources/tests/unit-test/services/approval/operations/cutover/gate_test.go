@@ -29,7 +29,9 @@ func TestRegistryExecutionGate(t *testing.T) {
 		{"wrong session", func(_ *session.Principal, e *scope.Execution, _ *session.TenantState) { e.SessionID = "other" }, false, false},
 		{"wrong tenant", func(_ *session.Principal, e *scope.Execution, _ *session.TenantState) { e.Target.TenantID = "other" }, false, false},
 		{"foreign caller", func(_ *session.Principal, e *scope.Execution, _ *session.TenantState) { e.CallerProjectID = "other" }, false, false},
-		{"stale authentication", func(a *session.Principal, _ *scope.Execution, _ *session.TenantState) { a.AuthenticatedAt = time.Now().Add(-time.Hour) }, true, false},
+		{"stale authentication", func(a *session.Principal, _ *scope.Execution, _ *session.TenantState) {
+			a.AuthenticatedAt = time.Now().Add(-time.Hour)
+		}, true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			actor := session.Principal{

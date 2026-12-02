@@ -12,12 +12,12 @@ import (
 )
 
 type sourceReader struct {
-	rows []invitation.Delivery
-	err error
-	ctx context.Context
+	rows   []invitation.Delivery
+	err    error
+	ctx    context.Context
 	tenant string
-	after string
-	limit int
+	after  string
+	limit  int
 }
 
 func (r *sourceReader) ListDeliveryPage(ctx context.Context, tenantID, after string, limit int) ([]invitation.Delivery, error) {

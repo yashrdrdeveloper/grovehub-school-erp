@@ -20,7 +20,7 @@ func TestCheckProjectAccount(t *testing.T) {
 			return session.TenantState{ProjectID: owner, Generation: 1, Active: true}, nil
 		})
 		bound, err := scope.WithVerifiedExecution(bound, scope.Execution{
-			Target: scope.Target{Level: scope.Project, ProjectID: "project-a"},
+			Target:     scope.Target{Level: scope.Project, ProjectID: "project-a"},
 			Capability: "identity.auth.login", CallerProjectID: "project-a",
 			PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
 		})

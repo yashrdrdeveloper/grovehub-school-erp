@@ -21,7 +21,7 @@ func TestApprovalPolicyManifest(t *testing.T) {
 var _ = Describe("Validate", func() {
 	It("requires all four supported types with explicit ordered steps and versions", func() {
 		const author = "11111111-1111-4111-8111-111111111111"
-		digest := strings.Repeat("a",64)
+		digest := strings.Repeat("a", 64)
 		steps := []approvalpolicy.Step{{Permission: permission.AccountRoleAssign}}
 		manifest := approvalpolicy.Manifest{TenantID: "school", AuthorID: author, Policies: []approvalpolicy.Revision{
 			{Type: kind.AccountLifecycleChange, Steps: steps},

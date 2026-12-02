@@ -42,8 +42,8 @@ func TestScopedAccountEvents(t *testing.T) {
 	tenantCtx := bind(scope.Target{Level: scope.Tenant, ProjectID: project, TenantID: tenant})
 	platformCtx := bind(scope.Target{Level: scope.Platform})
 	projectCtx := bind(scope.Target{Level: scope.Project, ProjectID: project})
-	for _, tc := range []struct{
-		ctx context.Context
+	for _, tc := range []struct {
+		ctx       context.Context
 		old, next *entity.Account
 	}{
 		{ctx, nil, account},
@@ -64,7 +64,9 @@ func TestScopedAccountEvents(t *testing.T) {
 		t.Fatal(err)
 	}
 	event := outbox.events[0]
-	var envelope struct{ ProjectID string `json:"projectId"` }
+	var envelope struct {
+		ProjectID string `json:"projectId"`
+	}
 	if err := json.Unmarshal(event.Payload, &envelope); err != nil || envelope.ProjectID != project || event.Metadata["project-id"] != project || event.Metadata["tenant-id"] != tenant {
 		t.Fatalf("incorrect event ownership: %v, %+v", err, event.Metadata)
 	}

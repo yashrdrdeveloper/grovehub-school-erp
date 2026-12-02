@@ -32,7 +32,9 @@ var _ = Describe("ReadReviewed", func() {
 
 var _ = Describe("Decode", func() {
 	It("rejects unknown fields and trailing documents", func() {
-		var result struct { TenantID string `json:"tenantId"` }
+		var result struct {
+			TenantID string `json:"tenantId"`
+		}
 		Expect(helpers.Decode([]byte(`{"tenantId":"school"}`), &result)).To(Succeed())
 		Expect(result.TenantID).To(Equal("school"))
 		Expect(helpers.Decode([]byte(`{"unknown":1}`), &result)).To(MatchError(helpers.ErrInvalidInput))

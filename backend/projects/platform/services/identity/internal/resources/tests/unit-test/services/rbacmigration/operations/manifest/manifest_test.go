@@ -21,8 +21,8 @@ var _ = Describe("Validate", func() {
 		admin := "11111111-1111-4111-8111-111111111111"
 		request := rbacmigration.Manifest{
 			AdministratorID: admin,
-			Plan: rbacmigration.Plan{Roles: []rbacmigration.RolePlan{{RoleID: "role"}}, Assignments: []rbacmigration.AssignmentPlan{{AccountID: admin, PrimaryRoleID: "role"}}},
-			Grants: []rbacmigration.RoleGrant{{RoleID: "role", Codes: permission.AdministratorRecoveryCapabilities()}},
+			Plan:            rbacmigration.Plan{Roles: []rbacmigration.RolePlan{{RoleID: "role"}}, Assignments: []rbacmigration.AssignmentPlan{{AccountID: admin, PrimaryRoleID: "role"}}},
+			Grants:          []rbacmigration.RoleGrant{{RoleID: "role", Codes: permission.AdministratorRecoveryCapabilities()}},
 		}
 		Expect(manifest.Validate(request)).To(Succeed())
 		request.Grants[0].Codes = []permission.Code{permission.RolePermissionManage}

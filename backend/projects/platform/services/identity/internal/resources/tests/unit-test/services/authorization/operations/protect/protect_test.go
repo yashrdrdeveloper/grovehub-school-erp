@@ -20,7 +20,7 @@ func TestAuthorityGuard(t *testing.T) {
 
 type locker struct {
 	tenant string
-	calls int
+	calls  int
 }
 
 func (lock *locker) Run(ctx context.Context, tenantID string, operation func(context.Context) error) error {
@@ -31,8 +31,8 @@ func (lock *locker) Run(ctx context.Context, tenantID string, operation func(con
 
 type reader struct {
 	counts []int64
-	err error
-	calls int
+	err    error
+	calls  int
 }
 
 func (read *reader) Count(ctx context.Context, tenantID string) (int64, error) {

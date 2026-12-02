@@ -9,12 +9,12 @@ import (
 
 func TestRegistrationMailHTMLIsSafe(t *testing.T) {
 	html, err := mail.RenderMail(mail.Mail{
-		Title: "Welcome",
-		Name: "<script>alert(1)</script>",
+		Title:       "Welcome",
+		Name:        "<script>alert(1)</script>",
 		Description: "Set up your password",
-		Button: "Set password",
-		URL: "https://app.example.test/setup#proof=abc",
-		Minutes: 30,
+		Button:      "Set password",
+		URL:         "https://app.example.test/setup#proof=abc",
+		Minutes:     30,
 	})
 	if err != nil {
 		t.Fatal(err)
