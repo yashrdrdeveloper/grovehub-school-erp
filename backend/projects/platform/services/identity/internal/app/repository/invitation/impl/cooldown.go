@@ -8,6 +8,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/repository/invitation"
+	queries "grovehub/services/identity/internal/app/repository/invitation/constants"
 )
 
 type CooldownReader struct {
@@ -23,6 +24,6 @@ func (reader *CooldownReader) RecentSetup(ctx context.Context, accountID string,
 		return false, coredatabase.ErrMissingDatabase
 	}
 	var row struct{ Recent bool }
-	err := coredatabase.TransactionDB(ctx, reader.db).Raw("SELECT EXISTS (SELECT 1 FROM identity.invitations WHERE account_id = ? AND purpose = 'ACCOUNT_SETUP' AND created_at > ?) AS recent", accountID, since).Scan(&row).Error
+	err := coredatabase.TransactionDB(ctx, reader.db).Raw(queries.RecentSetup, accountID, since).Scan(&row).Error
 	return row.Recent, err
 }

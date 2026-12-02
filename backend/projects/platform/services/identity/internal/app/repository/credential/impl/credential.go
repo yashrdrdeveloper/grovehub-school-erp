@@ -9,6 +9,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
 	credentialrepo "grovehub/services/identity/internal/app/repository/credential"
+	queries "grovehub/services/identity/internal/app/repository/credential/constants"
 )
 
 type Repository struct {
@@ -24,7 +25,7 @@ func New(db *gorm.DB) credentialrepo.Repository {
 func (repository *Repository) Find(ctx context.Context, accountID string) (entity.PasswordCredential, error) {
 	var credential entity.PasswordCredential
 	err := coredatabase.TransactionDB(ctx, repository.db).
-		Where("account_id = ?", accountID).
+		Where(queries.Find, accountID).
 		Take(&credential).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return entity.PasswordCredential{}, credentialrepo.ErrNotFound
@@ -39,7 +40,7 @@ func (repository *Repository) Create(ctx context.Context, credential entity.Pass
 func (repository *Repository) Update(ctx context.Context, credential entity.PasswordCredential) error {
 	result := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.PasswordCredential{}).
-		Where("account_id = ? AND version = ?", credential.AccountID, credential.Version-1).
+		Where(queries.Update, credential.AccountID, credential.Version-1).
 		Updates(map[string]any{
 			"password_hash":       credential.PasswordHash,
 			"password_changed_at": credential.PasswordChangedAt,

@@ -1,0 +1,29 @@
+package impl
+
+import (
+	"context"
+
+	coredatabase "grovehub/libs/core/database"
+	"grovehub/services/identity/internal/app/entity"
+	sessionrepo "grovehub/services/identity/internal/app/repository/session"
+	queries "grovehub/services/identity/internal/app/repository/session/constants"
+)
+
+func (repository *Repository) Create(ctx context.Context, session entity.Session) error {
+	return coredatabase.RunTransaction(ctx, repository.db, func(tx context.Context) error {
+		db := coredatabase.TransactionDB(tx, repository.db)
+		// Serialize session creation with account status changes. A login that
+		// wins first is included in revocation; a later login sees inactive status.
+		var account struct {
+			Status entity.AccountStatus
+		}
+		result := db.Raw(queries.LockAccountStatus, session.AccountID).Scan(&account)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != 1 || account.Status != entity.Active {
+			return sessionrepo.ErrInvalidSession
+		}
+		return db.Create(&session).Error
+	})
+}

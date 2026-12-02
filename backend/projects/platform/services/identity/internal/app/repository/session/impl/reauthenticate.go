@@ -1,0 +1,25 @@
+package impl
+
+import (
+	"context"
+	"time"
+
+	coredatabase "grovehub/libs/core/database"
+	"grovehub/services/identity/internal/app/entity"
+	sessionrepo "grovehub/services/identity/internal/app/repository/session"
+	queries "grovehub/services/identity/internal/app/repository/session/constants"
+)
+
+func (repository *Repository) Reauthenticate(ctx context.Context, sessionID string, when time.Time) error {
+	result := coredatabase.TransactionDB(ctx, repository.db).
+		Model(&entity.Session{}).
+		Where(queries.Reauthenticate, sessionID).
+		Update("reauthenticated_at", when)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return sessionrepo.ErrInvalidSession
+	}
+	return nil
+}

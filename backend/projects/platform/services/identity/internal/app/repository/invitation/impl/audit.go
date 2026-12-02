@@ -2,19 +2,22 @@ package impl
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"strconv"
 	"time"
 
+	"encoding/json"
 	"github.com/google/uuid"
+
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	auditclient "grovehub/services/audit/client/producer"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/events/producers/invitation"
+	queries "grovehub/services/identity/internal/app/repository/invitation/constants"
 	"grovehub/services/identity/internal/app/services/security/execution"
 )
 
@@ -22,13 +25,13 @@ var deliveryNamespace = uuid.MustParse("60b74248-62f8-4de1-928a-dca56dc32dab")
 
 func (repository *Repository) record(ctx context.Context, entry entity.Invitation, operation string, reason string, next *time.Time, at time.Time) error {
 	var owner struct{ TenantID *string }
-	if err := coredatabase.TransactionDB(ctx, repository.db).Raw("SELECT tenant_id FROM identity.accounts WHERE account_id = ?", entry.AccountID).Scan(&owner).Error; err != nil {
+	if err := coredatabase.TransactionDB(ctx, repository.db).Raw(queries.AuditOwner, entry.AccountID).Scan(&owner).Error; err != nil {
 		return err
 	}
 	// A legacy orphan or tenantless record has no safe tenant visibility.
 	// Do not block suppression of an obsolete job or assign a fabricated tenant.
-	if owner.TenantID == nil || *owner.TenantID == "" {
-		if operation == eventconstants.Queued {
+	if owner.TenantID == nil || utils.IsEmpty(*owner.TenantID) {
+		if utils.IsEqual(operation, eventconstants.Queued) {
 			return errors.New("invitation audit requires tenant scope")
 		}
 		return nil
@@ -45,7 +48,7 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 		return scope.ErrDenied
 	}
 	purpose := entry.Purpose
-	if purpose != eventconstants.PurposeAccountSetup && purpose != eventconstants.PurposePasswordReset {
+	if utils.IsNotEqual(purpose, eventconstants.PurposeAccountSetup) && utils.IsNotEqual(purpose, eventconstants.PurposePasswordReset) {
 		purpose = eventconstants.PurposeUnknown
 	}
 	eventID := uuid.NewSHA1(deliveryNamespace, []byte(entry.ID+"/"+strconv.Itoa(entry.Attempts)+"/"+operation)).String()

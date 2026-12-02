@@ -1,0 +1,43 @@
+package impl
+
+import (
+	"context"
+	"time"
+
+	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
+	platformsession "grovehub/libs/platform/session"
+	"grovehub/services/identity/internal/app/entity"
+	sessionrepo "grovehub/services/identity/internal/app/repository/session"
+	queries "grovehub/services/identity/internal/app/repository/session/constants"
+)
+
+func (repository *Repository) Revoke(ctx context.Context, accountID string, sessionID string) error {
+	query := coredatabase.TransactionDB(ctx, repository.db).
+		Model(&entity.Session{}).
+		Where(queries.Revoke, accountID, sessionID)
+	if actor, ok := platformsession.PrincipalFrom(ctx); ok {
+		if utils.IsNotEqual(actor.AccountID, accountID) {
+			return sessionrepo.ErrInvalidSession
+		}
+		if utils.IsNotEmpty(actor.TenantID) || actor.SessionGeneration > 0 {
+			query = query.Where(queries.RevokeGeneration, actor.SessionGeneration)
+		}
+	}
+	result := query.Update("revoked_at", time.Now().UTC())
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return sessionrepo.ErrInvalidSession
+	}
+	return nil
+}
+
+func (repository *Repository) RevokeAll(ctx context.Context, accountID string) (int64, error) {
+	result := coredatabase.TransactionDB(ctx, repository.db).
+		Model(&entity.Session{}).
+		Where(queries.RevokeAll, accountID).
+		Update("revoked_at", time.Now().UTC())
+	return result.RowsAffected, result.Error
+}
