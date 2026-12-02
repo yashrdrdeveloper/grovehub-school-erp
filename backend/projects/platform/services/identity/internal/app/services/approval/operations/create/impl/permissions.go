@@ -13,15 +13,15 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-func (service *Service) CreateAssignment(ctx context.Context, request dto.CreateAssignment) (entity.ApprovalRequest, error) {
+func (operation *Operation) CreatePermissions(ctx context.Context, request dto.CreatePermissions) (entity.ApprovalRequest, error) {
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}
-	if !service.available() || service.assignments == nil {
+	if !operation.available() {
 		return entity.ApprovalRequest{}, authorization.ErrUnavailable
 	}
-	intent, err := helpers.NormalizeAssignment(request.Intent)
+	intent, err := helpers.NormalizePermissions(request.Intent)
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}
@@ -33,7 +33,7 @@ func (service *Service) CreateAssignment(ctx context.Context, request dto.Create
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}
-	return service.create(ctx, actor, kind.RoleAssignmentChange, permission.AccountRoleAssign, reason, request.IdempotencyKey, payload, digest, func(tx context.Context) error {
-		return validate.Assignment(tx, service.assignments, service.authorizer, actor.TenantID, intent)
+	return operation.create(ctx, actor, kind.RolePermissionChange, permission.RolePermissionManage, reason, request.IdempotencyKey, payload, digest, func(tx context.Context) error {
+		return validate.Permissions(tx, operation.roles, operation.authorizer, actor.TenantID, intent)
 	})
 }
