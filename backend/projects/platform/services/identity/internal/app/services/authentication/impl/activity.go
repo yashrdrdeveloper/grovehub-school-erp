@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"time"
 
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
@@ -74,7 +74,7 @@ func (service *RecoveryGuard) recordRejectedLogin(ctx context.Context, account e
 		return
 	}
 	tenant := *account.TenantID
-	bounded, cancel := context.WithTimeout(ctx, 2*time.Second)
+	bounded, cancel := context.WithTimeout(ctx, authconstants.RejectedAuditTimeout)
 	defer cancel()
 	err := service.locker.Run(bounded, tenant, func(tx context.Context) error {
 		current, err := service.accounts.FindByID(tx, account.AccountID)
@@ -99,14 +99,14 @@ func (service *RecoveryGuard) recordRejectedReauthentication(ctx context.Context
 	if err != nil || actor.TenantID == "" {
 		return
 	}
-	bounded, cancel := context.WithTimeout(ctx, 2*time.Second)
+	bounded, cancel := context.WithTimeout(ctx, authconstants.RejectedAuditTimeout)
 	defer cancel()
 	err = service.locker.Run(bounded, actor.TenantID, func(tx context.Context) error {
 		account, err := service.accounts.FindByID(tx, actor.AccountID)
 		if err != nil {
 			return err
 		}
-		if !eligibleRecoveryAccount(account, actor.TenantID) {
+		if !secrets.IsEligibleRecoveryAccount(account, actor.TenantID) {
 			return nil
 		}
 		return service.record(tx, actor.TenantID, actor.AccountID, eventconstants.ReauthenticationFailed)

@@ -25,6 +25,7 @@ import (
 	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	authimpl "grovehub/services/identity/internal/app/services/authentication/impl"
+	recoveryproofimpl "grovehub/services/identity/internal/app/services/authentication/operations/recoveryproof/impl"
 	authorization "grovehub/services/identity/internal/app/services/authorization"
 	authorizationimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/capability"
@@ -86,7 +87,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		setupimpl.NewNormalized(reader, repositories.setup, repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs,
 		updateimpl.NewNormalized(reader, repositories.metadata, repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, accountMapper, accountValidator, accountmetadataevent.New(b.audit)))
 	authentication = authimpl.NewOnboarding(authentication, proofs)
-	authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, authenticationevent.New(b.audit))
+	authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, authenticationevent.New(b.audit), recoveryproofimpl.New(repositories.accounts, repositories.tokens, repositories.authority))
 	return serviceGraph{
 		capabilities:      capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
 		approvalExecutor:  b.newApprovalExecutor(repositories, reader, authorizer, gate, accountMapper, accountEvents, approved),

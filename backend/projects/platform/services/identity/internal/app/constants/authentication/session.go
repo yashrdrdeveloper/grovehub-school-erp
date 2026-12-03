@@ -13,6 +13,7 @@ const (
 	RefreshLifetime            = 30 * 24 * time.Hour
 	GrantLifetime              = 10 * time.Minute
 	RecentAuthenticationWindow = 5 * time.Minute
+	RejectedAuditTimeout       = 2 * time.Second
 
 	AccessMaxAge  = int(AccessLifetime / time.Second)
 	RefreshMaxAge = int(RefreshLifetime / time.Second)

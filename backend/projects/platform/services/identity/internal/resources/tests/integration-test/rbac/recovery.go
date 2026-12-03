@@ -13,6 +13,7 @@ import (
 	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
 	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
 	refreshimpl "grovehub/services/identity/internal/app/services/authentication/operations/refresh/impl"
+	recoveryproofimpl "grovehub/services/identity/internal/app/services/authentication/operations/recoveryproof/impl"
 	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
 	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
 	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
@@ -70,7 +71,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 		RevokeSession:  revokesessionimpl.New(sessions),
 		Me:             meimpl.New(accounts, mapper.New()),
 	})
-	service := authimpl.NewRecoveryGuard(base, accounts, tokens, sessions, authorityrepo.New(db), sender, authenticationevent.New(audit.NewProducer(infrastructure.NewEventStore(db))))
+	service := authimpl.NewRecoveryGuard(base, accounts, tokens, sessions, authorityrepo.New(db), sender, authenticationevent.New(audit.NewProducer(infrastructure.NewEventStore(db))), recoveryproofimpl.New(accounts, tokens, authorityrepo.New(db)))
 	account, err := accounts.FindByID(ctx, accountID)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(account.TenantID).NotTo(BeNil())
