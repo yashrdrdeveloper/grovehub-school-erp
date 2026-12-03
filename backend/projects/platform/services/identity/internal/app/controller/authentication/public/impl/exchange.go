@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
@@ -40,9 +41,9 @@ func (controller *Controller) exchange(writer http.ResponseWriter, request *http
 }
 
 func (controller *Controller) RecoveryExchange(writer http.ResponseWriter, request *http.Request) {
-	controller.exchange(writer, request, "Recovery", "recovery", cookies.ResetCookie, cookies.ResetGrantPath)
+	controller.exchange(writer, request, "Recovery", authconstants.RecoveryPurpose, cookies.ResetCookie, cookies.ResetGrantPath)
 }
 
 func (controller *Controller) InvitationExchange(writer http.ResponseWriter, request *http.Request) {
-	controller.exchange(writer, request, "Invitation", "invitation", cookies.SetupCookie, cookies.SetupGrantPath)
+	controller.exchange(writer, request, "Invitation", authconstants.InvitationPurpose, cookies.SetupCookie, cookies.SetupGrantPath)
 }
