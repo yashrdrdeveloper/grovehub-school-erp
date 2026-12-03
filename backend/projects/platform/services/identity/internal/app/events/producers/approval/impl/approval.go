@@ -9,9 +9,9 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
+	"grovehub/libs/core/utils"
 	auditclient "grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
-	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	producer "grovehub/services/identity/internal/app/events/producers/approval"

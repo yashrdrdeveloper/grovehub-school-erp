@@ -1,20 +1,19 @@
 package role
 
 import (
-	"grovehub/services/identity/internal/app/constants/persona"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 )
 
-func ToDetail(detail rolerepo.Detail) roledto.Detail {
-	return roledto.Detail{
-		RoleID:      detail.Role.RoleID,
-		Name:        detail.Role.Name,
-		Description: detail.Role.Description,
-		Status:      string(detail.Role.Status),
-		Personas:    append([]persona.Code{}, detail.Personas...),
-		Version:     detail.Role.Version,
-		CreatedAt:   detail.Role.CreatedAt,
-		UpdatedAt:   detail.Role.UpdatedAt,
-	}
+// @Mapper Mapper
+type Mapper interface {
+	// @Mapping RoleID=detail.Role.RoleID
+	// @Mapping Name=detail.Role.Name
+	// @Mapping Description=detail.Role.Description
+	// @Mapping Status=string(detail.Role.Status)
+	// @Mapping Personas=copyPersonas(detail.Personas)
+	// @Mapping Version=detail.Role.Version
+	// @Mapping CreatedAt=detail.Role.CreatedAt
+	// @Mapping UpdatedAt=detail.Role.UpdatedAt
+	ToDetail(detail rolerepo.Detail) roledto.Detail
 }

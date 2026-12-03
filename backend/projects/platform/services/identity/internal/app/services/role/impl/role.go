@@ -6,6 +6,7 @@ import (
 	"grovehub/services/identity/internal/app/constants/permission"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	rolemapper "grovehub/services/identity/internal/app/mappers/role"
+	mapperimpl "grovehub/services/identity/internal/app/mappers/role/impl"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/role"
@@ -17,12 +18,13 @@ import (
 type Service struct {
 	repository rolerepo.Repository
 	authorizer authorization.Service
+	mapper     rolemapper.Mapper
 }
 
 var _ role.Service = (*Service)(nil)
 
 func New(repository rolerepo.Repository, authorizer authorization.Service) role.Service {
-	return &Service{repository: repository, authorizer: authorizer}
+	return &Service{repository: repository, authorizer: authorizer, mapper: mapperimpl.New()}
 }
 
 func (service *Service) authorize(ctx context.Context, code permission.Code) (principal.Principal, error) {
@@ -55,7 +57,7 @@ func (service *Service) CreateDraft(ctx context.Context, request roledto.CreateD
 	if err != nil {
 		return roledto.Detail{}, err
 	}
-	return rolemapper.ToDetail(detail), nil
+	return service.mapper.ToDetail(detail), nil
 }
 
 func (service *Service) Get(ctx context.Context, roleID string) (roledto.Detail, error) {
@@ -71,7 +73,7 @@ func (service *Service) Get(ctx context.Context, roleID string) (roledto.Detail,
 	if err != nil {
 		return roledto.Detail{}, err
 	}
-	return rolemapper.ToDetail(detail), nil
+	return service.mapper.ToDetail(detail), nil
 }
 
 func (service *Service) UpdateMetadata(ctx context.Context, roleID string, request roledto.UpdateMetadata) (roledto.Detail, error) {
@@ -97,5 +99,5 @@ func (service *Service) UpdateMetadata(ctx context.Context, roleID string, reque
 	if err != nil {
 		return roledto.Detail{}, err
 	}
-	return rolemapper.ToDetail(detail), nil
+	return service.mapper.ToDetail(detail), nil
 }

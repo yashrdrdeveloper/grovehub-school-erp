@@ -3,6 +3,7 @@ package impl
 import (
 	"encoding/json"
 
+	"grovehub/libs/core/utils"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	"grovehub/services/identity/internal/app/mappers/account/helpers"
 )
@@ -18,4 +19,8 @@ func New() accountmapper.Mapper {
 // secondaryRoles is the local expression adapter required by @Mapping.
 func secondaryRoles(raw json.RawMessage) []string {
 	return helpers.SecondaryRoles(raw)
+}
+
+func tenantID(value *string) string {
+	return utils.NullableString(value)
 }

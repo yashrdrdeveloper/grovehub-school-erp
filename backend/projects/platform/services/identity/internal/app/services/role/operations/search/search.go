@@ -7,14 +7,15 @@ import (
 	"grovehub/services/identity/internal/app/constants/searchfield"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
-	rolemapper "grovehub/services/identity/internal/app/mappers/role"
+	mapperimpl "grovehub/services/identity/internal/app/mappers/role/impl"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 )
 
 func Hydrate(query coresearch.Query[string], rows coresearch.QueryResult[rolerepo.Detail]) (coresearch.Result[roledto.Detail], error) {
 	result := coresearch.Result[roledto.Detail]{Items: make([]roledto.Detail, 0, len(rows.Items)), PageInfo: coresearch.NewPageResponse(query, rows)}
+	mapper := mapperimpl.New()
 	for _, detail := range rows.Items {
-		result.Items = append(result.Items, rolemapper.ToDetail(detail))
+		result.Items = append(result.Items, mapper.ToDetail(detail))
 	}
 	if !rows.HasNext || len(rows.Items) == 0 {
 		return result, nil
