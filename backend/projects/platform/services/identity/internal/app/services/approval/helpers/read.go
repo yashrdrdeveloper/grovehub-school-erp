@@ -4,13 +4,14 @@ import (
 	"time"
 
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/searchfield"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 )
 
 func Hydrate(query coresearch.Query[string], rows coresearch.QueryResult[dto.Summary]) (coresearch.Result[dto.Summary], error) {
 	result := coresearch.Result[dto.Summary]{Items: rows.Items, PageInfo: coresearch.NewPageResponse(query, rows)}
-	if !rows.HasNext || len(rows.Items) == 0 {
+	if !rows.HasNext || utils.IsEmpty(rows.Items) {
 		return result, nil
 	}
 	last := rows.Items[len(rows.Items)-1]

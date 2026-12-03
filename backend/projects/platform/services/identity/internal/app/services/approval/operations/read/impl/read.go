@@ -3,52 +3,52 @@ package impl
 import (
 	"context"
 
-	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
+	coresearch "grovehub/libs/core/search"
+	dto "grovehub/services/identity/internal/app/dto/approval"
 	mapperimpl "grovehub/services/identity/internal/app/mappers/approval/impl"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/approval"
-	"grovehub/services/identity/internal/app/services/approval/helpers"
-	"grovehub/services/identity/internal/app/services/authorization"
-	"grovehub/services/identity/internal/app/services/security/principal"
+	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/count"
+	countimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/count/impl"
+	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/detail"
+	detailimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/detail/impl"
+	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/search"
+	searchimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/search/impl"
+	visibilityimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility/impl"
 )
 
+// @Service
 type Operation struct {
-	reader     repo.Reader
-	repository repo.Repository
-	locker     authority.Locker
-	snapshots  authrepo.Repository
-	mapper     approvalmapper.Mapper
+	detail detail.Operation
+	search search.Operation
+	count  count.Operation
 }
 
 var _ approval.Reader = (*Operation)(nil)
 
 func New(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository) approval.Reader {
-	return &Operation{reader: reader, repository: repository, locker: locker, snapshots: snapshots, mapper: mapperimpl.New()}
+	runner := visibilityimpl.New(repository, locker, snapshots)
+	return &Operation{
+		detail: detailimpl.New(reader, runner, mapperimpl.New()),
+		search: searchimpl.New(reader, runner),
+		count:  countimpl.New(reader, runner),
+	}
 }
 
-func (service *Operation) read(ctx context.Context, operation func(context.Context, repo.Visibility) error) error {
-	actor, err := principal.RequireTenant(ctx)
-	if err != nil {
-		return err
-	}
-	if service.reader == nil || service.repository == nil || service.locker == nil || service.snapshots == nil {
-		return authorization.ErrUnavailable
-	}
-	return service.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
-		snapshot, err := service.snapshots.LoadSnapshot(tx, actor.TenantID, actor.AccountID)
-		if err != nil {
-			return err
-		}
-		grants, err := helpers.EligibleGrants(actor.AccountID, actor.TenantID, snapshot)
-		if err != nil {
-			return err
-		}
-		now, err := service.repository.Now(tx)
-		if err != nil {
-			return err
-		}
-		return operation(tx, repo.Visibility{TenantID: actor.TenantID, AccountID: actor.AccountID, Grants: grants, Now: now})
-	})
+func (service *Operation) Detail(ctx context.Context, requestID string) (dto.Detail, error) {
+	return service.detail.Execute(ctx, requestID)
+}
+
+func (service *Operation) History(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Summary], error) {
+	return service.search.Execute(ctx, request, false)
+}
+
+func (service *Operation) Inbox(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Summary], error) {
+	return service.search.Execute(ctx, request, true)
+}
+
+func (service *Operation) PendingCount(ctx context.Context) (int64, error) {
+	return service.count.Execute(ctx)
 }

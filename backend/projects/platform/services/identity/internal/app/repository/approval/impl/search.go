@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approval/constants"
@@ -33,7 +34,7 @@ func (reader *Reader) Search(ctx context.Context, visibility approval.Visibility
 		total = &count
 	}
 	rows, err := coresearch.Execute[string, dto.Summary](db.Select(constants.SummaryProjection), query, searchconfig.Config)
-	if err == nil && total != nil {
+	if err == nil && utils.IsNotNull(total) {
 		rows.TotalRecords = total
 	}
 	return rows, err

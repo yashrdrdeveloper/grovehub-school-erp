@@ -2,8 +2,8 @@ package impl
 
 import (
 	"context"
-
 	"encoding/json"
+
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
@@ -23,7 +23,7 @@ func NewReader(db *gorm.DB) approval.Reader {
 }
 
 func (reader *Reader) scoped(ctx context.Context, visibility approval.Visibility) (*gorm.DB, error) {
-	if reader.db == nil || utils.IsEmpty(visibility.TenantID) || utils.IsEmpty(visibility.AccountID) || visibility.Now.IsZero() {
+	if utils.IsNull(ctx) || utils.IsNull(reader) || utils.IsNull(reader.db) || utils.IsEmpty(visibility.TenantID) || utils.IsEmpty(visibility.AccountID) || visibility.Now.IsZero() {
 		return nil, approval.ErrInvalid
 	}
 	db := coredatabase.TransactionDB(ctx, reader.db).Table(constants.RequestTable).Where(constants.TenantPredicate, visibility.TenantID)
