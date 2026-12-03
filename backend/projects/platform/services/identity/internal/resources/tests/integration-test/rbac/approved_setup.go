@@ -98,7 +98,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	approved, err := service.Decide(reviewerCtx, dto.Review{RequestID: pending.RequestID, Version: pending.Version, Decision: kind.Approve})
 	Expect(err).NotTo(HaveOccurred())
-	effects := execute.Effects{Assignment: replace.New(guard, assignmentimpl.NewWriter(db)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(audit.NewProducer(store))}
+	effects := execute.Effects{Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignments)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(audit.NewProducer(store))}
 	build := func(effects execute.Effects) *executeimpl.Executor {
 		return executeimpl.New(repository, locker, guard, readiness, authorizer, snapshots, accounts, roles, assignments, effects)
 	}

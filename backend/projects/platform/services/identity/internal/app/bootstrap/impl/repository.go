@@ -68,15 +68,19 @@ type repositories struct {
 }
 
 func (b *builder) newRepository() repositories {
+	locker := authorityimpl.New(b.db)
+	roles := roleimpl.New(b.db)
+	accountRoles := accountroleimpl.New(b.db)
+
 	return repositories{
-		accountRoles:     accountroleimpl.New(b.db),
+		accountRoles:     accountRoles,
 		approval:         approvalimpl.New(b.db, producerimpl.New(b.audit)),
 		approvalReads:    approvalimpl.NewReader(b.db),
-		authority:        authorityimpl.New(b.db),
+		authority:        locker,
 		accounts:         accountimpl.New(b.db),
 		authorization:    authorizationimpl.New(b.db),
 		registry:         registryimpl.New(b.db),
-		roles:            roleimpl.New(b.db),
+		roles:            roles,
 		credentials:      credentialimpl.New(b.db),
 		sessions:         sessionimpl.New(b.db),
 		sessionAccess:    sessionimpl.NewAccessReader(b.db),
@@ -92,9 +96,9 @@ func (b *builder) newRepository() repositories {
 		cooldown:         invitationimpl.NewCooldownReader(b.db),
 		catalog:          roleimpl.NewCatalogReader(b.db),
 		draftInspector:   roleimpl.NewDraftInspector(b.db),
-		draftWriter:      roleimpl.NewDraftWriter(b.db),
-		roleLifecycle:    roleimpl.NewLifecycleWriter(b.db),
-		assignmentWriter: accountroleimpl.NewWriter(b.db),
+		draftWriter:      roleimpl.NewDraftWriter(b.db, locker, roles),
+		roleLifecycle:    roleimpl.NewLifecycleWriter(b.db, locker, roles),
+		assignmentWriter: accountroleimpl.NewWriter(b.db, locker, accountRoles),
 		administrator:    authorityimpl.NewAdministratorReader(b.db),
 		projectCatalog:   projectcatalogimpl.New(b.db),
 		projectLifecycle: projectcatalogimpl.NewLifecycle(b.db, b.tenantState),

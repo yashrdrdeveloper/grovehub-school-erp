@@ -318,7 +318,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := migrationimpl.NewReadiness(db)
-	effects := execute.Effects{Audit: resourceproducer.New(audit.NewProducer(store)), Permissions: roleimpl.NewDraftWriter(db), Assignment: replace.New(guard, assignmentimpl.NewWriter(db)), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db))}
+	effects := execute.Effects{Audit: resourceproducer.New(audit.NewProducer(store)), Permissions: roleimpl.NewDraftWriter(db, locker, roleimpl.New(db)), Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignmentimpl.New(db))), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roleimpl.New(db)))}
 	buildExecutor := func(effects execute.Effects) *executeimpl.Executor {
 		return executeimpl.New(repository.New(db, recorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.NewNormalizedReader(db), roleimpl.New(db), assignmentimpl.New(db), effects)
 	}

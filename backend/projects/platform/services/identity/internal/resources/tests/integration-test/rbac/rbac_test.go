@@ -19,6 +19,7 @@ import (
 	"grovehub/services/identity/internal/app/constants/persona"
 	"grovehub/services/identity/internal/app/constants/searchfield"
 	"grovehub/services/identity/internal/app/entity"
+	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 	registryimpl "grovehub/services/identity/internal/app/repository/registry/impl"
@@ -222,7 +223,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(authorizer.Require(actor, permission.AccountSearch)).To(Succeed())
 
 		// Draft mapping writes are deliberately not wired to a service or route.
-		writer := roleimpl.NewDraftWriter(db)
+		writer := roleimpl.NewDraftWriter(db, authorityimpl.New(db), roles)
 		grantUpdate := rolerepo.DraftPermissionUpdate{
 			TenantID: "school-a", ActorID: actorID, RoleID: createdRole.Role.RoleID,
 			Version: 3, Codes: []permission.Code{permission.AccountSelfView, permission.AccountSearch},

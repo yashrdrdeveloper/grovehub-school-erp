@@ -198,3 +198,7 @@ Check all actual callers before removing or renaming interfaces. Path inventory 
 ## Verification checkpoint after Batch 2
 
 Independent production Identity compilation and annotation generation passed on 8f84132c (CI 46733869778). Platform executable compilation passed (CI 46733869750); the relocated operator test/coverage gate failed. Legacy rbacmigration test imports remain a P10 blocker. Batch 3 separates configuration parsing and validation, moves startup schema checks into repository ownership, and adds all four receipt tables to readiness. Existing test coverage is not established.
+
+## Repository composition checkpoint
+
+Role draft-permission and lifecycle writers and account-role replacement now receive the authority locker and read dependencies explicitly. Bootstrap shares the existing typed instances, and existing integration fixture constructor calls are aligned. The SQL, lock ordering and transaction callbacks are unchanged. Project-catalog and RBAC provisioning repository composition remain to be reviewed. The relocated operator coverage gate and legacy migration references in integration fixtures remain separate verification work; no coverage expansion is part of this batch.

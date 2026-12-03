@@ -12,7 +12,6 @@ import (
 	"grovehub/services/identity/internal/app/repository/accountrole/constants"
 	"grovehub/services/identity/internal/app/repository/accountrole/helpers"
 	"grovehub/services/identity/internal/app/repository/authority"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
 )
 
@@ -24,8 +23,8 @@ type Writer struct {
 
 var _ accountrole.Writer = (*Writer)(nil)
 
-func NewWriter(db *gorm.DB) accountrole.Writer {
-	return &Writer{db: db, locker: authorityimpl.New(db), reads: New(db)}
+func NewWriter(db *gorm.DB, locker authority.Locker, reads accountrole.Repository) accountrole.Writer {
+	return &Writer{db: db, locker: locker, reads: reads}
 }
 
 func (writer *Writer) Replace(ctx context.Context, request accountrole.Replacement) (accountrole.Assignment, error) {

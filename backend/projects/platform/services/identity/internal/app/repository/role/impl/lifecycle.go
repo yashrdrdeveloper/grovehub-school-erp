@@ -8,7 +8,6 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/authority"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
 	"grovehub/services/identity/internal/app/repository/role/helpers"
@@ -16,14 +15,14 @@ import (
 
 type LifecycleWriter struct {
 	db     *gorm.DB
-	reads  role.Repository
+	reads  role.LifecycleReader
 	locker authority.Locker
 }
 
 var _ role.LifecycleWriter = (*LifecycleWriter)(nil)
 
-func NewLifecycleWriter(db *gorm.DB) role.LifecycleWriter {
-	return &LifecycleWriter{db: db, reads: New(db), locker: authorityimpl.New(db)}
+func NewLifecycleWriter(db *gorm.DB, locker authority.Locker, reads role.LifecycleReader) role.LifecycleWriter {
+	return &LifecycleWriter{db: db, reads: reads, locker: locker}
 }
 
 func (writer *LifecycleWriter) Transition(ctx context.Context, request role.Transition) (role.Detail, error) {

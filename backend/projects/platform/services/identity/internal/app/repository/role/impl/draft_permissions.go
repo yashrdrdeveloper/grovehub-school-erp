@@ -10,7 +10,6 @@ import (
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/authority"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
 	"grovehub/services/identity/internal/app/repository/role/helpers"
@@ -19,13 +18,13 @@ import (
 type DraftWriter struct {
 	db     *gorm.DB
 	locker authority.Locker
-	reads  role.Repository
+	reads  role.PermissionReader
 }
 
 var _ role.DraftPermissionWriter = (*DraftWriter)(nil)
 
-func NewDraftWriter(db *gorm.DB) role.DraftPermissionWriter {
-	return &DraftWriter{db: db, locker: authorityimpl.New(db), reads: New(db)}
+func NewDraftWriter(db *gorm.DB, locker authority.Locker, reads role.PermissionReader) role.DraftPermissionWriter {
+	return &DraftWriter{db: db, locker: locker, reads: reads}
 }
 
 type lockedRole struct {

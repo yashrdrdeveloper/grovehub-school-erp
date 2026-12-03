@@ -53,7 +53,8 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, assignments, permission.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.account_roles(tenant_id, account_id, role_id, assignment_type) VALUES (?, ?, ?, 'PRIMARY'), (?, ?, ?, 'PRIMARY')", tenant, first, grants, tenant, second, assignments).Error).NotTo(HaveOccurred())
 	reader := authorityimpl.NewAdministratorReader(db)
-	guard := protect.New(authorityimpl.New(db), reader)
+	locker := authorityimpl.New(db)
+	guard := protect.New(locker, reader)
 	count, err := reader.Count(ctx, tenant)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(count).To(BeZero(), "capabilities across different accounts are not an administrator")
@@ -92,11 +93,11 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	roles := roleimpl.New(db)
 	draft, err := roles.CreateDraft(ctx, rolerepo.Draft{TenantID: tenant, ActorID: first, Name: "Lifecycle fixture", Personas: []persona.Code{persona.Teacher}})
 	Expect(err).NotTo(HaveOccurred())
-	operation := lifecycle.New(guard, roleimpl.NewLifecycleWriter(db))
+	operation := lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roles))
 	transition := rolerepo.Transition{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Status: entity.RoleActive}
 	_, err = operation.Execute(ctx, transition)
 	Expect(err).To(MatchError(rolerepo.ErrNotReady))
-	_, err = roleimpl.NewDraftWriter(db).ReplaceDraftPermissions(ctx, rolerepo.DraftPermissionUpdate{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Codes: []permission.Code{permission.RolePermissionManage}})
+	_, err = roleimpl.NewDraftWriter(db, locker, roles).ReplaceDraftPermissions(ctx, rolerepo.DraftPermissionUpdate{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Codes: []permission.Code{permission.RolePermissionManage}})
 	Expect(err).NotTo(HaveOccurred())
 	transition.Version = 2
 	active, err := operation.Execute(ctx, transition)
@@ -143,7 +144,7 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 		PrimaryRoleID: before.PrimaryRoleID, SecondaryRoleIDs: []string{},
 		RoleVersions: []accountrolerepo.RoleVersion{{RoleID: grants, Version: 1}, {RoleID: assignments, Version: 1}},
 	}
-	replaceOperation := assignmentreplace.New(guard, accountroleimpl.NewWriter(db))
+	replaceOperation := assignmentreplace.New(guard, accountroleimpl.NewWriter(db, locker, accountroleimpl.New(db)))
 	_, err = replaceOperation.Execute(ctx, replacement)
 	Expect(err).To(MatchError(authority.ErrLastAdministrator))
 	after, err := assignmentsRepo.Find(ctx, tenant, survivor)

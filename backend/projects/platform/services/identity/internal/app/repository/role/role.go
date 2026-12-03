@@ -55,3 +55,14 @@ type Repository interface {
 	Search(ctx context.Context, tenantID string, query coresearch.Query[string]) (coresearch.QueryResult[Detail], error)
 	Permissions(ctx context.Context, tenantID string, roleID string) (PermissionSet, error)
 }
+
+// PermissionReader is the read dependency of draft permission persistence.
+type PermissionReader interface {
+	Permissions(ctx context.Context, tenantID string, roleID string) (PermissionSet, error)
+}
+
+// LifecycleReader exposes only the projections required by role transitions.
+type LifecycleReader interface {
+	PermissionReader
+	FindByID(ctx context.Context, tenantID string, roleID string) (Detail, error)
+}
