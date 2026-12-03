@@ -4,15 +4,17 @@ package personprofile
 
 import (
 	"context"
+
 	"github.com/google/uuid"
-	schoolgateway "grovehub/libs/platform/session"
+
+	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/session"
 	foundation "grovehub/services/foundation/client/person"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 )
-
-const route = "GET /identity/protected/accounts/{accountId}/person"
 
 type AccountReader interface {
 	Get(context.Context, string) (dto.Account, error)
@@ -35,13 +37,13 @@ func New(accounts AccountReader, persons PersonReader, policy Policy) *Operation
 }
 
 func (o *Operation) Execute(ctx context.Context, id string) (dto.PersonProfile, error) {
-	if o == nil || o.accounts == nil || o.persons == nil || o.policy == nil {
+	if utils.IsNull(o) || utils.IsNull(o.accounts) || utils.IsNull(o.persons) || utils.IsNull(o.policy) {
 		return dto.PersonProfile{}, authorization.ErrUnavailable
 	}
-	if err := o.policy.Authorize(ctx, route); err != nil {
+	if err := o.policy.Authorize(ctx, routepolicy.AccountPerson); err != nil {
 		return dto.PersonProfile{}, err
 	}
-	actor, ok := schoolgateway.PrincipalFrom(ctx)
+	actor, ok := session.PrincipalFrom(ctx)
 	if !ok || actor.TenantID == "" {
 		return dto.PersonProfile{}, authorization.ErrForbidden
 	}
@@ -72,7 +74,7 @@ func (o *Operation) Execute(ctx context.Context, id string) (dto.PersonProfile, 
 	}
 	// Recheck configured authorization after the cross-module call, and expose
 	// only the fields required for displaying the account holder's name.
-	if err := o.policy.Authorize(ctx, route); err != nil {
+	if err := o.policy.Authorize(ctx, routepolicy.AccountPerson); err != nil {
 		return dto.PersonProfile{}, err
 	}
 	return dto.PersonProfile{PersonGID: result.GID, FirstName: result.FirstName, MiddleName: result.MiddleName, LastName: result.LastName}, nil

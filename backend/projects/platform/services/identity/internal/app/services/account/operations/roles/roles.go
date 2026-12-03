@@ -24,14 +24,14 @@ func (operation *Operation) Execute(ctx context.Context) ([]accountdto.Role, err
 	if utils.IsNull(operation.policy) {
 		return nil, authorization.ErrUnavailable
 	}
-	if err := operation.policy.Authorize(ctx, "GET /identity/protected/accounts/roles"); err != nil {
+	if err := operation.policy.Authorize(ctx, routepolicy.AccountRoles); err != nil {
 		return nil, err
 	}
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if operation.reader == nil {
+	if utils.IsNull(operation.reader) {
 		return nil, authorization.ErrUnavailable
 	}
 	return operation.reader.ListActive(ctx, actor.TenantID)

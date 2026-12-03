@@ -188,7 +188,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(suppressed.SentAt).To(BeNil())
 
 	setup := setupimpl.NewNormalized(accounts, accountimpl.NewSetupWriter(db), tokens, credentials, locker, readiness, assignments, snapshots, accountproducer.New(store))
-	onboarding := accountservice.NewOnboarding(nil, cutover.New(lookup), nil, nil, setup, proofs)
+	onboarding := accountservice.NewOnboarding(nil, cutover.New(lookup), nil, nil, setup, proofs, nil)
 	status, err := onboarding.SetupStatus(ctx, grant.Secret)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(status.Verified).To(BeTrue())
@@ -204,7 +204,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	storedGrant, err := tokens.Inspect(ctx, hash, entity.SetupGrant, time.Now().UTC())
 	Expect(err).NotTo(HaveOccurred())
 	Expect(storedGrant.Attempts).To(BeZero())
-	disabled := accountservice.NewOnboarding(nil, cutover.New(nil), nil, nil, setup, disabledProofs)
+	disabled := accountservice.NewOnboarding(nil, cutover.New(nil), nil, nil, setup, disabledProofs, nil)
 	_, err = disabled.SetupStatus(ctx, grant.Secret)
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	_, err = disabled.Setup(ctx, grant.Secret, accountdto.Setup{Password: "Test-setup-password-123"})
