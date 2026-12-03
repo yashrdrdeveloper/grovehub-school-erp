@@ -28,6 +28,7 @@ import (
 	"grovehub/services/identity/internal/app/config"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
+	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account/impl"
 	authorityrepo "grovehub/services/identity/internal/app/repository/authority/impl"
@@ -69,7 +70,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 		RevokeSession:  revokesessionimpl.New(sessions),
 		Me:             meimpl.New(accounts, mapper.New()),
 	})
-	service := authimpl.NewRecoveryGuard(base, accounts, tokens, sessions, authorityrepo.New(db), sender, audit.NewProducer(infrastructure.NewEventStore(db)))
+	service := authimpl.NewRecoveryGuard(base, accounts, tokens, sessions, authorityrepo.New(db), sender, authenticationevent.New(audit.NewProducer(infrastructure.NewEventStore(db))))
 	account, err := accounts.FindByID(ctx, accountID)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(account.TenantID).NotTo(BeNil())

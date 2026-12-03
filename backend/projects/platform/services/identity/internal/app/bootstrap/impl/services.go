@@ -4,6 +4,7 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/config"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
+	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
 	registrationproducer "grovehub/services/identity/internal/app/events/producers/registration/impl"
 	metadataproducer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
@@ -85,7 +86,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		setupimpl.NewNormalized(reader, repositories.setup, repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs,
 		updateimpl.NewNormalized(reader, repositories.metadata, repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, accountMapper, accountValidator, accountmetadataevent.New(b.audit)))
 	authentication = authimpl.NewOnboarding(authentication, proofs)
-	authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, b.audit)
+	authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, authenticationevent.New(b.audit))
 	return serviceGraph{
 		capabilities:      capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
 		approvalExecutor:  b.newApprovalExecutor(repositories, reader, authorizer, gate, accountMapper, accountEvents, approved),

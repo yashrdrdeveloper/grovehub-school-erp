@@ -7,10 +7,11 @@ import (
 	"time"
 
 	platformsession "grovehub/libs/platform/session"
-	auditclient "grovehub/services/audit/client/producer"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
+	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/authority"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
@@ -31,12 +32,12 @@ type RecoveryGuard struct {
 	sessions    sessionrepo.Repository
 	locker      authority.Locker
 	invitations registration.InvitationSender
-	audit       auditclient.Client
+	audit       authenticationevents.Recorder
 }
 
 var _ authentication.Service = (*RecoveryGuard)(nil)
 
-func NewRecoveryGuard(base authentication.Service, accounts accountrepo.Repository, tokens tokenrepo.Repository, sessions sessionrepo.Repository, locker authority.Locker, invitations registration.InvitationSender, audit auditclient.Client) authentication.Service {
+func NewRecoveryGuard(base authentication.Service, accounts accountrepo.Repository, tokens tokenrepo.Repository, sessions sessionrepo.Repository, locker authority.Locker, invitations registration.InvitationSender, audit authenticationevents.Recorder) authentication.Service {
 	return &RecoveryGuard{delegate: base, accounts: accounts, tokens: tokens, sessions: sessions, locker: locker, invitations: invitations, audit: audit}
 }
 
@@ -172,7 +173,7 @@ func (service *RecoveryGuard) ResetPassword(ctx context.Context, secret string, 
 		if err := service.invalidateRecovery(tx, account.AccountID); err != nil {
 			return err
 		}
-		return service.record(tx, *account.TenantID, account.AccountID, "PASSWORD_RESET")
+		return service.record(tx, *account.TenantID, account.AccountID, eventconstants.PasswordReset)
 	})
 }
 
@@ -200,7 +201,7 @@ func (service *RecoveryGuard) Login(ctx context.Context, input dto.Login, userAg
 		if err != nil {
 			return err
 		}
-		return service.record(tx, tenant, current.AccountID, "LOGIN_SUCCEEDED")
+		return service.record(tx, tenant, current.AccountID, eventconstants.LoginSucceeded)
 	})
 	if err != nil {
 		if errors.Is(err, authentication.ErrInvalidCredentials) {
@@ -247,6 +248,6 @@ func (service *RecoveryGuard) ChangePassword(ctx context.Context, password strin
 		if err := service.invalidateRecovery(tx, actor.AccountID); err != nil {
 			return err
 		}
-		return service.record(tx, actor.TenantID, actor.AccountID, "PASSWORD_CHANGED")
+		return service.record(tx, actor.TenantID, actor.AccountID, eventconstants.PasswordChanged)
 	})
 }

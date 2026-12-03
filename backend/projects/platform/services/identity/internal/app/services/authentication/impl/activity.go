@@ -3,28 +3,22 @@ package impl
 import (
 	"context"
 	"errors"
-	"grovehub/services/identity/internal/app/entity"
-	"grovehub/services/identity/internal/app/services/authentication"
-	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
-	executionconstants "grovehub/services/identity/internal/app/services/security/execution/constants"
 	"log/slog"
 	"time"
 
-	"github.com/google/uuid"
-	auditclient "grovehub/services/audit/client/producer"
-	"grovehub/services/identity/internal/app/services/security/execution"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	"grovehub/services/identity/internal/app/entity"
+	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
+	"grovehub/services/identity/internal/app/services/authentication"
+	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 func (service *RecoveryGuard) record(ctx context.Context, tenant string, accountID string, operation string) error {
 	if service.audit == nil {
-		return errors.New("authentication audit producer unavailable")
+		return authenticationevents.ErrUnavailable
 	}
-	ctx, err := execution.AccountOperation(ctx, &tenant, executionconstants.AuthenticationAudit)
-	if err != nil {
-		return err
-	}
-	return service.audit.Record(ctx, auditclient.Activity{OccurrenceID: uuid.NewString(), TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: accountID, ActorID: accountID, Operation: operation, OccurredAt: time.Now().UTC()})
+	return service.audit.Record(ctx, tenant, accountID, operation)
 }
 
 func (service *RecoveryGuard) recordSelf(ctx context.Context, operation string, action func(context.Context) error) error {
@@ -44,12 +38,12 @@ func (service *RecoveryGuard) recordSelf(ctx context.Context, operation string, 
 }
 
 func (service *RecoveryGuard) Logout(ctx context.Context) error {
-	return service.recordSelf(ctx, "LOGOUT", service.delegate.Logout)
+	return service.recordSelf(ctx, eventconstants.Logout, service.delegate.Logout)
 }
 
 func (service *RecoveryGuard) LogoutAll(ctx context.Context) (int64, error) {
 	var count int64
-	err := service.recordSelf(ctx, "LOGOUT_ALL", func(tx context.Context) error {
+	err := service.recordSelf(ctx, eventconstants.LogoutAll, func(tx context.Context) error {
 		var err error
 		count, err = service.delegate.LogoutAll(tx)
 		return err
@@ -61,11 +55,11 @@ func (service *RecoveryGuard) LogoutAll(ctx context.Context) (int64, error) {
 }
 
 func (service *RecoveryGuard) RevokeSession(ctx context.Context, sessionID string) error {
-	return service.recordSelf(ctx, "SESSION_REVOKED", func(tx context.Context) error { return service.delegate.RevokeSession(tx, sessionID) })
+	return service.recordSelf(ctx, eventconstants.SessionRevoked, func(tx context.Context) error { return service.delegate.RevokeSession(tx, sessionID) })
 }
 
 func (service *RecoveryGuard) Reauthenticate(ctx context.Context, password string) error {
-	err := service.recordSelf(ctx, "REAUTHENTICATED", func(tx context.Context) error { return service.delegate.Reauthenticate(tx, password) })
+	err := service.recordSelf(ctx, eventconstants.Reauthenticated, func(tx context.Context) error { return service.delegate.Reauthenticate(tx, password) })
 	if errors.Is(err, authentication.ErrInvalidCredentials) {
 		service.recordRejectedReauthentication(ctx)
 	}
@@ -91,16 +85,12 @@ func (service *RecoveryGuard) recordRejectedLogin(ctx context.Context, account e
 			return nil
 		}
 		if service.audit == nil {
-			return errors.New("authentication audit producer unavailable")
+			return authenticationevents.ErrUnavailable
 		}
-		tx, err = execution.AccountOperation(tx, &tenant, executionconstants.RejectedLogin)
-		if err != nil {
-			return err
-		}
-		return service.audit.Record(tx, auditclient.Activity{OccurrenceID: uuid.NewString(), TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: current.AccountID, Operation: "LOGIN_FAILED", OccurredAt: time.Now().UTC()})
+		return service.audit.RecordRejectedLogin(tx, tenant, current.AccountID)
 	})
 	if err != nil {
-		slog.WarnContext(ctx, "authentication failure audit unavailable", "operation", "LOGIN_FAILED")
+		slog.WarnContext(ctx, "authentication failure audit unavailable", "operation", eventconstants.LoginFailed)
 	}
 }
 
@@ -119,9 +109,9 @@ func (service *RecoveryGuard) recordRejectedReauthentication(ctx context.Context
 		if !eligibleRecoveryAccount(account, actor.TenantID) {
 			return nil
 		}
-		return service.record(tx, actor.TenantID, actor.AccountID, "REAUTHENTICATION_FAILED")
+		return service.record(tx, actor.TenantID, actor.AccountID, eventconstants.ReauthenticationFailed)
 	})
 	if err != nil {
-		slog.WarnContext(ctx, "authentication failure audit unavailable", "operation", "REAUTHENTICATION_FAILED")
+		slog.WarnContext(ctx, "authentication failure audit unavailable", "operation", eventconstants.ReauthenticationFailed)
 	}
 }

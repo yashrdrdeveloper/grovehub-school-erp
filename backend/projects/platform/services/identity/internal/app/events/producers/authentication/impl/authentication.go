@@ -1,0 +1,55 @@
+package impl
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+
+	"grovehub/libs/core/utils"
+	auditclient "grovehub/services/audit/client/producer"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	"grovehub/services/identity/internal/app/events/producers/authentication"
+	"grovehub/services/identity/internal/app/services/security/execution"
+	executionconstants "grovehub/services/identity/internal/app/services/security/execution/constants"
+)
+
+type Recorder struct {
+	events auditclient.Client
+}
+
+var _ authentication.Recorder = (*Recorder)(nil)
+
+func New(events auditclient.Client) authentication.Recorder {
+	return &Recorder{events: events}
+}
+
+func (recorder *Recorder) Record(ctx context.Context, tenantID string, accountID string, operation string) error {
+	return recorder.record(ctx, tenantID, accountID, accountID, operation, executionconstants.AuthenticationAudit)
+}
+
+func (recorder *Recorder) RecordRejectedLogin(ctx context.Context, tenantID string, accountID string) error {
+	return recorder.record(ctx, tenantID, accountID, "", eventconstants.LoginFailed, executionconstants.RejectedLogin)
+}
+
+func (recorder *Recorder) record(ctx context.Context, tenantID string, accountID string, actorID string, operation string, capability string) error {
+	if utils.IsNull(recorder.events) {
+		return authentication.ErrUnavailable
+	}
+
+	executionContext, err := execution.AccountOperation(ctx, &tenantID, capability)
+	if err != nil {
+		return err
+	}
+
+	return recorder.events.Record(executionContext, auditclient.Activity{
+		OccurrenceID: uuid.NewString(),
+		TenantID:     tenantID,
+		Source:       eventconstants.Source,
+		AssetType:    eventconstants.AssetAccount,
+		AssetID:      accountID,
+		ActorID:      actorID,
+		Operation:    operation,
+		OccurredAt:   time.Now().UTC(),
+	})
+}
