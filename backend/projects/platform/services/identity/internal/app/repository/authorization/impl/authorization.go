@@ -24,10 +24,10 @@ func New(db *gorm.DB) authorizationrepo.Repository {
 }
 
 func (repository *Repository) LoadSnapshot(ctx context.Context, tenantID string, accountID string) (authorizationrepo.Snapshot, error) {
-	if utils.IsEmpty(tenantID) || utils.IsEmpty(accountID) {
+	if utils.IsNull(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(accountID) {
 		return authorizationrepo.Snapshot{}, authorizationrepo.ErrScopeRequired
 	}
-	if repository.db == nil {
+	if utils.IsNull(repository) || utils.IsNull(repository.db) {
 		return authorizationrepo.Snapshot{}, coredatabase.ErrMissingDatabase
 	}
 	projectID, err := ownership.Project(ctx, tenantID)

@@ -23,10 +23,10 @@ func New(locker authority.Locker, reader authority.AdministratorReader) authorit
 // Run keeps the check and mutation under one tenant authority lock. A failed
 // postcondition rolls back the mutation, provided the caller propagates errors.
 func (guard *Guard) Run(ctx context.Context, tenantID string, operation func(context.Context) error) error {
-	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) || operation == nil {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) || utils.IsNull(ctx) || utils.IsNull(operation) {
 		return authority.ErrScopeRequired
 	}
-	if guard.locker == nil || guard.reader == nil {
+	if utils.IsNull(guard) || utils.IsNull(guard.locker) || utils.IsNull(guard.reader) {
 		return authorization.ErrUnavailable
 	}
 	return guard.locker.Run(ctx, tenantID, func(tx context.Context) error {

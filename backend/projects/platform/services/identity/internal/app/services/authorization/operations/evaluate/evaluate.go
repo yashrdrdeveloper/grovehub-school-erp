@@ -13,6 +13,10 @@ import (
 )
 
 func Allowed(ctx context.Context, requested permission.Code, snapshot authorizationrepo.Snapshot) bool {
+	if utils.IsNull(ctx) {
+		return false
+	}
+
 	principal, verified := platformsession.PrincipalFrom(ctx)
 	if !verified {
 		return false

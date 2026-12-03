@@ -25,7 +25,7 @@ type SnapshotRow struct {
 }
 
 func HydrateSnapshot(rows []SnapshotRow) (authorizationrepo.Snapshot, error) {
-	if len(rows) == 0 {
+	if utils.IsEmpty(rows) {
 		return authorizationrepo.Snapshot{}, authorizationrepo.ErrNotFound
 	}
 	first := rows[0]
@@ -38,7 +38,7 @@ func HydrateSnapshot(rows []SnapshotRow) (authorizationrepo.Snapshot, error) {
 	}
 	roleIndexes := make(map[string]int)
 	for _, row := range rows {
-		if utils.IsNotEqual(row.AccountID, first.AccountID) || utils.IsNotEqual(row.TenantID, first.TenantID) || row.AccountStatus != first.AccountStatus {
+		if utils.IsNotEqual(row.AccountID, first.AccountID) || utils.IsNotEqual(row.TenantID, first.TenantID) || utils.IsNotEqual(row.AccountStatus, first.AccountStatus) {
 			return authorizationrepo.Snapshot{}, authorizationrepo.ErrInvalidSnapshot
 		}
 		if err := appendGrant(&snapshot, roleIndexes, row); err != nil {
@@ -49,10 +49,10 @@ func HydrateSnapshot(rows []SnapshotRow) (authorizationrepo.Snapshot, error) {
 }
 
 func appendGrant(snapshot *authorizationrepo.Snapshot, indexes map[string]int, row SnapshotRow) error {
-	if row.RoleID == nil {
+	if utils.IsNull(row.RoleID) {
 		return nil
 	}
-	if row.RoleTenantID == nil || utils.IsNotEqual(*row.RoleTenantID, snapshot.TenantID) || utils.IsEmpty(*row.RoleID) || row.RoleStatus == nil {
+	if utils.IsNull(row.RoleTenantID) || utils.IsNotEqual(*row.RoleTenantID, snapshot.TenantID) || utils.IsEmpty(*row.RoleID) || utils.IsNull(row.RoleStatus) {
 		return authorizationrepo.ErrInvalidSnapshot
 	}
 	index, exists := indexes[*row.RoleID]
@@ -62,25 +62,25 @@ func appendGrant(snapshot *authorizationrepo.Snapshot, indexes map[string]int, r
 		indexes[*row.RoleID] = index
 		snapshot.Roles = append(snapshot.Roles, authorizationrepo.RoleGrant{RoleID: *row.RoleID, TenantID: *row.RoleTenantID, Active: active})
 	}
-	if snapshot.Roles[index].Active != active {
+	if utils.IsNotEqual(snapshot.Roles[index].Active, active) {
 		return authorizationrepo.ErrInvalidSnapshot
 	}
-	if row.PermissionCode == nil {
+	if utils.IsNull(row.PermissionCode) {
 		return nil
 	}
 	state := authorizationrepo.PermissionState{Active: isTrue(row.PermissionActive)}
-	if row.PermissionProjectID != nil {
+	if utils.IsNotNull(row.PermissionProjectID) {
 		state.ProjectID = *row.PermissionProjectID
 	}
-	if row.FeatureCode != nil {
+	if utils.IsNotNull(row.FeatureCode) {
 		state.Feature = *row.FeatureCode
 		entitlement := authorizationrepo.FeatureState{Active: isTrue(row.FeatureActive), Enabled: isTrue(row.FeatureEnabled)}
-		if previous, exists := snapshot.Features[state.Feature]; exists && previous != entitlement {
+		if previous, exists := snapshot.Features[state.Feature]; exists && utils.IsNotEqual(previous, entitlement) {
 			return authorizationrepo.ErrInvalidSnapshot
 		}
 		snapshot.Features[state.Feature] = entitlement
 	}
-	if previous, exists := snapshot.Permissions[*row.PermissionCode]; exists && previous != state {
+	if previous, exists := snapshot.Permissions[*row.PermissionCode]; exists && utils.IsNotEqual(previous, state) {
 		return authorizationrepo.ErrInvalidSnapshot
 	}
 	snapshot.Permissions[*row.PermissionCode] = state
@@ -89,5 +89,5 @@ func appendGrant(snapshot *authorizationrepo.Snapshot, indexes map[string]int, r
 }
 
 func isTrue(value *bool) bool {
-	return value != nil && *value
+	return utils.IsNotNull(value) && *value
 }

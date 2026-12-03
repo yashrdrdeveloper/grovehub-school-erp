@@ -1,0 +1,42 @@
+package impl
+
+import (
+	"context"
+	"slices"
+
+	"grovehub/libs/core/utils"
+	"grovehub/services/identity/internal/app/constants/permission"
+	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/operations/effective"
+	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
+	"grovehub/services/identity/internal/app/services/authorization/operations/snapshot"
+)
+
+type Operation struct {
+	loader snapshot.Loader
+}
+
+var _ effective.Operation = (*Operation)(nil)
+
+func New(loader snapshot.Loader) effective.Operation {
+	return &Operation{loader: loader}
+}
+
+func (operation *Operation) Execute(ctx context.Context) ([]permission.Code, error) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.loader) {
+		return nil, authorization.ErrUnavailable
+	}
+
+	snapshot, err := operation.loader.Load(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]permission.Code, 0)
+	for code := range snapshot.Permissions {
+		if evaluate.Allowed(ctx, code, snapshot) {
+			result = append(result, code)
+		}
+	}
+	slices.Sort(result)
+	return result, nil
+}
