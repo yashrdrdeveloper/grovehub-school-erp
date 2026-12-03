@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"grovehub/services/identity/internal/app/events/producers/approval/mappers"
 
 	"github.com/google/uuid"
 
@@ -16,6 +15,8 @@ import (
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	producer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/events/producers/approval/operations/changed"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
+	mapperimpl "grovehub/services/identity/internal/app/mappers/approval/impl"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
@@ -26,12 +27,13 @@ var ErrUnavailable = errors.New("approval audit unavailable")
 
 type Recorder struct {
 	events auditclient.Client
+	mapper approvalmapper.Mapper
 }
 
 var _ producer.Recorder = (*Recorder)(nil)
 
 func New(events auditclient.Client) producer.Recorder {
-	return &Recorder{events: events}
+	return &Recorder{events: events, mapper: mapperimpl.New()}
 }
 
 func (recorder *Recorder) Record(ctx context.Context, operation string, before *entity.ApprovalRequest, after entity.ApprovalRequest) error {
@@ -52,9 +54,9 @@ func (recorder *Recorder) Record(ctx context.Context, operation string, before *
 	} else if before.TenantID != after.TenantID || before.RequestID != after.RequestID || after.Version != before.Version+1 {
 		return ErrUnavailable
 	}
-	data := changed.Changed{TenantID: after.TenantID, RequestID: after.RequestID, RequestType: after.RequestType, PolicyID: after.PolicyID, RequesterID: after.RequesterID, ActorID: actor.AccountID, PayloadSHA256: after.PayloadSHA256, Operation: operation, New: mappers.Snapshot(after)}
+	data := changed.Changed{TenantID: after.TenantID, RequestID: after.RequestID, RequestType: after.RequestType, PolicyID: after.PolicyID, RequesterID: after.RequesterID, ActorID: actor.AccountID, PayloadSHA256: after.PayloadSHA256, Operation: operation, New: recorder.mapper.ToSnapshot(after)}
 	if before != nil {
-		old := mappers.Snapshot(*before)
+		old := recorder.mapper.ToSnapshot(*before)
 		data.Old = &old
 	}
 	eventID, err := uuid.NewRandom()

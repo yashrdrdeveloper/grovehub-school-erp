@@ -11,7 +11,6 @@ import (
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
 
@@ -26,7 +25,7 @@ func (controller *Controller) Approve(writer http.ResponseWriter, request *http.
 				return corepipeline.Result[dto.Summary]{}, helpers.Map(authorization.ErrUnavailable)
 			}
 			result, err := controller.mutations.Decide(ctx, dto.Review{RequestID: input.Params.RequestID, Version: input.RequestBody.Version, Decision: kind.Approve, Comment: input.RequestBody.Comment})
-			return corepipeline.OK(approvalmapper.ToSummary(result)), helpers.Map(err)
+			return corepipeline.OK(controller.mapper.ToSummary(result)), helpers.Map(err)
 		},
 	})
 }

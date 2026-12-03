@@ -3,6 +3,8 @@ package impl
 import (
 	"context"
 
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
+	mapperimpl "grovehub/services/identity/internal/app/mappers/approval/impl"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -17,12 +19,13 @@ type Operation struct {
 	repository repo.Repository
 	locker     authority.Locker
 	snapshots  authrepo.Repository
+	mapper     approvalmapper.Mapper
 }
 
 var _ approval.Reader = (*Operation)(nil)
 
 func New(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository) approval.Reader {
-	return &Operation{reader: reader, repository: repository, locker: locker, snapshots: snapshots}
+	return &Operation{reader: reader, repository: repository, locker: locker, snapshots: snapshots, mapper: mapperimpl.New()}
 }
 
 func (service *Operation) read(ctx context.Context, operation func(context.Context, repo.Visibility) error) error {

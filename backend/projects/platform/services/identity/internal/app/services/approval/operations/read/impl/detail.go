@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 )
@@ -33,7 +32,7 @@ func (service *Operation) Detail(ctx context.Context, requestID string) (dto.Det
 				return repo.ErrNotFound
 			}
 		}
-		detail = approvalmapper.ToDetail(request)
+		detail = service.mapper.ToDetail(request)
 		return nil
 	})
 	if err != nil {

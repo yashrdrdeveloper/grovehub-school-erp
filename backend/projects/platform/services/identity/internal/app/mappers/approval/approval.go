@@ -3,32 +3,32 @@ package approval
 import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/events/producers/approval/operations/changed"
 )
 
-// ToSummary exposes only the review-list projection, never the stored payload
-// or internal idempotency and integrity fields.
-func ToSummary(request entity.ApprovalRequest) dto.Summary {
-	return dto.Summary{
-		RequestID:   request.RequestID,
-		RequesterID: request.RequesterID,
-		RequestType: request.RequestType,
-		Status:      request.Status,
-		CurrentStep: request.CurrentStep,
-		StepCount:   request.StepCount,
-		Version:     request.Version,
-		CreatedAt:   request.CreatedAt,
-		UpdatedAt:   request.UpdatedAt,
-		ExpiresAt:   request.ExpiresAt,
-	}
-}
+// @Mapper Mapper
+type Mapper interface {
+	// ToSummary excludes payload, idempotency and integrity fields.
+	// @Mapping RequestID=request.RequestID
+	// @Mapping RequesterID=request.RequesterID
+	// @Mapping RequestType=request.RequestType
+	// @Mapping Status=request.Status
+	// @Mapping CurrentStep=request.CurrentStep
+	// @Mapping StepCount=request.StepCount
+	// @Mapping Version=request.Version
+	// @Mapping CreatedAt=request.CreatedAt
+	// @Mapping UpdatedAt=request.UpdatedAt
+	// @Mapping ExpiresAt=request.ExpiresAt
+	ToSummary(request entity.ApprovalRequest) dto.Summary
 
-// ToDetail is called only after scoped visibility and intent verification.
-// Copy the payload so the presentation DTO cannot mutate the source snapshot.
-func ToDetail(request entity.ApprovalRequest) dto.Detail {
-	return dto.Detail{
-		Summary:  ToSummary(request),
-		PolicyID: request.PolicyID,
-		Intent:   append([]byte(nil), request.Payload...),
-		Reason:   request.Reason,
-	}
+	// ToDetail is used after scoped visibility and intent verification.
+	ToDetail(request entity.ApprovalRequest) dto.Detail
+
+	// ToSnapshot projects only the approval event state.
+	// @Mapping Status=request.Status
+	// @Mapping Version=request.Version
+	// @Mapping CurrentStep=request.CurrentStep
+	// @Mapping StepCount=request.StepCount
+	// @Mapping ExpiresAt=request.ExpiresAt
+	ToSnapshot(request entity.ApprovalRequest) changed.Snapshot
 }

@@ -11,7 +11,6 @@ import (
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
 
@@ -26,7 +25,7 @@ func (controller *Controller) SubmitLifecycle(writer http.ResponseWriter, reques
 			}
 			input.RequestBody.IdempotencyKey = headercontext.IdempotencyKey(ctx)
 			result, err := controller.mutations.CreateLifecycle(ctx, input.RequestBody)
-			return corepipeline.Created(approvalmapper.ToSummary(result)), helpers.Map(err)
+			return corepipeline.Created(controller.mapper.ToSummary(result)), helpers.Map(err)
 		},
 	})
 }
