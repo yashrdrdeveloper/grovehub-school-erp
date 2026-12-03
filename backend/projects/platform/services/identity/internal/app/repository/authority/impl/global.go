@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/authority/constants"
 )
@@ -17,12 +18,12 @@ type GlobalGuard struct {
 
 var _ authority.GlobalGuard = (*GlobalGuard)(nil)
 
-func NewGlobalGuard(db *gorm.DB) authority.GlobalGuard {
-	return &GlobalGuard{db: db, reader: NewAdministratorReader(db)}
+func NewGlobalGuard(db *gorm.DB, reader authority.AdministratorReader) authority.GlobalGuard {
+	return &GlobalGuard{db: db, reader: reader}
 }
 
 func (guard *GlobalGuard) Run(ctx context.Context, operation func(context.Context) error) error {
-	if guard.db == nil || guard.reader == nil || operation == nil {
+	if utils.IsNull(guard.db) || utils.IsNull(guard.reader) || operation == nil {
 		return authority.ErrScopeRequired
 	}
 	// Never upgrade a shared global lock held by a tenant transaction.

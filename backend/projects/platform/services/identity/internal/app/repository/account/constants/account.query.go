@@ -12,6 +12,10 @@ COALESCE((SELECT json_agg(ar.role_id::text ORDER BY ar.role_id)::jsonb
  WHERE ar.tenant_id = a.tenant_id AND ar.account_id = a.account_id AND ar.assignment_type = 'SECONDARY'), '[]'::jsonb) AS secondary_role_ids`
 
 const (
+	AccountTable           = "identity.accounts AS a"
+	SearchTenant           = "a.tenant_id = ?"
+	SearchProjection       = "(?) AS a"
+	SearchCount            = "COUNT(*)"
 	UpdateVersionPredicate = "account_id = ? AND tenant_id IS NOT DISTINCT FROM ? AND version = ?"
 	FindID                 = "a.account_id"
 	FindEmail              = "a.email"

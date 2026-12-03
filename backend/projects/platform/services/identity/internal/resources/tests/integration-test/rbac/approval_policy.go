@@ -15,9 +15,9 @@ import (
 	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 	"grovehub/services/identity/internal/app/repository/rbacmigration"
 	migrationimpl "grovehub/services/identity/internal/app/repository/rbacmigration/impl"
+	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 )
 
 func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, author string, reviewerRole string, requestID string, oldPolicyID string) {
@@ -65,7 +65,7 @@ func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, a
 	Expect(db.Exec("UPDATE identity.roles SET status = 'ACTIVE' WHERE tenant_id = ? AND role_id = ?", tenant, reviewerRole).Error).NotTo(HaveOccurred())
 	Expect(readiness.Require(ctx, tenant)).To(Succeed())
 
-	global := authorityimpl.NewGlobalGuard(db)
+	global := authorityimpl.NewGlobalGuard(db, authorityimpl.NewAdministratorReader(db))
 	administrators := authorityimpl.NewAdministratorReader(db)
 	// Removing a global feature, a recovery permission or one tenant entitlement
 	// must roll back if any protected school's administrator would disappear.

@@ -25,5 +25,5 @@ func (repository *Repository) dbFor(ctx context.Context) *gorm.DB {
 }
 
 func (repository *Repository) projection(ctx context.Context) *gorm.DB {
-	return repository.dbFor(ctx).Table("identity.accounts AS a").Select(constants.AccountProjection)
+	return repository.dbFor(ctx).Table(constants.AccountTable).Select(constants.AccountProjection)
 }

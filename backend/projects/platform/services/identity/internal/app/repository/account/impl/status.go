@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/account/constants"
@@ -25,13 +26,13 @@ func NewStatusWriter(db *gorm.DB) account.StatusWriter {
 
 func (writer *StatusWriter) ChangeStatus(ctx context.Context, request account.StatusChange) error {
 	id, err := uuid.Parse(request.AccountID)
-	if err != nil || id == uuid.Nil || strings.TrimSpace(request.TenantID) == "" || strings.TrimSpace(request.TenantID) != request.TenantID {
+	if err != nil || id == uuid.Nil || utils.IsEmpty(strings.TrimSpace(request.TenantID)) || utils.IsNotEqual(strings.TrimSpace(request.TenantID), request.TenantID) {
 		return account.ErrNotFound
 	}
 	if request.Version < 1 || request.UpdatedAt.IsZero() || !validStatusChange(request.Before, request.After) {
 		return account.ErrConflict
 	}
-	if writer.db == nil {
+	if utils.IsNull(writer.db) {
 		return coredatabase.ErrMissingDatabase
 	}
 	result := coredatabase.TransactionDB(ctx, writer.db).Exec(constants.ChangeStatus, request.After, request.UpdatedAt, request.TenantID, id.String(), request.Version, request.Before)
@@ -47,11 +48,11 @@ func (writer *StatusWriter) ChangeStatus(ctx context.Context, request account.St
 func validStatusChange(before entity.AccountStatus, after entity.AccountStatus) bool {
 	switch before {
 	case entity.Active:
-		return after == entity.Suspended || after == entity.Deactivated
+		return utils.IsEqual(after, entity.Suspended) || utils.IsEqual(after, entity.Deactivated)
 	case entity.Suspended:
-		return after == entity.Active || after == entity.Deactivated
+		return utils.IsEqual(after, entity.Active) || utils.IsEqual(after, entity.Deactivated)
 	case entity.PendingSetup:
-		return after == entity.Deactivated
+		return utils.IsEqual(after, entity.Deactivated)
 	default:
 		return false
 	}

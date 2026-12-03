@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/account/constants"
 )
@@ -21,7 +22,7 @@ func NewRegistrationWriter(db *gorm.DB) repo.RegistrationWriter {
 }
 
 func (writer *RegistrationWriter) FindRegistration(ctx context.Context, tenantID string, actorID string, key string) (repo.RegistrationReceipt, error) {
-	if writer.db == nil || !coredatabase.TransactionActive(ctx) || tenantID == "" || actorID == "" || key == "" {
+	if utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(actorID) || utils.IsEmpty(key) {
 		return repo.RegistrationReceipt{}, repo.ErrConflict
 	}
 	var receipt repo.RegistrationReceipt
@@ -36,7 +37,7 @@ func (writer *RegistrationWriter) FindRegistration(ctx context.Context, tenantID
 }
 
 func (writer *RegistrationWriter) CreatePending(ctx context.Context, registration repo.Registration) error {
-	if writer.db == nil || !coredatabase.TransactionActive(ctx) || registration.TenantID == "" {
+	if utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(registration.TenantID) {
 		return repo.ErrConflict
 	}
 	db := coredatabase.TransactionDB(ctx, writer.db)
