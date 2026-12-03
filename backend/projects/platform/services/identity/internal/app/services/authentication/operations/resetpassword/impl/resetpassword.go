@@ -3,8 +3,11 @@ package impl
 import (
 	"context"
 	"errors"
+	"time"
+
 	coredatabase "grovehub/libs/core/database"
-	schoolgateway "grovehub/libs/platform/session"
+	platformsession "grovehub/libs/platform/session"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
@@ -12,7 +15,6 @@ import (
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	resetpassword "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword"
 	credential "grovehub/services/identity/internal/app/services/credential"
-	"time"
 )
 
 type Service struct {
@@ -30,7 +32,7 @@ func New(accounts accountrepo.Repository, sessions sessionrepo.Repository, token
 }
 
 func (op *Service) Execute(ctx context.Context, grant string, password string) error {
-	digest, err := secrets.Digest(grant, 32)
+	digest, err := secrets.Digest(grant, authconstants.ProofSecretBytes)
 	if err != nil {
 		return errors.New("invalid reset grant")
 	}
@@ -47,7 +49,7 @@ func (op *Service) Execute(ctx context.Context, grant string, password string) e
 		if account.Status != entity.Active {
 			return errors.New("invalid account status")
 		}
-		if schoolgateway.CheckAccountGeneration(transactionCtx, account.TenantID, proof.SessionGeneration) != nil {
+		if platformsession.CheckAccountGeneration(transactionCtx, account.TenantID, proof.SessionGeneration) != nil {
 			return tokenrepo.ErrInvalidToken
 		}
 		accountID, err := op.tokens.Consume(transactionCtx, digest, entity.ResetGrant, time.Now().UTC())

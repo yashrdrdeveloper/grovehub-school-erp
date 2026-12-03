@@ -3,11 +3,12 @@ package impl
 import (
 	"context"
 	"errors"
-	schoolgateway "grovehub/libs/platform/session"
-	auditclient "grovehub/services/audit/client/producer"
 	"strings"
 	"time"
 
+	platformsession "grovehub/libs/platform/session"
+	auditclient "grovehub/services/audit/client/producer"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -54,7 +55,7 @@ func (service *RecoveryGuard) Forgot(ctx context.Context, email string) error {
 		if err != nil || !eligibleRecoveryAccount(current, tenant) || current.Email != email {
 			return nil
 		}
-		if schoolgateway.CheckTenant(tx, tenant) != nil {
+		if platformsession.CheckTenant(tx, tenant) != nil {
 			return nil
 		}
 		return service.invitations.Queue(tx, current, entity.PasswordReset, "there")
@@ -66,7 +67,7 @@ func eligibleRecoveryAccount(account entity.Account, tenant string) bool {
 }
 
 func (service *RecoveryGuard) withProof(ctx context.Context, secret string, purpose entity.TokenPurpose, operation func(context.Context, entity.Account) error) error {
-	hash, err := secrets.Digest(secret, 32)
+	hash, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
 	if err != nil {
 		return tokenrepo.ErrInvalidToken
 	}
@@ -88,7 +89,7 @@ func (service *RecoveryGuard) withProof(ctx context.Context, secret string, purp
 		if err != nil || !eligibleRecoveryAccount(current, tenant) || current.Version != *currentProof.AccountVersion {
 			return tokenrepo.ErrInvalidToken
 		}
-		if schoolgateway.CheckTenantSession(tx, tenant, currentProof.SessionGeneration) != nil {
+		if platformsession.CheckTenantSession(tx, tenant, currentProof.SessionGeneration) != nil {
 			return tokenrepo.ErrInvalidToken
 		}
 		return operation(tx, current)
@@ -96,7 +97,7 @@ func (service *RecoveryGuard) withProof(ctx context.Context, secret string, purp
 }
 
 func (service *RecoveryGuard) Exchange(ctx context.Context, secret string, purpose string) (authentication.Grant, error) {
-	if purpose != "recovery" {
+	if purpose != authconstants.RecoveryPurpose {
 		return service.delegate.Exchange(ctx, secret, purpose)
 	}
 	var result authentication.Grant
@@ -112,18 +113,18 @@ func (service *RecoveryGuard) Exchange(ctx context.Context, secret string, purpo
 }
 
 func (service *RecoveryGuard) InspectProof(ctx context.Context, secret string, purpose string) (dto.GrantResult, error) {
-	if purpose != "recovery" && purpose != "reset-grant" {
+	if purpose != authconstants.RecoveryPurpose && purpose != authconstants.ResetGrantPurpose {
 		return service.delegate.InspectProof(ctx, secret, purpose)
 	}
 	tokenPurpose := entity.PasswordReset
-	if purpose == "reset-grant" {
+	if purpose == authconstants.ResetGrantPurpose {
 		tokenPurpose = entity.ResetGrant
 	}
 	var result dto.GrantResult
 	err := service.withProof(ctx, secret, tokenPurpose, func(tx context.Context, _ entity.Account) error {
 		var err error
 		if tokenPurpose == entity.ResetGrant {
-			hash, err := secrets.Digest(secret, 32)
+			hash, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
 			if err != nil {
 				return tokenrepo.ErrInvalidToken
 			}
@@ -131,7 +132,7 @@ func (service *RecoveryGuard) InspectProof(ctx context.Context, secret string, p
 			if err != nil {
 				return err
 			}
-			if proof.Attempts >= 2 {
+			if proof.Attempts >= authconstants.MaxProofAttempts {
 				return tokenrepo.ErrResetAttemptsExceeded
 			}
 		}
@@ -157,7 +158,7 @@ func (service *RecoveryGuard) ResetPassword(ctx context.Context, secret string, 
 	if err := service.withProof(ctx, secret, entity.ResetGrant, func(tx context.Context, _ entity.Account) error { return nil }); err != nil {
 		return err
 	}
-	hash, err := secrets.Digest(secret, 32)
+	hash, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
 	if err != nil {
 		return tokenrepo.ErrInvalidToken
 	}
@@ -218,7 +219,7 @@ func (service *RecoveryGuard) ChangePassword(ctx context.Context, password strin
 	if actor.TenantID == "" {
 		return service.delegate.ChangePassword(ctx, password)
 	}
-	if err := principal.Recent(ctx, 5*time.Minute); err != nil {
+	if err := principal.Recent(ctx, authconstants.RecentAuthenticationWindow); err != nil {
 		return err
 	}
 	return service.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
@@ -234,10 +235,10 @@ func (service *RecoveryGuard) ChangePassword(ctx context.Context, password strin
 		if err != nil {
 			return err
 		}
-		if schoolgateway.CheckTenantSession(tx, actor.TenantID, session.SessionGeneration) != nil {
+		if platformsession.CheckTenantSession(tx, actor.TenantID, session.SessionGeneration) != nil {
 			return principal.ErrAuthenticationRequired
 		}
-		if session.ReauthenticatedAt == nil || session.ReauthenticatedAt.After(now) || now.Sub(*session.ReauthenticatedAt) > 5*time.Minute {
+		if session.ReauthenticatedAt == nil || session.ReauthenticatedAt.After(now) || now.Sub(*session.ReauthenticatedAt) > authconstants.RecentAuthenticationWindow {
 			return principal.ErrRecentAuthenticationRequired
 		}
 		if err := service.delegate.ChangePassword(tx, password); err != nil {

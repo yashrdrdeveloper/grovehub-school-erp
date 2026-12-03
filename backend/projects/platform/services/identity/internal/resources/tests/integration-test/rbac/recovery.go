@@ -12,12 +12,12 @@ import (
 	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
 	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
 	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
-	refresh "grovehub/services/identity/internal/app/services/authentication/operations/refresh"
+	refreshimpl "grovehub/services/identity/internal/app/services/authentication/operations/refresh/impl"
 	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
 	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
 	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
 	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
-	login "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login"
+	loginimpl "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login/impl"
 	"grovehub/services/infrastructure"
 	"time"
 
@@ -56,8 +56,8 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	unit := coredatabase.NewUnitOfWork(db)
 	base := authimpl.New(authimpl.Operations{
 		InspectProof:   inspectimpl.New(accounts, tokens),
-		Login:          normal.New(login.New(accounts, sessions, credentials)),
-		Refresh:        refresh.New(accounts, sessions),
+		Login:          normal.New(loginimpl.New(accounts, sessions, credentials)),
+		Refresh:        refreshimpl.New(accounts, sessions),
 		Forgot:         forgotimpl.New(accounts, sender, unit),
 		Exchange:       exchangeimpl.New(accounts, tokens, unit),
 		ResetPassword:  resetpasswordimpl.New(accounts, sessions, tokens, credentials, unit),

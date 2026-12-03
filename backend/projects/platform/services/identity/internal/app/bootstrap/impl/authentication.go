@@ -12,12 +12,12 @@ import (
 	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
 	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
 	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
-	refresh "grovehub/services/identity/internal/app/services/authentication/operations/refresh"
+	refreshimpl "grovehub/services/identity/internal/app/services/authentication/operations/refresh/impl"
 	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
 	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
 	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
 	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
-	login "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login"
+	loginimpl "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login/impl"
 	"grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/registration"
 )
@@ -25,8 +25,8 @@ import (
 func newAuthentication(repositories repositories, credentials credential.Service, invitations registration.InvitationSender, mapper accountmapper.Mapper) auth.Service {
 	return authimpl.New(authimpl.Operations{
 		InspectProof:   inspectimpl.New(repositories.accounts, repositories.tokens),
-		Login:          normal.New(login.New(repositories.accounts, repositories.sessions, credentials)),
-		Refresh:        refresh.New(repositories.accounts, repositories.sessions),
+		Login:          normal.New(loginimpl.New(repositories.accounts, repositories.sessions, credentials)),
+		Refresh:        refreshimpl.New(repositories.accounts, repositories.sessions),
 		Forgot:         forgotimpl.New(repositories.accounts, invitations, repositories.unit),
 		Exchange:       exchangeimpl.New(repositories.accounts, repositories.tokens, repositories.unit),
 		ResetPassword:  resetpasswordimpl.New(repositories.accounts, repositories.sessions, repositories.tokens, credentials, repositories.unit),

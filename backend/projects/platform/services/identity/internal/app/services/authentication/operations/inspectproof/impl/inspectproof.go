@@ -7,6 +7,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -33,16 +34,16 @@ func (operation *Inspector) Execute(ctx context.Context, proof string, purpose s
 	var tokenPurpose entity.TokenPurpose
 	var expected entity.AccountStatus
 	switch purpose {
-	case "recovery":
+	case authconstants.RecoveryPurpose:
 		tokenPurpose, expected = entity.PasswordReset, entity.Active
-	case "invitation":
+	case authconstants.InvitationPurpose:
 		tokenPurpose, expected = entity.AccountSetup, entity.PendingSetup
-	case "reset-grant":
+	case authconstants.ResetGrantPurpose:
 		tokenPurpose, expected = entity.ResetGrant, entity.Active
 	default:
 		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
 	}
-	digest, err := secrets.Digest(proof, 32)
+	digest, err := secrets.Digest(proof, authconstants.ProofSecretBytes)
 	if err != nil {
 		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
 	}

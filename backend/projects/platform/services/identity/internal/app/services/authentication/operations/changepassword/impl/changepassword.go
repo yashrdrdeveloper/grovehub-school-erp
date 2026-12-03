@@ -2,12 +2,13 @@ package impl
 
 import (
 	"context"
+
 	coredatabase "grovehub/libs/core/database"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	changepassword "grovehub/services/identity/internal/app/services/authentication/operations/changepassword"
 	credential "grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/security/principal"
-	"time"
 )
 
 type Service struct {
@@ -27,7 +28,7 @@ func (op *Service) Execute(ctx context.Context, password string) error {
 	if err != nil {
 		return err
 	}
-	if err := principal.Recent(ctx, 5*time.Minute); err != nil {
+	if err := principal.Recent(ctx, authconstants.RecentAuthenticationWindow); err != nil {
 		return err
 	}
 

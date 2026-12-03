@@ -7,6 +7,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
@@ -29,7 +30,7 @@ func (verifier *Verifier) VerifyAccess(ctx context.Context, accessSecret string)
 	if utils.IsNull(verifier.sessions) {
 		return platformsession.Principal{}, errors.New("session is invalid")
 	}
-	hash, err := secrets.Digest(accessSecret, 32)
+	hash, err := secrets.Digest(accessSecret, authconstants.AccessSecretBytes)
 	if err != nil {
 		return platformsession.Principal{}, errors.New("invalid access credential")
 	}

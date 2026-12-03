@@ -3,8 +3,11 @@ package impl
 import (
 	"context"
 	"errors"
+	"time"
+
 	coredatabase "grovehub/libs/core/database"
-	schoolgateway "grovehub/libs/platform/session"
+	platformsession "grovehub/libs/platform/session"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -12,7 +15,6 @@ import (
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	exchange "grovehub/services/identity/internal/app/services/authentication/operations/exchange"
-	"time"
 )
 
 type Service struct {
@@ -31,25 +33,25 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 	var tokenPurpose entity.TokenPurpose
 	var grantPurpose entity.TokenPurpose
 	switch purpose {
-	case "recovery":
+	case authconstants.RecoveryPurpose:
 		tokenPurpose = entity.PasswordReset
 		grantPurpose = entity.ResetGrant
-	case "invitation":
+	case authconstants.InvitationPurpose:
 		tokenPurpose = entity.AccountSetup
 		grantPurpose = entity.SetupGrant
 	default:
 		return auth.Grant{}, errors.New("invalid proof purpose")
 	}
 
-	digest, err := secrets.Digest(secret, 32)
+	digest, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
 	if err != nil {
 		return auth.Grant{}, errors.New("invalid proof")
 	}
-	grantSecret, err := secrets.NewSecret(32)
+	grantSecret, err := secrets.NewSecret(authconstants.ProofSecretBytes)
 	if err != nil {
 		return auth.Grant{}, err
 	}
-	grantDigest, err := secrets.Digest(grantSecret, 32)
+	grantDigest, err := secrets.Digest(grantSecret, authconstants.ProofSecretBytes)
 	if err != nil {
 		return auth.Grant{}, err
 	}
@@ -70,7 +72,7 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 			return errors.New("password reset no longer available")
 		}
 
-		if schoolgateway.CheckAccountGeneration(transactionCtx, account.TenantID, proof.SessionGeneration) != nil {
+		if platformsession.CheckAccountGeneration(transactionCtx, account.TenantID, proof.SessionGeneration) != nil {
 			return tokenrepo.ErrInvalidToken
 		}
 		accountID, err := op.tokens.Consume(transactionCtx, digest, tokenPurpose, time.Now().UTC())
@@ -87,7 +89,7 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 			Purpose:           grantPurpose,
 			AccountVersion:    proof.AccountVersion,
 			SessionGeneration: proof.SessionGeneration,
-			ExpiresAt:         now.Add(10 * time.Minute),
+			ExpiresAt:         now.Add(authconstants.GrantLifetime),
 			CreatedAt:         now,
 		})
 	})
@@ -100,7 +102,7 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 		Data: authdto.GrantResult{
 			Verified:  true,
 			Purpose:   string(tokenPurpose),
-			ExpiresIn: 600,
+			ExpiresIn: authconstants.GrantMaxAge,
 		},
 	}, nil
 }

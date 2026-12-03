@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	cookies "grovehub/services/identity/internal/app/transport/cookies"
 )
 
@@ -30,7 +31,7 @@ func (*Manager) Issue(writer http.ResponseWriter, access string, refresh string,
 		Name:     AccessCookie,
 		Value:    access,
 		Path:     cookies.SessionPath,
-		MaxAge:   900,
+		MaxAge:   authconstants.AccessMaxAge,
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
@@ -39,7 +40,7 @@ func (*Manager) Issue(writer http.ResponseWriter, access string, refresh string,
 		Name:     RefreshCookie,
 		Value:    refresh,
 		Path:     cookies.RefreshPath,
-		MaxAge:   30 * 24 * 60 * 60,
+		MaxAge:   authconstants.RefreshMaxAge,
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
@@ -49,7 +50,7 @@ func (*Manager) Issue(writer http.ResponseWriter, access string, refresh string,
 			Name:     CSRFName,
 			Value:    csrf,
 			Path:     cookies.SessionPath,
-			MaxAge:   30 * 24 * 60 * 60,
+			MaxAge:   authconstants.RefreshMaxAge,
 			Secure:   true,
 			SameSite: http.SameSiteStrictMode,
 		})
@@ -92,7 +93,7 @@ func (*Manager) SetGrant(writer http.ResponseWriter, name string, path string, v
 		Name:     name,
 		Path:     path,
 		Value:    value,
-		MaxAge:   600,
+		MaxAge:   cookies.GrantMaxAge,
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
@@ -27,7 +27,7 @@ func (service *Onboarding) Exchange(ctx context.Context, secret string, purpose 
 	if utils.IsNull(service.delegate) {
 		return authentication.Grant{}, tokenrepo.ErrInvalidToken
 	}
-	if purpose != "invitation" {
+	if purpose != authconstants.InvitationPurpose {
 		return service.delegate.Exchange(ctx, secret, purpose)
 	}
 	if utils.IsNull(service.proofs) {
@@ -49,7 +49,7 @@ func (service *Onboarding) InspectProof(ctx context.Context, secret string, purp
 	if utils.IsNull(service.delegate) {
 		return dto.GrantResult{}, tokenrepo.ErrInvalidToken
 	}
-	if purpose != "invitation" {
+	if purpose != authconstants.InvitationPurpose {
 		return service.delegate.InspectProof(ctx, secret, purpose)
 	}
 	if utils.IsNull(service.proofs) {

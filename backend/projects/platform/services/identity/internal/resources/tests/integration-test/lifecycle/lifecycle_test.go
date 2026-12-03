@@ -53,12 +53,12 @@ import (
 	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
 	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
 	reconcile "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
-	refresh "grovehub/services/identity/internal/app/services/authentication/operations/refresh"
+	refreshimpl "grovehub/services/identity/internal/app/services/authentication/operations/refresh/impl"
 	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
 	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
 	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
 	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
-	login "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login"
+	loginimpl "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login/impl"
 	credentials "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	security "grovehub/services/identity/internal/app/services/security"
@@ -268,8 +268,8 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	unit := coredatabase.NewUnitOfWork(db)
 	base := authimpl.New(authimpl.Operations{
 		InspectProof:   inspectimpl.New(ar, tr),
-		Login:          normal.New(login.New(ar, sr, cred)),
-		Refresh:        refresh.New(ar, sr),
+		Login:          normal.New(loginimpl.New(ar, sr, cred)),
+		Refresh:        refreshimpl.New(ar, sr),
 		Forgot:         forgotimpl.New(ar, sender, unit),
 		Exchange:       exchangeimpl.New(ar, tr, unit),
 		ResetPassword:  resetpasswordimpl.New(ar, sr, tr, cred, unit),
