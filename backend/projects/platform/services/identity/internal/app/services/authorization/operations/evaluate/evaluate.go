@@ -12,13 +12,7 @@ import (
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 )
 
-// Aliases preserve the evaluator's existing callers while the snapshot is owned by the repository.
-type RoleGrant = authorizationrepo.RoleGrant
-type PermissionState = authorizationrepo.PermissionState
-type FeatureState = authorizationrepo.FeatureState
-type Snapshot = authorizationrepo.Snapshot
-
-func Allowed(ctx context.Context, requested permission.Code, snapshot Snapshot) bool {
+func Allowed(ctx context.Context, requested permission.Code, snapshot authorizationrepo.Snapshot) bool {
 	principal, verified := platformsession.PrincipalFrom(ctx)
 	if !verified {
 		return false
@@ -28,7 +22,7 @@ func Allowed(ctx context.Context, requested permission.Code, snapshot Snapshot) 
 
 // AllowedFor evaluates a database-loaded identity, not a browser credential.
 // Only trusted callers may supply the subject; it never authenticates a session.
-func AllowedFor(accountID string, tenantID string, requested permission.Code, snapshot Snapshot) bool {
+func AllowedFor(accountID string, tenantID string, requested permission.Code, snapshot authorizationrepo.Snapshot) bool {
 	if utils.IsEmpty(accountID) || utils.IsEmpty(tenantID) || utils.IsNotEqual(tenantID, snapshot.TenantID) || utils.IsNotEqual(accountID, snapshot.AccountID) || utils.IsNotEqual(snapshot.Status, entity.Active) {
 		return false
 	}
