@@ -7,6 +7,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -48,7 +49,7 @@ func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.
 		(purpose != entity.AccountSetup && purpose != entity.SetupGrant) {
 		return tokens.ErrInvalidToken
 	}
-	digest, err := secrets.Digest(secret, 32)
+	digest, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
 	if err != nil {
 		return tokens.ErrInvalidToken
 	}
@@ -80,7 +81,7 @@ func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.
 		if !guard.ownsTenant(tx, tenant) || session.CheckTenantSession(tx, tenant, proof.SessionGeneration) != nil {
 			return tokens.ErrInvalidToken
 		}
-		if purpose == entity.SetupGrant && proof.Attempts >= 2 {
+		if purpose == entity.SetupGrant && proof.Attempts >= authconstants.MaxProofAttempts {
 			return tokens.ErrAttemptsExceeded
 		}
 		if err := guard.readiness.Require(tx, tenant); err != nil {
