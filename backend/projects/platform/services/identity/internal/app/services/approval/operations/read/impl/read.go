@@ -4,6 +4,7 @@ import (
 	"context"
 
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	mapperimpl "grovehub/services/identity/internal/app/mappers/approval/impl"
 	repo "grovehub/services/identity/internal/app/repository/approval"
@@ -17,6 +18,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/search"
 	searchimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/search/impl"
 	visibilityimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility/impl"
+	"grovehub/services/identity/internal/app/services/authorization"
 )
 
 // @Service
@@ -38,17 +40,29 @@ func New(reader repo.Reader, repository repo.Repository, locker authority.Locker
 }
 
 func (service *Operation) Detail(ctx context.Context, requestID string) (dto.Detail, error) {
+	if utils.IsNull(service) || utils.IsNull(service.detail) {
+		return dto.Detail{}, authorization.ErrUnavailable
+	}
 	return service.detail.Execute(ctx, requestID)
 }
 
 func (service *Operation) History(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Summary], error) {
+	if utils.IsNull(service) || utils.IsNull(service.search) {
+		return coresearch.Result[dto.Summary]{}, authorization.ErrUnavailable
+	}
 	return service.search.Execute(ctx, request, false)
 }
 
 func (service *Operation) Inbox(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Summary], error) {
+	if utils.IsNull(service) || utils.IsNull(service.search) {
+		return coresearch.Result[dto.Summary]{}, authorization.ErrUnavailable
+	}
 	return service.search.Execute(ctx, request, true)
 }
 
 func (service *Operation) PendingCount(ctx context.Context) (int64, error) {
+	if utils.IsNull(service) || utils.IsNull(service.count) {
+		return 0, authorization.ErrUnavailable
+	}
 	return service.count.Execute(ctx)
 }

@@ -19,6 +19,7 @@ import (
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
+	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/feature"
@@ -44,7 +45,6 @@ import (
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
-	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
@@ -81,7 +81,16 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	snapshots := authrepo.New(db)
 	store := infrastructure.NewEventStore(db)
 	recorder := producerimpl.New(audit.NewProducer(store, auditpolicy.Policy()))
-	service := approvalimpl.New(repository.New(db, recorder), authorityimpl.New(db), authimpl.New(snapshots), snapshots, accountimpl.NewNormalizedReader(db), roleimpl.New(db), assignmentimpl.New(db))
+	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
+		Repository:  repository.New(db, recorder),
+		Locker:      authorityimpl.New(db),
+		Authorizer:  authimpl.New(snapshots),
+		Snapshots:   snapshots,
+		Accounts:    accountimpl.NewNormalizedReader(db),
+		Roles:       roleimpl.New(db),
+		Assignments: assignmentimpl.New(db),
+	})
+	Expect(err).NotTo(HaveOccurred())
 	requesterCtx := schoolgateway.WithPrincipal(coreevents.WithCorrelationID(ctx, "approval-audit-test"), schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session"})
 	reviewerCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
 	foreignCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: "foreign-approval-school", AccountID: foreign, SessionID: "foreign-session"})

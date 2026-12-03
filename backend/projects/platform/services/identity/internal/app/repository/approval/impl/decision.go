@@ -4,6 +4,7 @@ import (
 	"context"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/entity"
 	producerimpl "grovehub/services/identity/internal/app/events/producers/approval/impl"
@@ -12,21 +13,21 @@ import (
 )
 
 func (repository *Repository) InsertDecision(ctx context.Context, tenantID string, requestID string, record approval.ReviewRecord) error {
-	if repository.recorder == nil || !coredatabase.TransactionActive(ctx) {
+	if !repository.available(ctx) || utils.IsNull(repository.recorder) || !coredatabase.TransactionActive(ctx) {
 		return producerimpl.ErrUnavailable
 	}
 	return repository.dbFor(ctx).Exec(constants.InsertDecision, tenantID, requestID, record.RequesterID, record.Step, record.ReviewerID, record.Decision, record.Comment, record.At).Error
 }
 
 func (repository *Repository) Advance(ctx context.Context, before entity.ApprovalRequest, next entity.ApprovalRequest) error {
-	if repository.recorder == nil || !coredatabase.TransactionActive(ctx) {
+	if !repository.available(ctx) || utils.IsNull(repository.recorder) || !coredatabase.TransactionActive(ctx) {
 		return producerimpl.ErrUnavailable
 	}
 	operation := string(next.Status)
 	if before.Status == kind.Pending && (next.Status == kind.Pending || next.Status == kind.Approved) {
-		operation = "APPROVE"
+		operation = string(kind.Approve)
 	} else if next.Status == kind.Rejected {
-		operation = "REJECT"
+		operation = string(kind.Reject)
 	}
 	result := repository.dbFor(ctx).Exec(constants.Advance, next.Status, next.CurrentStep, next.Version, next.UpdatedAt, before.TenantID, before.RequestID, before.Version, before.Status, before.CurrentStep)
 	if result.Error != nil {

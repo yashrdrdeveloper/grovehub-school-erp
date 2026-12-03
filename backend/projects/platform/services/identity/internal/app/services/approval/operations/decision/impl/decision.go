@@ -7,13 +7,11 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/approval"
-	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/approval/operations/decision"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/approval/operations/transition"
-	transitionimpl "grovehub/services/identity/internal/app/services/approval/operations/transition/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -27,8 +25,8 @@ type Operation struct {
 
 var _ decision.Operation = (*Operation)(nil)
 
-func New(repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository) decision.Operation {
-	return &Operation{repository: repository, transition: transitionimpl.New(repository, locker), snapshots: snapshots}
+func New(repository repo.Repository, runner transition.Runner, snapshots authrepo.Repository) decision.Operation {
+	return &Operation{repository: repository, transition: runner, snapshots: snapshots}
 }
 
 func (operation *Operation) available() bool {

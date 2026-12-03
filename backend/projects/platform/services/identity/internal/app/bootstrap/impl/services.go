@@ -3,6 +3,7 @@ package impl
 import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
+	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	authorizationbootstrap "grovehub/services/identity/internal/app/bootstrap/authorization"
 	"grovehub/services/identity/internal/app/config"
@@ -23,7 +24,6 @@ import (
 	"grovehub/services/identity/internal/app/services/accountrole"
 	accountroleimpl "grovehub/services/identity/internal/app/services/accountrole/impl"
 	"grovehub/services/identity/internal/app/services/approval"
-	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
@@ -103,12 +103,24 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	if err != nil {
 		return serviceGraph{}, err
 	}
+	approvalMutations, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
+		Repository:  repositories.approval,
+		Locker:      repositories.authority,
+		Authorizer:  authorizer,
+		Snapshots:   repositories.authorization,
+		Accounts:    reader,
+		Roles:       repositories.roles,
+		Assignments: repositories.accountRoles,
+	})
+	if err != nil {
+		return serviceGraph{}, err
+	}
 	return serviceGraph{
 		capabilities:      capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
 		approvalExecutor:  b.newApprovalExecutor(repositories, reader, authorizer, gate, accountMapper, accountEvents, approved),
 		accountRoles:      accountroleimpl.New(repositories.accountRoles, authorizer),
 		approvalReads:     approvalreadimpl.New(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),
-		approvalMutations: approvalimpl.New(repositories.approval, repositories.authority, authorizer, repositories.authorization, reader, repositories.roles, repositories.accountRoles),
+		approvalMutations: approvalMutations,
 		account:           accountimpl.NewGuarded(accounts, policy), auth: authentication, worker: worker,
 		policy: policy, catalog: catalog.New(repositories.catalog, policy),
 		authorization: authorizer, registry: registryimpl.New(repositories.registry),

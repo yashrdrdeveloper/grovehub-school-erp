@@ -18,6 +18,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	"grovehub/services/identity/internal/app/config"
 	kind "grovehub/services/identity/internal/app/constants/approval"
@@ -48,7 +49,6 @@ import (
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
-	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
@@ -86,7 +86,16 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	sender := invitation.New(tokens, mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())), cfg)
 	approvedInvitations := invitation.NewApproved(accounts, assignments, snapshots, sender)
 	repository := approvalrepo.New(db, approvalproducer.New(audit.NewProducer(store, auditpolicy.Policy())))
-	service := approvalimpl.New(repository, locker, authorizer, snapshots, accounts, roles, assignments)
+	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
+		Repository:  repository,
+		Locker:      locker,
+		Authorizer:  authorizer,
+		Snapshots:   snapshots,
+		Accounts:    accounts,
+		Roles:       roles,
+		Assignments: assignments,
+	})
+	Expect(err).NotTo(HaveOccurred())
 
 	before, err := accounts.FindByID(ctx, accountID)
 	Expect(err).NotTo(HaveOccurred())

@@ -3,12 +3,17 @@ package impl
 import (
 	"context"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approval/constants"
 )
 
 func (repository *Repository) FindByKey(ctx context.Context, tenantID string, requesterID string, key string) (entity.ApprovalRequest, error) {
+	if !repository.available(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(requesterID) || utils.IsEmpty(key) {
+		return entity.ApprovalRequest{}, approval.ErrInvalid
+	}
+
 	var request entity.ApprovalRequest
 	result := repository.dbFor(ctx).Raw(constants.FindByKey, tenantID, requesterID, key).Scan(&request)
 	if result.Error != nil {
@@ -21,6 +26,10 @@ func (repository *Repository) FindByKey(ctx context.Context, tenantID string, re
 }
 
 func (repository *Repository) Lock(ctx context.Context, tenantID string, requestID string) (entity.ApprovalRequest, error) {
+	if !repository.available(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(requestID) {
+		return entity.ApprovalRequest{}, approval.ErrInvalid
+	}
+
 	var request entity.ApprovalRequest
 	result := repository.dbFor(ctx).Raw(constants.LockRequest, tenantID, requestID).Scan(&request)
 	if result.Error != nil {
@@ -33,6 +42,10 @@ func (repository *Repository) Lock(ctx context.Context, tenantID string, request
 }
 
 func (repository *Repository) Step(ctx context.Context, tenantID string, requestID string, number int) (approval.Step, error) {
+	if !repository.available(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(requestID) || number < 1 {
+		return approval.Step{}, approval.ErrInvalid
+	}
+
 	var step approval.Step
 	result := repository.dbFor(ctx).Raw(constants.RequestStep, tenantID, requestID, number).Scan(&step)
 	if result.Error != nil {
@@ -45,6 +58,10 @@ func (repository *Repository) Step(ctx context.Context, tenantID string, request
 }
 
 func (repository *Repository) Decisions(ctx context.Context, tenantID string, requestID string) ([]approval.ReviewRecord, error) {
+	if !repository.available(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(requestID) {
+		return nil, approval.ErrInvalid
+	}
+
 	var records []approval.ReviewRecord
 	err := repository.dbFor(ctx).Raw(constants.Decisions, tenantID, requestID).Scan(&records).Error
 	return records, err

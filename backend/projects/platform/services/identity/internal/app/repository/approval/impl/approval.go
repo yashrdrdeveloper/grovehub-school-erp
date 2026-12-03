@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	producer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/repository/approval"
 )
@@ -23,4 +24,8 @@ func New(db *gorm.DB, recorder producer.Recorder) approval.Repository {
 
 func (repository *Repository) dbFor(ctx context.Context) *gorm.DB {
 	return coredatabase.TransactionDB(ctx, repository.db)
+}
+
+func (repository *Repository) available(ctx context.Context) bool {
+	return utils.IsNotNull(ctx) && utils.IsNotNull(repository) && utils.IsNotNull(repository.db)
 }

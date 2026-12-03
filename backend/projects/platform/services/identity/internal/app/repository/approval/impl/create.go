@@ -4,6 +4,7 @@ import (
 	"context"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	producerimpl "grovehub/services/identity/internal/app/events/producers/approval/impl"
@@ -12,7 +13,7 @@ import (
 )
 
 func (repository *Repository) Insert(ctx context.Context, request entity.ApprovalRequest, steps []approval.Step) error {
-	if repository.recorder == nil || !coredatabase.TransactionActive(ctx) {
+	if !repository.available(ctx) || utils.IsNull(repository.recorder) || !coredatabase.TransactionActive(ctx) {
 		return producerimpl.ErrUnavailable
 	}
 	db := repository.dbFor(ctx)
