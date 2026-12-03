@@ -3,17 +3,23 @@ package impl
 import (
 	"context"
 
+	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
+	"grovehub/services/identity/internal/app/services/approval/operations/create/flows"
 	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 func (operation *Operation) CreatePermissions(ctx context.Context, request dto.CreatePermissions) (entity.ApprovalRequest, error) {
+	if utils.IsNull(ctx) {
+		return entity.ApprovalRequest{}, principal.ErrAuthenticationRequired
+	}
+
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {
 		return entity.ApprovalRequest{}, err
@@ -33,7 +39,16 @@ func (operation *Operation) CreatePermissions(ctx context.Context, request dto.C
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}
-	return operation.create(ctx, actor, kind.RolePermissionChange, permission.RolePermissionManage, reason, request.IdempotencyKey, payload, digest, func(tx context.Context) error {
-		return validate.Permissions(tx, operation.roles, operation.authorizer, actor.TenantID, intent)
+	return operation.chain.Run(ctx, flows.Create{
+		Actor:          actor,
+		RequestType:    kind.RolePermissionChange,
+		Permission:     permission.RolePermissionManage,
+		Reason:         reason,
+		IdempotencyKey: request.IdempotencyKey,
+		Payload:        payload,
+		Digest:         digest,
+		Validate: func(tx context.Context) error {
+			return validate.Permissions(tx, operation.roles, operation.authorizer, actor.TenantID, intent)
+		},
 	})
 }

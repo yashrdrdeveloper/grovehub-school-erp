@@ -12,11 +12,15 @@ import (
 )
 
 func Reviewer(ctx context.Context, snapshots authrepo.Repository, actor principal.Principal, step repo.Step) error {
+	if utils.IsNull(ctx) || utils.IsNull(snapshots) {
+		return authorization.ErrUnavailable
+	}
+
 	snapshot, err := snapshots.LoadSnapshot(ctx, actor.TenantID, actor.AccountID)
 	if err != nil {
 		return err
 	}
-	if step.RoleID != nil {
+	if utils.IsNotNull(step.RoleID) {
 		// Require the named active role itself to carry the step permission.
 		roles := snapshot.Roles
 		snapshot.Roles = nil

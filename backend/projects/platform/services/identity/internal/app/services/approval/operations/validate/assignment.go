@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	assignmentrepo "grovehub/services/identity/internal/app/repository/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/approval"
@@ -13,6 +14,10 @@ import (
 )
 
 func Assignment(ctx context.Context, assignments assignmentrepo.Repository, authorizer authorization.Service, tenantID string, intent dto.AssignmentIntent) error {
+	if utils.IsNull(ctx) || utils.IsNull(assignments) || utils.IsNull(authorizer) {
+		return authorization.ErrUnavailable
+	}
+
 	current, err := assignments.Find(ctx, tenantID, intent.AccountID)
 	if err != nil {
 		return err

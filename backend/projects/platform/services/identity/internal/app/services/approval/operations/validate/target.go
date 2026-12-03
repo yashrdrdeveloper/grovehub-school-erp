@@ -3,6 +3,7 @@ package validate
 import (
 	"context"
 
+	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
@@ -10,16 +11,21 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	accounthelpers "grovehub/services/identity/internal/app/services/account/helpers"
+	"grovehub/services/identity/internal/app/services/authorization"
 )
 
 func Target(ctx context.Context, accounts accountrepo.Reader, roles rolerepo.Repository, tenantID string, request dto.CreateLifecycle) error {
+	if utils.IsNull(ctx) || utils.IsNull(accounts) || utils.IsNull(roles) {
+		return authorization.ErrUnavailable
+	}
+
 	switch request.Type {
 	case kind.AccountLifecycleChange:
 		account, err := accounts.FindByID(ctx, request.Intent.TargetID)
 		if err != nil {
 			return err
 		}
-		if account.TenantID == nil || *account.TenantID != tenantID {
+		if utils.IsNull(account.TenantID) || utils.IsNotEqual(*account.TenantID, tenantID) {
 			return accountrepo.ErrNotFound
 		}
 		if account.Version != request.Intent.Version {

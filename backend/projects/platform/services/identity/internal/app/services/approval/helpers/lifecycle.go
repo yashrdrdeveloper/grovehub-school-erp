@@ -1,9 +1,6 @@
 package helpers
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"strings"
 	"unicode/utf8"
 
@@ -29,20 +26,19 @@ func NormalizeLifecycle(request dto.CreateLifecycle) (dto.CreateLifecycle, permi
 		return dto.CreateLifecycle{}, "", nil, "", repo.ErrInvalid
 	}
 	request.Intent.TargetID = target
-	request.Reason = strings.TrimSpace(request.Reason)
-	if !validText(request.Reason, 2000) || !validText(request.IdempotencyKey, 128) || strings.TrimSpace(request.IdempotencyKey) != request.IdempotencyKey {
-		return dto.CreateLifecycle{}, "", nil, "", repo.ErrInvalid
+	request.Reason, err = NormalizeReason(request.Reason, request.IdempotencyKey)
+	if err != nil {
+		return dto.CreateLifecycle{}, "", nil, "", err
 	}
 	code, known := LifecyclePermission(request.Type, request.Intent.Action)
 	if !known {
 		return dto.CreateLifecycle{}, "", nil, "", repo.ErrInvalid
 	}
-	payload, err := json.Marshal(request.Intent)
+	payload, digest, err := EncodeIntent(request.Intent)
 	if err != nil {
 		return dto.CreateLifecycle{}, "", nil, "", err
 	}
-	digest := sha256.Sum256(payload)
-	return request, code, payload, hex.EncodeToString(digest[:]), nil
+	return request, code, payload, digest, nil
 }
 
 func LifecyclePermission(kind approval.RequestType, action string) (permission.Code, bool) {

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/permission"
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
@@ -16,7 +17,7 @@ import (
 
 func NormalizePermissions(intent dto.PermissionIntent) (dto.PermissionIntent, error) {
 	id, err := NormalizeID(intent.RoleID)
-	if err != nil || intent.Version < 1 || intent.Codes == nil {
+	if err != nil || intent.Version < 1 || utils.IsNull(intent.Codes) {
 		return dto.PermissionIntent{}, repo.ErrInvalid
 	}
 	codes, valid := permission.NormalizeDelegationSet(intent.Codes)
@@ -75,7 +76,7 @@ func EncodeIntent(intent any) ([]byte, string, error) {
 
 func NormalizeReason(reason string, key string) (string, error) {
 	reason = strings.TrimSpace(reason)
-	if !validText(reason, 2000) || !validText(key, 128) || strings.TrimSpace(key) != key {
+	if !validText(reason, 2000) || !validText(key, 128) || utils.IsNotEqual(strings.TrimSpace(key), key) {
 		return "", repo.ErrInvalid
 	}
 	return reason, nil
