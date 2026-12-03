@@ -5,6 +5,7 @@ import (
 	"unicode/utf8"
 
 	idempotency "grovehub/libs/core/idempotency"
+	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	validator "grovehub/services/identity/internal/app/validators/account"
@@ -13,7 +14,7 @@ import (
 func NormalizePending(request dto.Create, key string, normalizer validator.Validator) (dto.Create, string, string, error) {
 	// Initial assignment is an independent approved operation. Never silently
 	// discard a caller's requested roles or write legacy role columns.
-	if request.RoleAssignment != nil || normalizer == nil {
+	if request.RoleAssignment != nil || utils.IsNull(normalizer) {
 		return dto.Create{}, "", "", repo.ErrConflict
 	}
 	normalized, err := normalizer.NormalizeCreate(request)
@@ -29,7 +30,7 @@ func NormalizePending(request dto.Create, key string, normalizer validator.Valid
 			return dto.Create{}, "", "", repo.ErrConflict
 		}
 	}
-	if strings.TrimSpace(normalized.PhoneNumber) == "" {
+	if utils.IsEmpty(strings.TrimSpace(normalized.PhoneNumber)) {
 		normalized.PhoneNumber = ""
 	}
 	key, err = idempotency.ValidateKey(key)

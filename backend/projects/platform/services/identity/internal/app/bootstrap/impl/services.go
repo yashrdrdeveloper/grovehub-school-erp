@@ -9,7 +9,10 @@ import (
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	account "grovehub/services/identity/internal/app/services/account"
 	accountimpl "grovehub/services/identity/internal/app/services/account/impl"
+	getimpl "grovehub/services/identity/internal/app/services/account/operations/get/impl"
 	catalog "grovehub/services/identity/internal/app/services/account/operations/roles"
+	"grovehub/services/identity/internal/app/services/account/operations/search"
+	searchimpl "grovehub/services/identity/internal/app/services/account/operations/search/strategies/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
 	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
@@ -27,7 +30,7 @@ import (
 	capabilityimpl "grovehub/services/identity/internal/app/services/capability/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation"
-	"grovehub/services/identity/internal/app/services/registration/operations/register"
+	registerimpl "grovehub/services/identity/internal/app/services/registration/operations/register/impl"
 	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"
 	registry "grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
@@ -62,7 +65,10 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	accountValidator := validator.New()
 	accountMapper := mapper.New()
 
-	reads := accountimpl.New(reader, accountMapper, accountValidator)
+	reads := accountimpl.New(
+		getimpl.New(reader, accountMapper),
+		search.New(searchimpl.New(reader, accountMapper, accountValidator)),
+	)
 	authentication := authimpl.New(
 		repositories.accounts,
 		repositories.sessions,
@@ -82,7 +88,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 	approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
 	accounts := accountimpl.NewOnboarding(reads, gate,
-		register.NewNormalized(repositories.registration, b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),
+		registerimpl.New(repositories.registration, b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),
 		resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, repositories.cooldown),
 		setupimpl.NewNormalized(reader, repositories.setup, repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs,
 		updateimpl.NewNormalized(reader, repositories.metadata, repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, accountMapper, accountValidator, accountmetadataevent.New(b.audit)))

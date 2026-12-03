@@ -7,12 +7,13 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
-	schoolgateway "grovehub/libs/platform/session"
 	"net/url"
 	"time"
 
 	"github.com/google/uuid"
 
+	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/config"
 	"grovehub/services/identity/internal/app/entity"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
@@ -22,9 +23,9 @@ import (
 )
 
 type Service struct {
-	Tokens passwordtokenrepo.Repository
-	Mail   invitationrepo.Repository
-	Config config.Config
+	tokens passwordtokenrepo.Repository
+	mail   invitationrepo.Repository
+	config config.Config
 }
 
 type Encrypted struct {
@@ -39,26 +40,29 @@ type Encrypted struct {
 var _ registration.InvitationSender = (*Service)(nil)
 
 func New(tokens passwordtokenrepo.Repository, mail invitationrepo.Repository, config config.Config) registration.InvitationSender {
-	return &Service{Tokens: tokens, Mail: mail, Config: config}
+	return &Service{tokens: tokens, mail: mail, config: config}
 }
 
 func (service *Service) Queue(ctx context.Context, account entity.Account, purpose entity.TokenPurpose, name string) error {
-	if len(service.Config.EncryptionKey) != 32 {
+	if utils.IsNull(service.tokens) || utils.IsNull(service.mail) {
+		return errors.New("invitation dependencies unavailable")
+	}
+	if len(service.config.EncryptionKey) != 32 {
 		return errors.New("invitation encryption unavailable")
 	}
 	if account.TenantID == nil || *account.TenantID == "" {
 		return errors.New("invitation requires a tenant-scoped account")
 	}
 
-	generation, err := schoolgateway.TenantGeneration(ctx, *account.TenantID)
+	generation, err := session.TenantGeneration(ctx, *account.TenantID)
 	if err != nil {
 		return err
 	}
 
-	target := service.Config.SetupURL
+	target := service.config.SetupURL
 	minutes := 30
 	if purpose == entity.PasswordReset {
-		target = service.Config.ResetURL
+		target = service.config.ResetURL
 		minutes = 15
 	}
 
@@ -74,7 +78,7 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	if err != nil {
 		return err
 	}
-	if err := service.Tokens.Invalidate(ctx, account.AccountID, purpose); err != nil {
+	if err := service.tokens.Invalidate(ctx, account.AccountID, purpose); err != nil {
 		return err
 	}
 
@@ -84,7 +88,7 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 			return errors.New("invalid password reset state")
 		}
 		version = &account.Version
-		if err := service.Tokens.Invalidate(ctx, account.AccountID, entity.ResetGrant); err != nil {
+		if err := service.tokens.Invalidate(ctx, account.AccountID, entity.ResetGrant); err != nil {
 			return err
 		}
 	}
@@ -93,12 +97,12 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 			return errors.New("invalid account setup state")
 		}
 		version = &account.Version
-		if err := service.Tokens.Invalidate(ctx, account.AccountID, entity.SetupGrant); err != nil {
+		if err := service.tokens.Invalidate(ctx, account.AccountID, entity.SetupGrant); err != nil {
 			return err
 		}
 	}
 	now := time.Now().UTC()
-	if err := service.Tokens.Issue(ctx, entity.PasswordToken{
+	if err := service.tokens.Issue(ctx, entity.PasswordToken{
 		TokenHash:         tokenHash,
 		AccountID:         account.AccountID,
 		Purpose:           purpose,
@@ -131,7 +135,7 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 		return err
 	}
 
-	block, err := aes.NewCipher(service.Config.EncryptionKey)
+	block, err := aes.NewCipher(service.config.EncryptionKey)
 	if err != nil {
 		return err
 	}
@@ -146,7 +150,7 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 
 	messageID := uuid.NewString()
 	ciphertext := aead.Seal(nil, nonce, plain, []byte(account.AccountID))
-	return service.Mail.Queue(ctx, entity.Invitation{
+	return service.mail.Queue(ctx, entity.Invitation{
 		ID:            messageID,
 		AccountID:     account.AccountID,
 		Email:         account.Email,

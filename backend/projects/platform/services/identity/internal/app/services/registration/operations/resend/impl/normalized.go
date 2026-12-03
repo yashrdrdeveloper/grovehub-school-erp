@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -31,6 +32,8 @@ type Normalized struct {
 	cooldown    invitation.CooldownReader
 }
 
+var _ resend.Operation = (*Normalized)(nil)
+
 func NewNormalized(locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, assignments accountrole.Repository, sender ApprovedSender, cooldown invitation.CooldownReader) resend.Operation {
 	return &Normalized{locker: locker, readiness: readiness, authorizer: authorizer, assignments: assignments, sender: sender, cooldown: cooldown}
 }
@@ -40,7 +43,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string) erro
 	if err != nil {
 		return err
 	}
-	if operation.locker == nil || operation.readiness == nil || operation.authorizer == nil || operation.assignments == nil || operation.sender == nil || operation.cooldown == nil {
+	if utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.authorizer) || utils.IsNull(operation.assignments) || utils.IsNull(operation.sender) || utils.IsNull(operation.cooldown) {
 		return authorization.ErrUnavailable
 	}
 	return operation.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
@@ -58,7 +61,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string) erro
 		if err != nil {
 			return err
 		}
-		if assignment.Status != entity.PendingSetup || assignment.PrimaryRoleID == "" {
+		if utils.IsNotEqual(assignment.Status, entity.PendingSetup) || utils.IsEmpty(assignment.PrimaryRoleID) {
 			return accountrepo.ErrConflict
 		}
 		ids := append([]string{assignment.PrimaryRoleID}, assignment.SecondaryRoleIDs...)

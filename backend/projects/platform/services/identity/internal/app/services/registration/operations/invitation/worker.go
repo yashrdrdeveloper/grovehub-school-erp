@@ -6,10 +6,11 @@ import (
 	"crypto/cipher"
 	"encoding/json"
 	"errors"
-	schoolgateway "grovehub/libs/platform/session"
 	"net/url"
 	"time"
 
+	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/config"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -33,19 +34,18 @@ type Worker struct {
 	snapshots   authrepo.Repository
 	client      integrationclient.Client
 	config      config.Config
-	tenantState schoolgateway.TenantStateLookup
+	tenantState session.TenantStateLookup
 }
 
-func NewWorker(repository invitationrepo.Repository, accounts accountrepo.Reader, tokens tokenrepo.Repository, locker authority.Locker, assignments accountrole.Repository, snapshots authrepo.Repository, client integrationclient.Client, config config.Config, lookups ...schoolgateway.TenantStateLookup) *Worker {
-	worker := &Worker{repository: repository, accounts: accounts, tokens: tokens, locker: locker, assignments: assignments, snapshots: snapshots, client: client, config: config}
-	if len(lookups) == 1 {
-		worker.tenantState = lookups[0]
-	}
-	return worker
+func NewWorker(repository invitationrepo.Repository, accounts accountrepo.Reader, tokens tokenrepo.Repository, locker authority.Locker, assignments accountrole.Repository, snapshots authrepo.Repository, client integrationclient.Client, config config.Config, lookup session.TenantStateLookup) *Worker {
+	return &Worker{repository: repository, accounts: accounts, tokens: tokens, locker: locker, assignments: assignments, snapshots: snapshots, client: client, config: config, tenantState: lookup}
 }
 
 func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
-	ctx = schoolgateway.WithTenantStateLookup(ctx, worker.tenantState)
+	if utils.IsNull(worker.repository) || utils.IsNull(worker.accounts) || utils.IsNull(worker.tokens) || utils.IsNull(worker.locker) || utils.IsNull(worker.tenantState) {
+		return false, errors.New("invitation worker dependencies unavailable")
+	}
+	ctx = session.WithTenantStateLookup(ctx, worker.tenantState)
 	invitation, claimed, err := worker.repository.Claim(ctx, time.Now().UTC())
 	if err != nil || !claimed {
 		return claimed, err
@@ -161,7 +161,7 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if proof.AccountID != account.AccountID {
 		return "INVALID_PROOF", nil
 	}
-	if worker.tenantState == nil {
+	if utils.IsNull(worker.tenantState) {
 		return "", errors.New("tenant state resolver unavailable")
 	}
 	state, err := worker.tenantState(ctx, tenant)

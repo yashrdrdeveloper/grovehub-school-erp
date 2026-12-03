@@ -21,7 +21,7 @@ import (
 )
 
 type Onboarding struct {
-	reader       ReadOperations
+	reader       account.Reader
 	gate         routepolicy.ExecutionGate
 	registration register.Operation
 	resend       resend.Operation
@@ -32,12 +32,7 @@ type Onboarding struct {
 
 var _ account.Service = (*Onboarding)(nil)
 
-type ReadOperations interface {
-	Get(context.Context, string) (dto.Account, error)
-	Search(context.Context, coresearch.Request) (coresearch.Result[dto.Account], error)
-}
-
-func NewOnboarding(base ReadOperations, gate routepolicy.ExecutionGate, registration register.Operation, resend resend.Operation, setup setup.Operation, proofs *eligibility.ProofGuard, updates update.Operation) account.Service {
+func NewOnboarding(base account.Reader, gate routepolicy.ExecutionGate, registration register.Operation, resend resend.Operation, setup setup.Operation, proofs *eligibility.ProofGuard, updates update.Operation) account.Service {
 	return &Onboarding{reader: base, gate: gate, registration: registration, resend: resend, setup: setup, proofs: proofs, update: updates}
 }
 

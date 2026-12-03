@@ -1,4 +1,4 @@
-package register
+package impl
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 
 	headercontext "grovehub/libs/core/headercontext"
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	foundation "grovehub/services/foundation/client/person"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/flows"
 )
@@ -64,7 +65,7 @@ func resolvePerson(ctx context.Context, client foundation.Client, flow *flows.Re
 			},
 		},
 	}
-	if request.PhoneNumber != "" {
+	if utils.IsNotEmpty(request.PhoneNumber) {
 		newPerson.Contacts.Phones = []foundation.ContactValue{
 			{Value: request.PhoneNumber, IsPrimary: true},
 		}

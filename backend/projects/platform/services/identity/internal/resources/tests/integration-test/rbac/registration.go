@@ -26,6 +26,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
+	registerimpl "grovehub/services/identity/internal/app/services/registration/operations/register/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
@@ -57,7 +58,7 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	authorizer := authimpl.New(authrepo.New(db))
 	build := func(store messaging.EventStore) register.Operation {
-		return register.NewNormalized(writer, client, validator.New(), locker, readiness, authorizer, producer.New(audit.NewProducer(store)))
+		return registerimpl.New(writer, client, validator.New(), locker, readiness, authorizer, producer.New(audit.NewProducer(store)))
 	}
 	operation := build(store)
 	request := dto.Create{Person: dto.PersonNames{FirstName: "New", LastName: "Account"}, Email: email}

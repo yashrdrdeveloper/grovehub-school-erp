@@ -5,14 +5,12 @@ import (
 	"context"
 
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/account"
-	accountmapper "grovehub/services/identity/internal/app/mappers/account"
-	accountrepo "grovehub/services/identity/internal/app/repository/account"
+	"grovehub/services/identity/internal/app/services/account"
 	"grovehub/services/identity/internal/app/services/account/operations/get"
-	getimpl "grovehub/services/identity/internal/app/services/account/operations/get/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/search"
-	searchimpl "grovehub/services/identity/internal/app/services/account/operations/search/strategies/impl"
-	accountvalidator "grovehub/services/identity/internal/app/validators/account"
+	"grovehub/services/identity/internal/app/services/authorization"
 )
 
 // @Service
@@ -21,19 +19,22 @@ type Service struct {
 	get    get.Operation
 }
 
-var _ ReadOperations = (*Service)(nil)
+var _ account.Reader = (*Service)(nil)
 
-func New(reader accountrepo.Reader, mapper accountmapper.Mapper, validator accountvalidator.Validator) ReadOperations {
-	return &Service{
-		search: search.New(searchimpl.New(reader, mapper, validator)),
-		get:    getimpl.New(reader, mapper),
-	}
+func New(getOperation get.Operation, searchOperation search.Operation) account.Reader {
+	return &Service{search: searchOperation, get: getOperation}
 }
 
 func (service *Service) Search(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Account], error) {
+	if utils.IsNull(service.search) {
+		return coresearch.Result[dto.Account]{}, authorization.ErrUnavailable
+	}
 	return service.search.Execute(ctx, request)
 }
 
 func (service *Service) Get(ctx context.Context, id string) (dto.Account, error) {
+	if utils.IsNull(service.get) {
+		return dto.Account{}, authorization.ErrUnavailable
+	}
 	return service.get.Execute(ctx, id)
 }
