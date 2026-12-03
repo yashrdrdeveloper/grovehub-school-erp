@@ -12,6 +12,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	auditclient "grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	resource "grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
@@ -35,7 +36,7 @@ func New(events auditclient.Client) rolemetadata.Recorder {
 }
 
 func (recorder *Recorder) Record(ctx context.Context, before *resource.Snapshot, after resource.Snapshot) error {
-	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || after.ID == "" || after.Role == nil || after.Account != nil || after.Role.Status != entity.RoleInactive {
+	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(after.ID) || after.Role == nil || after.Account != nil || utils.IsNotEqual(after.Role.Status, entity.RoleInactive) {
 		return ErrInvalid
 	}
 	actor, err := principal.RequireTenant(ctx)
@@ -53,7 +54,7 @@ func (recorder *Recorder) Record(ctx context.Context, before *resource.Snapshot,
 		return err
 	}
 	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: uuid.NewString(), EventType: EventType, Version: 1, AggregateID: after.ID, OccurredAt: at}, data)
-	if envelope.CorrelationID == "" {
+	if utils.IsEmpty(envelope.CorrelationID) {
 		envelope.CorrelationID = envelope.EventID
 	}
 	payload, err := json.Marshal(envelope)

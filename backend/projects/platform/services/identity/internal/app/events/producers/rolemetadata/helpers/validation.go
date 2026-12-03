@@ -10,6 +10,9 @@ import (
 )
 
 func TransitionOperation(before *resource.Snapshot, after resource.Snapshot) (string, bool) {
+	if after.Role == nil || after.Account != nil {
+		return "", false
+	}
 	operation := eventconstants.Created
 	if before == nil {
 		if after.Version != 1 || len(after.Role.Permissions) != 0 {

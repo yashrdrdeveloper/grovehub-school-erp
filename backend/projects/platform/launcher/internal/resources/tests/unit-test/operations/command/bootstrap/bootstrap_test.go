@@ -23,7 +23,8 @@ func TestRegisteredCommandsRejectInvalidInput(t *testing.T) {
 		{[]string{"audit-storage"}, 1},
 		{[]string{"identity-bootstrap-admin"}, 1},
 		{[]string{"identity-mail-reconcile"}, 1},
-		{[]string{"identity-rbac-migrate"}, 1},
+		{[]string{"identity-rbac-provision"}, 1},
+		{[]string{"identity-rbac-migrate"}, 2},
 	} {
 		var output, diagnostics bytes.Buffer
 		if code := app.Run(tc.args, &output, &diagnostics); code != tc.code || diagnostics.Len() == 0 {

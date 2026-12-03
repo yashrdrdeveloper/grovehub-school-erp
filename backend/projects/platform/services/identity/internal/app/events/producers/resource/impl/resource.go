@@ -12,6 +12,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	auditclient "grovehub/services/audit/client/producer"
 	kind "grovehub/services/identity/internal/app/constants/approval"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	"grovehub/services/identity/internal/app/events/producers/resource"
@@ -40,7 +41,7 @@ func (recorder *Recorder) Record(ctx context.Context, request entity.ApprovalReq
 	if err != nil {
 		return err
 	}
-	if actor.TenantID != request.TenantID || actor.AccountID != request.RequesterID || request.Status != kind.Approved || before.ID == "" || before.ID != after.ID || before.Version < 1 || after.Version <= before.Version || after.Version-before.Version != 1 || at.IsZero() {
+	if utils.IsNotEqual(actor.TenantID, request.TenantID) || utils.IsNotEqual(actor.AccountID, request.RequesterID) || utils.IsNotEqual(request.Status, kind.Approved) || utils.IsEmpty(before.ID) || utils.IsNotEqual(before.ID, after.ID) || before.Version < 1 || after.Version <= before.Version || after.Version-before.Version != 1 || at.IsZero() {
 		return ErrInvalid
 	}
 	resourceType, eventType, _, ok := helpers.EventContract(request.RequestType, before, after)
@@ -57,7 +58,7 @@ func (recorder *Recorder) Record(ctx context.Context, request entity.ApprovalReq
 		return err
 	}
 	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: eventID.String(), EventType: eventType, Version: 1, AggregateID: after.ID, OccurredAt: at, CausationID: request.RequestID}, data)
-	if envelope.CorrelationID == "" {
+	if utils.IsEmpty(envelope.CorrelationID) {
 		envelope.CorrelationID = request.RequestID
 	}
 	payload, err := json.Marshal(envelope)

@@ -11,6 +11,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	auditclient "grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	producer "grovehub/services/identity/internal/app/events/producers/approval"
@@ -44,14 +45,14 @@ func (recorder *Recorder) Record(ctx context.Context, operation string, before *
 	if err != nil {
 		return err
 	}
-	if actor.TenantID != after.TenantID || after.Version < 1 || after.UpdatedAt.IsZero() {
+	if utils.IsNotEqual(actor.TenantID, after.TenantID) || after.Version < 1 || after.UpdatedAt.IsZero() {
 		return ErrUnavailable
 	}
 	if before == nil {
-		if operation != eventconstants.Created || after.Version != 1 || actor.AccountID != after.RequesterID {
+		if operation != eventconstants.Created || after.Version != 1 || utils.IsNotEqual(actor.AccountID, after.RequesterID) {
 			return ErrUnavailable
 		}
-	} else if before.TenantID != after.TenantID || before.RequestID != after.RequestID || after.Version != before.Version+1 {
+	} else if utils.IsNotEqual(before.TenantID, after.TenantID) || utils.IsNotEqual(before.RequestID, after.RequestID) || after.Version != before.Version+1 {
 		return ErrUnavailable
 	}
 	data := changed.Changed{TenantID: after.TenantID, RequestID: after.RequestID, RequestType: after.RequestType, PolicyID: after.PolicyID, RequesterID: after.RequesterID, ActorID: actor.AccountID, PayloadSHA256: after.PayloadSHA256, Operation: operation, New: recorder.mapper.ToSnapshot(after)}
@@ -68,7 +69,7 @@ func (recorder *Recorder) Record(ctx context.Context, operation string, before *
 		return err
 	}
 	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: eventID.String(), EventType: EventType, Version: 1, AggregateID: after.RequestID, OccurredAt: after.UpdatedAt, CausationID: after.RequestID}, data)
-	if envelope.CorrelationID == "" {
+	if utils.IsEmpty(envelope.CorrelationID) {
 		envelope.CorrelationID = after.RequestID
 	}
 	payload, err := json.Marshal(envelope)

@@ -3,7 +3,6 @@ package impl
 import (
 	"context"
 	"encoding/json"
-	"grovehub/services/identity/internal/app/events/producers/accountmetadata/helpers"
 
 	"github.com/google/uuid"
 
@@ -14,7 +13,10 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata"
+	"grovehub/services/identity/internal/app/events/producers/accountmetadata/helpers"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata/operations/changed"
+	accountmapper "grovehub/services/identity/internal/app/mappers/account"
+	mapperimpl "grovehub/services/identity/internal/app/mappers/account/impl"
 	"grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -24,10 +26,11 @@ const Topic = eventconstants.AccountMetadataChangedTopic
 
 type Recorder struct {
 	events auditclient.Client
+	mapper accountmapper.Mapper
 }
 
 func New(events auditclient.Client) accountmetadata.Recorder {
-	return &Recorder{events: events}
+	return &Recorder{events: events, mapper: mapperimpl.New()}
 }
 
 func (recorder *Recorder) Record(ctx context.Context, before entity.Account, after entity.Account) error {
@@ -38,7 +41,7 @@ func (recorder *Recorder) Record(ctx context.Context, before entity.Account, aft
 	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || !helpers.ValidTransition(actor.TenantID, before, after) {
 		return account.ErrConflict
 	}
-	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, Operation: eventconstants.Updated, Old: changed.Snapshot{AccountID: before.AccountID, Username: before.Username, Version: before.Version}, New: changed.Snapshot{AccountID: after.AccountID, Username: after.Username, Version: after.Version}}
+	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, Operation: eventconstants.Updated, Old: recorder.mapper.ToMetadataSnapshot(before), New: recorder.mapper.ToMetadataSnapshot(after)}
 	projectID, err := eventscope.TenantProject(ctx, actor.TenantID)
 	if err != nil {
 		return err

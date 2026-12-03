@@ -3,8 +3,6 @@ package impl
 import (
 	"context"
 	"encoding/json"
-	"grovehub/services/identity/internal/app/events/producers/account/helpers"
-	"grovehub/services/identity/internal/app/events/producers/account/mappers"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,18 +13,22 @@ import (
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/account"
+	"grovehub/services/identity/internal/app/events/producers/account/helpers"
 	changed "grovehub/services/identity/internal/app/events/producers/account/operations/changed"
+	"grovehub/services/identity/internal/app/mappers/account"
+	mapperimpl "grovehub/services/identity/internal/app/mappers/account/impl"
 	infrastructure "grovehub/services/infrastructure/client/messaging"
 )
 
 type Producer struct {
 	events infrastructure.EventStore
+	mapper account.Mapper
 }
 
 var _ producer.ChangedProducer = (*Producer)(nil)
 
 func New(events infrastructure.EventStore) producer.ChangedProducer {
-	return &Producer{events: events}
+	return &Producer{events: events, mapper: mapperimpl.New()}
 }
 
 func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *entity.Account, next *entity.Account) error {
@@ -35,7 +37,7 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 	}
 	execution, ok := scope.From(ctx)
 	if !ok || scope.ValidateExecution(execution) != nil ||
-		(execution.Target.Level != scope.Platform && utils.ValidateUUID(execution.Target.ProjectID) != nil) {
+		(execution.Target.Level != scope.Platform && utils.IsInvalidUUID(execution.Target.ProjectID)) {
 		return scope.ErrDenied
 	}
 	if !helpers.MatchesTarget(execution.Target, old, next) {
@@ -58,8 +60,8 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 		OccurredAt:  time.Now().UTC(),
 	}, changed.Changed{
 		Operation: operation,
-		Old:       mappers.Snapshot(old),
-		New:       mappers.Snapshot(next),
+		Old:       publisher.snapshot(old),
+		New:       publisher.snapshot(next),
 	})
 	payload, err := json.Marshal(envelope)
 	if err != nil {
@@ -83,4 +85,12 @@ func (publisher *Producer) Enqueue(ctx context.Context, operation string, old *e
 		Payload:  payload,
 		Metadata: metadata,
 	})
+}
+
+func (publisher *Producer) snapshot(value *entity.Account) *changed.Snapshot {
+	if value == nil {
+		return nil
+	}
+	snapshot := publisher.mapper.ToSnapshot(*value)
+	return &snapshot
 }

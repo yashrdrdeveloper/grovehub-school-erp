@@ -8,7 +8,7 @@ import (
 )
 
 func ValidTransition(tenantID string, before entity.Account, after entity.Account) bool {
-	if before.TenantID == nil || after.TenantID == nil || utils.IsNotEqual(*before.TenantID, tenantID) || utils.IsNotEqual(*after.TenantID, tenantID) || utils.IsEmpty(before.AccountID) || utils.IsNotEqual(before.AccountID, after.AccountID) || before.Version < 1 || after.Version <= before.Version || after.Version-before.Version != 1 || after.UpdatedAt.IsZero() || after.Username == nil || reflect.DeepEqual(before.Username, after.Username) {
+	if !sameOwner(tenantID, before, after) || !nextVersion(before, after) || after.Username == nil || reflect.DeepEqual(before.Username, after.Username) {
 		return false
 	}
 	// Metadata changes must not change the projected identity or authority.
@@ -21,4 +21,12 @@ func ValidTransition(tenantID string, before entity.Account, after entity.Accoun
 		return false
 	}
 	return true
+}
+
+func sameOwner(tenantID string, before entity.Account, after entity.Account) bool {
+	return before.TenantID != nil && after.TenantID != nil && utils.IsEqual(*before.TenantID, tenantID) && utils.IsEqual(*after.TenantID, tenantID) && utils.IsNotEmpty(before.AccountID) && utils.IsEqual(before.AccountID, after.AccountID)
+}
+
+func nextVersion(before entity.Account, after entity.Account) bool {
+	return before.Version >= 1 && after.Version > before.Version && after.Version-before.Version == 1 && !after.UpdatedAt.IsZero()
 }
