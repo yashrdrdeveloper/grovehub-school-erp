@@ -14,6 +14,7 @@ import (
 	"gorm.io/gorm"
 
 	schoolgateway "grovehub/libs/platform/session"
+	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
@@ -40,8 +41,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
-	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
-	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
+	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	messaging "grovehub/services/infrastructure/client/messaging"

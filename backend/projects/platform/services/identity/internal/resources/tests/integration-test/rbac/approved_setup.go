@@ -18,6 +18,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	"grovehub/services/identity/internal/app/config"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/permission"
@@ -54,8 +55,7 @@ import (
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
-	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
+	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"

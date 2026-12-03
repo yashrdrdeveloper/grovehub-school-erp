@@ -2,15 +2,12 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 
 	"grovehub/services/identity/internal/app/constants/permission"
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/effective"
-	effectiveimpl "grovehub/services/identity/internal/app/services/authorization/operations/effective/impl"
 	"grovehub/services/identity/internal/app/services/authorization/operations/require"
-	requireimpl "grovehub/services/identity/internal/app/services/authorization/operations/require/impl"
-	snapshotimpl "grovehub/services/identity/internal/app/services/authorization/operations/snapshot/impl"
 )
 
 // @Service
@@ -21,18 +18,23 @@ type Service struct {
 
 var _ authorization.Service = (*Service)(nil)
 
-func New(repository authorizationrepo.Repository) authorization.Service {
-	loader := snapshotimpl.New(repository)
+func New(requireOperation require.Operation, effectiveOperation effective.Operation) authorization.Service {
 	return &Service{
-		require:   requireimpl.New(loader),
-		effective: effectiveimpl.New(loader),
+		require:   requireOperation,
+		effective: effectiveOperation,
 	}
 }
 
 func (service *Service) Require(ctx context.Context, requested permission.Code) error {
+	if utils.IsNull(service) || utils.IsNull(service.require) {
+		return authorization.ErrUnavailable
+	}
 	return service.require.Execute(ctx, requested)
 }
 
 func (service *Service) Effective(ctx context.Context) ([]permission.Code, error) {
+	if utils.IsNull(service) || utils.IsNull(service.effective) {
+		return nil, authorization.ErrUnavailable
+	}
 	return service.effective.Execute(ctx)
 }

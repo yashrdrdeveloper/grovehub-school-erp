@@ -25,7 +25,7 @@ import (
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	assignmentreplace "grovehub/services/identity/internal/app/services/accountrole/operations/replace"
-	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
+	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	"grovehub/services/identity/internal/app/services/rbacmigration"
 	migrationplan "grovehub/services/identity/internal/app/services/rbacmigration/operations/plan"
 	"grovehub/services/identity/internal/app/services/registry"

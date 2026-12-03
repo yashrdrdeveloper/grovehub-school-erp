@@ -9,12 +9,12 @@ import (
 	. "github.com/onsi/gomega"
 
 	schoolgateway "grovehub/libs/platform/session"
+	authorizationimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
-	authorizationimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

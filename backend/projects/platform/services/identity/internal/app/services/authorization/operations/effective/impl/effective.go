@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/services/identity/internal/app/services/security/principal"
 	"slices"
 
 	"grovehub/libs/core/utils"
@@ -23,7 +24,10 @@ func New(loader snapshot.Loader) effective.Operation {
 }
 
 func (operation *Operation) Execute(ctx context.Context) ([]permission.Code, error) {
-	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.loader) {
+	if utils.IsNull(ctx) {
+		return nil, principal.ErrAuthenticationRequired
+	}
+	if utils.IsNull(operation) || utils.IsNull(operation.loader) {
 		return nil, authorization.ErrUnavailable
 	}
 

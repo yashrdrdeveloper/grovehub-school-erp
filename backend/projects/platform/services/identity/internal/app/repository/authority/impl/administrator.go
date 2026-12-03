@@ -25,17 +25,17 @@ func NewAdministratorReader(db *gorm.DB) authority.AdministratorReader {
 }
 
 func (reader *AdministratorReader) Count(ctx context.Context, tenantID string) (int64, error) {
-	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
+	if utils.IsNull(ctx) || utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return 0, authority.ErrScopeRequired
 	}
-	if reader.db == nil {
+	if utils.IsNull(reader) || utils.IsNull(reader.db) {
 		return 0, coredatabase.ErrMissingDatabase
 	}
 	required := permission.AdministratorRecoveryCapabilities()
 	codes := make([]string, 0, len(required))
 	for _, code := range required {
 		definition, known := permission.Find(code)
-		if !known || definition.Feature != feature.RoleManagement {
+		if !known || utils.IsNotEqual(definition.Feature, feature.RoleManagement) {
 			return 0, authority.ErrBootstrapRequired
 		}
 		codes = append(codes, string(code))

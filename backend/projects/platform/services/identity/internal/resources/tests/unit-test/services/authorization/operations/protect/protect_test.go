@@ -10,7 +10,7 @@ import (
 
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/authorization"
-	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
+	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 )
 
 func TestAuthorityGuard(t *testing.T) {

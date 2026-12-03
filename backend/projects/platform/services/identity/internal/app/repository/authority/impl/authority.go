@@ -23,8 +23,11 @@ func New(db *gorm.DB) authority.Locker {
 }
 
 func (locker *Locker) Run(ctx context.Context, tenantID string, operation func(context.Context) error) error {
-	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) || operation == nil {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) || utils.IsNull(ctx) || utils.IsNull(operation) {
 		return authority.ErrScopeRequired
+	}
+	if utils.IsNull(locker) || utils.IsNull(locker.db) {
+		return coredatabase.ErrMissingDatabase
 	}
 	return coredatabase.RunTransaction(ctx, locker.db, func(tx context.Context) error {
 		if err := coredatabase.TransactionDB(tx, locker.db).Exec(constants.LockGlobalShared).Error; err != nil {

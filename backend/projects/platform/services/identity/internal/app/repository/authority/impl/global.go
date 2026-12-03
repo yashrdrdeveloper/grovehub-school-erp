@@ -23,7 +23,7 @@ func NewGlobalGuard(db *gorm.DB, reader authority.AdministratorReader) authority
 }
 
 func (guard *GlobalGuard) Run(ctx context.Context, operation func(context.Context) error) error {
-	if utils.IsNull(guard.db) || utils.IsNull(guard.reader) || operation == nil {
+	if utils.IsNull(ctx) || utils.IsNull(guard) || utils.IsNull(guard.db) || utils.IsNull(guard.reader) || utils.IsNull(operation) {
 		return authority.ErrScopeRequired
 	}
 	// Never upgrade a shared global lock held by a tenant transaction.

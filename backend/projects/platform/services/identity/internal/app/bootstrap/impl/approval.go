@@ -12,13 +12,13 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
+	protectimpl "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	"grovehub/services/identity/internal/app/services/role/operations/lifecycle"
 )
 
 func (b *builder) newApprovalExecutor(repositories repositories, reader accountrepo.Reader, authorizer authorization.Service, gate *cutover.Gate, mapper accountmapper.Mapper, events accountproducer.ChangedProducer, approved *invitation.Approved) approval.Executor {
-	guard := protect.New(repositories.authority, repositories.administrator)
+	guard := protectimpl.New(repositories.authority, repositories.administrator)
 	readiness := repositories.readiness
 	effects := execute.Effects{
 		PendingInvitation: approved,

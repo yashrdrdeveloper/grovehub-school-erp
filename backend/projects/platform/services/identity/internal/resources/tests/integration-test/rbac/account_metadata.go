@@ -14,6 +14,7 @@ import (
 
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
+	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	"grovehub/services/identity/internal/app/constants/permission"
 	controller "grovehub/services/identity/internal/app/controller/account/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/account"
@@ -35,7 +36,6 @@ import (
 	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/authorization"
-	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"

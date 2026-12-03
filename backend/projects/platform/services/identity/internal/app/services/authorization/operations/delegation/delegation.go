@@ -22,7 +22,9 @@ type Change struct {
 func Preview(effective []permission.Code, current []permission.Code, requested []permission.Code) (Change, error) {
 	held := make(map[permission.Code]bool, len(effective))
 	for _, code := range effective {
-		held[code] = true
+		if permission.IsDelegationCandidate(code) {
+			held[code] = true
+		}
 	}
 	if !held[permission.RolePermissionManage] {
 		return Change{}, authorization.ErrForbidden

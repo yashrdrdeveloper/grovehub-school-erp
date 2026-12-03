@@ -1,8 +1,10 @@
 package impl
 
 import (
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
+	authorizationbootstrap "grovehub/services/identity/internal/app/bootstrap/authorization"
 	"grovehub/services/identity/internal/app/config"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
 	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
@@ -26,7 +28,6 @@ import (
 	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	authorization "grovehub/services/identity/internal/app/services/authorization"
-	authorizationimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/capability"
 	capabilityimpl "grovehub/services/identity/internal/app/services/capability/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
@@ -73,7 +74,10 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 
 	worker := invitation.NewWorker(repositories.mail, reader, repositories.tokens, repositories.authority, repositories.accountRoles, repositories.authorization, b.integration, cfg, b.tenantState)
 
-	authorizer := authorizationimpl.New(repositories.authorization)
+	if utils.IsNull(repositories.authorization) || utils.IsNull(repositories.authority) || utils.IsNull(repositories.administrator) {
+		return serviceGraph{}, authorization.ErrUnavailable
+	}
+	authorizer := authorizationbootstrap.New(repositories.authorization)
 	gate := cutover.New(b.tenantState)
 	policy := routepolicy.NewWithExecution(authorizer, gate, session.ActiveTenantCheck(b.tenantState))
 	readiness := repositories.readiness
