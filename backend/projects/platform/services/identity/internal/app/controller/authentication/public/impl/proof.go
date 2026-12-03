@@ -4,6 +4,7 @@ import (
 	"context"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
@@ -26,9 +27,9 @@ func (controller *Controller) inspectProof(writer http.ResponseWriter, request *
 }
 
 func (controller *Controller) RecoveryValidate(writer http.ResponseWriter, request *http.Request) {
-	controller.inspectProof(writer, request, "Recovery", "recovery")
+	controller.inspectProof(writer, request, "Recovery", authconstants.RecoveryPurpose)
 }
 
 func (controller *Controller) InvitationValidate(writer http.ResponseWriter, request *http.Request) {
-	controller.inspectProof(writer, request, "Invitation", "invitation")
+	controller.inspectProof(writer, request, "Invitation", authconstants.InvitationPurpose)
 }
