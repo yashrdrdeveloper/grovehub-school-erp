@@ -50,10 +50,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
-	authservice "grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
-	authruntime "grovehub/services/identity/internal/app/services/authentication/impl"
-	"grovehub/services/identity/internal/app/services/authentication/operations/exchange"
 	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	authimpl "grovehub/services/identity/internal/app/services/authorization/impl"
@@ -142,15 +139,15 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	// The verified execution supplies the tenant, not a configured cutover tenant.
 	proofs := eligibility.NewProofGuard(accounts, tokens, locker, readiness, assignments, snapshots)
 	disabledProofs := eligibility.NewProofGuard(accounts, tokens, locker, nil, assignments, snapshots)
-	disabledAuth := authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, disabledProofs)
-	_, err = disabledAuth.Exchange(ctx, proof, "invitation")
+	disabledAuth := exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, disabledProofs)
+	_, err = disabledAuth.Execute(ctx, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	// Neither an unscoped caller nor a foreign verified tenant can exchange the proof.
 	unscoped := context.Background()
-	_, err = authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, proofs).Exchange(unscoped, proof, "invitation")
+	_, err = exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, proofs).Execute(unscoped, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	foreign := scopedSystem(ctx, "foreign-tenant")
-	_, err = authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, proofs).Exchange(foreign, proof, "invitation")
+	_, err = exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, proofs).Execute(foreign, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	// A live Registry lookup must agree with the verified project, even
 	// when the proof is valid for a tenant of a different project.
@@ -163,10 +160,10 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 		PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
 	})
 	Expect(err).NotTo(HaveOccurred())
-	_, err = authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, proofs).Exchange(projectCtx, proof, "invitation")
+	_, err = exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, proofs).Execute(projectCtx, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
-	enabledAuth := authruntime.NewOnboarding(&setupExchange{operation: exchangeOperation}, proofs)
-	grant, err := enabledAuth.Exchange(ctx, proof, "invitation")
+	enabledAuth := exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, proofs)
+	grant, err := enabledAuth.Execute(ctx, proof, "invitation")
 	Expect(err).NotTo(HaveOccurred())
 	hash, err := secrets.Digest(grant.Secret, 32)
 	Expect(err).NotTo(HaveOccurred())
@@ -312,7 +309,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(current.SuppressedAt).To(BeNil())
 	Expect(current.Attempts).To(Equal(2))
 	verifyInvitationDeliveryAudit(db, tenant, accountID, mail.ID, rotated.ID, current.ID)
-	grant, err = enabledAuth.Exchange(ctx, currentProof, "invitation")
+	grant, err = enabledAuth.Execute(ctx, currentProof, "invitation")
 	Expect(err).NotTo(HaveOccurred())
 
 	stale, err := secrets.NewSecret(32)
@@ -346,16 +343,6 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	_, err = setup.Execute(ctx, grant.Secret, accountdto.Setup{Password: "Test-setup-password-123"})
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	verifyRecoveryGuard(ctx, db, tenant, accountID)
-}
-
-// The adapter exercises the actual exchange operation without composing unrelated auth use cases.
-type setupExchange struct {
-	authservice.Service
-	operation exchange.Operation
-}
-
-func (adapter *setupExchange) Exchange(ctx context.Context, secret string, purpose string) (authservice.Grant, error) {
-	return adapter.operation.Execute(ctx, secret, purpose)
 }
 
 var errInvitationTransport = errors.New("injected invitation transport failure")

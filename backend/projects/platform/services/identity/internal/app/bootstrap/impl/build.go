@@ -66,7 +66,10 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	}
 	b.audit = audit.NewProducer(b.events, auditpolicy.Policy())
 	repositories := b.newRepository()
-	services := b.newServices(repositories, settings)
+	services, err := b.newServices(repositories, settings)
+	if err != nil {
+		return nil, err
+	}
 	controllers := b.newControllers(services)
 	module := &runtime{
 		logger:         b.logger,

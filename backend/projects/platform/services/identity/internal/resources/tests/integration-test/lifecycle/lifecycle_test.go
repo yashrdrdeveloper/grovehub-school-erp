@@ -29,11 +29,13 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
 	"grovehub/services/identity"
+	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	"grovehub/services/identity/internal/app/config"
 	protected "grovehub/services/identity/internal/app/controller/authentication/protected/impl"
 	public "grovehub/services/identity/internal/app/controller/authentication/public/impl"
 	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
 	"grovehub/services/identity/internal/app/entity"
+	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	accounts "grovehub/services/identity/internal/app/repository/account/impl"
 	authority "grovehub/services/identity/internal/app/repository/authority/impl"
@@ -42,23 +44,9 @@ import (
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	sessions "grovehub/services/identity/internal/app/repository/session/impl"
 	identityroutes "grovehub/services/identity/internal/app/routes"
+	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
-	authimpl "grovehub/services/identity/internal/app/services/authentication/impl"
-	changepasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/changepassword/impl"
-	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
-	forgotimpl "grovehub/services/identity/internal/app/services/authentication/operations/forgot/impl"
-	inspectimpl "grovehub/services/identity/internal/app/services/authentication/operations/inspectproof/impl"
-	logoutimpl "grovehub/services/identity/internal/app/services/authentication/operations/logout/impl"
-	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
-	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
-	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
 	reconcile "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
-	refreshimpl "grovehub/services/identity/internal/app/services/authentication/operations/refresh/impl"
-	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
-	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
-	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
-	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
-	loginimpl "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login/impl"
 	credentials "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	security "grovehub/services/identity/internal/app/services/security"
@@ -266,22 +254,20 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	producer := audit.NewProducer(eventStore)
 	sender := invitation.New(tr, mailrepo.New(db, producer), config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"})
 	unit := coredatabase.NewUnitOfWork(db)
-	base := authimpl.New(authimpl.Operations{
-		InspectProof:   inspectimpl.New(ar, tr),
-		Login:          normal.New(loginimpl.New(ar, sr, cred)),
-		Refresh:        refreshimpl.New(ar, sr),
-		Forgot:         forgotimpl.New(ar, sender, unit),
-		Exchange:       exchangeimpl.New(ar, tr, unit),
-		ResetPassword:  resetpasswordimpl.New(ar, sr, tr, cred, unit),
-		Reauthenticate: reauthenticateimpl.New(sr, cred),
-		ChangePassword: changepasswordimpl.New(sr, cred, unit),
-		Logout:         logoutimpl.New(sr),
-		LogoutAll:      logoutallimpl.New(sr),
-		Sessions:       sessionsimpl.New(sr),
-		RevokeSession:  revokesessionimpl.New(sr),
-		Me:             meimpl.New(ar, mapper.New()),
+	locker := authority.New(db)
+	auth, err := authbootstrap.New(authbootstrap.Dependencies{
+		Accounts:    ar,
+		Tokens:      tr,
+		Sessions:    sr,
+		Locker:      locker,
+		Unit:        unit,
+		Credentials: cred,
+		Invitations: sender,
+		Mapper:      mapper.New(),
+		Audit:       authenticationevent.New(producer),
+		SetupProofs: eligibility.NewProofGuard(ar, tr, locker, nil, nil, nil),
 	})
-	auth := authimpl.NewRecoveryGuard(base, ar, tr, sr, authority.New(db), sender, producer)
+	must(t, err)
 	actor := identityBoundary{AccessVerifier: access.New(ar, sr, nil), policy: routepolicy.NewWithExecution(nil, nil, check)}
 	t.Setenv("GROVEHUB_INTEGRATION_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	// No real provider or message broker is required for mailbox listing or

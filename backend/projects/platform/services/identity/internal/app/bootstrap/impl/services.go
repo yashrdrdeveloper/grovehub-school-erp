@@ -2,6 +2,7 @@ package impl
 
 import (
 	"grovehub/libs/platform/session"
+	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	"grovehub/services/identity/internal/app/config"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
 	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
@@ -24,8 +25,6 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
-	authimpl "grovehub/services/identity/internal/app/services/authentication/impl"
-	recoveryproofimpl "grovehub/services/identity/internal/app/services/authentication/operations/recoveryproof/impl"
 	authorization "grovehub/services/identity/internal/app/services/authorization"
 	authorizationimpl "grovehub/services/identity/internal/app/services/authorization/impl"
 	"grovehub/services/identity/internal/app/services/capability"
@@ -58,7 +57,7 @@ type serviceGraph struct {
 	worker            invitationRunner
 }
 
-func (b *builder) newServices(repositories repositories, cfg config.Config) serviceGraph {
+func (b *builder) newServices(repositories repositories, cfg config.Config) (serviceGraph, error) {
 	credentials := credentialimpl.New(repositories.credentials)
 	invitations := invitation.New(repositories.tokens, repositories.mail, cfg)
 	accountEvents := b.newEvents()
@@ -71,7 +70,6 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		getimpl.New(reader, accountMapper),
 		search.New(searchimpl.New(reader, accountMapper, accountValidator)),
 	)
-	authentication := newAuthentication(repositories, credentials, invitations, accountMapper)
 
 	worker := invitation.NewWorker(repositories.mail, reader, repositories.tokens, repositories.authority, repositories.accountRoles, repositories.authorization, b.integration, cfg, b.tenantState)
 
@@ -86,8 +84,21 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, repositories.cooldown),
 		setupimpl.NewNormalized(reader, repositories.setup, repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs,
 		updateimpl.NewNormalized(reader, repositories.metadata, repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, accountMapper, accountValidator, accountmetadataevent.New(b.audit)))
-	authentication = authimpl.NewOnboarding(authentication, proofs)
-	authentication = authimpl.NewRecoveryGuard(authentication, repositories.accounts, repositories.tokens, repositories.sessions, repositories.authority, invitations, authenticationevent.New(b.audit), recoveryproofimpl.New(repositories.accounts, repositories.tokens, repositories.authority))
+	authentication, err := authbootstrap.New(authbootstrap.Dependencies{
+		Accounts:    repositories.accounts,
+		Tokens:      repositories.tokens,
+		Sessions:    repositories.sessions,
+		Locker:      repositories.authority,
+		Unit:        repositories.unit,
+		Credentials: credentials,
+		Invitations: invitations,
+		Mapper:      accountMapper,
+		Audit:       authenticationevent.New(b.audit),
+		SetupProofs: proofs,
+	})
+	if err != nil {
+		return serviceGraph{}, err
+	}
 	return serviceGraph{
 		capabilities:      capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
 		approvalExecutor:  b.newApprovalExecutor(repositories, reader, authorizer, gate, accountMapper, accountEvents, approved),
@@ -98,5 +109,5 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		policy: policy, catalog: catalog.New(repositories.catalog, policy),
 		authorization: authorizer, registry: registryimpl.New(repositories.registry),
 		roles: roleimpl.NewAudited(repositories.roles, authorizer, repositories.authority, repositories.draftInspector, metadataproducer.New(b.audit)),
-	}
+	}, nil
 }

@@ -4,21 +4,6 @@ import (
 	"context"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
-	changepasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/changepassword/impl"
-	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
-	forgotimpl "grovehub/services/identity/internal/app/services/authentication/operations/forgot/impl"
-	inspectimpl "grovehub/services/identity/internal/app/services/authentication/operations/inspectproof/impl"
-	logoutimpl "grovehub/services/identity/internal/app/services/authentication/operations/logout/impl"
-	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
-	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
-	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
-	recoveryproofimpl "grovehub/services/identity/internal/app/services/authentication/operations/recoveryproof/impl"
-	refreshimpl "grovehub/services/identity/internal/app/services/authentication/operations/refresh/impl"
-	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
-	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
-	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
-	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
-	loginimpl "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login/impl"
 	"grovehub/services/infrastructure"
 	"time"
 
@@ -26,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	"grovehub/services/identity/internal/app/config"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
@@ -39,9 +25,9 @@ import (
 	tokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	sessionimpl "grovehub/services/identity/internal/app/repository/session/impl"
+	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
-	authimpl "grovehub/services/identity/internal/app/services/authentication/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -56,22 +42,20 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	cfg := config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"}
 	sender := invitation.New(tokens, mailrepo.New(db, audit.NewProducer(infrastructure.NewEventStore(db))), cfg)
 	unit := coredatabase.NewUnitOfWork(db)
-	base := authimpl.New(authimpl.Operations{
-		InspectProof:   inspectimpl.New(accounts, tokens),
-		Login:          normal.New(loginimpl.New(accounts, sessions, credentials)),
-		Refresh:        refreshimpl.New(accounts, sessions),
-		Forgot:         forgotimpl.New(accounts, sender, unit),
-		Exchange:       exchangeimpl.New(accounts, tokens, unit),
-		ResetPassword:  resetpasswordimpl.New(accounts, sessions, tokens, credentials, unit),
-		Reauthenticate: reauthenticateimpl.New(sessions, credentials),
-		ChangePassword: changepasswordimpl.New(sessions, credentials, unit),
-		Logout:         logoutimpl.New(sessions),
-		LogoutAll:      logoutallimpl.New(sessions),
-		Sessions:       sessionsimpl.New(sessions),
-		RevokeSession:  revokesessionimpl.New(sessions),
-		Me:             meimpl.New(accounts, mapper.New()),
+	locker := authorityrepo.New(db)
+	service, err := authbootstrap.New(authbootstrap.Dependencies{
+		Accounts:    accounts,
+		Tokens:      tokens,
+		Sessions:    sessions,
+		Locker:      locker,
+		Unit:        unit,
+		Credentials: credentials,
+		Invitations: sender,
+		Mapper:      mapper.New(),
+		Audit:       authenticationevent.New(audit.NewProducer(infrastructure.NewEventStore(db))),
+		SetupProofs: eligibility.NewProofGuard(accounts, tokens, locker, nil, nil, nil),
 	})
-	service := authimpl.NewRecoveryGuard(base, accounts, tokens, sessions, authorityrepo.New(db), sender, authenticationevent.New(audit.NewProducer(infrastructure.NewEventStore(db))), recoveryproofimpl.New(accounts, tokens, authorityrepo.New(db)))
+	Expect(err).NotTo(HaveOccurred())
 	account, err := accounts.FindByID(ctx, accountID)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(account.TenantID).NotTo(BeNil())
