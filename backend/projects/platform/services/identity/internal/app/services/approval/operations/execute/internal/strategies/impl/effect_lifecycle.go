@@ -2,10 +2,10 @@ package impl
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 
-	"encoding/json"
-
+	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/approval"
@@ -18,7 +18,7 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-func (executor *Executor) prepareLifecycle(ctx context.Context, actor principal.Principal, request entity.ApprovalRequest) (func(context.Context) error, error) {
+func (strategy *Effect) prepareLifecycle(ctx context.Context, actor principal.Principal, request entity.ApprovalRequest) (func(context.Context) error, error) {
 	var intent dto.LifecycleIntent
 	if err := json.Unmarshal(request.Payload, &intent); err != nil {
 		return nil, err
@@ -27,33 +27,33 @@ func (executor *Executor) prepareLifecycle(ctx context.Context, actor principal.
 	if err != nil {
 		return nil, err
 	}
-	if err := executor.authorizer.Require(ctx, code); err != nil {
+	if err := strategy.authorizer.Require(ctx, code); err != nil {
 		return nil, err
 	}
-	if err := validate.Target(ctx, executor.accounts, executor.roles, actor.TenantID, normalized); err != nil {
+	if err := validate.Target(ctx, strategy.accounts, strategy.roles, actor.TenantID, normalized); err != nil {
 		return nil, err
 	}
 	intent = normalized.Intent
-	if request.RequestType == kind.AccountLifecycleChange {
-		if executor.effects.AccountLifecycle == nil {
+	if utils.IsEqual(request.RequestType, kind.AccountLifecycleChange) {
+		if utils.IsNull(strategy.effects.AccountLifecycle) {
 			return nil, authorization.ErrUnavailable
 		}
 		return func(tx context.Context) error {
-			_, err := executor.effects.AccountLifecycle.Execute(tx, transition.Request{AccountID: intent.TargetID, Action: intent.Action, Version: intent.Version})
+			_, err := strategy.effects.AccountLifecycle.Execute(tx, transition.Request{AccountID: intent.TargetID, Action: intent.Action, Version: intent.Version})
 			return err
 		}, nil
 	}
-	if executor.effects.RoleLifecycle == nil {
+	if utils.IsNull(strategy.effects.RoleLifecycle) {
 		return nil, authorization.ErrUnavailable
 	}
-	grants, err := executor.roles.Permissions(ctx, actor.TenantID, intent.TargetID)
+	grants, err := strategy.roles.Permissions(ctx, actor.TenantID, intent.TargetID)
 	if err != nil {
 		return nil, err
 	}
-	if grants.Version != intent.Version {
+	if utils.IsNotEqual(grants.Version, intent.Version) {
 		return nil, rolerepo.ErrVersionConflict
 	}
-	effective, err := executor.authorizer.Effective(ctx)
+	effective, err := strategy.authorizer.Effective(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -63,11 +63,11 @@ func (executor *Executor) prepareLifecycle(ctx context.Context, actor principal.
 		}
 	}
 	status := entity.RoleInactive
-	if intent.Action == "activate" {
+	if utils.IsEqual(intent.Action, "activate") {
 		status = entity.RoleActive
 	}
 	return func(tx context.Context) error {
-		_, err := executor.effects.RoleLifecycle.Execute(tx, rolerepo.Transition{TenantID: actor.TenantID, ActorID: actor.AccountID, RoleID: intent.TargetID, Version: intent.Version, Status: status})
+		_, err := strategy.effects.RoleLifecycle.Execute(tx, rolerepo.Transition{TenantID: actor.TenantID, ActorID: actor.AccountID, RoleID: intent.TargetID, Version: intent.Version, Status: status})
 		return err
 	}, nil
 }

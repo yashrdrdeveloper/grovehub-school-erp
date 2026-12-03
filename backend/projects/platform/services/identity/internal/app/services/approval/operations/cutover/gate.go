@@ -24,8 +24,11 @@ func New(lookup session.TenantStateLookup) *Gate {
 // Configured verifies that execution belongs to the authenticated actor and
 // the live Registry tenant. Unscoped execution always fails closed.
 func (gate *Gate) Configured(ctx context.Context) bool {
+	if utils.IsNull(ctx) || utils.IsNull(gate) || utils.IsNull(gate.lookup) {
+		return false
+	}
 	actor, err := principal.RequireTenant(ctx)
-	if err != nil || gate == nil || gate.lookup == nil {
+	if err != nil {
 		return false
 	}
 	execution, scoped := scope.From(ctx)
@@ -33,8 +36,8 @@ func (gate *Gate) Configured(ctx context.Context) bool {
 		return false
 	}
 
-	if scope.ValidateExecution(execution) != nil || execution.PrincipalType != scope.User ||
-		execution.Target.Level != scope.Tenant ||
+	if scope.ValidateExecution(execution) != nil || utils.IsNotEqual(execution.PrincipalType, scope.User) ||
+		utils.IsNotEqual(execution.Target.Level, scope.Tenant) ||
 		utils.IsNotEqual(execution.Target.ProjectID, actor.ProjectID) || utils.IsNotEqual(execution.Target.TenantID, actor.TenantID) ||
 		utils.IsNotEqual(execution.CallerProjectID, actor.ProjectID) || utils.IsNotEqual(execution.PrincipalID, actor.AccountID) ||
 		utils.IsNotEqual(execution.SessionID, actor.SessionID) || actor.SessionGeneration < 1 {
@@ -46,6 +49,9 @@ func (gate *Gate) Configured(ctx context.Context) bool {
 }
 
 func (gate *Gate) Require(ctx context.Context) error {
+	if utils.IsNull(ctx) {
+		return principal.ErrAuthenticationRequired
+	}
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {
 		return err

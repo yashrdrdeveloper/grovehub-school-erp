@@ -2,9 +2,9 @@ package impl
 
 import (
 	"context"
-
 	"encoding/json"
 
+	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
@@ -14,8 +14,8 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-func (executor *Executor) preparePermissions(ctx context.Context, actor principal.Principal, request entity.ApprovalRequest) (func(context.Context) error, error) {
-	if executor.effects.Permissions == nil {
+func (strategy *Effect) preparePermissions(ctx context.Context, actor principal.Principal, request entity.ApprovalRequest) (func(context.Context) error, error) {
+	if utils.IsNull(strategy.effects.Permissions) {
 		return nil, authorization.ErrUnavailable
 	}
 	var intent dto.PermissionIntent
@@ -26,11 +26,11 @@ func (executor *Executor) preparePermissions(ctx context.Context, actor principa
 	if err != nil {
 		return nil, err
 	}
-	if err := validate.Permissions(ctx, executor.roles, executor.authorizer, actor.TenantID, intent); err != nil {
+	if err := validate.Permissions(ctx, strategy.roles, strategy.authorizer, actor.TenantID, intent); err != nil {
 		return nil, err
 	}
 	return func(tx context.Context) error {
-		_, err := executor.effects.Permissions.ReplaceDraftPermissions(tx, rolerepo.DraftPermissionUpdate{TenantID: actor.TenantID, ActorID: actor.AccountID, RoleID: intent.RoleID, Version: intent.Version, Codes: intent.Codes})
+		_, err := strategy.effects.Permissions.ReplaceDraftPermissions(tx, rolerepo.DraftPermissionUpdate{TenantID: actor.TenantID, ActorID: actor.AccountID, RoleID: intent.RoleID, Version: intent.Version, Codes: intent.Codes})
 		return err
 	}, nil
 }

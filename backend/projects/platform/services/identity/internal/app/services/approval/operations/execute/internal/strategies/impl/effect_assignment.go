@@ -2,9 +2,9 @@ package impl
 
 import (
 	"context"
-
 	"encoding/json"
 
+	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -14,8 +14,8 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-func (executor *Executor) prepareAssignment(ctx context.Context, actor principal.Principal, request entity.ApprovalRequest) (func(context.Context) error, error) {
-	if executor.effects.Assignment == nil || executor.assignments == nil {
+func (strategy *Effect) prepareAssignment(ctx context.Context, actor principal.Principal, request entity.ApprovalRequest) (func(context.Context) error, error) {
+	if utils.IsNull(strategy.effects.Assignment) || utils.IsNull(strategy.assignments) {
 		return nil, authorization.ErrUnavailable
 	}
 	var intent dto.AssignmentIntent
@@ -26,7 +26,7 @@ func (executor *Executor) prepareAssignment(ctx context.Context, actor principal
 	if err != nil {
 		return nil, err
 	}
-	if err := validate.Assignment(ctx, executor.assignments, executor.authorizer, actor.TenantID, intent); err != nil {
+	if err := validate.Assignment(ctx, strategy.assignments, strategy.authorizer, actor.TenantID, intent); err != nil {
 		return nil, err
 	}
 	versions := make([]accountrole.RoleVersion, 0, len(intent.RoleVersions))
@@ -34,12 +34,12 @@ func (executor *Executor) prepareAssignment(ctx context.Context, actor principal
 		versions = append(versions, accountrole.RoleVersion{RoleID: item.RoleID, Version: item.Version})
 	}
 	return func(tx context.Context) error {
-		assignment, err := executor.effects.Assignment.Execute(tx, accountrole.Replacement{TenantID: actor.TenantID, ActorID: actor.AccountID, AccountID: intent.AccountID, Version: intent.Version, PrimaryRoleID: intent.PrimaryRoleID, SecondaryRoleIDs: intent.SecondaryRoleIDs, RoleVersions: versions})
+		assignment, err := strategy.effects.Assignment.Execute(tx, accountrole.Replacement{TenantID: actor.TenantID, ActorID: actor.AccountID, AccountID: intent.AccountID, Version: intent.Version, PrimaryRoleID: intent.PrimaryRoleID, SecondaryRoleIDs: intent.SecondaryRoleIDs, RoleVersions: versions})
 		if err != nil {
 			return err
 		}
-		if executor.effects.PendingInvitation != nil {
-			return executor.effects.PendingInvitation.Queue(tx, actor.TenantID, assignment)
+		if utils.IsNotNull(strategy.effects.PendingInvitation) {
+			return strategy.effects.PendingInvitation.Queue(tx, actor.TenantID, assignment)
 		}
 		return nil
 	}, nil
