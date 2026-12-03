@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/accountrole/constants"
@@ -31,6 +32,12 @@ func (writer *Writer) Replace(ctx context.Context, request accountrole.Replaceme
 	request, err := helpers.NormalizeReplacement(request)
 	if err != nil {
 		return accountrole.Assignment{}, err
+	}
+	if utils.IsNull(writer.db) {
+		return accountrole.Assignment{}, coredatabase.ErrMissingDatabase
+	}
+	if utils.IsNull(writer.locker) || utils.IsNull(writer.reads) {
+		return accountrole.Assignment{}, authority.ErrScopeRequired
 	}
 	var assignment accountrole.Assignment
 	err = writer.locker.Run(ctx, request.TenantID, func(tx context.Context) error {

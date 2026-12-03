@@ -28,6 +28,7 @@ import (
 	approvalrepo "grovehub/services/identity/internal/app/repository/approval/impl"
 	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
+	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
@@ -59,7 +60,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
-	readiness := policyimpl.NewReadiness(db)
+	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	accounts := accountimpl.NewNormalizedReader(db)
 	assignments := assignmentimpl.New(db)
 	snapshots := authrepo.New(db)

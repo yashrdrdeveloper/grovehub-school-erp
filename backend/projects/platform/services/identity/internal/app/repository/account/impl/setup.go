@@ -17,6 +17,8 @@ type SetupWriter struct {
 	db *gorm.DB
 }
 
+var _ account.SetupWriter = (*SetupWriter)(nil)
+
 func NewSetupWriter(db *gorm.DB) account.SetupWriter {
 	return &SetupWriter{db: db}
 }

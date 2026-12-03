@@ -31,3 +31,5 @@ const (
 	SearchTenant = "r.tenant_id = ?"
 	SearchCount  = "COUNT(*)"
 )
+
+const ListActive = `SELECT role_id::text AS id, name FROM identity.roles WHERE tenant_id = ? AND status = 'ACTIVE' ORDER BY normalized_name, role_id`

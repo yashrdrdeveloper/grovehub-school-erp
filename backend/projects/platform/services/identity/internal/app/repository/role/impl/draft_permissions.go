@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/authority"
@@ -36,6 +37,12 @@ func (writer *DraftWriter) ReplaceDraftPermissions(ctx context.Context, update r
 	update, err := helpers.NormalizePermissionUpdate(update)
 	if err != nil {
 		return role.PermissionSet{}, err
+	}
+	if utils.IsNull(writer.db) {
+		return role.PermissionSet{}, coredatabase.ErrMissingDatabase
+	}
+	if utils.IsNull(writer.locker) || utils.IsNull(writer.reads) {
+		return role.PermissionSet{}, authority.ErrScopeRequired
 	}
 	var detail role.PermissionSet
 	err = writer.locker.Run(ctx, update.TenantID, func(tx context.Context) error {

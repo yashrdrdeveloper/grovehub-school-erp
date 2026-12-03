@@ -13,6 +13,8 @@ type DraftInspector struct {
 	db *gorm.DB
 }
 
+var _ role.DraftInspector = (*DraftInspector)(nil)
+
 func NewDraftInspector(db *gorm.DB) role.DraftInspector {
 	return &DraftInspector{db: db}
 }

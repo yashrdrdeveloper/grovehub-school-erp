@@ -20,6 +20,7 @@ import (
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
 	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
+	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -53,7 +54,7 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 	client := &registrationFoundation{person: foundation.Person{GID: uuid.NewString(), Status: "ACTIVE", Contacts: foundation.ResponseContacts{Emails: []foundation.ResponseContactValue{{Value: email, IsPrimary: true}}}}}
 	writer := accountimpl.NewRegistrationWriter(db)
 	locker := authorityimpl.New(db)
-	readiness := policyimpl.NewReadiness(db)
+	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	authorizer := authimpl.New(authrepo.New(db))
 	build := func(store messaging.EventStore) register.Operation {
 		return register.NewNormalized(writer, client, validator.New(), locker, readiness, authorizer, producer.New(audit.NewProducer(store)))

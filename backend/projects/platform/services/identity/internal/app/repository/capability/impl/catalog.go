@@ -18,6 +18,8 @@ type Reader struct {
 	db *gorm.DB
 }
 
+var _ capability.Reader = (*Reader)(nil)
+
 func New(db *gorm.DB) capability.Reader {
 	return &Reader{db: db}
 }

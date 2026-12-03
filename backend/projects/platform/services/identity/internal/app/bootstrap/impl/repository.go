@@ -26,6 +26,7 @@ import (
 	passwordtokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	projectcatalogrepo "grovehub/services/identity/internal/app/repository/projectcatalog"
 	projectcatalogimpl "grovehub/services/identity/internal/app/repository/projectcatalog/impl"
+	provisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 	registryimpl "grovehub/services/identity/internal/app/repository/registry/impl"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
@@ -72,6 +73,7 @@ func (b *builder) newRepository() repositories {
 	roles := roleimpl.New(b.db)
 	accountRoles := accountroleimpl.New(b.db)
 	snapshots := authorizationimpl.New(b.db)
+	administrators := authorityimpl.NewAdministratorReader(b.db)
 
 	return repositories{
 		accountRoles:     accountRoles,
@@ -92,7 +94,7 @@ func (b *builder) newRepository() repositories {
 		setup:            accountimpl.NewSetupWriter(b.db),
 		metadata:         accountimpl.NewMetadataWriter(b.db),
 		status:           accountimpl.NewStatusWriter(b.db),
-		readiness:        policyimpl.NewReadiness(b.db),
+		readiness:        policyimpl.NewReadiness(b.db, locker, provisionimpl.NewReadiness(b.db), administrators),
 		capabilities:     capabilityimpl.New(b.db),
 		cooldown:         invitationimpl.NewCooldownReader(b.db),
 		catalog:          roleimpl.NewCatalogReader(b.db),
@@ -100,7 +102,7 @@ func (b *builder) newRepository() repositories {
 		draftWriter:      roleimpl.NewDraftWriter(b.db, locker, roles),
 		roleLifecycle:    roleimpl.NewLifecycleWriter(b.db, locker, roles),
 		assignmentWriter: accountroleimpl.NewWriter(b.db, locker, accountRoles),
-		administrator:    authorityimpl.NewAdministratorReader(b.db),
+		administrator:    administrators,
 		projectCatalog:   projectcatalogimpl.New(b.db),
 		projectLifecycle: projectcatalogimpl.NewLifecycle(b.db, b.tenantState, locker),
 		projectProvision: projectcatalogimpl.NewProvisioner(b.db, b.tenantState, locker, snapshots),

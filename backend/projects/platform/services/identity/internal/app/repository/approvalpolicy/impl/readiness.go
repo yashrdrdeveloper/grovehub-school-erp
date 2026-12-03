@@ -2,18 +2,17 @@ package impl
 
 import (
 	"context"
-
 	"encoding/json"
+
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/constants"
 	"grovehub/services/identity/internal/app/repository/authority"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	"grovehub/services/identity/internal/app/repository/rbacprovision"
-	provisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 )
 
 type Readiness struct {
@@ -27,13 +26,16 @@ var _ approvalpolicy.Readiness = (*Readiness)(nil)
 
 // NewReadiness composes tenant provisioning and live approval policy checks.
 // Per-effect permission and version checks remain independently required.
-func NewReadiness(db *gorm.DB) approvalpolicy.Readiness {
-	return &Readiness{db: db, locker: authorityimpl.New(db), provisioning: provisionimpl.NewReadiness(db), administrators: authorityimpl.NewAdministratorReader(db)}
+func NewReadiness(db *gorm.DB, locker authority.Locker, provisioning rbacprovision.Readiness, administrators authority.AdministratorReader) approvalpolicy.Readiness {
+	return &Readiness{db: db, locker: locker, provisioning: provisioning, administrators: administrators}
 }
 
 func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
 	if reader.db == nil {
 		return coredatabase.ErrMissingDatabase
+	}
+	if utils.IsNull(reader.locker) || utils.IsNull(reader.provisioning) || utils.IsNull(reader.administrators) {
+		return approvalpolicy.ErrNotReady
 	}
 	return reader.locker.Run(ctx, tenantID, func(tx context.Context) error {
 		if err := reader.provisioning.Require(tx, tenantID); err != nil {

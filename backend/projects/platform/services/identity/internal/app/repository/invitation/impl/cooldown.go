@@ -15,6 +15,8 @@ type CooldownReader struct {
 	db *gorm.DB
 }
 
+var _ invitation.CooldownReader = (*CooldownReader)(nil)
+
 func NewCooldownReader(db *gorm.DB) invitation.CooldownReader {
 	return &CooldownReader{db: db}
 }

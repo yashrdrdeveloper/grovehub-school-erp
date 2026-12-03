@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/role"
@@ -29,6 +30,12 @@ func (writer *LifecycleWriter) Transition(ctx context.Context, request role.Tran
 	request, err := helpers.NormalizeTransition(request)
 	if err != nil {
 		return role.Detail{}, err
+	}
+	if utils.IsNull(writer.db) {
+		return role.Detail{}, coredatabase.ErrMissingDatabase
+	}
+	if utils.IsNull(writer.locker) || utils.IsNull(writer.reads) {
+		return role.Detail{}, authority.ErrScopeRequired
 	}
 	var detail role.Detail
 	err = writer.locker.Run(ctx, request.TenantID, func(tx context.Context) error {

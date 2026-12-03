@@ -15,12 +15,13 @@ import (
 	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
+	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 	"grovehub/services/identity/internal/app/repository/rbacmigration"
 	migrationimpl "grovehub/services/identity/internal/app/repository/rbacmigration/impl"
 )
 
 func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, author string, reviewerRole string, requestID string, oldPolicyID string) {
-	readiness := policyimpl.NewReadiness(db)
+	readiness := policyimpl.NewReadiness(db, authorityimpl.New(db), rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	Expect(readiness.Require(ctx, tenant)).To(MatchError(rbacmigration.ErrNotReady))
 	provisioner := policyimpl.New(db, migrationimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	steps := []approvalpolicy.Step{{Permission: permission.AccountRoleAssign}}

@@ -16,6 +16,8 @@ type MetadataWriter struct {
 	db *gorm.DB
 }
 
+var _ account.MetadataWriter = (*MetadataWriter)(nil)
+
 func NewMetadataWriter(db *gorm.DB) account.MetadataWriter {
 	return &MetadataWriter{db: db}
 }
