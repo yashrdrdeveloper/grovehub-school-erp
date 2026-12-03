@@ -4,12 +4,9 @@ import (
 	"context"
 
 	"grovehub/services/identity/internal/app/dto/authentication"
-	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	"grovehub/services/identity/internal/app/services/authentication/strategies"
 	login "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login"
-	credential "grovehub/services/identity/internal/app/services/credential"
 )
 
 // @Strategy
@@ -19,8 +16,8 @@ type Strategy struct {
 
 var _ strategies.LoginStrategy = (*Strategy)(nil)
 
-func New(accounts accountrepo.Repository, sessions sessionrepo.Repository, credentials credential.Service) strategies.LoginStrategy {
-	return &Strategy{login: login.New(accounts, sessions, credentials)}
+func New(operation login.Operation) strategies.LoginStrategy {
+	return &Strategy{login: operation}
 }
 
 func (strategy *Strategy) Login(ctx context.Context, input authentication.Login, userAgent string) (auth.SessionResult, error) {

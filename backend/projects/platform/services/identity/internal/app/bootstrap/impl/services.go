@@ -69,15 +69,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) serv
 		getimpl.New(reader, accountMapper),
 		search.New(searchimpl.New(reader, accountMapper, accountValidator)),
 	)
-	authentication := authimpl.New(
-		repositories.accounts,
-		repositories.sessions,
-		repositories.tokens,
-		credentials,
-		invitations,
-		accountMapper,
-		repositories.unit,
-	)
+	authentication := newAuthentication(repositories, credentials, invitations, accountMapper)
 
 	worker := invitation.NewWorker(repositories.mail, reader, repositories.tokens, repositories.authority, repositories.accountRoles, repositories.authorization, b.integration, cfg, b.tenantState)
 

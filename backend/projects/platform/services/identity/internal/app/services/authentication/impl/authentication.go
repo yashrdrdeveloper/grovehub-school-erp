@@ -3,41 +3,23 @@ package impl
 
 import (
 	"context"
-	coredatabase "grovehub/libs/core/database"
+
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
-	accountmapper "grovehub/services/identity/internal/app/mappers/account"
-	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
-	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	changepassword "grovehub/services/identity/internal/app/services/authentication/operations/changepassword"
-	changepasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/changepassword/impl"
 	exchange "grovehub/services/identity/internal/app/services/authentication/operations/exchange"
-	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
 	forgot "grovehub/services/identity/internal/app/services/authentication/operations/forgot"
-	forgotimpl "grovehub/services/identity/internal/app/services/authentication/operations/forgot/impl"
 	"grovehub/services/identity/internal/app/services/authentication/operations/inspectproof"
-	inspectimpl "grovehub/services/identity/internal/app/services/authentication/operations/inspectproof/impl"
 	logout "grovehub/services/identity/internal/app/services/authentication/operations/logout"
-	logoutimpl "grovehub/services/identity/internal/app/services/authentication/operations/logout/impl"
 	logoutall "grovehub/services/identity/internal/app/services/authentication/operations/logoutall"
-	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
 	me "grovehub/services/identity/internal/app/services/authentication/operations/me"
-	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
 	reauthenticate "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate"
-	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
 	refresh "grovehub/services/identity/internal/app/services/authentication/operations/refresh"
 	resetpassword "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword"
-	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
 	revokesession "grovehub/services/identity/internal/app/services/authentication/operations/revokesession"
-	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
 	sessions "grovehub/services/identity/internal/app/services/authentication/operations/sessions"
-	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
 	strategies "grovehub/services/identity/internal/app/services/authentication/strategies"
-	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
-	credential "grovehub/services/identity/internal/app/services/credential"
-	registration "grovehub/services/identity/internal/app/services/registration"
 )
 
 // @Service
@@ -59,21 +41,38 @@ type Service struct {
 
 var _ auth.Service = (*Service)(nil)
 
-func New(accounts accountrepo.Repository, sessions sessionrepo.Repository, tokens tokenrepo.Repository, credentials credential.Service, invitations registration.InvitationSender, mapper accountmapper.Mapper, unit coredatabase.UnitOfWork) auth.Service {
+// Operations contains the explicit dependencies supplied by the composition root.
+type Operations struct {
+	InspectProof   inspectproof.Operation
+	Login          strategies.LoginStrategy
+	Refresh        refresh.Operation
+	Forgot         forgot.Operation
+	Exchange       exchange.Operation
+	ResetPassword  resetpassword.Operation
+	Reauthenticate reauthenticate.Operation
+	ChangePassword changepassword.Operation
+	Logout         logout.Operation
+	LogoutAll      logoutall.Operation
+	Sessions       sessions.Operation
+	RevokeSession  revokesession.Operation
+	Me             me.Operation
+}
+
+func New(operations Operations) auth.Service {
 	return &Service{
-		inspectproof:   inspectimpl.New(accounts, tokens),
-		login:          normal.New(accounts, sessions, credentials),
-		refresh:        refresh.New(accounts, sessions),
-		forgot:         forgotimpl.New(accounts, invitations, unit),
-		exchange:       exchangeimpl.New(accounts, tokens, unit),
-		resetpassword:  resetpasswordimpl.New(accounts, sessions, tokens, credentials, unit),
-		reauthenticate: reauthenticateimpl.New(sessions, credentials),
-		changepassword: changepasswordimpl.New(sessions, credentials, unit),
-		logout:         logoutimpl.New(sessions),
-		logoutall:      logoutallimpl.New(sessions),
-		sessions:       sessionsimpl.New(sessions),
-		revokesession:  revokesessionimpl.New(sessions),
-		me:             meimpl.New(accounts, mapper),
+		inspectproof:   operations.InspectProof,
+		login:          operations.Login,
+		refresh:        operations.Refresh,
+		forgot:         operations.Forgot,
+		exchange:       operations.Exchange,
+		resetpassword:  operations.ResetPassword,
+		reauthenticate: operations.Reauthenticate,
+		changepassword: operations.ChangePassword,
+		logout:         operations.Logout,
+		logoutall:      operations.LogoutAll,
+		sessions:       operations.Sessions,
+		revokesession:  operations.RevokeSession,
+		me:             operations.Me,
 	}
 }
 

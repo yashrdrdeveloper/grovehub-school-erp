@@ -44,14 +44,14 @@ func (service *RecoveryGuard) recordSelf(ctx context.Context, operation string, 
 }
 
 func (service *RecoveryGuard) Logout(ctx context.Context) error {
-	return service.recordSelf(ctx, "LOGOUT", service.Service.Logout)
+	return service.recordSelf(ctx, "LOGOUT", service.delegate.Logout)
 }
 
 func (service *RecoveryGuard) LogoutAll(ctx context.Context) (int64, error) {
 	var count int64
 	err := service.recordSelf(ctx, "LOGOUT_ALL", func(tx context.Context) error {
 		var err error
-		count, err = service.Service.LogoutAll(tx)
+		count, err = service.delegate.LogoutAll(tx)
 		return err
 	})
 	if err != nil {
@@ -61,11 +61,11 @@ func (service *RecoveryGuard) LogoutAll(ctx context.Context) (int64, error) {
 }
 
 func (service *RecoveryGuard) RevokeSession(ctx context.Context, sessionID string) error {
-	return service.recordSelf(ctx, "SESSION_REVOKED", func(tx context.Context) error { return service.Service.RevokeSession(tx, sessionID) })
+	return service.recordSelf(ctx, "SESSION_REVOKED", func(tx context.Context) error { return service.delegate.RevokeSession(tx, sessionID) })
 }
 
 func (service *RecoveryGuard) Reauthenticate(ctx context.Context, password string) error {
-	err := service.recordSelf(ctx, "REAUTHENTICATED", func(tx context.Context) error { return service.Service.Reauthenticate(tx, password) })
+	err := service.recordSelf(ctx, "REAUTHENTICATED", func(tx context.Context) error { return service.delegate.Reauthenticate(tx, password) })
 	if errors.Is(err, authentication.ErrInvalidCredentials) {
 		service.recordRejectedReauthentication(ctx)
 	}

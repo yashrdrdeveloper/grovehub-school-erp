@@ -13,20 +13,22 @@ import (
 )
 
 type Onboarding struct {
-	authentication.Service
+	delegate
 	proofs eligibility.ProofRunner
 }
 
+var _ authentication.Service = (*Onboarding)(nil)
+
 func NewOnboarding(base authentication.Service, proofs eligibility.ProofRunner) authentication.Service {
-	return &Onboarding{Service: base, proofs: proofs}
+	return &Onboarding{delegate: base, proofs: proofs}
 }
 
 func (service *Onboarding) Exchange(ctx context.Context, secret string, purpose string) (authentication.Grant, error) {
-	if utils.IsNull(service.Service) {
+	if utils.IsNull(service.delegate) {
 		return authentication.Grant{}, tokenrepo.ErrInvalidToken
 	}
 	if purpose != "invitation" {
-		return service.Service.Exchange(ctx, secret, purpose)
+		return service.delegate.Exchange(ctx, secret, purpose)
 	}
 	if utils.IsNull(service.proofs) {
 		return authentication.Grant{}, tokenrepo.ErrInvalidToken
@@ -34,7 +36,7 @@ func (service *Onboarding) Exchange(ctx context.Context, secret string, purpose 
 	var result authentication.Grant
 	err := service.proofs.Run(ctx, secret, entity.AccountSetup, func(tx context.Context, _ entity.PasswordToken) error {
 		var err error
-		result, err = service.Service.Exchange(tx, secret, purpose)
+		result, err = service.delegate.Exchange(tx, secret, purpose)
 		return err
 	})
 	if err != nil {
@@ -44,11 +46,11 @@ func (service *Onboarding) Exchange(ctx context.Context, secret string, purpose 
 }
 
 func (service *Onboarding) InspectProof(ctx context.Context, secret string, purpose string) (dto.GrantResult, error) {
-	if utils.IsNull(service.Service) {
+	if utils.IsNull(service.delegate) {
 		return dto.GrantResult{}, tokenrepo.ErrInvalidToken
 	}
 	if purpose != "invitation" {
-		return service.Service.InspectProof(ctx, secret, purpose)
+		return service.delegate.InspectProof(ctx, secret, purpose)
 	}
 	if utils.IsNull(service.proofs) {
 		return dto.GrantResult{}, tokenrepo.ErrInvalidToken
@@ -56,7 +58,7 @@ func (service *Onboarding) InspectProof(ctx context.Context, secret string, purp
 	var result dto.GrantResult
 	err := service.proofs.Run(ctx, secret, entity.AccountSetup, func(tx context.Context, _ entity.PasswordToken) error {
 		var err error
-		result, err = service.Service.InspectProof(tx, secret, purpose)
+		result, err = service.delegate.InspectProof(tx, secret, purpose)
 		return err
 	})
 	return result, err

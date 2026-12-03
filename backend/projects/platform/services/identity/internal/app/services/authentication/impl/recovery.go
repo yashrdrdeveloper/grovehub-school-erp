@@ -24,7 +24,7 @@ import (
 // delivery and normalized account authority changes. Scope is derived from
 // stored accounts/proofs, never a tenant supplied by an anonymous request.
 type RecoveryGuard struct {
-	authentication.Service
+	delegate
 	accounts    accountrepo.Repository
 	tokens      tokenrepo.Repository
 	sessions    sessionrepo.Repository
@@ -33,8 +33,10 @@ type RecoveryGuard struct {
 	audit       auditclient.Client
 }
 
+var _ authentication.Service = (*RecoveryGuard)(nil)
+
 func NewRecoveryGuard(base authentication.Service, accounts accountrepo.Repository, tokens tokenrepo.Repository, sessions sessionrepo.Repository, locker authority.Locker, invitations registration.InvitationSender, audit auditclient.Client) authentication.Service {
-	return &RecoveryGuard{Service: base, accounts: accounts, tokens: tokens, sessions: sessions, locker: locker, invitations: invitations, audit: audit}
+	return &RecoveryGuard{delegate: base, accounts: accounts, tokens: tokens, sessions: sessions, locker: locker, invitations: invitations, audit: audit}
 }
 
 func (service *RecoveryGuard) Forgot(ctx context.Context, email string) error {
@@ -95,12 +97,12 @@ func (service *RecoveryGuard) withProof(ctx context.Context, secret string, purp
 
 func (service *RecoveryGuard) Exchange(ctx context.Context, secret string, purpose string) (authentication.Grant, error) {
 	if purpose != "recovery" {
-		return service.Service.Exchange(ctx, secret, purpose)
+		return service.delegate.Exchange(ctx, secret, purpose)
 	}
 	var result authentication.Grant
 	err := service.withProof(ctx, secret, entity.PasswordReset, func(tx context.Context, _ entity.Account) error {
 		var err error
-		result, err = service.Service.Exchange(tx, secret, purpose)
+		result, err = service.delegate.Exchange(tx, secret, purpose)
 		return err
 	})
 	if err != nil {
@@ -111,7 +113,7 @@ func (service *RecoveryGuard) Exchange(ctx context.Context, secret string, purpo
 
 func (service *RecoveryGuard) InspectProof(ctx context.Context, secret string, purpose string) (dto.GrantResult, error) {
 	if purpose != "recovery" && purpose != "reset-grant" {
-		return service.Service.InspectProof(ctx, secret, purpose)
+		return service.delegate.InspectProof(ctx, secret, purpose)
 	}
 	tokenPurpose := entity.PasswordReset
 	if purpose == "reset-grant" {
@@ -133,7 +135,7 @@ func (service *RecoveryGuard) InspectProof(ctx context.Context, secret string, p
 				return tokenrepo.ErrResetAttemptsExceeded
 			}
 		}
-		result, err = service.Service.InspectProof(tx, secret, purpose)
+		result, err = service.delegate.InspectProof(tx, secret, purpose)
 		return err
 	})
 	if err != nil {
@@ -163,7 +165,7 @@ func (service *RecoveryGuard) ResetPassword(ctx context.Context, secret string, 
 		return err
 	}
 	return service.withProof(ctx, secret, entity.ResetGrant, func(tx context.Context, account entity.Account) error {
-		if err := service.Service.ResetPassword(tx, secret, password); err != nil {
+		if err := service.delegate.ResetPassword(tx, secret, password); err != nil {
 			return err
 		}
 		if err := service.invalidateRecovery(tx, account.AccountID); err != nil {
@@ -184,7 +186,7 @@ func (service *RecoveryGuard) Login(ctx context.Context, input dto.Login, userAg
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
 	}
 	if account.TenantID == nil || *account.TenantID == "" {
-		return service.Service.Login(ctx, input, userAgent)
+		return service.delegate.Login(ctx, input, userAgent)
 	}
 	tenant := *account.TenantID
 	var result authentication.SessionResult
@@ -193,7 +195,7 @@ func (service *RecoveryGuard) Login(ctx context.Context, input dto.Login, userAg
 		if err != nil || current.AccountID != account.AccountID || !eligibleRecoveryAccount(current, tenant) {
 			return authentication.ErrInvalidCredentials
 		}
-		result, err = service.Service.Login(tx, input, userAgent)
+		result, err = service.delegate.Login(tx, input, userAgent)
 		if err != nil {
 			return err
 		}
@@ -214,7 +216,7 @@ func (service *RecoveryGuard) ChangePassword(ctx context.Context, password strin
 		return err
 	}
 	if actor.TenantID == "" {
-		return service.Service.ChangePassword(ctx, password)
+		return service.delegate.ChangePassword(ctx, password)
 	}
 	if err := principal.Recent(ctx, 5*time.Minute); err != nil {
 		return err
@@ -238,7 +240,7 @@ func (service *RecoveryGuard) ChangePassword(ctx context.Context, password strin
 		if session.ReauthenticatedAt == nil || session.ReauthenticatedAt.After(now) || now.Sub(*session.ReauthenticatedAt) > 5*time.Minute {
 			return principal.ErrRecentAuthenticationRequired
 		}
-		if err := service.Service.ChangePassword(tx, password); err != nil {
+		if err := service.delegate.ChangePassword(tx, password); err != nil {
 			return err
 		}
 		if err := service.invalidateRecovery(tx, actor.AccountID); err != nil {

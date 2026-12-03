@@ -44,7 +44,21 @@ import (
 	identityroutes "grovehub/services/identity/internal/app/routes"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	authimpl "grovehub/services/identity/internal/app/services/authentication/impl"
+	changepasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/changepassword/impl"
+	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
+	forgotimpl "grovehub/services/identity/internal/app/services/authentication/operations/forgot/impl"
+	inspectimpl "grovehub/services/identity/internal/app/services/authentication/operations/inspectproof/impl"
+	logoutimpl "grovehub/services/identity/internal/app/services/authentication/operations/logout/impl"
+	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
+	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
+	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
 	reconcile "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
+	refresh "grovehub/services/identity/internal/app/services/authentication/operations/refresh"
+	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
+	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
+	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
+	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
+	login "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login"
 	credentials "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	security "grovehub/services/identity/internal/app/services/security"
@@ -251,7 +265,22 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	eventStore := infrastructure.NewEventStore(db)
 	producer := audit.NewProducer(eventStore)
 	sender := invitation.New(tr, mailrepo.New(db, producer), config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"})
-	base := authimpl.New(ar, sr, tr, cred, sender, mapper.New(), coredatabase.NewUnitOfWork(db))
+	unit := coredatabase.NewUnitOfWork(db)
+	base := authimpl.New(authimpl.Operations{
+		InspectProof:   inspectimpl.New(ar, tr),
+		Login:          normal.New(login.New(ar, sr, cred)),
+		Refresh:        refresh.New(ar, sr),
+		Forgot:         forgotimpl.New(ar, sender, unit),
+		Exchange:       exchangeimpl.New(ar, tr, unit),
+		ResetPassword:  resetpasswordimpl.New(ar, sr, tr, cred, unit),
+		Reauthenticate: reauthenticateimpl.New(sr, cred),
+		ChangePassword: changepasswordimpl.New(sr, cred, unit),
+		Logout:         logoutimpl.New(sr),
+		LogoutAll:      logoutallimpl.New(sr),
+		Sessions:       sessionsimpl.New(sr),
+		RevokeSession:  revokesessionimpl.New(sr),
+		Me:             meimpl.New(ar, mapper.New()),
+	})
 	auth := authimpl.NewRecoveryGuard(base, ar, tr, sr, authority.New(db), sender, producer)
 	actor := identityBoundary{AccessVerifier: access.New(ar, sr, nil), policy: routepolicy.NewWithExecution(nil, nil, check)}
 	t.Setenv("GROVEHUB_INTEGRATION_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))

@@ -4,6 +4,20 @@ import (
 	"context"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
+	changepasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/changepassword/impl"
+	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
+	forgotimpl "grovehub/services/identity/internal/app/services/authentication/operations/forgot/impl"
+	inspectimpl "grovehub/services/identity/internal/app/services/authentication/operations/inspectproof/impl"
+	logoutimpl "grovehub/services/identity/internal/app/services/authentication/operations/logout/impl"
+	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
+	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
+	reauthenticateimpl "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate/impl"
+	refresh "grovehub/services/identity/internal/app/services/authentication/operations/refresh"
+	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
+	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
+	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
+	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
+	login "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login"
 	"grovehub/services/infrastructure"
 	"time"
 
@@ -39,7 +53,22 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"}
 	sender := invitation.New(tokens, mailrepo.New(db, audit.NewProducer(infrastructure.NewEventStore(db))), cfg)
-	base := authimpl.New(accounts, sessions, tokens, credentials, sender, mapper.New(), coredatabase.NewUnitOfWork(db))
+	unit := coredatabase.NewUnitOfWork(db)
+	base := authimpl.New(authimpl.Operations{
+		InspectProof:   inspectimpl.New(accounts, tokens),
+		Login:          normal.New(login.New(accounts, sessions, credentials)),
+		Refresh:        refresh.New(accounts, sessions),
+		Forgot:         forgotimpl.New(accounts, sender, unit),
+		Exchange:       exchangeimpl.New(accounts, tokens, unit),
+		ResetPassword:  resetpasswordimpl.New(accounts, sessions, tokens, credentials, unit),
+		Reauthenticate: reauthenticateimpl.New(sessions, credentials),
+		ChangePassword: changepasswordimpl.New(sessions, credentials, unit),
+		Logout:         logoutimpl.New(sessions),
+		LogoutAll:      logoutallimpl.New(sessions),
+		Sessions:       sessionsimpl.New(sessions),
+		RevokeSession:  revokesessionimpl.New(sessions),
+		Me:             meimpl.New(accounts, mapper.New()),
+	})
 	service := authimpl.NewRecoveryGuard(base, accounts, tokens, sessions, authorityrepo.New(db), sender, audit.NewProducer(infrastructure.NewEventStore(db)))
 	account, err := accounts.FindByID(ctx, accountID)
 	Expect(err).NotTo(HaveOccurred())
