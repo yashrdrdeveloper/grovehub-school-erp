@@ -8,7 +8,6 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/client/projectcatalog"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
 )
@@ -27,7 +26,7 @@ func (r *lifecycle) SetEntitlement(ctx context.Context, request projectcatalog.E
 	if r.db == nil {
 		return projectcatalog.EntitlementResult{}, coredb.ErrMissingDatabase
 	}
-	if r.lookup == nil {
+	if utils.IsNull(r.lookup) || utils.IsNull(r.locker) {
 		return projectcatalog.EntitlementResult{}, scope.ErrDenied
 	}
 	ctx = session.WithTenantStateLookup(ctx, r.lookup)
@@ -36,7 +35,7 @@ func (r *lifecycle) SetEntitlement(ctx context.Context, request projectcatalog.E
 		return projectcatalog.EntitlementResult{}, scope.ErrDenied
 	}
 	var result projectcatalog.EntitlementResult
-	err = authorityimpl.New(r.db).Run(ctx, request.TenantID, func(tx context.Context) error {
+	err = r.locker.Run(ctx, request.TenantID, func(tx context.Context) error {
 		current, err := session.ResolveTenantState(tx, request.TenantID)
 		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || current.Generation != state.Generation {
 			return scope.ErrDenied

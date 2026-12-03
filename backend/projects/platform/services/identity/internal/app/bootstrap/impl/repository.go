@@ -71,6 +71,7 @@ func (b *builder) newRepository() repositories {
 	locker := authorityimpl.New(b.db)
 	roles := roleimpl.New(b.db)
 	accountRoles := accountroleimpl.New(b.db)
+	snapshots := authorizationimpl.New(b.db)
 
 	return repositories{
 		accountRoles:     accountRoles,
@@ -78,7 +79,7 @@ func (b *builder) newRepository() repositories {
 		approvalReads:    approvalimpl.NewReader(b.db),
 		authority:        locker,
 		accounts:         accountimpl.New(b.db),
-		authorization:    authorizationimpl.New(b.db),
+		authorization:    snapshots,
 		registry:         registryimpl.New(b.db),
 		roles:            roles,
 		credentials:      credentialimpl.New(b.db),
@@ -101,7 +102,7 @@ func (b *builder) newRepository() repositories {
 		assignmentWriter: accountroleimpl.NewWriter(b.db, locker, accountRoles),
 		administrator:    authorityimpl.NewAdministratorReader(b.db),
 		projectCatalog:   projectcatalogimpl.New(b.db),
-		projectLifecycle: projectcatalogimpl.NewLifecycle(b.db, b.tenantState),
-		projectProvision: projectcatalogimpl.NewProvisioner(b.db, b.tenantState),
+		projectLifecycle: projectcatalogimpl.NewLifecycle(b.db, b.tenantState, locker),
+		projectProvision: projectcatalogimpl.NewProvisioner(b.db, b.tenantState, locker, snapshots),
 	}
 }

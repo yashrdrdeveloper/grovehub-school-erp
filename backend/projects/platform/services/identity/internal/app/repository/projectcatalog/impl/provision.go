@@ -13,8 +13,8 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/constants/permission"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	authimpl "grovehub/services/identity/internal/app/repository/authorization/impl"
+	"grovehub/services/identity/internal/app/repository/authority"
+	"grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
@@ -22,14 +22,16 @@ import (
 )
 
 type provisioner struct {
-	db     *gorm.DB
-	lookup session.TenantStateLookup
+	db            *gorm.DB
+	lookup        session.TenantStateLookup
+	locker        authority.Locker
+	authorization authorization.Repository
 }
 
 var _ projectcatalog.Provisioner = (*provisioner)(nil)
 
-func NewProvisioner(db *gorm.DB, lookup session.TenantStateLookup) projectcatalog.Provisioner {
-	return &provisioner{db: db, lookup: lookup}
+func NewProvisioner(db *gorm.DB, lookup session.TenantStateLookup, locker authority.Locker, snapshots authorization.Repository) projectcatalog.Provisioner {
+	return &provisioner{db: db, lookup: lookup, locker: locker, authorization: snapshots}
 }
 
 // Provision is the narrow first-grant exception to ordinary actor delegation.
@@ -46,7 +48,7 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 	if r.db == nil {
 		return projectcatalog.ProvisionResult{}, coredb.ErrMissingDatabase
 	}
-	if r.lookup == nil || coredb.TransactionActive(ctx) {
+	if utils.IsNull(r.lookup) || utils.IsNull(r.locker) || utils.IsNull(r.authorization) || coredb.TransactionActive(ctx) {
 		return projectcatalog.ProvisionResult{}, scope.ErrDenied
 	}
 	execution, _ := scope.From(ctx)
@@ -56,7 +58,7 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 		return projectcatalog.ProvisionResult{}, scope.ErrDenied
 	}
 	var result projectcatalog.ProvisionResult
-	err = authorityimpl.New(r.db).Run(ctx, request.TenantID, func(tx context.Context) error {
+	err = r.locker.Run(ctx, request.TenantID, func(tx context.Context) error {
 		current, err := session.ResolveTenantState(tx, request.TenantID)
 		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || current.Generation != state.Generation {
 			return scope.ErrDenied
@@ -119,7 +121,7 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 		if advance.RowsAffected != 1 {
 			return projectcatalog.ErrConflict
 		}
-		after, err := authimpl.New(r.db).LoadSnapshot(tx, request.TenantID, request.AccountID)
+		after, err := r.authorization.LoadSnapshot(tx, request.TenantID, request.AccountID)
 		if err != nil {
 			return err
 		}

@@ -2,26 +2,34 @@ package impl
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 
-	"encoding/json"
 	"gorm.io/gorm"
 
 	coredb "grovehub/libs/core/database"
 	coreid "grovehub/libs/core/id"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
+	"grovehub/services/identity/internal/app/repository/authority"
 	authorityconstants "grovehub/services/identity/internal/app/repository/authority/constants"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	"grovehub/services/identity/internal/app/repository/rbacprovision"
 	"grovehub/services/identity/internal/app/repository/rbacprovision/constants"
 	registryhelpers "grovehub/services/identity/internal/app/repository/registry/helpers"
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
 )
 
-type repository struct{ db *gorm.DB }
+type repository struct {
+	db             *gorm.DB
+	administrators authority.AdministratorReader
+}
 
-func New(db *gorm.DB) rbacprovision.Repository { return &repository{db: db} }
+var _ rbacprovision.Repository = (*repository)(nil)
+
+func New(db *gorm.DB, administrators authority.AdministratorReader) rbacprovision.Repository {
+	return &repository{db: db, administrators: administrators}
+}
 
 func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operator, digest string) (rbacprovision.Result, error) {
 	if err := validate(m, operator, digest); err != nil {
@@ -29,6 +37,9 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 	}
 	if r.db == nil {
 		return rbacprovision.Result{}, coredb.ErrMissingDatabase
+	}
+	if utils.IsNull(r.administrators) {
+		return rbacprovision.Result{}, rbacprovision.ErrInvalid
 	}
 	if coredb.TransactionActive(ctx) {
 		return rbacprovision.Result{}, rbacprovision.ErrConflict
@@ -127,7 +138,7 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 				return rbacprovision.ErrConflict
 			}
 		}
-		count, err := authorityimpl.NewAdministratorReader(r.db).Count(tx, m.TenantID)
+		count, err := r.administrators.Count(tx, m.TenantID)
 		if err != nil {
 			return err
 		}

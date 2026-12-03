@@ -10,7 +10,6 @@ import (
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/authorization"
-	authimpl "grovehub/services/identity/internal/app/repository/authorization/impl"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
 	accountvalidator "grovehub/services/identity/internal/app/validators/accountrole"
@@ -28,7 +27,7 @@ func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, reque
 	if version != request.AccountVersion {
 		return projectcatalog.ErrConflict
 	}
-	snapshot, err := authimpl.New(r.db).LoadSnapshot(ctx, request.TenantID, request.AccountID)
+	snapshot, err := r.authorization.LoadSnapshot(ctx, request.TenantID, request.AccountID)
 	if errors.Is(err, authorization.ErrNotFound) {
 		return scope.ErrDenied
 	}

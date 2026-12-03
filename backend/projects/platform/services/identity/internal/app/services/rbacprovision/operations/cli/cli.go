@@ -66,6 +66,7 @@ func Run(args []string, output, diagnostics io.Writer) error {
 	if actual != database {
 		return errors.New("configured database does not match --database")
 	}
+	administrators := authorityimpl.NewAdministratorReader(db)
 	if args[0] == "bootstrap" {
 		var manifest rbacprovision.Manifest
 		if err := helpers.Decode(data, &manifest); err != nil {
@@ -74,7 +75,7 @@ func Run(args []string, output, diagnostics io.Writer) error {
 		if manifest.TenantID != tenant {
 			return errors.New("manifest tenant mismatch")
 		}
-		result, err := provisionimpl.New(db).Apply(ctx, manifest, operator, digest)
+		result, err := provisionimpl.New(db, administrators).Apply(ctx, manifest, operator, digest)
 		if err != nil {
 			return err
 		}
@@ -87,7 +88,7 @@ func Run(args []string, output, diagnostics io.Writer) error {
 	if manifest.TenantID != tenant {
 		return errors.New("manifest tenant mismatch")
 	}
-	result, err := policyimpl.New(db, provisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db)).Apply(ctx, manifest, operator, digest)
+	result, err := policyimpl.New(db, provisionimpl.NewReadiness(db), administrators).Apply(ctx, manifest, operator, digest)
 	if err != nil {
 		return err
 	}
