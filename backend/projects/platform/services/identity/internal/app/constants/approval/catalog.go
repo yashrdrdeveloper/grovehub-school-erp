@@ -42,4 +42,9 @@ const (
 	Reject  Decision = "REJECT"
 )
 
-const MaxSteps = 20
+const (
+	MaxSteps                = 20
+	MaxReasonLength         = 2000
+	MaxCommentLength        = 2000
+	MaxIdempotencyKeyLength = 128
+)

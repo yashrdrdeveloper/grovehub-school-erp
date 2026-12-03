@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"grovehub/libs/core/utils"
+	approvalconstants "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/permission"
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
@@ -76,7 +77,7 @@ func EncodeIntent(intent any) ([]byte, string, error) {
 
 func NormalizeReason(reason string, key string) (string, error) {
 	reason = strings.TrimSpace(reason)
-	if !validText(reason, 2000) || !validText(key, 128) || utils.IsNotEqual(strings.TrimSpace(key), key) {
+	if !validText(reason, approvalconstants.MaxReasonLength) || !validText(key, approvalconstants.MaxIdempotencyKeyLength) || utils.IsNotEqual(strings.TrimSpace(key), key) {
 		return "", repo.ErrInvalid
 	}
 	return reason, nil

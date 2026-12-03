@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 
+	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
@@ -55,7 +56,7 @@ func VerifyIntent(request entity.ApprovalRequest) error {
 	default:
 		return repo.ErrInvalid
 	}
-	if digest != request.PayloadSHA256 {
+	if utils.IsNotEqual(digest, request.PayloadSHA256) {
 		return repo.ErrConflict
 	}
 	return nil
