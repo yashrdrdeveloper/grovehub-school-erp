@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/entity"
@@ -16,6 +17,11 @@ import (
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 )
 
+// ProofRunner is the setup proof admission contract shared by account and authentication.
+type ProofRunner interface {
+	Run(ctx context.Context, secret string, purpose entity.TokenPurpose, operation func(context.Context, entity.PasswordToken) error) error
+}
+
 // ProofGuard derives the authority lock from the stored account, never
 // a request tenant. Unscoped callers cannot exchange setup proofs.
 type ProofGuard struct {
@@ -27,7 +33,9 @@ type ProofGuard struct {
 	snapshots   authrepo.Repository
 }
 
-func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker authority.Locker, readiness approvalpolicy.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository) *ProofGuard {
+var _ ProofRunner = (*ProofGuard)(nil)
+
+func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker authority.Locker, readiness approvalpolicy.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository) ProofRunner {
 	return &ProofGuard{
 		accounts: accounts, tokens: tokens,
 		locker: locker, readiness: readiness, assignments: assignments, snapshots: snapshots,
@@ -35,8 +43,8 @@ func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker
 }
 
 func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.TokenPurpose, operation func(context.Context, entity.PasswordToken) error) error {
-	if ctx == nil || ctx.Err() != nil || guard == nil || guard.accounts == nil || guard.tokens == nil ||
-		guard.locker == nil || guard.readiness == nil || operation == nil ||
+	if utils.IsNull(ctx) || ctx.Err() != nil || utils.IsNull(guard) || utils.IsNull(guard.accounts) || utils.IsNull(guard.tokens) ||
+		utils.IsNull(guard.locker) || utils.IsNull(guard.readiness) || utils.IsNull(guard.assignments) || utils.IsNull(guard.snapshots) || operation == nil ||
 		(purpose != entity.AccountSetup && purpose != entity.SetupGrant) {
 		return tokens.ErrInvalidToken
 	}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
@@ -39,6 +40,8 @@ type Normalized struct {
 	audit       accountmetadata.Recorder
 }
 
+var _ update.Operation = (*Normalized)(nil)
+
 func NewNormalized(accounts repo.Reader, writer repo.MetadataWriter, assignments accountrole.Repository, tokens tokens.Repository, locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, mapper mapper.Mapper, validator validator.Validator, audit accountmetadata.Recorder) update.Operation {
 	return &Normalized{accounts: accounts, writer: writer, assignments: assignments, tokens: tokens, locker: locker, readiness: readiness, authorizer: authorizer, mapper: mapper, validator: validator, audit: audit}
 }
@@ -48,7 +51,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string, requ
 	if err != nil {
 		return dto.Account{}, err
 	}
-	if operation.accounts == nil || operation.writer == nil || operation.assignments == nil || operation.tokens == nil || operation.locker == nil || operation.readiness == nil || operation.authorizer == nil || operation.mapper == nil || operation.validator == nil || operation.audit == nil {
+	if utils.IsNull(operation.accounts) || utils.IsNull(operation.writer) || utils.IsNull(operation.assignments) || utils.IsNull(operation.tokens) || utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.authorizer) || utils.IsNull(operation.mapper) || utils.IsNull(operation.validator) || utils.IsNull(operation.audit) {
 		return dto.Account{}, authorization.ErrUnavailable
 	}
 	id, err := uuid.Parse(accountID)

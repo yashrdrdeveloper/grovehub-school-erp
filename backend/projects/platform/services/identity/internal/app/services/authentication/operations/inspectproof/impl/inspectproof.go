@@ -1,0 +1,66 @@
+package impl
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/session"
+	authdto "grovehub/services/identity/internal/app/dto/authentication"
+	"grovehub/services/identity/internal/app/entity"
+	accountrepo "grovehub/services/identity/internal/app/repository/account"
+	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
+	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
+	"grovehub/services/identity/internal/app/services/authentication/operations/inspectproof"
+)
+
+type Inspector struct {
+	accounts accountrepo.Reader
+	tokens   tokenrepo.Repository
+}
+
+var _ inspectproof.Operation = (*Inspector)(nil)
+
+func New(accounts accountrepo.Reader, tokens tokenrepo.Repository) inspectproof.Operation {
+	return &Inspector{accounts: accounts, tokens: tokens}
+}
+
+func (operation *Inspector) Execute(ctx context.Context, proof string, purpose string) (authdto.GrantResult, error) {
+	if utils.IsNull(operation.tokens) || utils.IsNull(operation.accounts) {
+		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
+	}
+	var tokenPurpose entity.TokenPurpose
+	var expected entity.AccountStatus
+	switch purpose {
+	case "recovery":
+		tokenPurpose, expected = entity.PasswordReset, entity.Active
+	case "invitation":
+		tokenPurpose, expected = entity.AccountSetup, entity.PendingSetup
+	case "reset-grant":
+		tokenPurpose, expected = entity.ResetGrant, entity.Active
+	default:
+		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
+	}
+	digest, err := secrets.Digest(proof, 32)
+	if err != nil {
+		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
+	}
+	now := time.Now().UTC()
+	token, err := operation.tokens.Inspect(ctx, digest, tokenPurpose, now)
+	if err != nil {
+		return authdto.GrantResult{}, err
+	}
+	account, err := operation.accounts.FindByID(ctx, token.AccountID)
+	if err != nil {
+		return authdto.GrantResult{}, errors.New("invalid or expired proof")
+	}
+	if account.Status != expected || session.CheckAccountGeneration(ctx, account.TenantID, token.SessionGeneration) != nil {
+		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
+	}
+	remaining := int(time.Until(token.ExpiresAt).Seconds())
+	if remaining < 1 {
+		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
+	}
+	return authdto.GrantResult{Verified: true, Purpose: string(tokenPurpose), ExpiresIn: remaining}, nil
+}

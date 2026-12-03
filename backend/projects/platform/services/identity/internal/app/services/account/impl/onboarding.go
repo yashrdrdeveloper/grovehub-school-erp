@@ -26,13 +26,13 @@ type Onboarding struct {
 	registration register.Operation
 	resend       resend.Operation
 	setup        setup.Operation
-	proofs       *eligibility.ProofGuard
+	proofs       eligibility.ProofRunner
 	update       update.Operation
 }
 
 var _ account.Service = (*Onboarding)(nil)
 
-func NewOnboarding(base account.Reader, gate routepolicy.ExecutionGate, registration register.Operation, resend resend.Operation, setup setup.Operation, proofs *eligibility.ProofGuard, updates update.Operation) account.Service {
+func NewOnboarding(base account.Reader, gate routepolicy.ExecutionGate, registration register.Operation, resend resend.Operation, setup setup.Operation, proofs eligibility.ProofRunner, updates update.Operation) account.Service {
 	return &Onboarding{reader: base, gate: gate, registration: registration, resend: resend, setup: setup, proofs: proofs, update: updates}
 }
 

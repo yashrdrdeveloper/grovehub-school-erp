@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -14,7 +15,7 @@ import (
 // Require validates the normalized role set in a tenant authority transaction.
 // The prospective status is used only for pure evaluation, never as a principal.
 func Require(ctx context.Context, account entity.Account, assignments accountrole.Repository, snapshots authrepo.Repository) error {
-	if account.TenantID == nil || *account.TenantID == "" || account.Status != entity.PendingSetup || assignments == nil || snapshots == nil {
+	if account.TenantID == nil || *account.TenantID == "" || account.Status != entity.PendingSetup || utils.IsNull(assignments) || utils.IsNull(snapshots) {
 		return accountrole.ErrIneligible
 	}
 	tenant := *account.TenantID

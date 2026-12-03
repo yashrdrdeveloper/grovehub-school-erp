@@ -2,10 +2,10 @@ package impl
 
 import (
 	"context"
-	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/services/security/execution"
-	executionconstants "grovehub/services/identity/internal/app/services/security/execution/constants"
 	"time"
+
+	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/session"
 
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
@@ -21,6 +21,8 @@ import (
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/credential"
+	"grovehub/services/identity/internal/app/services/security/execution"
+	executionconstants "grovehub/services/identity/internal/app/services/security/execution/constants"
 )
 
 type Normalized struct {
@@ -35,12 +37,14 @@ type Normalized struct {
 	events      producer.ChangedProducer
 }
 
+var _ setup.Operation = (*Normalized)(nil)
+
 func NewNormalized(accounts repo.Reader, writer repo.SetupWriter, tokens tokens.Repository, credentials credential.Service, locker authority.Locker, readiness approvalpolicy.Readiness, assignments accountrole.Repository, snapshots authrepo.Repository, events producer.ChangedProducer) setup.Operation {
 	return &Normalized{accounts: accounts, writer: writer, tokens: tokens, credentials: credentials, locker: locker, readiness: readiness, assignments: assignments, snapshots: snapshots, events: events}
 }
 
 func (operation *Normalized) Execute(ctx context.Context, grant string, input dto.Setup) (dto.SetupResult, error) {
-	if operation.accounts == nil || operation.writer == nil || operation.tokens == nil || operation.credentials == nil || operation.locker == nil || operation.readiness == nil || operation.events == nil {
+	if utils.IsNull(operation.accounts) || utils.IsNull(operation.writer) || utils.IsNull(operation.tokens) || utils.IsNull(operation.credentials) || utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.events) || utils.IsNull(operation.assignments) || utils.IsNull(operation.snapshots) {
 		return dto.SetupResult{}, authorization.ErrUnavailable
 	}
 	digest, err := secrets.Digest(grant, 32)
@@ -59,7 +63,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	tenantID := *initial.TenantID
-	if schoolgateway.CheckTenantSession(ctx, tenantID, proof.SessionGeneration) != nil {
+	if session.CheckTenantSession(ctx, tenantID, proof.SessionGeneration) != nil {
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	if err := operation.tokens.ReserveSetupAttempt(ctx, digest, time.Now().UTC()); err != nil {
@@ -77,7 +81,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if current.AccountID != proof.AccountID || current.TenantID == nil || *current.TenantID != tenantID || current.Version != *proof.AccountVersion {
 			return tokens.ErrInvalidToken
 		}
-		if schoolgateway.CheckTenantSession(tx, tenantID, proof.SessionGeneration) != nil {
+		if session.CheckTenantSession(tx, tenantID, proof.SessionGeneration) != nil {
 			return tokens.ErrInvalidToken
 		}
 		if err := eligibility.Require(tx, current, operation.assignments, operation.snapshots); err != nil {
