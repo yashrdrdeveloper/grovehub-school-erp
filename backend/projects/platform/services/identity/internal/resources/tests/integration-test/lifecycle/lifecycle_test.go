@@ -9,6 +9,8 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"grovehub/services/identity/internal/app/events/auditpolicy"
+	integrationaudit "grovehub/services/integration/client/auditpolicy"
 	"io"
 	"net"
 	"net/http"
@@ -251,7 +253,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		must(t, cred.Set(ctx, row.id, password))
 	}
 	eventStore := infrastructure.NewEventStore(db)
-	producer := audit.NewProducer(eventStore)
+	producer := audit.NewProducer(eventStore, auditpolicy.Policy())
 	sender := invitation.New(tr, mailrepo.New(db, producer), config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"})
 	unit := coredatabase.NewUnitOfWork(db)
 	locker := authority.New(db)
@@ -275,7 +277,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	for _, v := range []string{"GROVEHUB_GMAIL_CLIENT_ID", "GROVEHUB_OUTLOOK_CLIENT_ID", "GROVEHUB_GMAIL_PUBSUB_TOPIC", "GROVEHUB_GMAIL_PUBSUB_AUDIENCE", "GROVEHUB_GMAIL_PUBSUB_SERVICE_ACCOUNT"} {
 		t.Setenv(v, "")
 	}
-	integrationModule, err := integration.Bootstrap().Build(integration.Dependencies{DB: db, Events: idleBroker{}, Audit: producer, TenantState: []schoolgateway.TenantStateLookup{lookup}})
+	integrationModule, err := integration.Bootstrap().Build(integration.Dependencies{DB: db, Events: idleBroker{}, Audit: audit.NewProducer(eventStore, integrationaudit.Policy()), TenantState: []schoolgateway.TenantStateLookup{lookup}})
 	must(t, err)
 	defer integrationModule.Close()
 	auditModule, err := audit.Bootstrap().Build(audit.Dependencies{DB: db, Events: idleBroker{}, Access: actor})

@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	reauthenticate "grovehub/services/identity/internal/app/services/authentication/operations/reauthenticate"
@@ -22,6 +23,10 @@ func New(sessions sessionrepo.Repository, credentials credential.Service) reauth
 }
 
 func (op *Service) Execute(ctx context.Context, password string) error {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.sessions) || utils.IsNull(op.credential) {
+		return auth.ErrInvalidCredentials
+	}
+
 	actor, err := principal.Require(ctx)
 	if err != nil {
 		return err

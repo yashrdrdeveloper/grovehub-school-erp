@@ -2,10 +2,11 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	logoutall "grovehub/services/identity/internal/app/services/authentication/operations/logoutall"
 	"grovehub/services/identity/internal/app/services/security/principal"
-	"time"
 )
 
 type Service struct {
@@ -19,11 +20,15 @@ func New(sessions sessionrepo.Repository) logoutall.Operation {
 }
 
 func (op *Service) Execute(ctx context.Context) (int64, error) {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.sessions) {
+		return 0, principal.ErrAuthenticationRequired
+	}
+
 	actor, err := principal.Require(ctx)
 	if err != nil {
 		return 0, err
 	}
-	if err := principal.Recent(ctx, 5*time.Minute); err != nil {
+	if err := principal.Recent(ctx, authconstants.RecentAuthenticationWindow); err != nil {
 		return 0, err
 	}
 	return op.sessions.RevokeAll(ctx, actor.AccountID)

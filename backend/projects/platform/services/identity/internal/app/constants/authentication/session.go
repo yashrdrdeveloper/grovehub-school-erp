@@ -8,6 +8,7 @@ const (
 	ProofSecretBytes   = 32
 	UserAgentMaxBytes  = 255
 	MaxProofAttempts   = 2
+	MaxSecretBytes     = 128
 
 	AccessLifetime             = 15 * time.Minute
 	RefreshLifetime            = 30 * 24 * time.Hour

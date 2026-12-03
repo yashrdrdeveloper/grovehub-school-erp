@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	logout "grovehub/services/identity/internal/app/services/authentication/operations/logout"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -18,6 +19,10 @@ func New(sessions sessionrepo.Repository) logout.Operation {
 }
 
 func (op *Service) Execute(ctx context.Context) error {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.sessions) {
+		return principal.ErrAuthenticationRequired
+	}
+
 	actor, err := principal.Require(ctx)
 	if err != nil {
 		return err

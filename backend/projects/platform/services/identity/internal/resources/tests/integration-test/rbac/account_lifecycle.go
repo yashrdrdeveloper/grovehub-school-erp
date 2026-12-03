@@ -3,6 +3,7 @@ package rbac_test
 import (
 	"context"
 	"grovehub/services/audit"
+	"grovehub/services/identity/internal/app/events/auditpolicy"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -67,7 +68,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	authorizer := authimpl.New(snapshots)
 	sessions := sessionimpl.New(db)
 	effects := execute.Effects{
-		Audit:            resourceproducer.New(audit.NewProducer(store)),
+		Audit:            resourceproducer.New(audit.NewProducer(store, auditpolicy.Policy())),
 		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, accounts, accountimpl.NewStatusWriter(db), assignments, sessions, mapper.New(), accountproducer.New(store)),
 	}
 	build := func(effects execute.Effects) approval.Executor {
@@ -89,7 +90,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	Expect(err).NotTo(HaveOccurred())
 	suspended := submit("suspend", before.Version)
 	fault := effects
-	fault.Audit = resourceproducer.New(audit.NewProducer(failingOutbox{}))
+	fault.Audit = resourceproducer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy()))
 	_, err = build(fault).Execute(requesterCtx, suspended.RequestID, suspended.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	preserved, err := accounts.FindByID(ctx, target)

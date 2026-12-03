@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 
 	coredatabase "grovehub/libs/core/database"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
@@ -24,6 +25,10 @@ func New(sessions sessionrepo.Repository, credentials credential.Service, unit c
 }
 
 func (op *Service) Execute(ctx context.Context, password string) error {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.sessions) || utils.IsNull(op.credential) || utils.IsNull(op.unit) {
+		return principal.ErrAuthenticationRequired
+	}
+
 	actor, err := principal.Require(ctx)
 	if err != nil {
 		return err

@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	"grovehub/libs/core/utils"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
@@ -32,6 +33,10 @@ func New(accounts accountrepo.Repository, sessions sessionrepo.Repository, token
 }
 
 func (op *Service) Execute(ctx context.Context, grant string, password string) error {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.accounts) || utils.IsNull(op.sessions) || utils.IsNull(op.tokens) || utils.IsNull(op.credential) || utils.IsNull(op.unit) {
+		return tokenrepo.ErrInvalidToken
+	}
+
 	digest, err := secrets.Digest(grant, authconstants.ProofSecretBytes)
 	if err != nil {
 		return errors.New("invalid reset grant")
@@ -46,7 +51,7 @@ func (op *Service) Execute(ctx context.Context, grant string, password string) e
 		if err != nil {
 			return err
 		}
-		if account.Status != entity.Active {
+		if utils.IsNotEqual(account.Status, entity.Active) {
 			return errors.New("invalid account status")
 		}
 		if platformsession.CheckAccountGeneration(transactionCtx, account.TenantID, proof.SessionGeneration) != nil {
@@ -56,7 +61,7 @@ func (op *Service) Execute(ctx context.Context, grant string, password string) e
 		if err != nil {
 			return err
 		}
-		if accountID != proof.AccountID {
+		if utils.IsNotEqual(accountID, proof.AccountID) {
 			return tokenrepo.ErrInvalidToken
 		}
 		if err := op.credential.Replace(transactionCtx, accountID, password); err != nil {

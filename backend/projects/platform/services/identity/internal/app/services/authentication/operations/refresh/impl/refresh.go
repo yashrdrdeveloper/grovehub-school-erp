@@ -28,7 +28,7 @@ func New(accounts accountrepo.Repository, sessions sessionrepo.Repository) refre
 }
 
 func (operation *RefreshOperation) Execute(ctx context.Context, token string) (auth.RefreshResult, error) {
-	if utils.IsNull(operation.accounts) || utils.IsNull(operation.sessions) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.accounts) || utils.IsNull(operation.sessions) {
 		return auth.RefreshResult{}, auth.ErrInvalidRefreshToken
 	}
 	hash, err := secrets.Digest(token, authconstants.RefreshSecretBytes)
@@ -45,10 +45,7 @@ func (operation *RefreshOperation) Execute(ctx context.Context, token string) (a
 		return auth.RefreshResult{}, auth.ErrInvalidRefreshToken
 	}
 
-	tenant := ""
-	if account.TenantID != nil {
-		tenant = *account.TenantID
-	}
+	tenant := utils.NullableString(account.TenantID)
 	if platformsession.CheckTenantSession(ctx, tenant, session.SessionGeneration) != nil {
 		return auth.RefreshResult{}, auth.ErrInvalidRefreshToken
 	}

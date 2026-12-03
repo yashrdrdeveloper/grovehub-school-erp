@@ -2,6 +2,7 @@ package normal
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 
 	"grovehub/services/identity/internal/app/dto/authentication"
 	auth "grovehub/services/identity/internal/app/services/authentication"
@@ -21,5 +22,8 @@ func New(operation login.Operation) strategies.LoginStrategy {
 }
 
 func (strategy *Strategy) Login(ctx context.Context, input authentication.Login, userAgent string) (auth.SessionResult, error) {
+	if utils.IsNull(ctx) || utils.IsNull(strategy) || utils.IsNull(strategy.login) {
+		return auth.SessionResult{}, auth.ErrInvalidCredentials
+	}
 	return strategy.login.Execute(ctx, input, userAgent)
 }

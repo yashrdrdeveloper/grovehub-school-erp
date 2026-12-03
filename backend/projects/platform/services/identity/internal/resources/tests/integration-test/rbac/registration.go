@@ -2,6 +2,7 @@ package rbac_test
 
 import (
 	"context"
+	"grovehub/services/identity/internal/app/events/auditpolicy"
 
 	"github.com/google/uuid"
 	. "github.com/onsi/gomega"
@@ -58,7 +59,7 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	authorizer := authimpl.New(authrepo.New(db))
 	build := func(store messaging.EventStore) register.Operation {
-		return registerimpl.New(writer, client, validator.New(), locker, readiness, authorizer, producer.New(audit.NewProducer(store)))
+		return registerimpl.New(writer, client, validator.New(), locker, readiness, authorizer, producer.New(audit.NewProducer(store, auditpolicy.Policy())))
 	}
 	operation := build(store)
 	request := dto.Create{Person: dto.PersonNames{FirstName: "New", LastName: "Account"}, Email: email}

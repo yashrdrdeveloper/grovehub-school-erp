@@ -3,6 +3,7 @@ package rbac_test
 import (
 	"context"
 	"grovehub/services/audit"
+	"grovehub/services/identity/internal/app/events/auditpolicy"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -43,8 +44,8 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	authorizer := authimpl.New(authrepo.New(db))
 	locker := authorityimpl.New(db)
 	roles := roleimpl.New(db)
-	service := roleservice.NewAudited(roles, authorizer, locker, roleimpl.NewDraftInspector(db), producer.New(audit.NewProducer(store)))
-	failing := roleservice.NewAudited(roles, authorizer, locker, roleimpl.NewDraftInspector(db), producer.New(audit.NewProducer(failingOutbox{})))
+	service := roleservice.NewAudited(roles, authorizer, locker, roleimpl.NewDraftInspector(db), producer.New(audit.NewProducer(store, auditpolicy.Policy())))
+	failing := roleservice.NewAudited(roles, authorizer, locker, roleimpl.NewDraftInspector(db), producer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy())))
 	draft := dto.CreateDraft{Name: "Audited role draft", Description: "Initial metadata", Personas: []persona.Code{persona.Teacher}}
 	_, err = service.CreateDraft(reviewerCtx, draft)
 	Expect(err).To(MatchError(authorization.ErrForbidden))

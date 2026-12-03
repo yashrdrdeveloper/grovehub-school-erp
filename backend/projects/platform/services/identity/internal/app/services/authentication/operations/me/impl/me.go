@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -21,6 +22,10 @@ func New(accounts accountrepo.Reader, mapper accountmapper.Mapper) me.Operation 
 }
 
 func (op *Service) Execute(ctx context.Context) (accountdto.Account, error) {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.accounts) || utils.IsNull(op.mapper) {
+		return accountdto.Account{}, principal.ErrAuthenticationRequired
+	}
+
 	actor, err := principal.Require(ctx)
 	if err != nil {
 		return accountdto.Account{}, err

@@ -6,10 +6,11 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 )
 
 func NewSecret(size int) (string, error) {
-	if size <= 0 || size > 128 {
+	if size <= 0 || size > authconstants.MaxSecretBytes {
 		return "", errors.New("invalid secret size")
 	}
 	raw := make([]byte, size)

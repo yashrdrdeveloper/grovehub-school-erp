@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/google/uuid"
+	"grovehub/libs/core/utils"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	revokesession "grovehub/services/identity/internal/app/services/authentication/operations/revokesession"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -20,6 +21,10 @@ func New(sessions sessionrepo.Repository) revokesession.Operation {
 }
 
 func (op *Service) Execute(ctx context.Context, sessionID string) error {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.sessions) {
+		return principal.ErrAuthenticationRequired
+	}
+
 	actor, err := principal.Require(ctx)
 	if err != nil {
 		return err

@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	sessions "grovehub/services/identity/internal/app/services/authentication/operations/sessions"
@@ -19,6 +20,10 @@ func New(sessions sessionrepo.Repository) sessions.Operation {
 }
 
 func (op *Service) Execute(ctx context.Context) (authdto.SessionsResult, error) {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.sessions) {
+		return authdto.SessionsResult{}, principal.ErrAuthenticationRequired
+	}
+
 	actor, err := principal.Require(ctx)
 	if err != nil {
 		return authdto.SessionsResult{}, err
@@ -32,7 +37,7 @@ func (op *Service) Execute(ctx context.Context) (authdto.SessionsResult, error) 
 	for _, session := range sessions {
 		items = append(items, authdto.SessionSummary{
 			SessionID:    session.SessionID,
-			Current:      session.SessionID == actor.SessionID,
+			Current:      utils.IsEqual(session.SessionID, actor.SessionID),
 			CreatedAt:    session.CreatedAt,
 			LastActiveAt: session.LastActiveAt,
 			ExpiresAt:    session.RefreshExpiresAt,

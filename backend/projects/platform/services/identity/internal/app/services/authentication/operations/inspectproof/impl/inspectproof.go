@@ -28,7 +28,7 @@ func New(accounts accountrepo.Reader, tokens tokenrepo.Repository) inspectproof.
 }
 
 func (operation *Inspector) Execute(ctx context.Context, proof string, purpose string) (authdto.GrantResult, error) {
-	if utils.IsNull(operation.tokens) || utils.IsNull(operation.accounts) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.tokens) || utils.IsNull(operation.accounts) {
 		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
 	}
 	var tokenPurpose entity.TokenPurpose
@@ -56,7 +56,7 @@ func (operation *Inspector) Execute(ctx context.Context, proof string, purpose s
 	if err != nil {
 		return authdto.GrantResult{}, errors.New("invalid or expired proof")
 	}
-	if account.Status != expected || session.CheckAccountGeneration(ctx, account.TenantID, token.SessionGeneration) != nil {
+	if utils.IsNotEqual(account.Status, expected) || session.CheckAccountGeneration(ctx, account.TenantID, token.SessionGeneration) != nil {
 		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
 	}
 	remaining := int(time.Until(token.ExpiresAt).Seconds())

@@ -3,10 +3,11 @@ package reconciletenant
 import (
 	"context"
 	"errors"
+	"grovehub/libs/core/utils"
 	"log/slog"
 	"time"
 
-	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/libs/platform/session"
 )
 
 const (
@@ -22,13 +23,13 @@ type Store interface {
 
 type Worker struct {
 	store  Store
-	lookup schoolgateway.TenantStateLookup
+	lookup session.TenantStateLookup
 	logger *slog.Logger
 	cursor string
 }
 
-func New(store Store, lookup schoolgateway.TenantStateLookup, logger *slog.Logger) *Worker {
-	if logger == nil {
+func New(store Store, lookup session.TenantStateLookup, logger *slog.Logger) *Worker {
+	if utils.IsNull(logger) {
 		logger = slog.Default()
 	}
 	return &Worker{store: store, lookup: lookup, logger: logger}
@@ -38,6 +39,10 @@ func New(store Store, lookup schoolgateway.TenantStateLookup, logger *slog.Logge
 // while unrelated tenants can continue. The database remains the durable
 // source of pending work; restarting safely begins another sweep.
 func (w *Worker) Step(ctx context.Context) error {
+	if utils.IsNull(ctx) || utils.IsNull(w) || utils.IsNull(w.store) || utils.IsNull(w.lookup) {
+		return errors.New("tenant reconciliation dependencies required")
+	}
+
 	probe, cancel := context.WithTimeout(ctx, operationTimeout)
 	tenants, err := w.store.ListTenants(probe, w.cursor, batchSize)
 	cancel()
@@ -74,6 +79,10 @@ func (w *Worker) Step(ctx context.Context) error {
 }
 
 func (w *Worker) Run(ctx context.Context) {
+	if utils.IsNull(ctx) || utils.IsNull(w) || utils.IsNull(w.store) || utils.IsNull(w.lookup) {
+		return
+	}
+
 	for ctx.Err() == nil {
 		if err := w.Step(ctx); err != nil && ctx.Err() == nil {
 			w.logger.Warn("Identity tenant session reconciliation incomplete; retry on next sweep")

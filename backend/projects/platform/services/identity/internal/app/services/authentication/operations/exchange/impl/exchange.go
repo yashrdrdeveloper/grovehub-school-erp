@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	"grovehub/libs/core/utils"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
@@ -30,6 +31,10 @@ func New(accounts accountrepo.Repository, tokens tokenrepo.Repository, unit core
 }
 
 func (op *Service) Execute(ctx context.Context, secret string, purpose string) (auth.Grant, error) {
+	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.accounts) || utils.IsNull(op.tokens) || utils.IsNull(op.unit) {
+		return auth.Grant{}, tokenrepo.ErrInvalidToken
+	}
+
 	var tokenPurpose entity.TokenPurpose
 	var grantPurpose entity.TokenPurpose
 	switch purpose {
@@ -65,10 +70,10 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 		if err != nil {
 			return err
 		}
-		if tokenPurpose == entity.AccountSetup && (account.Status != entity.PendingSetup || (proof.AccountVersion != nil && *proof.AccountVersion != account.Version)) {
+		if utils.IsEqual(tokenPurpose, entity.AccountSetup) && (utils.IsNotEqual(account.Status, entity.PendingSetup) || (utils.IsNotNull(proof.AccountVersion) && utils.IsNotEqual(*proof.AccountVersion, account.Version))) {
 			return errors.New("account setup no longer available")
 		}
-		if tokenPurpose == entity.PasswordReset && account.Status != entity.Active {
+		if utils.IsEqual(tokenPurpose, entity.PasswordReset) && utils.IsNotEqual(account.Status, entity.Active) {
 			return errors.New("password reset no longer available")
 		}
 
@@ -79,7 +84,7 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 		if err != nil {
 			return err
 		}
-		if accountID != proof.AccountID {
+		if utils.IsNotEqual(accountID, proof.AccountID) {
 			return tokenrepo.ErrInvalidToken
 		}
 		now := time.Now().UTC()
