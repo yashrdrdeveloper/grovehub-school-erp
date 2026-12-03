@@ -18,7 +18,7 @@ import (
 )
 
 type Guarded struct {
-	base     func(context.Context, dto.Login, string) (authentication.SessionResult, error)
+	base     login.Operation
 	accounts accountrepo.Repository
 	locker   authority.Locker
 	audit    authenticationevents.Recorder
@@ -26,12 +26,12 @@ type Guarded struct {
 
 var _ login.Operation = (*Guarded)(nil)
 
-func NewGuarded(base func(context.Context, dto.Login, string) (authentication.SessionResult, error), accounts accountrepo.Repository, locker authority.Locker, audit authenticationevents.Recorder) login.Operation {
+func NewGuarded(base login.Operation, accounts accountrepo.Repository, locker authority.Locker, audit authenticationevents.Recorder) login.Operation {
 	return &Guarded{base: base, accounts: accounts, locker: locker, audit: audit}
 }
 
 func (operation *Guarded) Execute(ctx context.Context, input dto.Login, userAgent string) (authentication.SessionResult, error) {
-	if utils.IsNull(operation.base) || utils.IsNull(operation.accounts) || utils.IsNull(operation.locker) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.base) || utils.IsNull(operation.accounts) || utils.IsNull(operation.locker) {
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
 	}
 
@@ -45,7 +45,7 @@ func (operation *Guarded) Execute(ctx context.Context, input dto.Login, userAgen
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
 	}
 	if account.TenantID == nil || *account.TenantID == "" {
-		return operation.base(ctx, input, userAgent)
+		return operation.base.Execute(ctx, input, userAgent)
 	}
 	tenant := *account.TenantID
 	var result authentication.SessionResult
@@ -54,7 +54,7 @@ func (operation *Guarded) Execute(ctx context.Context, input dto.Login, userAgen
 		if err != nil || current.AccountID != account.AccountID || !secrets.IsEligibleRecoveryAccount(current, tenant) {
 			return authentication.ErrInvalidCredentials
 		}
-		result, err = operation.base(tx, input, userAgent)
+		result, err = operation.base.Execute(tx, input, userAgent)
 		if err != nil {
 			return err
 		}

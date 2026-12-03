@@ -20,7 +20,7 @@ import (
 )
 
 type Guarded struct {
-	base     func(context.Context, string) error
+	base     changepassword.Operation
 	accounts accountrepo.Reader
 	sessions sessionrepo.Repository
 	locker   authority.Locker
@@ -30,12 +30,12 @@ type Guarded struct {
 
 var _ changepassword.Operation = (*Guarded)(nil)
 
-func NewGuarded(base func(context.Context, string) error, accounts accountrepo.Reader, sessions sessionrepo.Repository, locker authority.Locker, tokens tokenrepo.Repository, audit authenticationevents.Recorder) changepassword.Operation {
+func NewGuarded(base changepassword.Operation, accounts accountrepo.Reader, sessions sessionrepo.Repository, locker authority.Locker, tokens tokenrepo.Repository, audit authenticationevents.Recorder) changepassword.Operation {
 	return &Guarded{base: base, accounts: accounts, sessions: sessions, locker: locker, tokens: tokens, audit: audit}
 }
 
 func (operation *Guarded) Execute(ctx context.Context, password string) error {
-	if utils.IsNull(operation.base) || utils.IsNull(operation.accounts) || utils.IsNull(operation.sessions) || utils.IsNull(operation.locker) || utils.IsNull(operation.tokens) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.base) || utils.IsNull(operation.accounts) || utils.IsNull(operation.sessions) || utils.IsNull(operation.locker) || utils.IsNull(operation.tokens) {
 		return principal.ErrAuthenticationRequired
 	}
 
@@ -44,7 +44,7 @@ func (operation *Guarded) Execute(ctx context.Context, password string) error {
 		return err
 	}
 	if actor.TenantID == "" {
-		return operation.base(ctx, password)
+		return operation.base.Execute(ctx, password)
 	}
 	if err := principal.Recent(ctx, authconstants.RecentAuthenticationWindow); err != nil {
 		return err
@@ -68,7 +68,7 @@ func (operation *Guarded) Execute(ctx context.Context, password string) error {
 		if session.ReauthenticatedAt == nil || session.ReauthenticatedAt.After(now) || now.Sub(*session.ReauthenticatedAt) > authconstants.RecentAuthenticationWindow {
 			return principal.ErrRecentAuthenticationRequired
 		}
-		if err := operation.base(tx, password); err != nil {
+		if err := operation.base.Execute(tx, password); err != nil {
 			return err
 		}
 		if err := secrets.InvalidateRecovery(tx, operation.tokens, actor.AccountID); err != nil {

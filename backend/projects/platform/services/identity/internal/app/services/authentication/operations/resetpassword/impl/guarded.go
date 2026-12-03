@@ -16,7 +16,7 @@ import (
 )
 
 type Guarded struct {
-	base   func(context.Context, string, string) error
+	base   resetpassword.Operation
 	proofs recoveryproof.Runner
 	tokens tokenrepo.Repository
 	audit  authenticationevents.Recorder
@@ -24,12 +24,12 @@ type Guarded struct {
 
 var _ resetpassword.Operation = (*Guarded)(nil)
 
-func NewGuarded(base func(context.Context, string, string) error, proofs recoveryproof.Runner, tokens tokenrepo.Repository, audit authenticationevents.Recorder) resetpassword.Operation {
+func NewGuarded(base resetpassword.Operation, proofs recoveryproof.Runner, tokens tokenrepo.Repository, audit authenticationevents.Recorder) resetpassword.Operation {
 	return &Guarded{base: base, proofs: proofs, tokens: tokens, audit: audit}
 }
 
 func (operation *Guarded) Execute(ctx context.Context, secret string, password string) error {
-	if utils.IsNull(operation.base) || utils.IsNull(operation.proofs) || utils.IsNull(operation.tokens) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.base) || utils.IsNull(operation.proofs) || utils.IsNull(operation.tokens) {
 		return tokenrepo.ErrInvalidToken
 	}
 	if utils.IsNull(operation.audit) {
@@ -49,7 +49,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, password s
 		return err
 	}
 	return operation.proofs.Run(ctx, secret, entity.ResetGrant, func(tx context.Context, account entity.Account) error {
-		if err := operation.base(tx, secret, password); err != nil {
+		if err := operation.base.Execute(tx, secret, password); err != nil {
 			return err
 		}
 		if err := secrets.InvalidateRecovery(tx, operation.tokens, account.AccountID); err != nil {

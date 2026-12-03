@@ -149,15 +149,15 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	// The verified execution supplies the tenant, not a configured cutover tenant.
 	proofs := eligibility.NewProofGuard(accounts, tokens, locker, readiness, assignments, snapshots)
 	disabledProofs := eligibility.NewProofGuard(accounts, tokens, locker, nil, assignments, snapshots)
-	disabledAuth := exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, disabledProofs)
+	disabledAuth := exchangeimpl.NewGuarded(exchangeOperation, nil, disabledProofs)
 	_, err = disabledAuth.Execute(ctx, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	// Neither an unscoped caller nor a foreign verified tenant can exchange the proof.
 	unscoped := context.Background()
-	_, err = exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, proofs).Execute(unscoped, proof, "invitation")
+	_, err = exchangeimpl.NewGuarded(exchangeOperation, nil, proofs).Execute(unscoped, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	foreign := scopedSystem(ctx, "foreign-tenant")
-	_, err = exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, proofs).Execute(foreign, proof, "invitation")
+	_, err = exchangeimpl.NewGuarded(exchangeOperation, nil, proofs).Execute(foreign, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	// A live Registry lookup must agree with the verified project, even
 	// when the proof is valid for a tenant of a different project.
@@ -170,9 +170,9 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 		PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
 	})
 	Expect(err).NotTo(HaveOccurred())
-	_, err = exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, proofs).Execute(projectCtx, proof, "invitation")
+	_, err = exchangeimpl.NewGuarded(exchangeOperation, nil, proofs).Execute(projectCtx, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
-	enabledAuth := exchangeimpl.NewGuarded(exchangeOperation.Execute, nil, proofs)
+	enabledAuth := exchangeimpl.NewGuarded(exchangeOperation, nil, proofs)
 	grant, err := enabledAuth.Execute(ctx, proof, "invitation")
 	Expect(err).NotTo(HaveOccurred())
 	hash, err := secrets.Digest(grant.Secret, 32)

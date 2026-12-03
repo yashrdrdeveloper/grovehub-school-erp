@@ -16,7 +16,7 @@ import (
 )
 
 type Guarded struct {
-	base     func(context.Context, string) error
+	base     reauthenticate.Operation
 	accounts accountrepo.Reader
 	locker   authority.Locker
 	audit    authenticationevents.Recorder
@@ -24,16 +24,16 @@ type Guarded struct {
 
 var _ reauthenticate.Operation = (*Guarded)(nil)
 
-func NewGuarded(base func(context.Context, string) error, accounts accountrepo.Reader, locker authority.Locker, audit authenticationevents.Recorder) reauthenticate.Operation {
+func NewGuarded(base reauthenticate.Operation, accounts accountrepo.Reader, locker authority.Locker, audit authenticationevents.Recorder) reauthenticate.Operation {
 	return &Guarded{base: base, accounts: accounts, locker: locker, audit: audit}
 }
 
 func (operation *Guarded) Execute(ctx context.Context, password string) error {
-	if utils.IsNull(operation.base) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.base) {
 		return principal.ErrAuthenticationRequired
 	}
 
-	err := secrets.RecordSelf(ctx, operation.locker, operation.audit, eventconstants.Reauthenticated, func(tx context.Context) error { return operation.base(tx, password) })
+	err := secrets.RecordSelf(ctx, operation.locker, operation.audit, eventconstants.Reauthenticated, func(tx context.Context) error { return operation.base.Execute(tx, password) })
 	if errors.Is(err, authentication.ErrInvalidCredentials) {
 		secrets.RecordRejectedReauthentication(ctx, operation.accounts, operation.locker, operation.audit)
 	}

@@ -69,18 +69,18 @@ func New(input Dependencies) (auth.Service, error) {
 	revoke := revokesessionimpl.New(input.Sessions)
 
 	return authimpl.New(authimpl.Operations{
-		InspectProof:   inspectimpl.NewGuarded(inspect.Execute, proofs, input.SetupProofs, input.Tokens),
-		Login:          normal.New(loginimpl.NewGuarded(login.Execute, input.Accounts, input.Locker, input.Audit)),
+		InspectProof:   inspectimpl.NewGuarded(inspect, proofs, input.SetupProofs, input.Tokens),
+		Login:          normal.New(loginimpl.NewGuarded(login, input.Accounts, input.Locker, input.Audit)),
 		Refresh:        refreshimpl.New(input.Accounts, input.Sessions),
 		Forgot:         forgotimpl.New(input.Accounts, input.Locker, input.Invitations),
-		Exchange:       exchangeimpl.NewGuarded(exchange.Execute, proofs, input.SetupProofs),
-		ResetPassword:  resetpasswordimpl.NewGuarded(reset.Execute, proofs, input.Tokens, input.Audit),
-		Reauthenticate: reauthenticateimpl.NewGuarded(reauthenticate.Execute, input.Accounts, input.Locker, input.Audit),
-		ChangePassword: changepasswordimpl.NewGuarded(change.Execute, input.Accounts, input.Sessions, input.Locker, input.Tokens, input.Audit),
-		Logout:         logoutimpl.NewGuarded(logout.Execute, input.Locker, input.Audit),
-		LogoutAll:      logoutallimpl.NewGuarded(logoutAll.Execute, input.Locker, input.Audit),
+		Exchange:       exchangeimpl.NewGuarded(exchange, proofs, input.SetupProofs),
+		ResetPassword:  resetpasswordimpl.NewGuarded(reset, proofs, input.Tokens, input.Audit),
+		Reauthenticate: reauthenticateimpl.NewGuarded(reauthenticate, input.Accounts, input.Locker, input.Audit),
+		ChangePassword: changepasswordimpl.NewGuarded(change, input.Accounts, input.Sessions, input.Locker, input.Tokens, input.Audit),
+		Logout:         logoutimpl.NewGuarded(logout, input.Locker, input.Audit),
+		LogoutAll:      logoutallimpl.NewGuarded(logoutAll, input.Locker, input.Audit),
 		Sessions:       sessionsimpl.New(input.Sessions),
-		RevokeSession:  revokesessionimpl.NewGuarded(revoke.Execute, input.Locker, input.Audit),
+		RevokeSession:  revokesessionimpl.NewGuarded(revoke, input.Locker, input.Audit),
 		Me:             meimpl.New(input.Accounts, input.Mapper),
 	}), nil
 }

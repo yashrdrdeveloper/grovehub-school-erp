@@ -14,19 +14,19 @@ import (
 )
 
 type Guarded struct {
-	base   func(context.Context, string, string) (authentication.Grant, error)
+	base   exchange.Operation
 	proofs recoveryproof.Runner
 	setup  eligibility.ProofRunner
 }
 
 var _ exchange.Operation = (*Guarded)(nil)
 
-func NewGuarded(base func(context.Context, string, string) (authentication.Grant, error), proofs recoveryproof.Runner, setup eligibility.ProofRunner) exchange.Operation {
+func NewGuarded(base exchange.Operation, proofs recoveryproof.Runner, setup eligibility.ProofRunner) exchange.Operation {
 	return &Guarded{base: base, proofs: proofs, setup: setup}
 }
 
 func (operation *Guarded) Execute(ctx context.Context, secret string, purpose string) (authentication.Grant, error) {
-	if utils.IsNull(operation.base) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.base) {
 		return authentication.Grant{}, tokenrepo.ErrInvalidToken
 	}
 
@@ -37,7 +37,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, purpose st
 		var result authentication.Grant
 		err := operation.setup.Run(ctx, secret, entity.AccountSetup, func(tx context.Context, _ entity.PasswordToken) error {
 			var err error
-			result, err = operation.base(tx, secret, purpose)
+			result, err = operation.base.Execute(tx, secret, purpose)
 			return err
 		})
 		if err != nil {
@@ -47,7 +47,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, purpose st
 	}
 
 	if purpose != authconstants.RecoveryPurpose {
-		return operation.base(ctx, secret, purpose)
+		return operation.base.Execute(ctx, secret, purpose)
 	}
 	if utils.IsNull(operation.proofs) {
 		return authentication.Grant{}, tokenrepo.ErrInvalidToken
@@ -56,7 +56,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, purpose st
 	var result authentication.Grant
 	err := operation.proofs.Run(ctx, secret, entity.PasswordReset, func(tx context.Context, _ entity.Account) error {
 		var err error
-		result, err = operation.base(tx, secret, purpose)
+		result, err = operation.base.Execute(tx, secret, purpose)
 		return err
 	})
 	if err != nil {

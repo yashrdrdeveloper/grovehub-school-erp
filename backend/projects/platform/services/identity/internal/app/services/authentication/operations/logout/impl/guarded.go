@@ -13,21 +13,21 @@ import (
 )
 
 type Guarded struct {
-	base   func(context.Context) error
+	base   logout.Operation
 	locker authority.Locker
 	audit  authenticationevents.Recorder
 }
 
 var _ logout.Operation = (*Guarded)(nil)
 
-func NewGuarded(base func(context.Context) error, locker authority.Locker, audit authenticationevents.Recorder) logout.Operation {
+func NewGuarded(base logout.Operation, locker authority.Locker, audit authenticationevents.Recorder) logout.Operation {
 	return &Guarded{base: base, locker: locker, audit: audit}
 }
 
 func (operation *Guarded) Execute(ctx context.Context) error {
-	if utils.IsNull(operation.base) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.base) {
 		return principal.ErrAuthenticationRequired
 	}
 
-	return secrets.RecordSelf(ctx, operation.locker, operation.audit, eventconstants.Logout, operation.base)
+	return secrets.RecordSelf(ctx, operation.locker, operation.audit, eventconstants.Logout, operation.base.Execute)
 }
