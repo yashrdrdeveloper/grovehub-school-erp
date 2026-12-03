@@ -15,10 +15,7 @@ import (
 )
 
 func (service *RecoveryGuard) record(ctx context.Context, tenant string, accountID string, operation string) error {
-	if service.audit == nil {
-		return authenticationevents.ErrUnavailable
-	}
-	return service.audit.Record(ctx, tenant, accountID, operation)
+	return secrets.RecordActivity(ctx, service.audit, tenant, accountID, operation)
 }
 
 func (service *RecoveryGuard) recordSelf(ctx context.Context, operation string, action func(context.Context) error) error {
