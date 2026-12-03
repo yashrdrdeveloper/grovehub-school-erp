@@ -1,4 +1,4 @@
-package rbacmigrate_test
+package rbacprovision_test
 
 import (
 	"bytes"
@@ -7,10 +7,10 @@ import (
 	"reflect"
 	"testing"
 
-	"grovehub/services/identity/internal/app/strategies/command/rbacmigrate"
+	"grovehub/services/identity/internal/app/strategies/command/rbacprovision"
 )
 
-func TestRBACMigrate(t *testing.T) {
+func TestRBACProvision(t *testing.T) {
 	for _, tc := range []struct {
 		err  error
 		code int
@@ -19,8 +19,8 @@ func TestRBACMigrate(t *testing.T) {
 		{err: errors.New("failure"), code: 1},
 	} {
 		var output, diagnostics bytes.Buffer
-		args := []string{"plan", "--tenant-id", "school"}
-		strategy := rbacmigrate.NewWithRunner(func(got []string, out, diag io.Writer) error {
+		args := []string{"bootstrap", "--tenant-id", "school"}
+		strategy := rbacprovision.NewWithRunner(func(got []string, out, diag io.Writer) error {
 			if !reflect.DeepEqual(got, args) || out != &output || diag != &diagnostics {
 				t.Fatal("operator arguments or streams were not forwarded")
 			}

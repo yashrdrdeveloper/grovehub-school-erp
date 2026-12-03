@@ -9,12 +9,12 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"grovehub/services/identity/internal/app/services/rbacmigration/operations/cli/helpers"
+	"grovehub/services/identity/internal/app/services/rbacprovision/operations/cli/helpers"
 )
 
-func TestMigrationInput(t *testing.T) {
+func TestProvisionInput(t *testing.T) {
 	RegisterFailHandler(Fail)
-	RunSpecs(t, "Migration Input Suite")
+	RunSpecs(t, "Provision Input Suite")
 }
 
 var _ = Describe("ReadReviewed", func() {
