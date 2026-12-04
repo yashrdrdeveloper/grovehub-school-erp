@@ -63,8 +63,8 @@ func (repository *Repository) Update(ctx context.Context, credential entity.Pass
 	if result.Error != nil {
 		return result.Error
 	}
-	if result.RowsAffected != 1 {
-		return errors.New("credential version conflict")
+	if utils.IsNotEqual(result.RowsAffected, 1) {
+		return credentialrepo.ErrVersionConflict
 	}
 	return nil
 }
