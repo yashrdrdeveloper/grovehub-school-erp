@@ -3,7 +3,6 @@ package impl
 import (
 	"context"
 	"encoding/json"
-	"errors"
 
 	"github.com/google/uuid"
 
@@ -24,7 +23,7 @@ import (
 const EventType = eventconstants.ApprovalChanged
 const Topic = eventconstants.ApprovalChangedTopic
 
-var ErrUnavailable = errors.New("approval audit unavailable")
+var ErrUnavailable = producer.ErrUnavailable
 
 type Recorder struct {
 	events auditclient.Client
@@ -38,7 +37,7 @@ func New(events auditclient.Client) producer.Recorder {
 }
 
 func (recorder *Recorder) Record(ctx context.Context, operation string, before *entity.ApprovalRequest, after entity.ApprovalRequest) error {
-	if recorder.events == nil || !coredatabase.TransactionActive(ctx) {
+	if utils.IsNull(ctx) || utils.IsNull(recorder) || utils.IsNull(recorder.events) || !coredatabase.TransactionActive(ctx) {
 		return ErrUnavailable
 	}
 	actor, err := principal.RequireTenant(ctx)
