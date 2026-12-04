@@ -27,3 +27,12 @@ const (
   WHERE s.account_id = a.account_id AND a.tenant_id = ?
     AND s.revoked_at IS NULL AND s.session_generation < ?`
 )
+
+const (
+	ColumnAccessHash        = "access_hash"
+	ColumnRefreshHash       = "refresh_hash"
+	ColumnAccessExpiresAt   = "access_expires_at"
+	ColumnUpdatedAt         = "updated_at"
+	ColumnReauthenticatedAt = "reauthenticated_at"
+	ColumnRevokedAt         = "revoked_at"
+)
