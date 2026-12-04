@@ -55,10 +55,10 @@ func (repository *Repository) Update(ctx context.Context, credential entity.Pass
 		Model(&entity.PasswordCredential{}).
 		Where(queries.Update, credential.AccountID, credential.Version-1).
 		Updates(map[string]any{
-			"password_hash":       credential.PasswordHash,
-			"password_changed_at": credential.PasswordChangedAt,
-			"version":             credential.Version,
-			"updated_at":          credential.UpdatedAt,
+			queries.ColumnPasswordHash:      credential.PasswordHash,
+			queries.ColumnPasswordChangedAt: credential.PasswordChangedAt,
+			queries.ColumnVersion:           credential.Version,
+			queries.ColumnUpdatedAt:         credential.UpdatedAt,
 		})
 	if result.Error != nil {
 		return result.Error
