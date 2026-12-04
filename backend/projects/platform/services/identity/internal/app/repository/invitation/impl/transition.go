@@ -30,6 +30,10 @@ func (repository *Repository) Suppress(ctx context.Context, invitation entity.In
 }
 
 func (repository *Repository) transition(ctx context.Context, id string, attempt int, operation string, reason string, next *time.Time, at time.Time, statement string, args ...any) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	return coredatabase.RunTransaction(ctx, repository.db, func(tx context.Context) error {
 		var entry entity.Invitation
 		result := coredatabase.TransactionDB(tx, repository.db).Raw(statement, args...).Scan(&entry)

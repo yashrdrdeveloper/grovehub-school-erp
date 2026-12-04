@@ -10,6 +10,10 @@ import (
 )
 
 func (repository *Repository) Create(ctx context.Context, session entity.Session) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	return coredatabase.RunTransaction(ctx, repository.db, func(tx context.Context) error {
 		db := coredatabase.TransactionDB(tx, repository.db)
 		// Serialize session creation with account status changes. A login that

@@ -13,6 +13,10 @@ import (
 )
 
 func (repository *Repository) Revoke(ctx context.Context, accountID string, sessionID string) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	query := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
 		Where(queries.Revoke, accountID, sessionID)
@@ -35,6 +39,10 @@ func (repository *Repository) Revoke(ctx context.Context, accountID string, sess
 }
 
 func (repository *Repository) RevokeAll(ctx context.Context, accountID string) (int64, error) {
+	if !repository.available(ctx) {
+		return 0, coredatabase.ErrMissingDatabase
+	}
+
 	result := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
 		Where(queries.RevokeAll, accountID).

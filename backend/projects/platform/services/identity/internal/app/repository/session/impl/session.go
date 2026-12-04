@@ -1,8 +1,11 @@
 package impl
 
 import (
+	"context"
+
 	"gorm.io/gorm"
 
+	"grovehub/libs/core/utils"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 )
 
@@ -20,4 +23,8 @@ var _ sessionrepo.AccessReader = (*Repository)(nil)
 
 func NewAccessReader(db *gorm.DB) sessionrepo.AccessReader {
 	return &Repository{db: db}
+}
+
+func (repository *Repository) available(ctx context.Context) bool {
+	return utils.IsNotNull(ctx) && utils.IsNotNull(repository) && utils.IsNotNull(repository.db)
 }

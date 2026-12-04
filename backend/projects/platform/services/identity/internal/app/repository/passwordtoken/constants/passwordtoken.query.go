@@ -13,12 +13,12 @@ const (
 	Inspect             = "token_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > ?"
 	ReserveSetupAttempt = `
     UPDATE identity.password_tokens SET attempts = attempts + 1
-    WHERE token_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > ? AND attempts < 2
+    WHERE token_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > ? AND attempts < ?
   `
 	Invalidate          = "account_id = ? AND purpose = ? AND used_at IS NULL"
 	ReserveResetAttempt = `
 		UPDATE identity.password_tokens SET attempts = attempts + 1
 		WHERE token_hash = ? AND purpose = ? AND used_at IS NULL
-		  AND expires_at > ? AND attempts < 2 AND account_version IS NOT NULL
+		  AND expires_at > ? AND attempts < ? AND account_version IS NOT NULL
 	`
 )

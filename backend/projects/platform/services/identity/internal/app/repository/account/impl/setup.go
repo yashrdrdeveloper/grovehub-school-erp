@@ -24,7 +24,7 @@ func NewSetupWriter(db *gorm.DB) account.SetupWriter {
 }
 
 func (writer *SetupWriter) ActivateSetup(ctx context.Context, tenantID string, accountID string, version int64, at time.Time) error {
-	if writer.db == nil || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(accountID) || version < 1 || at.IsZero() {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(accountID) || version < 1 || at.IsZero() {
 		return account.ErrConflict
 	}
 	result := coredatabase.TransactionDB(ctx, writer.db).Exec(constants.ChangeStatus, entity.Active, at, tenantID, accountID, version, entity.PendingSetup)

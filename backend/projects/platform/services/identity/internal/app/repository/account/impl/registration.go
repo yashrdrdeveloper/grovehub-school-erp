@@ -22,7 +22,7 @@ func NewRegistrationWriter(db *gorm.DB) repo.RegistrationWriter {
 }
 
 func (writer *RegistrationWriter) FindRegistration(ctx context.Context, tenantID string, actorID string, key string) (repo.RegistrationReceipt, error) {
-	if utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(actorID) || utils.IsEmpty(key) {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(actorID) || utils.IsEmpty(key) {
 		return repo.RegistrationReceipt{}, repo.ErrConflict
 	}
 	var receipt repo.RegistrationReceipt
@@ -37,7 +37,7 @@ func (writer *RegistrationWriter) FindRegistration(ctx context.Context, tenantID
 }
 
 func (writer *RegistrationWriter) CreatePending(ctx context.Context, registration repo.Registration) error {
-	if utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(registration.TenantID) {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(registration.TenantID) {
 		return repo.ErrConflict
 	}
 	db := coredatabase.TransactionDB(ctx, writer.db)

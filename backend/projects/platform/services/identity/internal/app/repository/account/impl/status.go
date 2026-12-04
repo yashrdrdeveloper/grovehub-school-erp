@@ -32,7 +32,7 @@ func (writer *StatusWriter) ChangeStatus(ctx context.Context, request account.St
 	if request.Version < 1 || request.UpdatedAt.IsZero() || !validStatusChange(request.Before, request.After) {
 		return account.ErrConflict
 	}
-	if utils.IsNull(writer.db) {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) {
 		return coredatabase.ErrMissingDatabase
 	}
 	result := coredatabase.TransactionDB(ctx, writer.db).Exec(constants.ChangeStatus, request.After, request.UpdatedAt, request.TenantID, id.String(), request.Version, request.Before)

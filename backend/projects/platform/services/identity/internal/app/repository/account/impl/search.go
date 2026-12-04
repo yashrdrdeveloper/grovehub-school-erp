@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
+	coredatabase "grovehub/libs/core/database"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
@@ -16,6 +17,10 @@ import (
 
 // Search requires a tenant predicate before invoking the trusted search configuration.
 func (repository *Repository) Search(ctx context.Context, tenantID string, query coresearch.Query[string]) (coresearch.QueryResult[entity.Account], error) {
+	if !repository.available(ctx) {
+		return coresearch.QueryResult[entity.Account]{}, coredatabase.ErrMissingDatabase
+	}
+
 	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return coresearch.QueryResult[entity.Account]{}, errors.New("account search requires tenant scope")
 	}

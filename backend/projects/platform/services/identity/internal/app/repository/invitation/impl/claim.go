@@ -12,6 +12,10 @@ import (
 )
 
 func (repository *Repository) Claim(ctx context.Context, now time.Time) (entity.Invitation, bool, error) {
+	if !repository.available(ctx) {
+		return entity.Invitation{}, false, coredatabase.ErrMissingDatabase
+	}
+
 	var invitation entity.Invitation
 	err := coredatabase.RunTransaction(ctx, repository.db, func(tx context.Context) error {
 		result := coredatabase.TransactionDB(tx, repository.db).Raw(queries.Claim, now.Add(45*time.Second), now, now).Scan(&invitation)
@@ -29,6 +33,10 @@ func (repository *Repository) Claim(ctx context.Context, now time.Time) (entity.
 
 // LockClaim fences a worker whose lease expired while waiting for tenant authority.
 func (repository *Repository) LockClaim(ctx context.Context, invitation entity.Invitation, now time.Time) (bool, error) {
+	if !repository.available(ctx) {
+		return false, coredatabase.ErrMissingDatabase
+	}
+
 	if !coredatabase.TransactionActive(ctx) {
 		return false, coredatabase.ErrMissingDatabase
 	}

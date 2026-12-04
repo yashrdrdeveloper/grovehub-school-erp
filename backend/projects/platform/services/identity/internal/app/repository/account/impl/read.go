@@ -8,12 +8,17 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/account/constants"
 )
 
 func (repository *Repository) find(ctx context.Context, field string, value any) (entity.Account, error) {
+	if !repository.available(ctx) {
+		return entity.Account{}, coredatabase.ErrMissingDatabase
+	}
+
 	var account entity.Account
 	err := repository.projection(ctx).Where(field+constants.EqualityPredicate, value).Take(&account).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {

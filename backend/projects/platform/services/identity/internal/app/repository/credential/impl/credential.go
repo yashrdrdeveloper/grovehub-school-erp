@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	credentialrepo "grovehub/services/identity/internal/app/repository/credential"
 	queries "grovehub/services/identity/internal/app/repository/credential/constants"
@@ -23,6 +24,10 @@ func New(db *gorm.DB) credentialrepo.Repository {
 }
 
 func (repository *Repository) Find(ctx context.Context, accountID string) (entity.PasswordCredential, error) {
+	if !repository.available(ctx) {
+		return entity.PasswordCredential{}, coredatabase.ErrMissingDatabase
+	}
+
 	var credential entity.PasswordCredential
 	err := coredatabase.TransactionDB(ctx, repository.db).
 		Where(queries.Find, accountID).
@@ -34,10 +39,18 @@ func (repository *Repository) Find(ctx context.Context, accountID string) (entit
 }
 
 func (repository *Repository) Create(ctx context.Context, credential entity.PasswordCredential) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	return coredatabase.TransactionDB(ctx, repository.db).Create(&credential).Error
 }
 
 func (repository *Repository) Update(ctx context.Context, credential entity.PasswordCredential) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	result := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.PasswordCredential{}).
 		Where(queries.Update, credential.AccountID, credential.Version-1).
@@ -54,4 +67,8 @@ func (repository *Repository) Update(ctx context.Context, credential entity.Pass
 		return errors.New("credential version conflict")
 	}
 	return nil
+}
+
+func (repository *Repository) available(ctx context.Context) bool {
+	return utils.IsNotNull(ctx) && utils.IsNotNull(repository) && utils.IsNotNull(repository.db)
 }

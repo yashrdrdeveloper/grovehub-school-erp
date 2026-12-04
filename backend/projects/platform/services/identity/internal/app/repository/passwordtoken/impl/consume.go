@@ -12,6 +12,10 @@ import (
 )
 
 func (repository *Repository) Consume(ctx context.Context, hash string, purpose entity.TokenPurpose, now time.Time) (string, error) {
+	if !repository.available(ctx) {
+		return "", coredatabase.ErrMissingDatabase
+	}
+
 	var result struct {
 		AccountID string `gorm:"column:account_id"`
 	}

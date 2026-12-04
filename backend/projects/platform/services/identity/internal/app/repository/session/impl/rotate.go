@@ -11,6 +11,10 @@ import (
 )
 
 func (repository *Repository) Rotate(ctx context.Context, session entity.Session, previousRefreshDigest string) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	result := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
 		Where(queries.Rotate, session.SessionID, previousRefreshDigest, time.Now().UTC()).

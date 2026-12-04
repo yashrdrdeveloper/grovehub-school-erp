@@ -4,6 +4,9 @@ import (
 	"context"
 	"time"
 
+	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
@@ -12,7 +15,11 @@ import (
 // ReserveSetupAttempt commits outside the setup unit of work. A failed password
 // update must not roll back this counter, or retries would be unlimited.
 func (repository *Repository) ReserveSetupAttempt(ctx context.Context, hash string, now time.Time) error {
-	result := repository.db.WithContext(ctx).Exec(queries.ReserveSetupAttempt, hash, entity.SetupGrant, now)
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
+	result := repository.db.WithContext(ctx).Exec(queries.ReserveSetupAttempt, hash, entity.SetupGrant, now, authconstants.MaxProofAttempts)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -25,7 +32,11 @@ func (repository *Repository) ReserveSetupAttempt(ctx context.Context, hash stri
 // ReserveResetAttempt persists the attempt before the credential transaction.
 // Failed password replacement must not restore the attempt budget.
 func (repository *Repository) ReserveResetAttempt(ctx context.Context, hash string, now time.Time) error {
-	result := repository.db.WithContext(ctx).Exec(queries.ReserveResetAttempt, hash, entity.ResetGrant, now)
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
+	result := repository.db.WithContext(ctx).Exec(queries.ReserveResetAttempt, hash, entity.ResetGrant, now, authconstants.MaxProofAttempts)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -36,10 +47,10 @@ func (repository *Repository) ReserveResetAttempt(ctx context.Context, hash stri
 	if err != nil {
 		return err
 	}
-	if proof.AccountVersion == nil {
+	if utils.IsNull(proof.AccountVersion) {
 		return tokenrepo.ErrInvalidToken
 	}
-	if proof.Attempts >= 2 {
+	if proof.Attempts >= authconstants.MaxProofAttempts {
 		return tokenrepo.ErrResetAttemptsExceeded
 	}
 	return tokenrepo.ErrInvalidToken

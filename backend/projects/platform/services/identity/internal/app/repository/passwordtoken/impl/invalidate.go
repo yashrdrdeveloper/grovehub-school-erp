@@ -10,6 +10,10 @@ import (
 )
 
 func (repository *Repository) Invalidate(ctx context.Context, accountID string, purpose entity.TokenPurpose) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	return coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.PasswordToken{}).
 		Where(queries.Invalidate, accountID, purpose).

@@ -21,7 +21,7 @@ func NewDeliveryReader(db *gorm.DB) invitation.DeliveryReader {
 
 func (r *deliveryReader) ListDeliveryPage(ctx context.Context, tenantID, after string, limit int) ([]invitation.Delivery, error) {
 	id, err := uuid.Parse(after)
-	if r.db == nil || utils.IsEmpty(tenantID) || err != nil || utils.IsNotEqual(id.String(), after) || limit < 1 || limit > 500 {
+	if utils.IsNull(ctx) || utils.IsNull(r) || utils.IsNull(r.db) || utils.IsEmpty(tenantID) || err != nil || utils.IsNotEqual(id.String(), after) || limit < 1 || limit > 500 {
 		return nil, errors.New("invalid invitation delivery page")
 	}
 	rows := make([]invitation.Delivery, 0)

@@ -17,6 +17,10 @@ import (
 // LockActive validates the exact session and keeps its row locked until the
 // caller's credential transaction completes. It must not run outside a transaction.
 func (repository *Repository) LockActive(ctx context.Context, accountID string, sessionID string, now time.Time) (entity.Session, error) {
+	if !repository.available(ctx) {
+		return entity.Session{}, coredatabase.ErrMissingDatabase
+	}
+
 	if !coredatabase.TransactionActive(ctx) {
 		return entity.Session{}, coredatabase.ErrMissingDatabase
 	}

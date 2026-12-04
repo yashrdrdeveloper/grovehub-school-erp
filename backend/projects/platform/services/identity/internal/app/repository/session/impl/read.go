@@ -16,6 +16,10 @@ import (
 )
 
 func (repository *Repository) FindAccess(ctx context.Context, digest string, now time.Time) (entity.Session, error) {
+	if !repository.available(ctx) {
+		return entity.Session{}, coredatabase.ErrMissingDatabase
+	}
+
 	var session entity.Session
 	err := coredatabase.TransactionDB(ctx, repository.db).
 		Where(queries.FindAccess, digest, now).
@@ -27,6 +31,10 @@ func (repository *Repository) FindAccess(ctx context.Context, digest string, now
 }
 
 func (repository *Repository) FindRefresh(ctx context.Context, digest string, now time.Time) (entity.Session, error) {
+	if !repository.available(ctx) {
+		return entity.Session{}, coredatabase.ErrMissingDatabase
+	}
+
 	var session entity.Session
 	err := coredatabase.TransactionDB(ctx, repository.db).
 		Where(queries.FindRefresh, digest, now).
@@ -38,6 +46,10 @@ func (repository *Repository) FindRefresh(ctx context.Context, digest string, no
 }
 
 func (repository *Repository) List(ctx context.Context, accountID string) ([]entity.Session, error) {
+	if !repository.available(ctx) {
+		return nil, coredatabase.ErrMissingDatabase
+	}
+
 	var sessions []entity.Session
 	query := coredatabase.TransactionDB(ctx, repository.db).
 		Where(queries.ListActive, accountID, time.Now().UTC())
@@ -57,6 +69,10 @@ func (repository *Repository) List(ctx context.Context, accountID string) ([]ent
 
 // FindDelegated validates the referenced session without exposing session secrets.
 func (repository *Repository) FindDelegated(ctx context.Context, sessionID string, now time.Time) (entity.Session, error) {
+	if !repository.available(ctx) {
+		return entity.Session{}, coredatabase.ErrMissingDatabase
+	}
+
 	var session entity.Session
 	err := coredatabase.TransactionDB(ctx, repository.db).
 		Where(queries.FindDelegated, sessionID, now, now).

@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 
+	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -10,6 +11,10 @@ import (
 )
 
 func (repository *Repository) Create(ctx context.Context, account entity.Account) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	if err := checkOwner(ctx, account.TenantID); err != nil {
 		return err
 	}
@@ -21,6 +26,10 @@ func (repository *Repository) Create(ctx context.Context, account entity.Account
 }
 
 func (repository *Repository) Update(ctx context.Context, account entity.Account) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	if err := checkOwner(ctx, account.TenantID); err != nil {
 		return err
 	}

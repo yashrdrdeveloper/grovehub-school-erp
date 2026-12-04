@@ -11,6 +11,10 @@ import (
 )
 
 func (repository *Repository) Reauthenticate(ctx context.Context, sessionID string, when time.Time) error {
+	if !repository.available(ctx) {
+		return coredatabase.ErrMissingDatabase
+	}
+
 	result := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
 		Where(queries.Reauthenticate, sessionID).

@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/invitation"
 	queries "grovehub/services/identity/internal/app/repository/invitation/constants"
 )
@@ -22,7 +23,7 @@ func NewCooldownReader(db *gorm.DB) invitation.CooldownReader {
 }
 
 func (reader *CooldownReader) RecentSetup(ctx context.Context, accountID string, since time.Time) (bool, error) {
-	if reader.db == nil || !coredatabase.TransactionActive(ctx) {
+	if utils.IsNull(ctx) || utils.IsNull(reader) || utils.IsNull(reader.db) || !coredatabase.TransactionActive(ctx) {
 		return false, coredatabase.ErrMissingDatabase
 	}
 	var row struct{ Recent bool }

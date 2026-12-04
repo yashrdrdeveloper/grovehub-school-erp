@@ -2,11 +2,11 @@ package impl
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"time"
 
-	"encoding/json"
 	"github.com/google/uuid"
 
 	coredatabase "grovehub/libs/core/database"
@@ -31,13 +31,13 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 	}
 	// A legacy orphan or tenantless record has no safe tenant visibility.
 	// Do not block suppression of an obsolete job or assign a fabricated tenant.
-	if owner.TenantID == nil || utils.IsEmpty(*owner.TenantID) {
+	if utils.IsNull(owner.TenantID) || utils.IsEmpty(*owner.TenantID) {
 		if utils.IsEqual(operation, eventconstants.Queued) {
 			return errors.New("invitation audit requires tenant scope")
 		}
 		return nil
 	}
-	if repository.audit == nil {
+	if utils.IsNull(repository.audit) {
 		return errors.New("invitation audit producer unavailable")
 	}
 	ctx, err := execution.AccountOperation(ctx, owner.TenantID, executionconstants.InvitationAudit)
