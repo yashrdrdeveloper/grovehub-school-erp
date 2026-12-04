@@ -6,9 +6,11 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/services/account/operations/search/flows"
 	strategies "grovehub/services/identity/internal/app/services/account/operations/search/strategies"
+	"grovehub/services/identity/internal/app/services/authorization"
 )
 
 // Operation is the stable Account Search contract.
@@ -28,6 +30,9 @@ func New(strategy strategies.SearchStrategy) Operation {
 
 // @ChainOfResponsibility
 func (operation *SearchOperation) Execute(ctx context.Context, request coresearch.Request) (coresearch.Result[accountdto.Account], error) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.strategy) {
+		return coresearch.Result[accountdto.Account]{}, authorization.ErrUnavailable
+	}
 	result, _, err := corepipeline.RunService(ctx, &flows.Search{Request: request},
 		operation.strategy.Prepare,
 		operation.strategy.Query,

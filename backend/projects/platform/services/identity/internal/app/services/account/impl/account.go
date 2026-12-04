@@ -26,14 +26,14 @@ func New(getOperation get.Operation, searchOperation search.Operation) account.R
 }
 
 func (service *Service) Search(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Account], error) {
-	if utils.IsNull(service.search) {
+	if utils.IsNull(service) || utils.IsNull(service.search) {
 		return coresearch.Result[dto.Account]{}, authorization.ErrUnavailable
 	}
 	return service.search.Execute(ctx, request)
 }
 
 func (service *Service) Get(ctx context.Context, id string) (dto.Account, error) {
-	if utils.IsNull(service.get) {
+	if utils.IsNull(service) || utils.IsNull(service.get) {
 		return dto.Account{}, authorization.ErrUnavailable
 	}
 	return service.get.Execute(ctx, id)

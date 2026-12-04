@@ -48,8 +48,8 @@ import (
 	accountservice "grovehub/services/identity/internal/app/services/account/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
+	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
-	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
@@ -195,7 +195,10 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(suppressed.SentAt).To(BeNil())
 
 	setup := setupimpl.NewNormalized(accounts, accountimpl.NewSetupWriter(db), tokens, credentials, locker, readiness, assignments, snapshots, accountproducer.New(store))
-	onboarding := accountservice.NewOnboarding(nil, cutover.New(lookup), nil, nil, setup, proofs, nil)
+	onboarding := accountservice.NewService(accountservice.Operations{
+		Setup:       setupimpl.NewGuarded(setup, proofs),
+		SetupStatus: setupstatusimpl.New(proofs),
+	})
 	status, err := onboarding.SetupStatus(ctx, grant.Secret)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(status.Verified).To(BeTrue())
@@ -211,7 +214,10 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	storedGrant, err := tokens.Inspect(ctx, hash, entity.SetupGrant, time.Now().UTC())
 	Expect(err).NotTo(HaveOccurred())
 	Expect(storedGrant.Attempts).To(BeZero())
-	disabled := accountservice.NewOnboarding(nil, cutover.New(nil), nil, nil, setup, disabledProofs, nil)
+	disabled := accountservice.NewService(accountservice.Operations{
+		Setup:       setupimpl.NewGuarded(setup, disabledProofs),
+		SetupStatus: setupstatusimpl.New(disabledProofs),
+	})
 	_, err = disabled.SetupStatus(ctx, grant.Secret)
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	_, err = disabled.Setup(ctx, grant.Secret, accountdto.Setup{Password: "Test-setup-password-123"})

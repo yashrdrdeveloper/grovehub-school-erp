@@ -21,6 +21,7 @@ import (
 	searchimpl "grovehub/services/identity/internal/app/services/account/operations/search/strategies/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
+	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
 	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	"grovehub/services/identity/internal/app/services/accountrole"
 	accountroleimpl "grovehub/services/identity/internal/app/services/accountrole/impl"
@@ -83,11 +84,16 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	readiness := repositories.readiness
 	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 	approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
-	accounts := accountimpl.NewOnboarding(reads, gate,
-		registerimpl.New(repositories.registration, b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),
-		resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, repositories.cooldown),
-		setupimpl.NewNormalized(reader, repositories.setup, repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs,
-		updateimpl.NewNormalized(reader, repositories.metadata, repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, accountMapper, accountValidator, accountmetadataevent.New(b.audit)))
+	accounts := accountimpl.NewService(accountimpl.Operations{
+		Reader:       reads,
+		Policy:       policy,
+		Gate:         gate,
+		Registration: registerimpl.New(repositories.registration, b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),
+		Resend:       resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, repositories.cooldown),
+		Setup:        setupimpl.NewGuarded(setupimpl.NewNormalized(reader, repositories.setup, repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs),
+		SetupStatus:  setupstatusimpl.New(proofs),
+		Update:       updateimpl.NewNormalized(reader, repositories.metadata, repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, accountMapper, accountValidator, accountmetadataevent.New(b.audit)),
+	})
 	authentication, err := authbootstrap.New(authbootstrap.Dependencies{
 		Accounts:    repositories.accounts,
 		Tokens:      repositories.tokens,
@@ -121,7 +127,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		accountRoles:      accountroleimpl.New(repositories.accountRoles, authorizer),
 		approvalReads:     approvalreadimpl.New(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),
 		approvalMutations: approvalMutations,
-		account:           accountimpl.NewGuarded(accounts, policy), auth: authentication, worker: worker,
+		account:           accounts, auth: authentication, worker: worker,
 		policy: policy, catalog: catalog.New(repositories.catalog, policy),
 		authorization: authorizer, registry: registryimpl.New(repositories.registry),
 		roles: rolebootstrap.New(rolebootstrap.Dependencies{

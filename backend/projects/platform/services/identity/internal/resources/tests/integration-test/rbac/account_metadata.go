@@ -38,6 +38,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
+	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )
@@ -74,7 +75,14 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	Expect(err).NotTo(HaveOccurred())
 	Expect(preserved).To(Equal(before))
 
-	service := accountservice.NewOnboarding(nil, cutover.New(testTenantLookup(tenant)), nil, nil, nil, nil, operation)
+	lookup := testTenantLookup(tenant)
+	requesterCtx = schoolgateway.WithTenantStateLookup(requesterCtx, lookup)
+	gate := cutover.New(lookup)
+	service := accountservice.NewService(accountservice.Operations{
+		Policy: routepolicy.NewWithExecution(authorizer, gate, schoolgateway.ActiveTenantCheck(lookup)),
+		Gate:   gate,
+		Update: operation,
+	})
 	api := controller.New(service, nil, nil)
 	httpUpdate := func(body string) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(http.MethodPatch, "/identity/protected/accounts/"+target, strings.NewReader(body)).WithContext(requesterCtx)

@@ -7,6 +7,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/account"
@@ -44,10 +45,10 @@ func NewNormalized(accounts repo.Reader, writer repo.SetupWriter, tokens tokens.
 }
 
 func (operation *Normalized) Execute(ctx context.Context, grant string, input dto.Setup) (dto.SetupResult, error) {
-	if utils.IsNull(operation.accounts) || utils.IsNull(operation.writer) || utils.IsNull(operation.tokens) || utils.IsNull(operation.credentials) || utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.events) || utils.IsNull(operation.assignments) || utils.IsNull(operation.snapshots) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.accounts) || utils.IsNull(operation.writer) || utils.IsNull(operation.tokens) || utils.IsNull(operation.credentials) || utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.events) || utils.IsNull(operation.assignments) || utils.IsNull(operation.snapshots) {
 		return dto.SetupResult{}, authorization.ErrUnavailable
 	}
-	digest, err := secrets.Digest(grant, 32)
+	digest, err := secrets.Digest(grant, authconstants.ProofSecretBytes)
 	if err != nil {
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}

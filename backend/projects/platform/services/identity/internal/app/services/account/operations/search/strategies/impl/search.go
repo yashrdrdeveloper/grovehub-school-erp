@@ -7,6 +7,7 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/searchfield"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
@@ -14,10 +15,12 @@ import (
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/account/operations/search/flows"
 	strategies "grovehub/services/identity/internal/app/services/account/operations/search/strategies"
+	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	validator "grovehub/services/identity/internal/app/validators/account"
 )
 
+// @Strategy
 type Search struct {
 	accounts  accountrepo.Reader
 	mapper    mapper.Mapper
@@ -31,6 +34,10 @@ func New(accounts accountrepo.Reader, accountMapper mapper.Mapper, accountValida
 }
 
 func (strategy *Search) Prepare(ctx context.Context, state *flows.Search) corepipeline.Outcome[coresearch.Result[accountdto.Account]] {
+	if utils.IsNull(ctx) || utils.IsNull(strategy) || utils.IsNull(state) || utils.IsNull(strategy.validator) {
+		return corepipeline.Fail[coresearch.Result[accountdto.Account]](authorization.ErrUnavailable)
+	}
+
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {
 		return corepipeline.Fail[coresearch.Result[accountdto.Account]](err)
@@ -45,6 +52,10 @@ func (strategy *Search) Prepare(ctx context.Context, state *flows.Search) corepi
 }
 
 func (strategy *Search) Query(ctx context.Context, state *flows.Search) corepipeline.Outcome[coresearch.Result[accountdto.Account]] {
+	if utils.IsNull(ctx) || utils.IsNull(strategy) || utils.IsNull(state) || utils.IsNull(strategy.accounts) {
+		return corepipeline.Fail[coresearch.Result[accountdto.Account]](authorization.ErrUnavailable)
+	}
+
 	result, err := strategy.accounts.Search(ctx, state.TenantID, state.Query)
 	if err != nil {
 		return corepipeline.Fail[coresearch.Result[accountdto.Account]](err)
@@ -54,6 +65,10 @@ func (strategy *Search) Query(ctx context.Context, state *flows.Search) corepipe
 }
 
 func (strategy *Search) Hydrate(ctx context.Context, state *flows.Search) corepipeline.Outcome[coresearch.Result[accountdto.Account]] {
+	if utils.IsNull(ctx) || utils.IsNull(strategy) || utils.IsNull(state) || utils.IsNull(strategy.mapper) {
+		return corepipeline.Fail[coresearch.Result[accountdto.Account]](authorization.ErrUnavailable)
+	}
+
 	result := coresearch.Result[accountdto.Account]{Items: make([]accountdto.Account, 0, len(state.Accounts.Items))}
 	for _, account := range state.Accounts.Items {
 		result.Items = append(result.Items, strategy.mapper.ToResponse(account))

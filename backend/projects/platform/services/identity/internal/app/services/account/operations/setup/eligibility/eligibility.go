@@ -15,7 +15,7 @@ import (
 // Require validates the normalized role set in a tenant authority transaction.
 // The prospective status is used only for pure evaluation, never as a principal.
 func Require(ctx context.Context, account entity.Account, assignments accountrole.Repository, snapshots authrepo.Repository) error {
-	if account.TenantID == nil || *account.TenantID == "" || account.Status != entity.PendingSetup || utils.IsNull(assignments) || utils.IsNull(snapshots) {
+	if utils.IsNull(ctx) || utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) || utils.IsNotEqual(account.Status, entity.PendingSetup) || utils.IsNull(assignments) || utils.IsNull(snapshots) {
 		return accountrole.ErrIneligible
 	}
 	tenant := *account.TenantID
@@ -23,7 +23,7 @@ func Require(ctx context.Context, account entity.Account, assignments accountrol
 	if err != nil {
 		return err
 	}
-	if assignment.AccountID != account.AccountID || assignment.Version != account.Version || assignment.Status != entity.PendingSetup || assignment.PrimaryRoleID == "" {
+	if assignment.AccountID != account.AccountID || assignment.Version != account.Version || assignment.Status != entity.PendingSetup || utils.IsEmpty(assignment.PrimaryRoleID) {
 		return accountrole.ErrIneligible
 	}
 	ids := append([]string{assignment.PrimaryRoleID}, assignment.SecondaryRoleIDs...)
@@ -37,7 +37,7 @@ func Require(ctx context.Context, account entity.Account, assignments accountrol
 	snapshot.Status = entity.Active
 	seen := make(map[string]bool, len(ids))
 	for _, role := range snapshot.Roles {
-		if !role.Active || role.TenantID != tenant || seen[role.RoleID] || !slices.Contains(ids, role.RoleID) || len(role.Permissions) == 0 {
+		if !role.Active || role.TenantID != tenant || seen[role.RoleID] || !slices.Contains(ids, role.RoleID) || utils.IsEmpty(role.Permissions) {
 			return accountrole.ErrIneligible
 		}
 		seen[role.RoleID] = true

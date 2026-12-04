@@ -45,7 +45,7 @@ func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker
 
 func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.TokenPurpose, operation func(context.Context, entity.PasswordToken) error) error {
 	if utils.IsNull(ctx) || ctx.Err() != nil || utils.IsNull(guard) || utils.IsNull(guard.accounts) || utils.IsNull(guard.tokens) ||
-		utils.IsNull(guard.locker) || utils.IsNull(guard.readiness) || utils.IsNull(guard.assignments) || utils.IsNull(guard.snapshots) || operation == nil ||
+		utils.IsNull(guard.locker) || utils.IsNull(guard.readiness) || utils.IsNull(guard.assignments) || utils.IsNull(guard.snapshots) || utils.IsNull(operation) ||
 		(purpose != entity.AccountSetup && purpose != entity.SetupGrant) {
 		return tokens.ErrInvalidToken
 	}
@@ -57,11 +57,11 @@ func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.
 	// The initial read identifies the lock only. It does not authorize or
 	// consume the proof. All eligibility is rechecked inside the lock.
 	initial, err := guard.tokens.Inspect(ctx, digest, purpose, time.Now().UTC())
-	if err != nil || initial.AccountVersion == nil {
+	if err != nil || utils.IsNull(initial.AccountVersion) {
 		return tokens.ErrInvalidToken
 	}
 	account, err := guard.accounts.FindByID(ctx, initial.AccountID)
-	if err != nil || account.AccountID != initial.AccountID || account.TenantID == nil {
+	if err != nil || account.AccountID != initial.AccountID || utils.IsNull(account.TenantID) {
 		return tokens.ErrInvalidToken
 	}
 	tenant := *account.TenantID
@@ -70,11 +70,11 @@ func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.
 	}
 	return guard.locker.Run(ctx, tenant, func(tx context.Context) error {
 		proof, err := guard.tokens.Inspect(tx, digest, purpose, time.Now().UTC())
-		if err != nil || proof.AccountID != initial.AccountID || proof.AccountVersion == nil {
+		if err != nil || proof.AccountID != initial.AccountID || utils.IsNull(proof.AccountVersion) {
 			return tokens.ErrInvalidToken
 		}
 		account, err := guard.accounts.FindByID(tx, proof.AccountID)
-		if err != nil || account.AccountID != proof.AccountID || account.TenantID == nil ||
+		if err != nil || account.AccountID != proof.AccountID || utils.IsNull(account.TenantID) ||
 			*account.TenantID != tenant || account.Version != *proof.AccountVersion {
 			return tokens.ErrInvalidToken
 		}
@@ -95,7 +95,7 @@ func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.
 }
 
 func (guard *ProofGuard) ownsTenant(ctx context.Context, tenant string) bool {
-	if tenant == "" {
+	if utils.IsEmpty(tenant) {
 		return false
 	}
 	execution, ok := scope.From(ctx)
@@ -112,7 +112,7 @@ func (guard *ProofGuard) ownsTenant(ctx context.Context, tenant string) bool {
 		state, err := session.ResolveTenantState(ctx, tenant)
 		return err == nil && state.Active
 	case scope.Tenant:
-		return execution.Target.TenantID == tenant
+		return utils.IsEqual(execution.Target.TenantID, tenant)
 	default:
 		return false
 	}

@@ -25,10 +25,16 @@ func (r *readOperations) Search(context.Context, coresearch.Request) (coresearch
 	return coresearch.Result[dto.Account]{}, nil
 }
 
+type readPolicy struct{}
+
+func (readPolicy) Authorize(context.Context, string) error {
+	return nil
+}
+
 func TestNormalizedAccountComposition(t *testing.T) {
 	ctx := context.Background()
 	reader := &readOperations{}
-	service := impl.NewOnboarding(reader, nil, nil, nil, nil, nil, nil)
+	service := impl.NewService(impl.Operations{Reader: reader, Policy: readPolicy{}})
 	if _, err := service.Get(ctx, "account"); err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +49,7 @@ func TestNormalizedAccountComposition(t *testing.T) {
 			t.Fatalf("direct lifecycle operation accepted: %s", action)
 		}
 	}
-	missing := impl.NewOnboarding(nil, nil, nil, nil, nil, nil, nil)
+	missing := impl.NewService(impl.Operations{Policy: readPolicy{}})
 	if _, err := missing.Get(ctx, "account"); !errors.Is(err, authorization.ErrUnavailable) {
 		t.Fatal("missing reader accepted")
 	}
