@@ -18,7 +18,7 @@ func (repository *Repository) Reauthenticate(ctx context.Context, sessionID stri
 	result := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
 		Where(queries.Reauthenticate, sessionID).
-		Update("reauthenticated_at", when)
+		Update(queries.ColumnReauthenticatedAt, when)
 	if result.Error != nil {
 		return result.Error
 	}
