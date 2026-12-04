@@ -7,7 +7,10 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 )
 
-var ErrNotFound = errors.New("credential not found")
+var (
+	ErrNotFound        = errors.New("credential not found")
+	ErrVersionConflict = errors.New("credential version conflict")
+)
 
 // Repository persists password credentials. It never exposes hashes to DTOs.
 // @Repository entity=PasswordCredential
