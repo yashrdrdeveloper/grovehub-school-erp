@@ -28,11 +28,11 @@ func (repository *Repository) Revoke(ctx context.Context, accountID string, sess
 			query = query.Where(queries.RevokeGeneration, actor.SessionGeneration)
 		}
 	}
-	result := query.Update("revoked_at", time.Now().UTC())
+	result := query.Update(queries.ColumnRevokedAt, time.Now().UTC())
 	if result.Error != nil {
 		return result.Error
 	}
-	if result.RowsAffected != 1 {
+	if utils.IsNotEqual(result.RowsAffected, 1) {
 		return sessionrepo.ErrInvalidSession
 	}
 	return nil
@@ -46,6 +46,6 @@ func (repository *Repository) RevokeAll(ctx context.Context, accountID string) (
 	result := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
 		Where(queries.RevokeAll, accountID).
-		Update("revoked_at", time.Now().UTC())
+		Update(queries.ColumnRevokedAt, time.Now().UTC())
 	return result.RowsAffected, result.Error
 }
