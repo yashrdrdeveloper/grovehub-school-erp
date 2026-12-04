@@ -2,12 +2,13 @@ package impl
 
 import (
 	"context"
-
 	"encoding/json"
+
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/constants"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/helpers"
@@ -32,7 +33,7 @@ func (writer *Provisioner) Apply(ctx context.Context, manifest approvalpolicy.Ma
 	if err := helpers.Validate(manifest, operatorID, digest); err != nil {
 		return approvalpolicy.Receipt{}, err
 	}
-	if writer.db == nil || writer.readiness == nil || writer.administrators == nil {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || utils.IsNull(writer.readiness) || utils.IsNull(writer.administrators) {
 		return approvalpolicy.Receipt{}, coredatabase.ErrMissingDatabase
 	}
 	id, err := uuid.NewRandom()

@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/accountrole/constants"
@@ -40,14 +41,14 @@ type candidateRow struct {
 }
 
 func (repository *Repository) Find(ctx context.Context, tenantID string, accountID string) (accountrole.Assignment, error) {
-	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return accountrole.Assignment{}, accountrole.ErrScopeRequired
 	}
 	id, err := uuid.Parse(accountID)
 	if err != nil || id == uuid.Nil {
 		return accountrole.Assignment{}, accountrole.ErrNotFound
 	}
-	if repository.db == nil {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
 		return accountrole.Assignment{}, coredatabase.ErrMissingDatabase
 	}
 	var row assignmentRow
@@ -55,7 +56,7 @@ func (repository *Repository) Find(ctx context.Context, tenantID string, account
 	if result.Error != nil {
 		return accountrole.Assignment{}, result.Error
 	}
-	if result.RowsAffected != 1 {
+	if result.RowsAffected != 1 || utils.IsNotEqual(row.AccountID, id.String()) {
 		return accountrole.Assignment{}, accountrole.ErrNotFound
 	}
 	assignment := accountrole.Assignment{AccountID: row.AccountID, Status: row.Status, Version: row.Version, PrimaryRoleID: row.PrimaryRoleID}
@@ -66,13 +67,13 @@ func (repository *Repository) Find(ctx context.Context, tenantID string, account
 }
 
 func (repository *Repository) Candidates(ctx context.Context, tenantID string, roleIDs []string) ([]accountrole.Candidate, error) {
-	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return nil, accountrole.ErrScopeRequired
 	}
-	if repository.db == nil {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
 		return nil, coredatabase.ErrMissingDatabase
 	}
-	if len(roleIDs) == 0 {
+	if utils.IsEmpty(roleIDs) {
 		return []accountrole.Candidate{}, nil
 	}
 	var rows []candidateRow
@@ -80,7 +81,7 @@ func (repository *Repository) Candidates(ctx context.Context, tenantID string, r
 	if result.Error != nil {
 		return nil, result.Error
 	}
-	if len(rows) != len(roleIDs) {
+	if utils.IsNotEqual(len(rows), len(roleIDs)) {
 		return nil, accountrole.ErrNotFound
 	}
 	candidates := make([]accountrole.Candidate, 0, len(rows))

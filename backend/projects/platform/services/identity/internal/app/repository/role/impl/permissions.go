@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
 )
@@ -19,14 +20,14 @@ type permissionRow struct {
 }
 
 func (repository *Repository) Permissions(ctx context.Context, tenantID string, roleID string) (role.PermissionSet, error) {
-	if strings.TrimSpace(tenantID) == "" || strings.TrimSpace(tenantID) != tenantID {
+	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return role.PermissionSet{}, role.ErrScopeRequired
 	}
 	id, err := uuid.Parse(roleID)
 	if err != nil || id == uuid.Nil {
 		return role.PermissionSet{}, role.ErrNotFound
 	}
-	if repository.db == nil {
+	if !repository.available(ctx) {
 		return role.PermissionSet{}, coredatabase.ErrMissingDatabase
 	}
 	var row permissionRow
@@ -34,7 +35,7 @@ func (repository *Repository) Permissions(ctx context.Context, tenantID string, 
 	if result.Error != nil {
 		return role.PermissionSet{}, result.Error
 	}
-	if result.RowsAffected != 1 {
+	if result.RowsAffected != 1 || utils.IsNotEqual(row.RoleID, id.String()) {
 		return role.PermissionSet{}, role.ErrNotFound
 	}
 	set := role.PermissionSet{RoleID: row.RoleID, Version: row.Version}

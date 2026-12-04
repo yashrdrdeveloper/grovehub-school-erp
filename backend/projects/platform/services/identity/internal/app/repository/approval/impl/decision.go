@@ -23,10 +23,13 @@ func (repository *Repository) Advance(ctx context.Context, before entity.Approva
 	if !repository.available(ctx) || utils.IsNull(repository.recorder) || !coredatabase.TransactionActive(ctx) {
 		return producerimpl.ErrUnavailable
 	}
+	if utils.IsNotEqual(before.TenantID, next.TenantID) || utils.IsNotEqual(before.RequestID, next.RequestID) || next.Version != before.Version+1 {
+		return approval.ErrInvalid
+	}
 	operation := string(next.Status)
-	if before.Status == kind.Pending && (next.Status == kind.Pending || next.Status == kind.Approved) {
+	if utils.IsEqual(before.Status, kind.Pending) && (utils.IsEqual(next.Status, kind.Pending) || utils.IsEqual(next.Status, kind.Approved)) {
 		operation = string(kind.Approve)
-	} else if next.Status == kind.Rejected {
+	} else if utils.IsEqual(next.Status, kind.Rejected) {
 		operation = string(kind.Reject)
 	}
 	result := repository.dbFor(ctx).Exec(constants.Advance, next.Status, next.CurrentStep, next.Version, next.UpdatedAt, before.TenantID, before.RequestID, before.Version, before.Status, before.CurrentStep)

@@ -43,6 +43,8 @@ const (
 )
 
 const (
+	RequiredPolicyCount     = 4
+	MinEligibleReviewers    = 2
 	MaxSteps                = 20
 	MaxReasonLength         = 2000
 	MaxCommentLength        = 2000

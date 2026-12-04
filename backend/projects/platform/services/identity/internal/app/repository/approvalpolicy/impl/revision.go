@@ -3,6 +3,8 @@ package impl
 import (
 	"gorm.io/gorm"
 
+	"grovehub/libs/core/utils"
+	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
@@ -16,7 +18,7 @@ func requireRevision(db *gorm.DB, tenantID string, revision approvalpolicy.Activ
 	if result.Error != nil {
 		return result.Error
 	}
-	if result.RowsAffected != 1 || active != revision {
+	if result.RowsAffected != 1 || utils.IsNotEqual(active, revision) {
 		return approvalpolicy.ErrNotReady
 	}
 	policy := approval.Policy{PolicyID: active.PolicyID}
@@ -35,7 +37,7 @@ func requireRevision(db *gorm.DB, tenantID string, revision approvalpolicy.Activ
 		if err := db.Raw(constants.Eligible, tenantID, step.Permission, definition.Feature, definition.Feature, step.RoleID, step.RoleID).Scan(&count).Error; err != nil {
 			return err
 		}
-		if count < 2 {
+		if count < kind.MinEligibleReviewers {
 			return approvalpolicy.ErrNotReady
 		}
 	}

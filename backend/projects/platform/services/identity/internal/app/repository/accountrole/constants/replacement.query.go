@@ -13,3 +13,8 @@ const InsertAssignment = `INSERT INTO identity.account_roles
 
 const AdvanceAccountVersion = `UPDATE identity.accounts SET version = version + 1, updated_at = now()
 WHERE tenant_id = ? AND account_id = ? AND version = ? AND status IN ('ACTIVE', 'PENDING_SETUP')`
+
+const (
+	PrimaryAssignment   = "PRIMARY"
+	SecondaryAssignment = "SECONDARY"
+)

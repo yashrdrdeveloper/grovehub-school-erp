@@ -24,7 +24,7 @@ func (repository *Repository) UpdateMetadata(ctx context.Context, update role.Me
 	if update.Version < 1 {
 		return role.Detail{}, role.ErrVersionConflict
 	}
-	if repository.db == nil {
+	if !repository.available(ctx) {
 		return role.Detail{}, coredatabase.ErrMissingDatabase
 	}
 	var detail role.Detail

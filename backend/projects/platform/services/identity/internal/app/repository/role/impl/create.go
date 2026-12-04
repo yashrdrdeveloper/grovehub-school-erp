@@ -16,7 +16,7 @@ func (repository *Repository) CreateDraft(ctx context.Context, draft role.Draft)
 	if err != nil {
 		return role.Detail{}, err
 	}
-	if repository.db == nil {
+	if !repository.available(ctx) {
 		return role.Detail{}, coredatabase.ErrMissingDatabase
 	}
 	identifier, err := coreid.NewUUIDv7()

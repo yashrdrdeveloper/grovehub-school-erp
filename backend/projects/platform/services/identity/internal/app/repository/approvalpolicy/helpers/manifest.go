@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
@@ -19,13 +20,13 @@ func canonicalID(value string) bool {
 
 func Validate(manifest approvalpolicy.Manifest, operatorID string, digest string) error {
 	_, err := hex.DecodeString(digest)
-	if err != nil || len(digest) != 64 || strings.ToLower(digest) != digest || !canonicalID(operatorID) || !canonicalID(manifest.AuthorID) || manifest.TenantID == "" || strings.TrimSpace(manifest.TenantID) != manifest.TenantID || strings.ContainsRune(manifest.TenantID, 0) {
+	if err != nil || len(digest) != 64 || strings.ToLower(digest) != digest || !canonicalID(operatorID) || !canonicalID(manifest.AuthorID) || utils.IsEmpty(manifest.TenantID) || utils.IsNotEqual(strings.TrimSpace(manifest.TenantID), manifest.TenantID) || strings.ContainsRune(manifest.TenantID, 0) {
 		return approvalpolicy.ErrInvalid
 	}
-	if len(manifest.Policies) != 4 {
+	if len(manifest.Policies) != kind.RequiredPolicyCount {
 		return approvalpolicy.ErrInvalid
 	}
-	seen := make(map[kind.RequestType]bool, 4)
+	seen := make(map[kind.RequestType]bool, kind.RequiredPolicyCount)
 	for _, revision := range manifest.Policies {
 		switch revision.Type {
 		case kind.AccountLifecycleChange, kind.RoleLifecycleChange, kind.RolePermissionChange, kind.RoleAssignmentChange:
@@ -37,7 +38,7 @@ func Validate(manifest approvalpolicy.Manifest, operatorID string, digest string
 		}
 		seen[revision.Type] = true
 		for _, step := range revision.Steps {
-			if !permission.CanDelegateToTenant(step.Permission) || (step.RoleID != nil && !canonicalID(*step.RoleID)) {
+			if !permission.CanDelegateToTenant(step.Permission) || (utils.IsNotNull(step.RoleID) && !canonicalID(*step.RoleID)) {
 				return approvalpolicy.ErrInvalid
 			}
 		}

@@ -33,7 +33,7 @@ func (writer *Writer) Replace(ctx context.Context, request accountrole.Replaceme
 	if err != nil {
 		return accountrole.Assignment{}, err
 	}
-	if utils.IsNull(writer.db) {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) {
 		return accountrole.Assignment{}, coredatabase.ErrMissingDatabase
 	}
 	if utils.IsNull(writer.locker) || utils.IsNull(writer.reads) {
@@ -59,7 +59,7 @@ func (writer *Writer) Replace(ctx context.Context, request accountrole.Replaceme
 		if err := db.Raw(constants.LockCandidates, request.TenantID, ids).Scan(&lockedIDs).Error; err != nil {
 			return err
 		}
-		if len(lockedIDs) != len(ids) {
+		if utils.IsNotEqual(len(lockedIDs), len(ids)) {
 			return accountrole.ErrNotFound
 		}
 		candidates, err := writer.reads.Candidates(tx, request.TenantID, ids)
@@ -90,7 +90,7 @@ func (writer *Writer) Replace(ctx context.Context, request accountrole.Replaceme
 				}
 			}
 		}
-		if current.PrimaryRoleID == request.PrimaryRoleID && slices.Equal(current.SecondaryRoleIDs, request.SecondaryRoleIDs) {
+		if utils.IsEqual(current.PrimaryRoleID, request.PrimaryRoleID) && slices.Equal(current.SecondaryRoleIDs, request.SecondaryRoleIDs) {
 			assignment = current
 			return nil
 		}

@@ -2,9 +2,9 @@ package impl
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 
-	"encoding/json"
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
@@ -19,7 +19,7 @@ func (repository *Repository) Search(ctx context.Context, tenantID string, query
 	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return coresearch.QueryResult[role.Detail]{}, role.ErrScopeRequired
 	}
-	if repository.db == nil {
+	if !repository.available(ctx) {
 		return coresearch.QueryResult[role.Detail]{}, coredatabase.ErrMissingDatabase
 	}
 	db := coredatabase.TransactionDB(ctx, repository.db).Table(constants.SearchTable).Where(constants.SearchTenant, tenantID)
@@ -43,7 +43,7 @@ func (repository *Repository) Search(ctx context.Context, tenantID string, query
 	if err != nil {
 		return coresearch.QueryResult[role.Detail]{}, err
 	}
-	if legacyTotal != nil {
+	if utils.IsNotNull(legacyTotal) {
 		rows.TotalRecords = legacyTotal
 	}
 	result := coresearch.QueryResult[role.Detail]{Items: make([]role.Detail, 0, len(rows.Items)), HasNext: rows.HasNext, TotalRecords: rows.TotalRecords}

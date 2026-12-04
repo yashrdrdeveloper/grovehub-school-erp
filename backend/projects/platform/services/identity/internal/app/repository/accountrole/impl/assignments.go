@@ -11,11 +11,11 @@ func replaceAssignments(db *gorm.DB, request accountrole.Replacement) error {
 	if err := db.Exec(constants.DeleteAssignments, request.TenantID, request.AccountID).Error; err != nil {
 		return err
 	}
-	if err := db.Exec(constants.InsertAssignment, request.TenantID, request.AccountID, request.PrimaryRoleID, "PRIMARY", request.ActorID).Error; err != nil {
+	if err := db.Exec(constants.InsertAssignment, request.TenantID, request.AccountID, request.PrimaryRoleID, constants.PrimaryAssignment, request.ActorID).Error; err != nil {
 		return err
 	}
 	for _, id := range request.SecondaryRoleIDs {
-		if err := db.Exec(constants.InsertAssignment, request.TenantID, request.AccountID, id, "SECONDARY", request.ActorID).Error; err != nil {
+		if err := db.Exec(constants.InsertAssignment, request.TenantID, request.AccountID, id, constants.SecondaryAssignment, request.ActorID).Error; err != nil {
 			return err
 		}
 	}

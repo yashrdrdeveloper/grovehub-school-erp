@@ -2,9 +2,9 @@ package impl
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 
-	"encoding/json"
 	"github.com/google/uuid"
 
 	coredatabase "grovehub/libs/core/database"
@@ -21,7 +21,7 @@ func (repository *Repository) FindByID(ctx context.Context, tenantID string, rol
 	if err != nil || identifier == uuid.Nil {
 		return role.Detail{}, role.ErrNotFound
 	}
-	if repository.db == nil {
+	if !repository.available(ctx) {
 		return role.Detail{}, coredatabase.ErrMissingDatabase
 	}
 	var row detailRow
@@ -29,7 +29,7 @@ func (repository *Repository) FindByID(ctx context.Context, tenantID string, rol
 	if result.Error != nil {
 		return role.Detail{}, result.Error
 	}
-	if result.RowsAffected != 1 {
+	if result.RowsAffected != 1 || utils.IsNotEqual(row.RoleID, identifier.String()) || utils.IsNotEqual(row.TenantID, tenantID) {
 		return role.Detail{}, role.ErrNotFound
 	}
 	detail := role.Detail{Role: row.Role}

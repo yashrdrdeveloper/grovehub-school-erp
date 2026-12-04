@@ -31,7 +31,7 @@ func NewReadiness(db *gorm.DB, locker authority.Locker, provisioning rbacprovisi
 }
 
 func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
-	if reader.db == nil {
+	if utils.IsNull(ctx) || utils.IsNull(reader) || utils.IsNull(reader.db) {
 		return coredatabase.ErrMissingDatabase
 	}
 	if utils.IsNull(reader.locker) || utils.IsNull(reader.provisioning) || utils.IsNull(reader.administrators) {
@@ -60,7 +60,7 @@ func (reader *Readiness) requirePolicies(ctx context.Context, tenantID string) e
 		return result.Error
 	}
 	var receipt approvalpolicy.Receipt
-	if result.RowsAffected != 1 || json.Unmarshal([]byte(payload), &receipt) != nil || len(receipt.Policies) != 4 {
+	if result.RowsAffected != 1 || json.Unmarshal([]byte(payload), &receipt) != nil || len(receipt.Policies) != kind.RequiredPolicyCount {
 		return approvalpolicy.ErrNotReady
 	}
 	expected := map[kind.RequestType]bool{kind.AccountLifecycleChange: true, kind.RoleLifecycleChange: true, kind.RolePermissionChange: true, kind.RoleAssignmentChange: true}

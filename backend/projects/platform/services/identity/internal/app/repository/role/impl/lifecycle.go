@@ -31,7 +31,7 @@ func (writer *LifecycleWriter) Transition(ctx context.Context, request role.Tran
 	if err != nil {
 		return role.Detail{}, err
 	}
-	if utils.IsNull(writer.db) {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) {
 		return role.Detail{}, coredatabase.ErrMissingDatabase
 	}
 	if utils.IsNull(writer.locker) || utils.IsNull(writer.reads) {
@@ -48,10 +48,10 @@ func (writer *LifecycleWriter) Transition(ctx context.Context, request role.Tran
 		if result.RowsAffected != 1 {
 			return role.ErrNotFound
 		}
-		if locked.Version != request.Version {
+		if utils.IsNotEqual(locked.Version, request.Version) {
 			return role.ErrVersionConflict
 		}
-		if locked.Status == request.Status || (locked.Status != entity.RoleActive && locked.Status != entity.RoleInactive) {
+		if utils.IsEqual(locked.Status, request.Status) || (utils.IsNotEqual(locked.Status, entity.RoleActive) && utils.IsNotEqual(locked.Status, entity.RoleInactive)) {
 			return role.ErrInvalidTransition
 		}
 		var assigned int64
@@ -61,7 +61,7 @@ func (writer *LifecycleWriter) Transition(ctx context.Context, request role.Tran
 		if assigned != 0 {
 			return role.ErrAssigned
 		}
-		if request.Status == entity.RoleActive {
+		if utils.IsEqual(request.Status, entity.RoleActive) {
 			current, err := writer.reads.FindByID(tx, request.TenantID, request.RoleID)
 			if err != nil {
 				return err

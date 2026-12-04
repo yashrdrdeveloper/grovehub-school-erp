@@ -19,7 +19,10 @@ func (repository *Repository) FindByKey(ctx context.Context, tenantID string, re
 	if result.Error != nil {
 		return entity.ApprovalRequest{}, result.Error
 	}
-	if result.RowsAffected != 1 {
+	if result.RowsAffected != 1 || utils.IsNotEqual(request.TenantID, tenantID) {
+		return entity.ApprovalRequest{}, approval.ErrNotFound
+	}
+	if utils.IsNotEqual(request.RequesterID, requesterID) {
 		return entity.ApprovalRequest{}, approval.ErrNotFound
 	}
 	return request, nil
@@ -36,6 +39,9 @@ func (repository *Repository) Lock(ctx context.Context, tenantID string, request
 		return entity.ApprovalRequest{}, result.Error
 	}
 	if result.RowsAffected != 1 {
+		return entity.ApprovalRequest{}, approval.ErrNotFound
+	}
+	if utils.IsNotEqual(request.RequestID, requestID) {
 		return entity.ApprovalRequest{}, approval.ErrNotFound
 	}
 	return request, nil

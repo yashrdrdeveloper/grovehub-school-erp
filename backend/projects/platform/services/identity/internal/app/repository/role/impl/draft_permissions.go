@@ -38,7 +38,7 @@ func (writer *DraftWriter) ReplaceDraftPermissions(ctx context.Context, update r
 	if err != nil {
 		return role.PermissionSet{}, err
 	}
-	if utils.IsNull(writer.db) {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) {
 		return role.PermissionSet{}, coredatabase.ErrMissingDatabase
 	}
 	if utils.IsNull(writer.locker) || utils.IsNull(writer.reads) {
@@ -86,10 +86,10 @@ func checkDraft(db *gorm.DB, update role.DraftPermissionUpdate) error {
 	if result.RowsAffected != 1 {
 		return role.ErrNotFound
 	}
-	if locked.Version != update.Version {
+	if utils.IsNotEqual(locked.Version, update.Version) {
 		return role.ErrVersionConflict
 	}
-	if locked.Status != entity.RoleInactive {
+	if utils.IsNotEqual(locked.Status, entity.RoleInactive) {
 		return role.ErrLiveRole
 	}
 	var count int64

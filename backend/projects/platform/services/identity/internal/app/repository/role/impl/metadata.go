@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/role"
 )
 
@@ -20,7 +21,7 @@ func NewDraftInspector(db *gorm.DB) role.DraftInspector {
 }
 
 func (reader *DraftInspector) Require(ctx context.Context, tenantID string, roleID string, version int64) error {
-	if reader.db == nil || !coredatabase.TransactionActive(ctx) {
+	if utils.IsNull(ctx) || utils.IsNull(reader) || utils.IsNull(reader.db) || !coredatabase.TransactionActive(ctx) {
 		return coredatabase.ErrMissingDatabase
 	}
 	return checkDraft(coredatabase.TransactionDB(ctx, reader.db), role.DraftPermissionUpdate{TenantID: tenantID, RoleID: roleID, Version: version})

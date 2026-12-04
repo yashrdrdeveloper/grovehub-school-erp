@@ -16,6 +16,9 @@ func (repository *Repository) Insert(ctx context.Context, request entity.Approva
 	if !repository.available(ctx) || utils.IsNull(repository.recorder) || !coredatabase.TransactionActive(ctx) {
 		return producerimpl.ErrUnavailable
 	}
+	if utils.IsEmpty(request.TenantID) || utils.IsEmpty(request.RequestID) || utils.IsNotEqual(len(steps), request.StepCount) {
+		return approval.ErrInvalid
+	}
 	db := repository.dbFor(ctx)
 	if err := db.Exec(constants.InsertRequest, request.RequestID, request.TenantID, request.PolicyID, request.RequesterID, request.RequestType, string(request.Payload), request.PayloadSHA256, request.Reason, request.IdempotencyKey, request.Status, request.CurrentStep, request.StepCount, request.Version, request.ExpiresAt, request.CreatedAt, request.UpdatedAt).Error; err != nil {
 		return err

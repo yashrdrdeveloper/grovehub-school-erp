@@ -27,7 +27,7 @@ func (reader *CatalogReader) ListActive(ctx context.Context, tenantID string) ([
 	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return nil, role.ErrScopeRequired
 	}
-	if reader.db == nil {
+	if utils.IsNull(ctx) || utils.IsNull(reader) || utils.IsNull(reader.db) {
 		return nil, coredatabase.ErrMissingDatabase
 	}
 	result := make([]dto.Role, 0)
