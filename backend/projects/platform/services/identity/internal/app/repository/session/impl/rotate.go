@@ -19,10 +19,10 @@ func (repository *Repository) Rotate(ctx context.Context, session entity.Session
 		Model(&entity.Session{}).
 		Where(queries.Rotate, session.SessionID, previousRefreshDigest, time.Now().UTC()).
 		Updates(map[string]any{
-			"access_hash":       session.AccessHash,
-			"refresh_hash":      session.RefreshHash,
-			"access_expires_at": session.AccessExpiresAt,
-			"updated_at":        session.UpdatedAt,
+			queries.ColumnAccessHash:      session.AccessHash,
+			queries.ColumnRefreshHash:     session.RefreshHash,
+			queries.ColumnAccessExpiresAt: session.AccessExpiresAt,
+			queries.ColumnUpdatedAt:       session.UpdatedAt,
 		})
 	if result.Error != nil {
 		return result.Error
