@@ -7,23 +7,23 @@ import (
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/entity"
-	producerimpl "grovehub/services/identity/internal/app/events/producers/approval/impl"
+	producer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approval/constants"
 )
 
 func (repository *Repository) InsertDecision(ctx context.Context, tenantID string, requestID string, record approval.ReviewRecord) error {
 	if !repository.available(ctx) || utils.IsNull(repository.recorder) || !coredatabase.TransactionActive(ctx) {
-		return producerimpl.ErrUnavailable
+		return producer.ErrUnavailable
 	}
 	return repository.dbFor(ctx).Exec(constants.InsertDecision, tenantID, requestID, record.RequesterID, record.Step, record.ReviewerID, record.Decision, record.Comment, record.At).Error
 }
 
 func (repository *Repository) Advance(ctx context.Context, before entity.ApprovalRequest, next entity.ApprovalRequest) error {
 	if !repository.available(ctx) || utils.IsNull(repository.recorder) || !coredatabase.TransactionActive(ctx) {
-		return producerimpl.ErrUnavailable
+		return producer.ErrUnavailable
 	}
-	if utils.IsNotEqual(before.TenantID, next.TenantID) || utils.IsNotEqual(before.RequestID, next.RequestID) || next.Version != before.Version+1 {
+	if utils.IsNotEqual(before.TenantID, next.TenantID) || utils.IsNotEqual(before.RequestID, next.RequestID) || utils.IsNotEqual(next.Version, before.Version+1) {
 		return approval.ErrInvalid
 	}
 	operation := string(next.Status)
