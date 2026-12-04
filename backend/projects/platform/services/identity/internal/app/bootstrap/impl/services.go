@@ -6,6 +6,7 @@ import (
 	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	authorizationbootstrap "grovehub/services/identity/internal/app/bootstrap/authorization"
+	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/config"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
 	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
@@ -37,7 +38,6 @@ import (
 	registry "grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	role "grovehub/services/identity/internal/app/services/role"
-	roleimpl "grovehub/services/identity/internal/app/services/role/impl"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
 )
@@ -124,6 +124,12 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		account:           accountimpl.NewGuarded(accounts, policy), auth: authentication, worker: worker,
 		policy: policy, catalog: catalog.New(repositories.catalog, policy),
 		authorization: authorizer, registry: registryimpl.New(repositories.registry),
-		roles: roleimpl.NewAudited(repositories.roles, authorizer, repositories.authority, repositories.draftInspector, metadataproducer.New(b.audit)),
+		roles: rolebootstrap.New(rolebootstrap.Dependencies{
+			Repository: repositories.roles,
+			Authorizer: authorizer,
+			Locker:     repositories.authority,
+			Inspector:  repositories.draftInspector,
+			Recorder:   metadataproducer.New(b.audit),
+		}),
 	}, nil
 }

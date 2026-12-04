@@ -3,101 +3,71 @@ package impl
 import (
 	"context"
 
-	"grovehub/services/identity/internal/app/constants/permission"
-	roledto "grovehub/services/identity/internal/app/dto/role"
-	rolemapper "grovehub/services/identity/internal/app/mappers/role"
-	mapperimpl "grovehub/services/identity/internal/app/mappers/role/impl"
-	rolerepo "grovehub/services/identity/internal/app/repository/role"
+	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
+	dto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/role"
-	"grovehub/services/identity/internal/app/services/security/principal"
-	rolevalidator "grovehub/services/identity/internal/app/validators/role"
+	"grovehub/services/identity/internal/app/services/role/operations/metadata"
+	"grovehub/services/identity/internal/app/services/role/operations/permissions"
+	"grovehub/services/identity/internal/app/services/role/operations/read"
 )
 
 // @Service
 type Service struct {
-	repository rolerepo.Repository
-	authorizer authorization.Service
-	mapper     rolemapper.Mapper
+	metadata    metadata.Operation
+	read        read.Operation
+	permissions permissions.Operation
 }
 
 var _ role.Service = (*Service)(nil)
 
-func New(repository rolerepo.Repository, authorizer authorization.Service) role.Service {
-	return &Service{repository: repository, authorizer: authorizer, mapper: mapperimpl.New()}
+func New(metadataOperation metadata.Operation, readOperation read.Operation, permissionOperation permissions.Operation) role.Service {
+	return &Service{
+		metadata:    metadataOperation,
+		read:        readOperation,
+		permissions: permissionOperation,
+	}
 }
 
-func (service *Service) authorize(ctx context.Context, code permission.Code) (principal.Principal, error) {
-	actor, err := principal.RequireTenant(ctx)
-	if err != nil {
-		return principal.Principal{}, err
+func (service *Service) CreateDraft(ctx context.Context, request dto.CreateDraft) (dto.Detail, error) {
+	if utils.IsNull(service) || utils.IsNull(service.metadata) {
+		return dto.Detail{}, authorization.ErrUnavailable
 	}
-	if service.repository == nil || service.authorizer == nil {
-		return principal.Principal{}, authorization.ErrUnavailable
-	}
-	if err := service.authorizer.Require(ctx, code); err != nil {
-		return principal.Principal{}, err
-	}
-	return actor, nil
+	return service.metadata.CreateDraft(ctx, request)
 }
 
-func (service *Service) CreateDraft(ctx context.Context, request roledto.CreateDraft) (roledto.Detail, error) {
-	actor, err := service.authorize(ctx, permission.RoleCreate)
-	if err != nil {
-		return roledto.Detail{}, err
+func (service *Service) UpdateMetadata(ctx context.Context, roleID string, request dto.UpdateMetadata) (dto.Detail, error) {
+	if utils.IsNull(service) || utils.IsNull(service.metadata) {
+		return dto.Detail{}, authorization.ErrUnavailable
 	}
-	request, err = rolevalidator.NormalizeCreateDraft(request)
-	if err != nil {
-		return roledto.Detail{}, err
-	}
-	detail, err := service.repository.CreateDraft(ctx, rolerepo.Draft{
-		TenantID: actor.TenantID, ActorID: actor.AccountID, Name: request.Name,
-		Description: request.Description, Personas: request.Personas,
-	})
-	if err != nil {
-		return roledto.Detail{}, err
-	}
-	return service.mapper.ToDetail(detail), nil
+	return service.metadata.UpdateMetadata(ctx, roleID, request)
 }
 
-func (service *Service) Get(ctx context.Context, roleID string) (roledto.Detail, error) {
-	actor, err := service.authorize(ctx, permission.RoleView)
-	if err != nil {
-		return roledto.Detail{}, err
+func (service *Service) Get(ctx context.Context, roleID string) (dto.Detail, error) {
+	if utils.IsNull(service) || utils.IsNull(service.read) {
+		return dto.Detail{}, authorization.ErrUnavailable
 	}
-	roleID, err = rolevalidator.NormalizeID(roleID)
-	if err != nil {
-		return roledto.Detail{}, err
-	}
-	detail, err := service.repository.FindByID(ctx, actor.TenantID, roleID)
-	if err != nil {
-		return roledto.Detail{}, err
-	}
-	return service.mapper.ToDetail(detail), nil
+	return service.read.Get(ctx, roleID)
 }
 
-func (service *Service) UpdateMetadata(ctx context.Context, roleID string, request roledto.UpdateMetadata) (roledto.Detail, error) {
-	actor, err := service.authorize(ctx, permission.RoleUpdate)
-	if err != nil {
-		return roledto.Detail{}, err
+func (service *Service) Search(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Detail], error) {
+	if utils.IsNull(service) || utils.IsNull(service.read) {
+		return coresearch.Result[dto.Detail]{}, authorization.ErrUnavailable
 	}
-	roleID, err = rolevalidator.NormalizeID(roleID)
-	if err != nil {
-		return roledto.Detail{}, err
+	return service.read.Search(ctx, request)
+}
+
+func (service *Service) Permissions(ctx context.Context, roleID string) (dto.PermissionSet, error) {
+	if utils.IsNull(service) || utils.IsNull(service.permissions) {
+		return dto.PermissionSet{}, authorization.ErrUnavailable
 	}
-	request, err = rolevalidator.NormalizeUpdateMetadata(request)
-	if err != nil {
-		return roledto.Detail{}, err
+	return service.permissions.Permissions(ctx, roleID)
+}
+
+func (service *Service) PreviewPermissions(ctx context.Context, roleID string, request dto.PreviewPermissions) (dto.PermissionPreview, error) {
+	if utils.IsNull(service) || utils.IsNull(service.permissions) {
+		return dto.PermissionPreview{}, authorization.ErrUnavailable
 	}
-	detail, err := service.repository.UpdateMetadata(ctx, rolerepo.MetadataUpdate{
-		Draft: rolerepo.Draft{
-			TenantID: actor.TenantID, ActorID: actor.AccountID, Name: request.Name,
-			Description: request.Description, Personas: request.Personas,
-		},
-		RoleID: roleID, Version: request.Version,
-	})
-	if err != nil {
-		return roledto.Detail{}, err
-	}
-	return service.mapper.ToDetail(detail), nil
+	return service.permissions.PreviewPermissions(ctx, roleID, request)
 }

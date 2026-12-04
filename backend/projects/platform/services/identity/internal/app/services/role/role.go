@@ -8,7 +8,8 @@ import (
 	roledto "grovehub/services/identity/internal/app/dto/role"
 )
 
-// Service is internal until approval, audit and route enforcement are ready.
+// Service exposes audited draft metadata mutations and tenant-scoped reads.
+// Lifecycle and permission effects require the approval execution path.
 type Service interface {
 	CreateDraft(ctx context.Context, request roledto.CreateDraft) (roledto.Detail, error)
 	Get(ctx context.Context, roleID string) (roledto.Detail, error)

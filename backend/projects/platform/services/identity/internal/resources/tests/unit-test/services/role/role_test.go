@@ -4,20 +4,20 @@ import (
 	"context"
 	"testing"
 
-	coresearch "grovehub/libs/core/search"
-
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	coresearch "grovehub/libs/core/search"
 	schoolgateway "grovehub/libs/platform/session"
+	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/constants/persona"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
 	roleservice "grovehub/services/identity/internal/app/services/role"
-	roleimpl "grovehub/services/identity/internal/app/services/role/impl"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
@@ -54,11 +54,13 @@ type repository struct {
 	id          string
 	calls       int
 	err         error
+	version     int64
 }
 
 func (repo *repository) CreateDraft(ctx context.Context, draft rolerepo.Draft) (rolerepo.Detail, error) {
 	repo.calls++
 	repo.draft = draft
+	repo.version = 1
 	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, Name: draft.Name, Status: entity.RoleInactive, Version: 1}, Personas: draft.Personas}, repo.err
 }
 
@@ -66,12 +68,13 @@ func (repo *repository) FindByID(ctx context.Context, tenantID string, roleID st
 	repo.calls++
 	repo.tenant = tenantID
 	repo.id = roleID
-	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, Status: entity.RoleInactive}}, repo.err
+	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, TenantID: tenantID, Status: entity.RoleInactive, Version: repo.version}}, repo.err
 }
 
 func (repo *repository) UpdateMetadata(ctx context.Context, update rolerepo.MetadataUpdate) (rolerepo.Detail, error) {
 	repo.calls++
 	repo.update = update
+	repo.version = update.Version + 1
 	return rolerepo.Detail{Role: entity.Role{RoleID: update.RoleID, Name: update.Name, Version: update.Version + 1}, Personas: update.Personas}, repo.err
 }
 
@@ -87,7 +90,41 @@ func (repo *repository) Permissions(ctx context.Context, tenantID string, roleID
 	repo.calls++
 	repo.tenant = tenantID
 	repo.id = roleID
+	if repo.permissions.RoleID == "" {
+		return rolerepo.PermissionSet{RoleID: roleID, Version: repo.version}, repo.err
+	}
 	return repo.permissions, repo.err
+}
+
+type locker struct{}
+
+func (locker) Run(ctx context.Context, _ string, operation func(context.Context) error) error {
+	return operation(ctx)
+}
+
+type inspector struct {
+	repository *repository
+}
+
+func (inspector inspector) Require(_ context.Context, _, _ string, version int64) error {
+	inspector.repository.version = version
+	return nil
+}
+
+type recorder struct{}
+
+func (recorder) Record(context.Context, *changed.Snapshot, changed.Snapshot) error {
+	return nil
+}
+
+func newService(repository *repository, authorizer *authorizer) roleservice.Service {
+	return rolebootstrap.New(rolebootstrap.Dependencies{
+		Repository: repository,
+		Authorizer: authorizer,
+		Locker:     locker{},
+		Inspector:  inspector{repository: repository},
+		Recorder:   recorder{},
+	})
 }
 
 var repo *repository
@@ -98,7 +135,7 @@ var ctx context.Context
 var _ = BeforeEach(func() {
 	repo = &repository{}
 	auth = &authorizer{}
-	service = roleimpl.New(repo, auth)
+	service = newService(repo, auth)
 	ctx = schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: actorID, TenantID: "school-a", SessionID: "session", Admin: true})
 })
 
@@ -142,9 +179,9 @@ var _ = Describe("Get", func() {
 		Expect(result.Personas).To(BeEmpty())
 	})
 	It("fails closed when dependencies are absent or authority is denied", func() {
-		_, err := roleimpl.New(nil, auth).Get(ctx, roleID)
+		_, err := newService(nil, auth).Get(ctx, roleID)
 		Expect(err).To(MatchError(authorization.ErrUnavailable))
-		_, err = roleimpl.New(repo, nil).Get(ctx, roleID)
+		_, err = newService(repo, nil).Get(ctx, roleID)
 		Expect(err).To(MatchError(authorization.ErrUnavailable))
 		auth.err = authorization.ErrForbidden
 		_, err = service.Get(ctx, roleID)

@@ -2,8 +2,6 @@ package rbac_test
 
 import (
 	"context"
-	"grovehub/services/audit"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,12 +10,15 @@ import (
 	"gorm.io/gorm"
 
 	schoolgateway "grovehub/libs/platform/session"
+	"grovehub/services/audit"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/constants/persona"
 	controller "grovehub/services/identity/internal/app/controller/role/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/events/auditpolicy"
 	producer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
@@ -29,7 +30,6 @@ import (
 	capabilityimpl "grovehub/services/identity/internal/app/services/capability/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
-	roleservice "grovehub/services/identity/internal/app/services/role/impl"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )
 
@@ -44,8 +44,20 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	authorizer := authimpl.New(authrepo.New(db))
 	locker := authorityimpl.New(db)
 	roles := roleimpl.New(db)
-	service := roleservice.NewAudited(roles, authorizer, locker, roleimpl.NewDraftInspector(db), producer.New(audit.NewProducer(store, auditpolicy.Policy())))
-	failing := roleservice.NewAudited(roles, authorizer, locker, roleimpl.NewDraftInspector(db), producer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy())))
+	service := rolebootstrap.New(rolebootstrap.Dependencies{
+		Repository: roles,
+		Authorizer: authorizer,
+		Locker:     locker,
+		Inspector:  roleimpl.NewDraftInspector(db),
+		Recorder:   producer.New(audit.NewProducer(store, auditpolicy.Policy())),
+	})
+	failing := rolebootstrap.New(rolebootstrap.Dependencies{
+		Repository: roles,
+		Authorizer: authorizer,
+		Locker:     locker,
+		Inspector:  roleimpl.NewDraftInspector(db),
+		Recorder:   producer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy())),
+	})
 	draft := dto.CreateDraft{Name: "Audited role draft", Description: "Initial metadata", Personas: []persona.Code{persona.Teacher}}
 	_, err = service.CreateDraft(reviewerCtx, draft)
 	Expect(err).To(MatchError(authorization.ErrForbidden))
