@@ -2,22 +2,34 @@ package impl
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
+	"grovehub/services/identity/internal/app/bootstrap/workers"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 )
 
-func (module *runtime) startWorkers(worker invitation.WorkerRunner) {
-	ctx, stop := context.WithCancel(context.Background())
-	module.stop = stop
-	module.done = make(chan struct{})
-	go module.runWorker(ctx, worker)
+type invitationTask struct {
+	worker invitation.WorkerRunner
+	logger *slog.Logger
 }
 
-func (module *runtime) runWorker(ctx context.Context, worker invitation.WorkerRunner) {
-	defer close(module.done)
+var _ workers.Task = (*invitationTask)(nil)
 
+func (module *runtime) startWorkers(worker invitation.WorkerRunner) {
+	module.worker = workers.Start(context.Background(), &invitationTask{worker: worker, logger: module.logger})
+}
+
+func (task *invitationTask) Run(ctx context.Context) {
+	if utils.IsNull(ctx) || utils.IsNull(task) || utils.IsNull(task.worker) {
+		return
+	}
+	logger := task.logger
+	if utils.IsNull(logger) {
+		logger = slog.Default()
+	}
 	ticker := time.NewTicker(constants.InvitationPollInterval)
 	defer ticker.Stop()
 
@@ -27,10 +39,10 @@ func (module *runtime) runWorker(ctx context.Context, worker invitation.WorkerRu
 			return
 		case <-ticker.C:
 			runCtx, cancel := context.WithTimeout(ctx, constants.InvitationRunTimeout)
-			_, err := worker.RunOnce(runCtx)
+			_, err := task.worker.RunOnce(runCtx)
 			cancel()
-			if err != nil {
-				module.logger.Warn(constants.InvitationDeliveryWarning)
+			if err != nil && ctx.Err() == nil {
+				logger.Warn(constants.InvitationDeliveryWarning)
 			}
 		}
 	}

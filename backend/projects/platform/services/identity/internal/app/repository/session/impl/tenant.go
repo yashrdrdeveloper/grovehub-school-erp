@@ -7,17 +7,26 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/core/utils"
+	constants "grovehub/services/identity/internal/app/constants/authentication"
+	"grovehub/services/identity/internal/app/repository/session"
 	queries "grovehub/services/identity/internal/app/repository/session/constants"
 )
 
 type TenantSessions struct{ db *gorm.DB }
 
-func NewTenantSessions(db *gorm.DB) *TenantSessions { return &TenantSessions{db: db} }
+var _ session.ReconciliationStore = (*TenantSessions)(nil)
+
+func NewTenantSessions(db *gorm.DB) session.ReconciliationStore {
+	return &TenantSessions{db: db}
+}
 
 // ListTenants uses a keyset cursor over tenants with potentially usable
 // sessions. The worker wraps at the end so failed tenants are retried.
 func (r *TenantSessions) ListTenants(ctx context.Context, after string, limit int) ([]string, error) {
-	if limit < 1 || limit > 100 {
+	if utils.IsNull(ctx) || utils.IsNull(r) || utils.IsNull(r.db) {
+		return nil, errors.New("tenant reconciliation database unavailable")
+	}
+	if limit < 1 || limit > constants.ReconciliationMaxBatchSize {
 		return nil, errors.New("invalid tenant batch size")
 	}
 	var tenants []string
@@ -28,6 +37,9 @@ func (r *TenantSessions) ListTenants(ctx context.Context, after string, limit in
 // RevokeBefore never uses an inequality that could revoke sessions issued
 // after a delayed registry response. A repeated call is a no-op.
 func (r *TenantSessions) RevokeBefore(ctx context.Context, tenant string, generation int64) (int64, error) {
+	if utils.IsNull(ctx) || utils.IsNull(r) || utils.IsNull(r.db) {
+		return 0, errors.New("tenant reconciliation database unavailable")
+	}
 	if utils.IsEmpty(tenant) || generation < 1 {
 		return 0, errors.New("invalid tenant revocation cutoff")
 	}

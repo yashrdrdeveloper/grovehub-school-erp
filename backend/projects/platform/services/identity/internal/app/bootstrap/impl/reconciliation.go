@@ -6,24 +6,17 @@ import (
 
 	"gorm.io/gorm"
 
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
+	"grovehub/services/identity/internal/app/bootstrap/workers"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session/impl"
-	"grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
+	reconcileimpl "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant/impl"
 )
 
 func StartTenantSessionReconciler(parent context.Context, logger *slog.Logger, db *gorm.DB, lookup session.TenantStateLookup) func() {
-	if db == nil || lookup == nil {
+	if utils.IsNull(parent) || utils.IsNull(db) || utils.IsNull(lookup) {
 		return func() {}
 	}
-	ctx, cancel := context.WithCancel(parent)
-	done := make(chan struct{})
-	worker := reconciletenant.New(sessionrepo.NewTenantSessions(db), lookup, logger)
-	go func() {
-		defer close(done)
-		worker.Run(ctx)
-	}()
-	return func() {
-		cancel()
-		<-done
-	}
+	worker := reconcileimpl.New(sessionrepo.NewTenantSessions(db), lookup, logger)
+	return workers.Start(parent, worker).Close
 }

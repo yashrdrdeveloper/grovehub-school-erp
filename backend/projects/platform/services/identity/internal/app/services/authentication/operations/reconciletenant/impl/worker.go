@@ -1,34 +1,28 @@
-package reconciletenant
+package impl
 
 import (
 	"context"
 	"errors"
-	"grovehub/libs/core/utils"
 	"log/slog"
 	"time"
 
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
+	constants "grovehub/services/identity/internal/app/constants/authentication"
+	repo "grovehub/services/identity/internal/app/repository/session"
+	"grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
 )
-
-const (
-	batchSize        = 20
-	interval         = 15 * time.Second
-	operationTimeout = 5 * time.Second
-)
-
-type Store interface {
-	ListTenants(context.Context, string, int) ([]string, error)
-	RevokeBefore(context.Context, string, int64) (int64, error)
-}
 
 type Worker struct {
-	store  Store
+	store  repo.ReconciliationStore
 	lookup session.TenantStateLookup
 	logger *slog.Logger
 	cursor string
 }
 
-func New(store Store, lookup session.TenantStateLookup, logger *slog.Logger) *Worker {
+var _ reconciletenant.Worker = (*Worker)(nil)
+
+func New(store repo.ReconciliationStore, lookup session.TenantStateLookup, logger *slog.Logger) reconciletenant.Worker {
 	if utils.IsNull(logger) {
 		logger = slog.Default()
 	}
@@ -43,22 +37,22 @@ func (w *Worker) Step(ctx context.Context) error {
 		return errors.New("tenant reconciliation dependencies required")
 	}
 
-	probe, cancel := context.WithTimeout(ctx, operationTimeout)
-	tenants, err := w.store.ListTenants(probe, w.cursor, batchSize)
+	probe, cancel := context.WithTimeout(ctx, constants.ReconciliationOperationTimeout)
+	tenants, err := w.store.ListTenants(probe, w.cursor, constants.ReconciliationBatchSize)
 	cancel()
 	if err != nil {
 		return err
 	}
 	failed := false
 	for _, tenant := range tenants {
-		if ctx.Err() != nil {
-			return ctx.Err()
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		probe, cancel := context.WithTimeout(ctx, operationTimeout)
+		probe, cancel := context.WithTimeout(ctx, constants.ReconciliationOperationTimeout)
 		state, err := w.lookup(probe, tenant)
 		cancel()
 		if err == nil && state.Generation > 0 {
-			write, cancel := context.WithTimeout(ctx, operationTimeout)
+			write, cancel := context.WithTimeout(ctx, constants.ReconciliationOperationTimeout)
 			_, err = w.store.RevokeBefore(write, tenant, state.Generation)
 			cancel()
 		} else {
@@ -69,7 +63,7 @@ func (w *Worker) Step(ctx context.Context) error {
 		}
 		w.cursor = tenant
 	}
-	if len(tenants) < batchSize {
+	if len(tenants) < constants.ReconciliationBatchSize {
 		w.cursor = ""
 	}
 	if failed {
@@ -85,9 +79,9 @@ func (w *Worker) Run(ctx context.Context) {
 
 	for ctx.Err() == nil {
 		if err := w.Step(ctx); err != nil && ctx.Err() == nil {
-			w.logger.Warn("Identity tenant session reconciliation incomplete; retry on next sweep")
+			w.logger.Warn(constants.ReconciliationWarning)
 		}
-		timer := time.NewTimer(interval)
+		timer := time.NewTimer(constants.ReconciliationInterval)
 		select {
 		case <-ctx.Done():
 			timer.Stop()

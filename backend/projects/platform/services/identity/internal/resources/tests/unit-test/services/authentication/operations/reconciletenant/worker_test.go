@@ -3,9 +3,10 @@ package reconciletenant_test
 import (
 	"context"
 	"errors"
-	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
 	"testing"
+
+	schoolgateway "grovehub/libs/platform/session"
+	reconcileimpl "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant/impl"
 )
 
 type testStore struct {
@@ -32,7 +33,7 @@ func (s *testStore) RevokeBefore(_ context.Context, tenant string, generation in
 func TestReconciliationRetriesWithoutBlockingOtherTenants(t *testing.T) {
 	store := &testStore{cutoffs: map[string]int64{}, failWrite: true}
 	failLookup := true
-	worker := reconciletenant.New(store, func(_ context.Context, tenant string) (schoolgateway.TenantState, error) {
+	worker := reconcileimpl.New(store, func(_ context.Context, tenant string) (schoolgateway.TenantState, error) {
 		if tenant == "a" && failLookup {
 			return schoolgateway.TenantState{}, errors.New("registry unavailable")
 		}

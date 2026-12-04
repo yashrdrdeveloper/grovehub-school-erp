@@ -4,11 +4,12 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"sync"
 
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	accountclient "grovehub/services/identity/client/account"
 	"grovehub/services/identity/internal/app/bootstrap"
+	"grovehub/services/identity/internal/app/bootstrap/workers"
 	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
 	"grovehub/services/identity/internal/app/routes"
 	security "grovehub/services/identity/internal/app/services/security"
@@ -22,9 +23,7 @@ type runtime struct {
 	client         accountclient.Client
 	verifier       security.AccessVerifier
 	policy         routepolicy.Authorizer
-	stop           context.CancelFunc
-	done           chan struct{}
-	once           sync.Once
+	worker         workers.Handle
 }
 
 var _ bootstrap.Runtime = (*runtime)(nil)
@@ -44,14 +43,9 @@ func (module *runtime) AccountClient() accountclient.Client {
 }
 
 func (module *runtime) Close() {
-	module.once.Do(func() {
-		if module.stop != nil {
-			module.stop()
-		}
-		if module.done != nil {
-			<-module.done
-		}
-	})
+	if utils.IsNotNull(module) && utils.IsNotNull(module.worker) {
+		module.worker.Close()
+	}
 }
 
 func (module *runtime) AuthorizeProtectedRoute(ctx context.Context, pattern string) error {
