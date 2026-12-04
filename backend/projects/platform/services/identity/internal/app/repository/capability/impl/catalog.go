@@ -25,10 +25,10 @@ func New(db *gorm.DB) capability.Reader {
 }
 
 func (reader *Reader) Available(ctx context.Context, tenantID string) ([]capability.Entry, error) {
-	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
+	if utils.IsNull(ctx) || utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return nil, authority.ErrScopeRequired
 	}
-	if reader.db == nil {
+	if utils.IsNull(reader) || utils.IsNull(reader.db) {
 		return nil, coredatabase.ErrMissingDatabase
 	}
 	projectID, err := ownership.Project(ctx, tenantID)
