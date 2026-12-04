@@ -24,3 +24,12 @@ const (
 	FindIdempotencyKey     = "a.registration_idempotency_key"
 	EqualityPredicate      = " = ?"
 )
+
+const (
+	ColumnUsername      = "username"
+	ColumnEmail         = "email"
+	ColumnStatus        = "status"
+	ColumnVersion       = "version"
+	ColumnSearchDetails = "search_details"
+	ColumnUpdatedAt     = "updated_at"
+)
