@@ -7,14 +7,14 @@ import (
 	"grovehub/libs/core/utils"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
-	producerimpl "grovehub/services/identity/internal/app/events/producers/approval/impl"
+	producer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approval/constants"
 )
 
 func (repository *Repository) Insert(ctx context.Context, request entity.ApprovalRequest, steps []approval.Step) error {
 	if !repository.available(ctx) || utils.IsNull(repository.recorder) || !coredatabase.TransactionActive(ctx) {
-		return producerimpl.ErrUnavailable
+		return producer.ErrUnavailable
 	}
 	if utils.IsEmpty(request.TenantID) || utils.IsEmpty(request.RequestID) || utils.IsNotEqual(len(steps), request.StepCount) {
 		return approval.ErrInvalid
