@@ -20,22 +20,18 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-type ApprovedSender interface {
-	Queue(ctx context.Context, tenantID string, assignment accountrole.Assignment) error
-}
-
 type Normalized struct {
 	locker      authority.Locker
 	readiness   approvalpolicy.Readiness
 	authorizer  authorization.Service
 	assignments accountrole.Repository
-	sender      ApprovedSender
+	sender      resend.ApprovedSender
 	cooldown    invitation.CooldownReader
 }
 
 var _ resend.Operation = (*Normalized)(nil)
 
-func NewNormalized(locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, assignments accountrole.Repository, sender ApprovedSender, cooldown invitation.CooldownReader) resend.Operation {
+func NewNormalized(locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, assignments accountrole.Repository, sender resend.ApprovedSender, cooldown invitation.CooldownReader) resend.Operation {
 	return &Normalized{locker: locker, readiness: readiness, authorizer: authorizer, assignments: assignments, sender: sender, cooldown: cooldown}
 }
 

@@ -3,39 +3,32 @@ package impl
 import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
+	accountbootstrap "grovehub/services/identity/internal/app/bootstrap/account"
 	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	authorizationbootstrap "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
-	registrationbootstrap "grovehub/services/identity/internal/app/bootstrap/registration"
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/config"
+	accountprotected "grovehub/services/identity/internal/app/controller/account/protected"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
 	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
 	registrationproducer "grovehub/services/identity/internal/app/events/producers/registration/impl"
+	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
 	metadataproducer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	account "grovehub/services/identity/internal/app/services/account"
-	accountimpl "grovehub/services/identity/internal/app/services/account/impl"
-	getimpl "grovehub/services/identity/internal/app/services/account/operations/get/impl"
 	catalog "grovehub/services/identity/internal/app/services/account/operations/roles"
-	"grovehub/services/identity/internal/app/services/account/operations/search"
-	searchimpl "grovehub/services/identity/internal/app/services/account/operations/search/strategies/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
-	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
-	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
-	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	"grovehub/services/identity/internal/app/services/accountrole"
 	accountroleimpl "grovehub/services/identity/internal/app/services/accountrole/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
-	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	authorization "grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/capability"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation"
-	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"
 	registry "grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	role "grovehub/services/identity/internal/app/services/role"
@@ -52,7 +45,7 @@ type serviceGraph struct {
 	account           account.Service
 	authorization     authorization.Service
 	policy            routepolicy.Authorizer
-	catalog           *catalog.Operation
+	catalog           accountprotected.RoleCatalog
 	registry          registry.Service
 	roles             role.Service
 	auth              auth.Service
@@ -67,11 +60,6 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	reader := repositories.accounts
 	accountValidator := validator.New()
 	accountMapper := mapper.New()
-
-	reads := accountimpl.New(
-		getimpl.New(reader, accountMapper),
-		search.New(searchimpl.New(reader, accountMapper, accountValidator)),
-	)
 
 	worker := invitation.NewWorker(invitation.WorkerDependencies{
 		Repository:  repositories.mail,
@@ -94,25 +82,33 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	readiness := repositories.readiness
 	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 	approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
-	registration := registrationbootstrap.New(registrationbootstrap.Dependencies{
-		Writer:     repositories.registration,
-		Foundation: b.foundation,
-		Validator:  accountValidator,
-		Locker:     repositories.authority,
-		Readiness:  readiness,
-		Authorizer: authorizer,
-		Events:     registrationproducer.New(b.audit),
+	accounts, err := accountbootstrap.New(accountbootstrap.Dependencies{
+		Accounts:           reader,
+		Registration:       repositories.registration,
+		Setup:              repositories.setup,
+		Metadata:           repositories.metadata,
+		Assignments:        repositories.accountRoles,
+		Snapshots:          repositories.authorization,
+		Tokens:             repositories.tokens,
+		Locker:             repositories.authority,
+		Readiness:          readiness,
+		Cooldown:           repositories.cooldown,
+		Foundation:         b.foundation,
+		Credentials:        credentials,
+		Authorizer:         authorizer,
+		Policy:             policy,
+		Gate:               gate,
+		Invitations:        approved,
+		Proofs:             proofs,
+		Mapper:             accountMapper,
+		Validator:          accountValidator,
+		Events:             accountEvents,
+		RegistrationEvents: registrationproducer.New(b.audit),
+		MetadataEvents:     accountmetadataevent.New(b.audit),
 	})
-	accounts := accountimpl.NewService(accountimpl.Operations{
-		Reader:       reads,
-		Policy:       policy,
-		Gate:         gate,
-		Registration: registration,
-		Resend:       resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, repositories.cooldown),
-		Setup:        setupimpl.NewGuarded(setupimpl.NewNormalized(reader, repositories.setup, repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs),
-		SetupStatus:  setupstatusimpl.New(proofs),
-		Update:       updateimpl.NewNormalized(reader, repositories.metadata, repositories.accountRoles, repositories.tokens, repositories.authority, readiness, authorizer, accountMapper, accountValidator, accountmetadataevent.New(b.audit)),
-	})
+	if err != nil {
+		return serviceGraph{}, err
+	}
 	authentication, err := authbootstrap.New(authbootstrap.Dependencies{
 		Accounts:    repositories.accounts,
 		Tokens:      repositories.tokens,
@@ -140,15 +136,47 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	if err != nil {
 		return serviceGraph{}, err
 	}
+	approvalExecutor, err := approvalbootstrap.NewExecutor(approvalbootstrap.ExecutorDependencies{
+		Repository:       repositories.approval,
+		Locker:           repositories.authority,
+		Administrator:    repositories.administrator,
+		Readiness:        readiness,
+		Authorizer:       authorizer,
+		Snapshots:        repositories.authorization,
+		Accounts:         reader,
+		Roles:            repositories.roles,
+		Assignments:      repositories.accountRoles,
+		Status:           repositories.status,
+		Sessions:         repositories.sessions,
+		RoleLifecycle:    repositories.roleLifecycle,
+		Permissions:      repositories.draftWriter,
+		AssignmentWriter: repositories.assignmentWriter,
+		Mapper:           accountMapper,
+		Events:           accountEvents,
+		Audit:            resourceproducer.New(b.audit),
+		Invitations:      approved,
+		Gate:             gate,
+	})
+	if err != nil {
+		return serviceGraph{}, err
+	}
+	approvalReads, err := approvalbootstrap.NewReader(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization)
+	if err != nil {
+		return serviceGraph{}, err
+	}
 	return serviceGraph{
 		capabilities:      capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
-		approvalExecutor:  b.newApprovalExecutor(repositories, reader, authorizer, gate, accountMapper, accountEvents, approved),
+		approvalExecutor:  approvalExecutor,
 		accountRoles:      accountroleimpl.New(repositories.accountRoles, authorizer),
-		approvalReads:     approvalreadimpl.New(repositories.approvalReads, repositories.approval, repositories.authority, repositories.authorization),
+		approvalReads:     approvalReads,
 		approvalMutations: approvalMutations,
-		account:           accounts, auth: authentication, worker: worker,
-		policy: policy, catalog: catalog.New(repositories.catalog, policy),
-		authorization: authorizer, registry: registryimpl.New(repositories.registry),
+		account:           accounts,
+		auth:              authentication,
+		worker:            worker,
+		policy:            policy,
+		catalog:           catalog.New(repositories.catalog, policy),
+		authorization:     authorizer,
+		registry:          registryimpl.New(repositories.registry),
 		roles: rolebootstrap.New(rolebootstrap.Dependencies{
 			Repository: repositories.roles,
 			Authorizer: authorizer,
