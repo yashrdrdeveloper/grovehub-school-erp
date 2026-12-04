@@ -5,21 +5,17 @@ import (
 	"time"
 
 	"grovehub/services/identity/internal/app/bootstrap/constants"
+	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 )
 
-// invitationRunner is the narrow worker contract consumed by runtime.
-type invitationRunner interface {
-	RunOnce(context.Context) (bool, error)
-}
-
-func (module *runtime) startWorkers(worker invitationRunner) {
+func (module *runtime) startWorkers(worker invitation.WorkerRunner) {
 	ctx, stop := context.WithCancel(context.Background())
 	module.stop = stop
 	module.done = make(chan struct{})
 	go module.runWorker(ctx, worker)
 }
 
-func (module *runtime) runWorker(ctx context.Context, worker invitationRunner) {
+func (module *runtime) runWorker(ctx context.Context, worker invitation.WorkerRunner) {
 	defer close(module.done)
 
 	ticker := time.NewTicker(constants.InvitationPollInterval)

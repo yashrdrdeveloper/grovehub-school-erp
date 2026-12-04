@@ -2,104 +2,63 @@ package impl
 
 import (
 	"context"
-	"errors"
-	"time"
 
-	"github.com/google/uuid"
-
+	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
-	foundation "grovehub/services/foundation/client/person"
-	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
-	producer "grovehub/services/identity/internal/app/events/producers/registration"
-	repo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/flows"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/helpers"
+	"grovehub/services/identity/internal/app/services/registration/operations/register/strategies"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	validator "grovehub/services/identity/internal/app/validators/account"
 )
 
-// Normalized registers a pending account without assigning privileges.
-type Normalized struct {
-	writer     repo.RegistrationWriter
-	foundation foundation.Client
-	validator  validator.Validator
-	locker     authority.Locker
-	readiness  approvalpolicy.Readiness
-	authorizer authorization.Service
-	events     producer.Producer
+// Operation registers a pending account without assigning privileges.
+type Operation struct {
+	strategy  strategies.Registration
+	validator validator.Validator
+	locker    authority.Locker
 }
 
-var _ register.Operation = (*Normalized)(nil)
+var _ register.Operation = (*Operation)(nil)
 
-func New(writer repo.RegistrationWriter, foundationClient foundation.Client, validator validator.Validator, locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, events producer.Producer) register.Operation {
-	return &Normalized{writer: writer, foundation: foundationClient, validator: validator, locker: locker, readiness: readiness, authorizer: authorizer, events: events}
+func New(strategy strategies.Registration, validator validator.Validator, locker authority.Locker) register.Operation {
+	return &Operation{strategy: strategy, validator: validator, locker: locker}
 }
 
-func (operation *Normalized) Execute(ctx context.Context, request dto.Create, key string) (dto.CreateResult, error) {
+// @ChainOfResponsibility
+func (operation *Operation) Execute(ctx context.Context, request dto.Create, key string) (dto.CreateResult, error) {
+	if utils.IsNull(ctx) {
+		return dto.CreateResult{}, principal.ErrAuthenticationRequired
+	}
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {
 		return dto.CreateResult{}, err
 	}
-	if utils.IsNull(operation.writer) || utils.IsNull(operation.foundation) || utils.IsNull(operation.validator) || utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.authorizer) || utils.IsNull(operation.events) {
+	if utils.IsNull(operation) || utils.IsNull(operation.strategy) || utils.IsNull(operation.validator) || utils.IsNull(operation.locker) {
 		return dto.CreateResult{}, authorization.ErrUnavailable
 	}
 	request, key, digest, err := helpers.NormalizePending(request, key, operation.validator)
 	if err != nil {
 		return dto.CreateResult{}, err
 	}
-	var response dto.CreateResult
+	flow := &flows.Register{Request: request, Actor: actor, Key: key, Digest: digest}
+	var result dto.CreateResult
 	err = operation.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
-		if err := operation.authorizer.Require(tx, permission.AccountCreate); err != nil {
-			return err
-		}
-		if err := operation.readiness.Require(tx, actor.TenantID); err != nil {
-			return err
-		}
-		receipt, err := operation.writer.FindRegistration(tx, actor.TenantID, actor.AccountID, key)
-		if err == nil {
-			if utils.IsNotEqual(receipt.Digest, digest) {
-				return repo.ErrConflict
-			}
-			response = pendingResult(receipt.AccountID, receipt.PersonGID, receipt.Email)
-			return nil
-		}
-		if !errors.Is(err, repo.ErrNotFound) {
-			return err
-		}
-		flow := &flows.Register{Request: request}
-		if err := resolvePerson(tx, operation.foundation, flow); err != nil {
-			return err
-		}
-		personID, err := uuid.Parse(flow.Person.GID)
-		if err != nil || personID == uuid.Nil {
-			return repo.ErrConflict
-		}
-		registration := repo.Registration{TenantID: actor.TenantID, ActorID: actor.AccountID, AccountID: uuid.NewString(), PersonGID: personID.String(), Email: request.Email, Key: key, Digest: digest, EventID: uuid.NewString(), At: time.Now().UTC()}
-		if utils.IsNotEmpty(request.PhoneNumber) {
-			registration.Phone = &request.PhoneNumber
-		}
-		if err := operation.writer.CreatePending(tx, registration); err != nil {
-			return err
-		}
-		if err := operation.events.Enqueue(tx, registration); err != nil {
-			return err
-		}
-		response = pendingResult(registration.AccountID, registration.PersonGID, registration.Email)
-		return nil
+		var err error
+		result, _, err = corepipeline.RunService(tx, flow,
+			operation.strategy.Authorize,
+			operation.strategy.Idempotency,
+			operation.strategy.ResolvePerson,
+			operation.strategy.Persist,
+		)
+		return err
 	})
 	if err != nil {
 		return dto.CreateResult{}, err
 	}
-	return response, nil
-}
-
-// A replay returns the creation receipt, not current lifecycle or mail state.
-func pendingResult(accountID string, personID string, email string) dto.CreateResult {
-	return dto.CreateResult{AccountID: accountID, PersonGID: personID, Email: email, Status: string(entity.PendingSetup), Invitation: dto.InvitationStatus{Status: "AWAITING_ROLE_ASSIGNMENT"}}
+	return result, nil
 }

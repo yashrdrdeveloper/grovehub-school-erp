@@ -7,6 +7,7 @@ import (
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	authorizationbootstrap "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
+	registrationbootstrap "grovehub/services/identity/internal/app/bootstrap/registration"
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/config"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
@@ -34,7 +35,6 @@ import (
 	"grovehub/services/identity/internal/app/services/capability"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation"
-	registerimpl "grovehub/services/identity/internal/app/services/registration/operations/register/impl"
 	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"
 	registry "grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
@@ -56,7 +56,7 @@ type serviceGraph struct {
 	registry          registry.Service
 	roles             role.Service
 	auth              auth.Service
-	worker            invitationRunner
+	worker            invitation.WorkerRunner
 }
 
 func (b *builder) newServices(repositories repositories, cfg config.Config) (serviceGraph, error) {
@@ -73,7 +73,17 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		search.New(searchimpl.New(reader, accountMapper, accountValidator)),
 	)
 
-	worker := invitation.NewWorker(repositories.mail, reader, repositories.tokens, repositories.authority, repositories.accountRoles, repositories.authorization, b.integration, cfg, b.tenantState)
+	worker := invitation.NewWorker(invitation.WorkerDependencies{
+		Repository:  repositories.mail,
+		Accounts:    reader,
+		Tokens:      repositories.tokens,
+		Locker:      repositories.authority,
+		Assignments: repositories.accountRoles,
+		Snapshots:   repositories.authorization,
+		Client:      b.integration,
+		Config:      cfg,
+		TenantState: b.tenantState,
+	})
 
 	if utils.IsNull(repositories.authorization) || utils.IsNull(repositories.authority) || utils.IsNull(repositories.administrator) {
 		return serviceGraph{}, authorization.ErrUnavailable
@@ -84,11 +94,20 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	readiness := repositories.readiness
 	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 	approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
+	registration := registrationbootstrap.New(registrationbootstrap.Dependencies{
+		Writer:     repositories.registration,
+		Foundation: b.foundation,
+		Validator:  accountValidator,
+		Locker:     repositories.authority,
+		Readiness:  readiness,
+		Authorizer: authorizer,
+		Events:     registrationproducer.New(b.audit),
+	})
 	accounts := accountimpl.NewService(accountimpl.Operations{
 		Reader:       reads,
 		Policy:       policy,
 		Gate:         gate,
-		Registration: registerimpl.New(repositories.registration, b.foundation, accountValidator, repositories.authority, readiness, authorizer, registrationproducer.New(b.audit)),
+		Registration: registration,
 		Resend:       resendimpl.NewNormalized(repositories.authority, readiness, authorizer, repositories.accountRoles, approved, repositories.cooldown),
 		Setup:        setupimpl.NewGuarded(setupimpl.NewNormalized(reader, repositories.setup, repositories.tokens, credentials, repositories.authority, readiness, repositories.accountRoles, repositories.authorization, accountEvents), proofs),
 		SetupStatus:  setupstatusimpl.New(proofs),

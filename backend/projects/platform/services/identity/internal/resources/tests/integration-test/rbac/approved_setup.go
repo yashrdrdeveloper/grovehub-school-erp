@@ -184,7 +184,17 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(*token.AccountVersion).To(Equal(before.Version + 1))
 
 	// The exchanged proof is no longer deliverable, even if the worker never sent it.
-	worker := invitation.NewWorker(mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())), accounts, tokens, locker, assignments, snapshots, nil, cfg, lookup)
+	worker := invitation.NewWorker(invitation.WorkerDependencies{
+		Repository:  mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())),
+		Accounts:    accounts,
+		Tokens:      tokens,
+		Locker:      locker,
+		Assignments: assignments,
+		Snapshots:   snapshots,
+		Client:      nil,
+		Config:      cfg,
+		TenantState: lookup,
+	})
 	claimed, err := worker.RunOnce(ctx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(claimed).To(BeTrue())
@@ -282,7 +292,17 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(db.Exec("UPDATE identity.invitations SET next_attempt_at = ? WHERE id = ?", time.Now().UTC().Add(-time.Minute), rotated.ID).Error).NotTo(HaveOccurred())
 	transport := &invitationTransport{}
 	transport.fail.Store(true)
-	worker = invitation.NewWorker(mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())), accounts, tokens, locker, assignments, snapshots, transport, cfg, lookup)
+	worker = invitation.NewWorker(invitation.WorkerDependencies{
+		Repository:  mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())),
+		Accounts:    accounts,
+		Tokens:      tokens,
+		Locker:      locker,
+		Assignments: assignments,
+		Snapshots:   snapshots,
+		Client:      transport,
+		Config:      cfg,
+		TenantState: lookup,
+	})
 	claimed, err = worker.RunOnce(ctx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(claimed).To(BeTrue())

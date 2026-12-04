@@ -50,7 +50,7 @@ func resolvePerson(ctx context.Context, client foundation.Client, flow *flows.Re
 	}
 
 	middleName := ""
-	if request.Person.MiddleName != nil {
+	if utils.IsNotNull(request.Person.MiddleName) {
 		middleName = *request.Person.MiddleName
 	}
 	newPerson := foundation.CreatePerson{

@@ -9,7 +9,6 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/config"
 	constants "grovehub/services/identity/internal/app/constants/invitation"
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/authority"
@@ -34,8 +33,37 @@ type Worker struct {
 	tenantState session.TenantStateLookup
 }
 
-func NewWorker(repository invitationrepo.Repository, accounts accountrepo.Reader, tokens tokenrepo.Repository, locker authority.Locker, assignments accountrole.Repository, snapshots authrepo.Repository, client integrationclient.Client, config config.Config, lookup session.TenantStateLookup) *Worker {
-	return &Worker{repository: repository, accounts: accounts, tokens: tokens, locker: locker, assignments: assignments, snapshots: snapshots, client: client, codec: codecimpl.New(config.EncryptionKey), tenantState: lookup}
+// WorkerRunner is the delivery contract consumed by runtime.
+type WorkerRunner interface {
+	RunOnce(ctx context.Context) (bool, error)
+}
+
+type WorkerDependencies struct {
+	Repository  invitationrepo.Repository
+	Accounts    accountrepo.Reader
+	Tokens      tokenrepo.Repository
+	Locker      authority.Locker
+	Assignments accountrole.Repository
+	Snapshots   authrepo.Repository
+	Client      integrationclient.Client
+	Config      config.Config
+	TenantState session.TenantStateLookup
+}
+
+var _ WorkerRunner = (*Worker)(nil)
+
+func NewWorker(input WorkerDependencies) WorkerRunner {
+	return &Worker{
+		repository:  input.Repository,
+		accounts:    input.Accounts,
+		tokens:      input.Tokens,
+		locker:      input.Locker,
+		assignments: input.Assignments,
+		snapshots:   input.Snapshots,
+		client:      input.Client,
+		codec:       codecimpl.New(input.Config.EncryptionKey),
+		tenantState: input.TenantState,
+	}
 }
 
 func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
@@ -58,7 +86,7 @@ func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
 	if err != nil {
 		return true, err
 	}
-	if account.TenantID == nil || *account.TenantID == "" {
+	if utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) {
 		return true, worker.repository.Suppress(ctx, invitation, constants.AccountIneligible)
 	}
 	tenant := *account.TenantID
@@ -72,7 +100,7 @@ func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
 		if err != nil {
 			return err
 		}
-		if reason != "" {
+		if utils.IsNotEmpty(reason) {
 			return worker.repository.Suppress(tx, invitation, reason)
 		}
 

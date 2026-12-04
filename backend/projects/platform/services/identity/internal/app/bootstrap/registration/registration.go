@@ -1,0 +1,29 @@
+package registration
+
+import (
+	foundation "grovehub/services/foundation/client/person"
+	producer "grovehub/services/identity/internal/app/events/producers/registration"
+	repo "grovehub/services/identity/internal/app/repository/account"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy"
+	"grovehub/services/identity/internal/app/repository/authority"
+	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/registration/operations/register"
+	registerimpl "grovehub/services/identity/internal/app/services/registration/operations/register/impl"
+	strategyimpl "grovehub/services/identity/internal/app/services/registration/operations/register/strategies/impl"
+	validator "grovehub/services/identity/internal/app/validators/account"
+)
+
+type Dependencies struct {
+	Writer     repo.RegistrationWriter
+	Foundation foundation.Client
+	Validator  validator.Validator
+	Locker     authority.Locker
+	Readiness  approvalpolicy.Readiness
+	Authorizer authorization.Service
+	Events     producer.Producer
+}
+
+func New(input Dependencies) register.Operation {
+	strategy := strategyimpl.New(input.Writer, input.Foundation, input.Readiness, input.Authorizer, input.Events)
+	return registerimpl.New(strategy, input.Validator, input.Locker)
+}

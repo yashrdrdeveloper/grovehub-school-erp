@@ -13,6 +13,7 @@ import (
 	"grovehub/services/audit"
 	foundation "grovehub/services/foundation/client/person"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	registrationbootstrap "grovehub/services/identity/internal/app/bootstrap/registration"
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
@@ -27,7 +28,6 @@ import (
 	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
-	registerimpl "grovehub/services/identity/internal/app/services/registration/operations/register/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
@@ -59,7 +59,15 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	authorizer := authimpl.New(authrepo.New(db))
 	build := func(store messaging.EventStore) register.Operation {
-		return registerimpl.New(writer, client, validator.New(), locker, readiness, authorizer, producer.New(audit.NewProducer(store, auditpolicy.Policy())))
+		return registrationbootstrap.New(registrationbootstrap.Dependencies{
+			Writer:     writer,
+			Foundation: client,
+			Validator:  validator.New(),
+			Locker:     locker,
+			Readiness:  readiness,
+			Authorizer: authorizer,
+			Events:     producer.New(audit.NewProducer(store, auditpolicy.Policy())),
+		})
 	}
 	operation := build(store)
 	request := dto.Create{Person: dto.PersonNames{FirstName: "New", LastName: "Account"}, Email: email}
