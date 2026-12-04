@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"grovehub/libs/platform/session"
+	constants "grovehub/services/identity/internal/app/constants/invitation"
 )
 
 // TenantDeliveryDecision evaluates delivery eligibility. An unavailable registry cannot establish permanent ineligibility. Retain
@@ -16,10 +17,10 @@ func TenantDeliveryDecision(state session.TenantState, err error, issued int64) 
 		return "", errors.New("tenant generation unavailable")
 	}
 	if issued != state.Generation {
-		return "INVALID_PROOF", nil
+		return constants.InvalidProof, nil
 	}
 	if !state.Active {
-		return "ACCOUNT_INELIGIBLE", nil
+		return constants.AccountIneligible, nil
 	}
 	return "", nil
 }

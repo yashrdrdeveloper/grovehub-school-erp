@@ -4,6 +4,7 @@ import (
 	"context"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -29,14 +30,14 @@ func (operation *Approved) Queue(ctx context.Context, tenantID string, assignmen
 	if assignment.Status != entity.PendingSetup {
 		return nil
 	}
-	if !coredatabase.TransactionActive(ctx) || operation.accounts == nil || operation.sender == nil {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || !coredatabase.TransactionActive(ctx) || utils.IsNull(operation.accounts) || utils.IsNull(operation.sender) {
 		return accountrole.ErrIneligible
 	}
 	account, err := operation.accounts.FindByID(ctx, assignment.AccountID)
 	if err != nil {
 		return err
 	}
-	if account.TenantID == nil || *account.TenantID != tenantID || account.Version != assignment.Version {
+	if utils.IsNull(account.TenantID) || utils.IsNotEqual(*account.TenantID, tenantID) || utils.IsNotEqual(account.Version, assignment.Version) {
 		return accountrole.ErrIneligible
 	}
 	if err := eligibility.Require(ctx, account, operation.assignments, operation.snapshots); err != nil {

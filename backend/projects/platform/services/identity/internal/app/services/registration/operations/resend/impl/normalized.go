@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"grovehub/libs/core/utils"
+	constants "grovehub/services/identity/internal/app/constants/invitation"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -39,11 +40,14 @@ func NewNormalized(locker authority.Locker, readiness approvalpolicy.Readiness, 
 }
 
 func (operation *Normalized) Execute(ctx context.Context, accountID string) error {
+	if utils.IsNull(ctx) {
+		return principal.ErrAuthenticationRequired
+	}
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {
 		return err
 	}
-	if utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.authorizer) || utils.IsNull(operation.assignments) || utils.IsNull(operation.sender) || utils.IsNull(operation.cooldown) {
+	if utils.IsNull(operation) || utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.authorizer) || utils.IsNull(operation.assignments) || utils.IsNull(operation.sender) || utils.IsNull(operation.cooldown) {
 		return authorization.ErrUnavailable
 	}
 	return operation.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
@@ -76,7 +80,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string) erro
 				}
 			}
 		}
-		recent, err := operation.cooldown.RecentSetup(tx, assignment.AccountID, time.Now().UTC().Add(-30*time.Second))
+		recent, err := operation.cooldown.RecentSetup(tx, assignment.AccountID, time.Now().UTC().Add(-constants.ResendCooldown))
 		if err != nil {
 			return err
 		}
