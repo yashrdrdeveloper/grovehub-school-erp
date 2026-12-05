@@ -625,3 +625,7 @@ Removed the three pass-through files in `services/projectcatalog/operations/prep
 ## Role read and setup proof ownership
 
 Role search hydration and cursor encoding now belong to `role/operations/read/helpers`; the standalone helper-only search package was removed. The account setup `ProofRunner` contract remains in eligibility, while its concrete guard moves to `eligibility/impl`; bootstrap constructs the implementation directly. Existing authorization and proof admission behavior is unchanged. Full generation and compilation remain pending CI.
+
+## Final architecture closure — compilation and formatting repair
+
+Latest failed CI at `d032bbcf` reported an unused permission import in account transition, two stale preview helper references in approval assignment validation, and a formatting diff in route policy rules. This batch removes the unused import, points both validation calls directly to the preview helpers, and applies the six-line formatting patch reported by CI. No policy or domain behavior changed. New CI must verify compilation and formatting before further structural changes.

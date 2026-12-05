@@ -13,10 +13,10 @@ type Rule struct {
 }
 
 var rules = map[string]Rule{
-	"POST /audit/protected/search":                                {ScopedRead: true},
-	AuditTenantSearch:                                             {Permission: permission.AuditView},
-	RoleCreate:                                                    {Permission: permission.RoleCreate},
-	RoleUpdate:                                                    {Permission: permission.RoleUpdate},
+	"POST /audit/protected/search": {ScopedRead: true},
+	AuditTenantSearch:              {Permission: permission.AuditView},
+	RoleCreate:                     {Permission: permission.RoleCreate},
+	RoleUpdate:                     {Permission: permission.RoleUpdate},
 	"GET /identity/protected/capabilities/me":                     {ScopedRead: true},
 	CapabilityPermissions:                                         {Permission: permission.PermissionView},
 	"POST /identity/protected/approvals/lifecycle":                {ScopedMutation: true},
@@ -48,8 +48,8 @@ var rules = map[string]Rule{
 	AccountDeactivate: {Permission: permission.AccountDeactivate, BlockedUntilCutover: true},
 	AccountResend:     {Permission: permission.AccountResendInvitation, BlockedUntilCutover: true},
 
-	AuthLogout:                                      {SelfService: true},
-	AuthLogoutAll:                                   {SelfService: true},
+	AuthLogout:    {SelfService: true},
+	AuthLogoutAll: {SelfService: true},
 	"POST /identity/protected/auth/change-password": {SelfService: true},
 	"POST /identity/protected/auth/reauthenticate":  {SelfService: true},
 	"GET /identity/protected/auth/sessions":         {SelfService: true},

@@ -8,7 +8,7 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	assignmentrepo "grovehub/services/identity/internal/app/repository/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/approval"
-	"grovehub/services/identity/internal/app/services/accountrole/operations/preview"
+	previewhelpers "grovehub/services/identity/internal/app/services/accountrole/operations/preview/helpers"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
@@ -23,7 +23,7 @@ func Assignment(ctx context.Context, assignments assignmentrepo.Repository, auth
 		return err
 	}
 	request := helpers.AssignmentReplacement(intent)
-	candidates, err := assignments.Candidates(ctx, tenantID, preview.RoleIDs(current, request))
+	candidates, err := assignments.Candidates(ctx, tenantID, previewhelpers.RoleIDs(current, request))
 	if err != nil {
 		return err
 	}
@@ -31,7 +31,7 @@ func Assignment(ctx context.Context, assignments assignmentrepo.Repository, auth
 	if err != nil {
 		return err
 	}
-	result, err := preview.Evaluate(current, request, candidates, effective)
+	result, err := previewhelpers.Evaluate(current, request, candidates, effective)
 	if err != nil {
 		return err
 	}
