@@ -23,7 +23,7 @@ func Require(ctx context.Context, account entity.Account, assignments accountrol
 	if err != nil {
 		return err
 	}
-	if assignment.AccountID != account.AccountID || assignment.Version != account.Version || assignment.Status != entity.PendingSetup || utils.IsEmpty(assignment.PrimaryRoleID) {
+	if utils.IsNotEqual(assignment.AccountID, account.AccountID) || utils.IsNotEqual(assignment.Version, account.Version) || utils.IsNotEqual(assignment.Status, entity.PendingSetup) || utils.IsEmpty(assignment.PrimaryRoleID) {
 		return accountrole.ErrIneligible
 	}
 	ids := append([]string{assignment.PrimaryRoleID}, assignment.SecondaryRoleIDs...)
@@ -31,13 +31,13 @@ func Require(ctx context.Context, account entity.Account, assignments accountrol
 	if err != nil {
 		return err
 	}
-	if snapshot.AccountID != account.AccountID || snapshot.TenantID != tenant || snapshot.Status != entity.PendingSetup || len(snapshot.Roles) != len(ids) {
+	if utils.IsNotEqual(snapshot.AccountID, account.AccountID) || utils.IsNotEqual(snapshot.TenantID, tenant) || utils.IsNotEqual(snapshot.Status, entity.PendingSetup) || utils.IsNotEqual(len(snapshot.Roles), len(ids)) {
 		return accountrole.ErrIneligible
 	}
 	snapshot.Status = entity.Active
 	seen := make(map[string]bool, len(ids))
 	for _, role := range snapshot.Roles {
-		if !role.Active || role.TenantID != tenant || seen[role.RoleID] || !slices.Contains(ids, role.RoleID) || utils.IsEmpty(role.Permissions) {
+		if !role.Active || utils.IsNotEqual(role.TenantID, tenant) || seen[role.RoleID] || !slices.Contains(ids, role.RoleID) || utils.IsEmpty(role.Permissions) {
 			return accountrole.ErrIneligible
 		}
 		seen[role.RoleID] = true
