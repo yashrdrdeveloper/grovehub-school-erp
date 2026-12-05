@@ -36,10 +36,10 @@ type Actor struct {
 }
 
 func validate(current Snapshot, version int64, now time.Time) error {
-	if utils.IsEmpty(current.TenantID) || utils.IsEmpty(current.RequesterID) || current.Version < 1 || current.Version == math.MaxInt64 || current.StepCount < 1 || current.StepCount > approval.MaxSteps || current.CurrentStep < 1 || current.CurrentStep > current.StepCount || now.IsZero() || current.ExpiresAt.IsZero() {
+	if utils.IsEmpty(current.TenantID) || utils.IsEmpty(current.RequesterID) || current.Version < 1 || utils.IsEqual(current.Version, int64(math.MaxInt64)) || current.StepCount < 1 || current.StepCount > approval.MaxSteps || current.CurrentStep < 1 || current.CurrentStep > current.StepCount || now.IsZero() || current.ExpiresAt.IsZero() {
 		return ErrInvalid
 	}
-	if version != current.Version {
+	if utils.IsNotEqual(version, current.Version) {
 		return ErrVersion
 	}
 	return nil
@@ -68,7 +68,7 @@ func Decide(current Snapshot, actor Actor, version int64, decision approval.Deci
 		}
 		current.Status = approval.Rejected
 	case approval.Approve:
-		if current.CurrentStep == current.StepCount {
+		if utils.IsEqual(current.CurrentStep, current.StepCount) {
 			current.Status = approval.Approved
 		} else {
 			current.CurrentStep++
@@ -116,7 +116,7 @@ func EffectResult(current Snapshot, version int64, result approval.Status, now t
 	if err := validate(current, version, now); err != nil {
 		return Snapshot{}, err
 	}
-	if utils.IsNotEqual(current.Status, approval.Approved) || current.CurrentStep != current.StepCount {
+	if utils.IsNotEqual(current.Status, approval.Approved) || utils.IsNotEqual(current.CurrentStep, current.StepCount) {
 		return Snapshot{}, ErrInvalid
 	}
 	if !now.Before(current.ExpiresAt) {
