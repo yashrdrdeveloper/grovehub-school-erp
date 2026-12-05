@@ -45,7 +45,7 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 	if err != nil {
 		return projectcatalog.ProvisionResult{}, err
 	}
-	if r.db == nil {
+	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return projectcatalog.ProvisionResult{}, coredb.ErrMissingDatabase
 	}
 	if utils.IsNull(r.lookup) || utils.IsNull(r.locker) || utils.IsNull(r.authorization) || coredb.TransactionActive(ctx) {
@@ -60,7 +60,7 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 	var result projectcatalog.ProvisionResult
 	err = r.locker.Run(ctx, request.TenantID, func(tx context.Context) error {
 		current, err := session.ResolveTenantState(tx, request.TenantID)
-		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || current.Generation != state.Generation {
+		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || utils.IsNotEqual(current.Generation, state.Generation) {
 			return scope.ErrDenied
 		}
 		db := coredb.TransactionDB(tx, r.db)
@@ -104,7 +104,7 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 			if receipt.Error != nil {
 				return receipt.Error
 			}
-			if receipt.RowsAffected != 1 {
+			if utils.IsNotEqual(receipt.RowsAffected, 1) {
 				return projectcatalog.ErrConflict
 			}
 			if err := db.Exec(constants.InsertProvisionGrant, request.TenantID, roleID, id).Error; err != nil {
@@ -118,7 +118,7 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 		if advance.Error != nil {
 			return advance.Error
 		}
-		if advance.RowsAffected != 1 {
+		if utils.IsNotEqual(advance.RowsAffected, 1) {
 			return projectcatalog.ErrConflict
 		}
 		after, err := r.authorization.LoadSnapshot(tx, request.TenantID, request.AccountID)
