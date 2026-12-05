@@ -1,4 +1,4 @@
-package capability
+package authorization
 
 const (
 	PersonCreate     = "foundation.persons.create"

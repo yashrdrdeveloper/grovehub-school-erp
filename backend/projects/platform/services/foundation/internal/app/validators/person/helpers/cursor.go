@@ -2,7 +2,7 @@ package helpers
 
 import (
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/foundation/internal/app/constants/searchfield"
+	searchfield "grovehub/services/foundation/internal/app/constants/search"
 )
 
 // Resource-owned sort field allowlist. Generic cursor validators are in core.

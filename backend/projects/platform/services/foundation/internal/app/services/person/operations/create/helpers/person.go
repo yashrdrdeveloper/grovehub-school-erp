@@ -5,7 +5,7 @@ import (
 	"time"
 
 	coreutils "grovehub/libs/core/utils"
-	"grovehub/services/foundation/internal/app/constants/data/person"
+	person "grovehub/services/foundation/internal/app/constants/domain"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
 )

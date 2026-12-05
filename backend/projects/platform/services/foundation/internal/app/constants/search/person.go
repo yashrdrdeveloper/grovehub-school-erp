@@ -1,5 +1,5 @@
-// Package searchfield defines the Foundation Person search API field names.
-package searchfield
+// Package search defines the Foundation Person search API field names.
+package search
 
 const (
 	GID           = "gid"

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"grovehub/services/foundation/internal/app/constants/searchfield"
+	searchfield "grovehub/services/foundation/internal/app/constants/search"
 	"grovehub/services/foundation/internal/app/entity"
 )
 

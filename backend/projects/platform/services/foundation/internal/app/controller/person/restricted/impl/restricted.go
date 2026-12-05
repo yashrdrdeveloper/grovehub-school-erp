@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	"grovehub/services/foundation/internal/app/constants/capability"
+	capability "grovehub/services/foundation/internal/app/constants/authorization"
 	"grovehub/services/foundation/internal/app/controller/person/restricted"
 	"grovehub/services/foundation/internal/app/controller/person/restricted/helpers"
 )
