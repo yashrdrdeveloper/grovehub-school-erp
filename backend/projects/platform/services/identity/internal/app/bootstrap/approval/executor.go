@@ -18,7 +18,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
-	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
+	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
 	"grovehub/services/identity/internal/app/services/authorization"
 	protectimpl "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	"grovehub/services/identity/internal/app/services/role/operations/lifecycle"
@@ -65,6 +65,17 @@ func NewExecutor(input ExecutorDependencies) (approval.Executor, error) {
 		Permissions:       input.Permissions,
 		Assignment:        replace.New(guard, input.AssignmentWriter),
 	}
-	executor := executeimpl.New(input.Repository, input.Locker, guard, input.Readiness, input.Authorizer, input.Snapshots, input.Accounts, input.Roles, input.Assignments, effects)
+	executor := executebootstrap.New(executebootstrap.Dependencies{
+		Repository:  input.Repository,
+		Locker:      input.Locker,
+		Guard:       guard,
+		Readiness:   input.Readiness,
+		Authorizer:  input.Authorizer,
+		Snapshots:   input.Snapshots,
+		Accounts:    input.Accounts,
+		Roles:       input.Roles,
+		Assignments: input.Assignments,
+		Effects:     effects,
+	})
 	return cutover.Wrap(input.Gate, executor), nil
 }
