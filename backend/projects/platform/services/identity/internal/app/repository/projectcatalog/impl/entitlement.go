@@ -9,6 +9,7 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
+	"grovehub/services/identity/internal/app/repository/projectcatalog/helpers"
 	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
 )
 
@@ -30,14 +31,13 @@ func (r *lifecycle) SetEntitlement(ctx context.Context, request projectcatalog.E
 		return projectcatalog.EntitlementResult{}, scope.ErrDenied
 	}
 	ctx = session.WithTenantStateLookup(ctx, r.lookup)
-	state, err := session.ResolveTenantState(ctx, request.TenantID)
-	if err != nil || !state.Active || utils.IsNotEqual(state.ProjectID, projectID) {
+	state, err := helpers.ResolveActiveTenant(ctx, request.TenantID, projectID)
+	if err != nil {
 		return projectcatalog.EntitlementResult{}, scope.ErrDenied
 	}
 	var result projectcatalog.EntitlementResult
 	err = r.locker.Run(ctx, request.TenantID, func(tx context.Context) error {
-		current, err := session.ResolveTenantState(tx, request.TenantID)
-		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || utils.IsNotEqual(current.Generation, state.Generation) {
+		if _, err := helpers.RequireTenantGeneration(tx, request.TenantID, projectID, state.Generation); err != nil {
 			return scope.ErrDenied
 		}
 		db := coredb.TransactionDB(tx, r.db)
@@ -49,7 +49,7 @@ func (r *lifecycle) SetEntitlement(ctx context.Context, request projectcatalog.E
 		if write.Error != nil {
 			return write.Error
 		}
-		result.Changed = write.RowsAffected == 1
+		result.Changed = utils.IsEqual(write.RowsAffected, 1)
 		return nil
 	})
 	if err != nil {
