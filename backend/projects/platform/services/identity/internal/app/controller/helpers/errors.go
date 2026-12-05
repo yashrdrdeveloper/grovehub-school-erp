@@ -60,9 +60,7 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, accountvalidation.ErrInvalidUsername):
 		return coreerrors.NewErrorWithMetadata(definitions.InvalidRequest, map[string]any{"field": "username"})
-	case errors.Is(err, accountvalidation.ErrDuplicateSecondaryRole):
-		return coreerrors.NewError(definitions.InvalidToken)
-	case errors.Is(err, accountvalidation.ErrInvalidEmail), errors.Is(err, accountvalidation.ErrInvalidPhone), errors.Is(err, accountvalidation.ErrInvalidRegistration), errors.Is(err, accountvalidation.ErrInvalidSearch), errors.Is(err, accountvalidation.ErrInvalidPrimaryRole), errors.Is(err, accountvalidation.ErrInvalidSecondaryRoles), errors.Is(err, rolerepo.ErrScopeRequired), errors.Is(err, accountrole.ErrScopeRequired):
+	case errors.Is(err, accountvalidation.ErrInvalidEmail), errors.Is(err, accountvalidation.ErrInvalidPhone), errors.Is(err, accountvalidation.ErrInvalidRegistration), errors.Is(err, accountvalidation.ErrInvalidSearch), errors.Is(err, accountvalidation.ErrInvalidPrimaryRole), errors.Is(err, accountvalidation.ErrInvalidSecondaryRoles), errors.Is(err, accountvalidation.ErrDuplicateSecondaryRole), errors.Is(err, rolerepo.ErrScopeRequired), errors.Is(err, accountrole.ErrScopeRequired):
 		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, accountrepo.ErrNotFound):
 		return coreerrors.NewError(definitions.NotFound)
