@@ -5,9 +5,6 @@ import (
 	"time"
 
 	"grovehub/libs/core/utils"
-	"grovehub/libs/platform/session"
-
-	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/account"
@@ -19,7 +16,7 @@ import (
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/services/account/operations/setup"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
-	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
+	"grovehub/services/identity/internal/app/services/account/operations/setup/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/security/execution"
@@ -48,24 +45,9 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.accounts) || utils.IsNull(operation.writer) || utils.IsNull(operation.tokens) || utils.IsNull(operation.credentials) || utils.IsNull(operation.locker) || utils.IsNull(operation.readiness) || utils.IsNull(operation.events) || utils.IsNull(operation.assignments) || utils.IsNull(operation.snapshots) {
 		return dto.SetupResult{}, authorization.ErrUnavailable
 	}
-	digest, err := secrets.Digest(grant, authconstants.ProofSecretBytes)
-	if err != nil {
-		return dto.SetupResult{}, tokens.ErrInvalidToken
-	}
-	proof, err := operation.tokens.Inspect(ctx, digest, entity.SetupGrant, time.Now().UTC())
+	digest, proof, tenantID, err := helpers.AdmitProof(ctx, operation.accounts, operation.tokens, grant)
 	if err != nil {
 		return dto.SetupResult{}, err
-	}
-	if utils.IsNull(proof.AccountVersion) {
-		return dto.SetupResult{}, tokens.ErrInvalidToken
-	}
-	initial, err := operation.accounts.FindByID(ctx, proof.AccountID)
-	if err != nil || utils.IsNotEqual(initial.AccountID, proof.AccountID) || utils.IsNull(initial.TenantID) || utils.IsEmpty(*initial.TenantID) || utils.IsNotEqual(initial.Status, entity.PendingSetup) || utils.IsNotEqual(initial.Version, *proof.AccountVersion) {
-		return dto.SetupResult{}, tokens.ErrInvalidToken
-	}
-	tenantID := *initial.TenantID
-	if session.CheckTenantSession(ctx, tenantID, proof.SessionGeneration) != nil {
-		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	if err := operation.tokens.ReserveSetupAttempt(ctx, digest, time.Now().UTC()); err != nil {
 		return dto.SetupResult{}, err
@@ -79,11 +61,8 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err != nil {
 			return err
 		}
-		if utils.IsNotEqual(current.AccountID, proof.AccountID) || utils.IsNull(current.TenantID) || utils.IsNotEqual(*current.TenantID, tenantID) || utils.IsNotEqual(current.Version, *proof.AccountVersion) {
-			return tokens.ErrInvalidToken
-		}
-		if session.CheckTenantSession(tx, tenantID, proof.SessionGeneration) != nil {
-			return tokens.ErrInvalidToken
+		if err := helpers.ValidateLockedAccount(tx, current, proof, tenantID); err != nil {
+			return err
 		}
 		if err := eligibility.Require(tx, current, operation.assignments, operation.snapshots); err != nil {
 			return err
