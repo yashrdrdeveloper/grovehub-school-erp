@@ -14,13 +14,4 @@ const (
 	RoleMetadataChanged       = "identity.role.metadata.changed.v1"
 	ApprovalChanged           = "identity.approval.changed.v1"
 	InvitationDeliveryChanged = "identity.invitation.delivery.changed.v1"
-	LoginFailed               = "LOGIN_FAILED"
-	LoginSucceeded            = "LOGIN_SUCCEEDED"
-	PasswordReset             = "PASSWORD_RESET"
-	PasswordChanged           = "PASSWORD_CHANGED"
-	Logout                    = "LOGOUT"
-	LogoutAll                 = "LOGOUT_ALL"
-	SessionRevoked            = "SESSION_REVOKED"
-	Reauthenticated           = "REAUTHENTICATED"
-	ReauthenticationFailed    = "REAUTHENTICATION_FAILED"
 )
