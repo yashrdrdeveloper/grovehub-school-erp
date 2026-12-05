@@ -3,6 +3,7 @@ package preview
 import (
 	"slices"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
@@ -54,6 +55,6 @@ func Evaluate(current repo.Assignment, request dto.Replace, candidates []repo.Ca
 		AccountID: current.AccountID, Version: current.Version,
 		PrimaryRoleID: request.PrimaryRoleID, SecondaryRoleIDs: request.SecondaryRoleIDs,
 		RoleVersions:     versions,
-		ApprovalRequired: current.PrimaryRoleID != request.PrimaryRoleID || !slices.Equal(current.SecondaryRoleIDs, request.SecondaryRoleIDs),
+		ApprovalRequired: utils.IsNotEqual(current.PrimaryRoleID, request.PrimaryRoleID) || !slices.Equal(current.SecondaryRoleIDs, request.SecondaryRoleIDs),
 	}, nil
 }
