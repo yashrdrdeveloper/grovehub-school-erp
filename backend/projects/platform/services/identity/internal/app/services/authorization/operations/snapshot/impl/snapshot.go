@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/snapshot"
@@ -42,7 +41,7 @@ func (loader *Loader) Load(ctx context.Context) (authorizationrepo.Snapshot, err
 	if err != nil {
 		return authorizationrepo.Snapshot{}, fmt.Errorf("%w: %w", authorization.ErrUnavailable, err)
 	}
-	if utils.IsNotEqual(snapshot.AccountID, actor.AccountID) || utils.IsNotEqual(snapshot.TenantID, actor.TenantID) || utils.IsNotEqual(snapshot.Status, entity.Active) {
+	if !matchesActor(snapshot, actor) {
 		return authorizationrepo.Snapshot{}, authorization.ErrForbidden
 	}
 	return snapshot, nil
