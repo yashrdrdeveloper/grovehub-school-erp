@@ -13,3 +13,5 @@ const (
 	ContentType         = "Content-Type"
 	JSONContentType     = "application/json"
 )
+
+const InvalidProofCharacters = " \t\r\n,;"
