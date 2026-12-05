@@ -23,7 +23,7 @@ func (r *lifecycle) SetEntitlement(ctx context.Context, request projectcatalog.E
 	if err != nil {
 		return projectcatalog.EntitlementResult{}, err
 	}
-	if r.db == nil {
+	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return projectcatalog.EntitlementResult{}, coredb.ErrMissingDatabase
 	}
 	if utils.IsNull(r.lookup) || utils.IsNull(r.locker) {
@@ -37,7 +37,7 @@ func (r *lifecycle) SetEntitlement(ctx context.Context, request projectcatalog.E
 	var result projectcatalog.EntitlementResult
 	err = r.locker.Run(ctx, request.TenantID, func(tx context.Context) error {
 		current, err := session.ResolveTenantState(tx, request.TenantID)
-		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || current.Generation != state.Generation {
+		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || utils.IsNotEqual(current.Generation, state.Generation) {
 			return scope.ErrDenied
 		}
 		db := coredb.TransactionDB(tx, r.db)
