@@ -19,7 +19,7 @@ import (
 	metadataproducer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	account "grovehub/services/identity/internal/app/services/account"
-	catalog "grovehub/services/identity/internal/app/services/account/operations/roles"
+	catalog "grovehub/services/identity/internal/app/services/account/operations/roles/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	"grovehub/services/identity/internal/app/services/accountrole"
 	"grovehub/services/identity/internal/app/services/approval"
