@@ -46,7 +46,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, purpose st
 		return result, err
 	}
 
-	if purpose != authconstants.RecoveryPurpose && purpose != authconstants.ResetGrantPurpose {
+	if utils.IsNotEqual(purpose, authconstants.RecoveryPurpose) && utils.IsNotEqual(purpose, authconstants.ResetGrantPurpose) {
 		return operation.base.Execute(ctx, secret, purpose)
 	}
 	if utils.IsNull(operation.proofs) || utils.IsNull(operation.tokens) {
@@ -54,13 +54,13 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, purpose st
 	}
 
 	tokenPurpose := entity.PasswordReset
-	if purpose == authconstants.ResetGrantPurpose {
+	if utils.IsEqual(purpose, authconstants.ResetGrantPurpose) {
 		tokenPurpose = entity.ResetGrant
 	}
 	var result dto.GrantResult
 	err := operation.proofs.Run(ctx, secret, tokenPurpose, func(tx context.Context, _ entity.Account) error {
 		var err error
-		if tokenPurpose == entity.ResetGrant {
+		if utils.IsEqual(tokenPurpose, entity.ResetGrant) {
 			hash, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
 			if err != nil {
 				return tokenrepo.ErrInvalidToken
