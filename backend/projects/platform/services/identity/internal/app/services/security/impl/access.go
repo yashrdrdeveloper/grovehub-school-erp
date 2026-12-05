@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"grovehub/libs/core/utils"
@@ -27,17 +26,17 @@ func New(accounts accountrepo.Repository, sessions sessionrepo.AccessReader, adm
 }
 
 func (verifier *Verifier) VerifyAccess(ctx context.Context, accessSecret string) (platformsession.Principal, error) {
-	if utils.IsNull(verifier.sessions) {
-		return platformsession.Principal{}, errors.New("session is invalid")
+	if utils.IsNull(ctx) || utils.IsNull(verifier) || utils.IsNull(verifier.sessions) || utils.IsNull(verifier.accounts) {
+		return platformsession.Principal{}, security.ErrVerifierUnavailable
 	}
 	hash, err := secrets.Digest(accessSecret, authconstants.AccessSecretBytes)
 	if err != nil {
-		return platformsession.Principal{}, errors.New("invalid access credential")
+		return platformsession.Principal{}, security.ErrInvalidAccess
 	}
 
 	session, err := verifier.sessions.FindAccess(ctx, hash, time.Now().UTC())
 	if err != nil {
-		return platformsession.Principal{}, errors.New("session is invalid")
+		return platformsession.Principal{}, security.ErrInvalidSession
 	}
 
 	return verifier.principalForSession(ctx, session)
