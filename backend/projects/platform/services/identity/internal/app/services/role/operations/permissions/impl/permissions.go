@@ -16,23 +16,24 @@ import (
 type Operation struct {
 	repository rolerepo.PermissionReader
 	authorizer authorization.Service
+	validator  rolevalidator.Validator
 }
 
 var _ permissions.Operation = (*Operation)(nil)
 
-func New(repository rolerepo.PermissionReader, authorizer authorization.Service) permissions.Operation {
-	return &Operation{repository: repository, authorizer: authorizer}
+func New(repository rolerepo.PermissionReader, authorizer authorization.Service, validator rolevalidator.Validator) permissions.Operation {
+	return &Operation{repository: repository, authorizer: authorizer, validator: validator}
 }
 
 func (service *Operation) Permissions(ctx context.Context, roleID string) (roledto.PermissionSet, error) {
-	if utils.IsNull(service) || utils.IsNull(service.repository) {
+	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.validator) {
 		return roledto.PermissionSet{}, authorization.ErrUnavailable
 	}
 	actor, err := helpers.Authorize(ctx, service.authorizer, permission.RolePermissionView)
 	if err != nil {
 		return roledto.PermissionSet{}, err
 	}
-	roleID, err = rolevalidator.NormalizeID(roleID)
+	roleID, err = service.validator.NormalizeID(roleID)
 	if err != nil {
 		return roledto.PermissionSet{}, err
 	}
