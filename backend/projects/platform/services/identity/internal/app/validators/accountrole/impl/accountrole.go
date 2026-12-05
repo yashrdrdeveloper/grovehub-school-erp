@@ -5,6 +5,7 @@ import (
 	"grovehub/services/identity/internal/app/validators/accountrole"
 )
 
+// @Validator
 type Validator struct{}
 
 var _ accountrole.Validator = (*Validator)(nil)
