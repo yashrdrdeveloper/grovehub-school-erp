@@ -26,7 +26,7 @@ func NewStatusWriter(db *gorm.DB) account.StatusWriter {
 
 func (writer *StatusWriter) ChangeStatus(ctx context.Context, request account.StatusChange) error {
 	id, err := uuid.Parse(request.AccountID)
-	if err != nil || id == uuid.Nil || utils.IsEmpty(strings.TrimSpace(request.TenantID)) || utils.IsNotEqual(strings.TrimSpace(request.TenantID), request.TenantID) {
+	if err != nil || utils.IsEqual(id, uuid.Nil) || utils.IsEmpty(strings.TrimSpace(request.TenantID)) || utils.IsNotEqual(strings.TrimSpace(request.TenantID), request.TenantID) {
 		return account.ErrNotFound
 	}
 	if request.Version < 1 || request.UpdatedAt.IsZero() || !validStatusChange(request.Before, request.After) {
@@ -39,7 +39,7 @@ func (writer *StatusWriter) ChangeStatus(ctx context.Context, request account.St
 	if result.Error != nil {
 		return result.Error
 	}
-	if result.RowsAffected != 1 {
+	if utils.IsNotEqual(result.RowsAffected, 1) {
 		return account.ErrVersionConflict
 	}
 	return nil
