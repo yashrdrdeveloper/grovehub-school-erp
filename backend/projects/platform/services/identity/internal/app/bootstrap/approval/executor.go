@@ -13,7 +13,7 @@ import (
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
-	"grovehub/services/identity/internal/app/services/account/operations/transition"
+	transitionimpl "grovehub/services/identity/internal/app/services/account/operations/transition/impl"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
@@ -60,7 +60,7 @@ func NewExecutor(input ExecutorDependencies) (approval.Executor, error) {
 	effects := execute.Effects{
 		PendingInvitation: input.Invitations,
 		Audit:             input.Audit,
-		AccountLifecycle:  transition.NewNormalized(guard, input.Readiness, input.Authorizer, input.Accounts, input.Status, input.Assignments, input.Sessions, input.Mapper, input.Events),
+		AccountLifecycle:  transitionimpl.NewNormalized(guard, input.Readiness, input.Authorizer, input.Accounts, input.Status, input.Assignments, input.Sessions, input.Mapper, input.Events),
 		RoleLifecycle:     lifecycle.New(guard, input.RoleLifecycle),
 		Permissions:       input.Permissions,
 		Assignment:        replace.New(guard, input.AssignmentWriter),
