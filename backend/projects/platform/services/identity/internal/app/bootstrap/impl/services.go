@@ -24,7 +24,7 @@ import (
 	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	"grovehub/services/identity/internal/app/services/accountrole"
 	"grovehub/services/identity/internal/app/services/approval"
-	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	cutoverimpl "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	authorization "grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/capability"
@@ -34,6 +34,7 @@ import (
 	registry "grovehub/services/identity/internal/app/services/registry"
 	role "grovehub/services/identity/internal/app/services/role"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyimpl "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
 )
 
@@ -78,8 +79,8 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		return serviceGraph{}, authorization.ErrUnavailable
 	}
 	authorizer := authorizationbootstrap.New(repositories.authorization)
-	gate := cutover.New(b.tenantState)
-	policy := routepolicy.NewWithExecution(authorizer, gate, session.ActiveTenantCheck(b.tenantState))
+	gate := cutoverimpl.New(b.tenantState)
+	policy := routepolicyimpl.NewWithExecution(authorizer, gate, session.ActiveTenantCheck(b.tenantState))
 	readiness := repositories.readiness
 	proofs := eligibilityimpl.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 	approved := invitationimpl.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)

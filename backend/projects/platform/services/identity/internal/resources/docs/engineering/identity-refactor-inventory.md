@@ -629,3 +629,7 @@ Role search hydration and cursor encoding now belong to `role/operations/read/he
 ## Final architecture closure — compilation and formatting repair
 
 Latest failed CI at `d032bbcf` reported an unused permission import in account transition, two stale preview helper references in approval assignment validation, and a formatting diff in route policy rules. This batch removes the unused import, points both validation calls directly to the preview helpers, and applies the six-line formatting patch reported by CI. No policy or domain behavior changed. New CI must verify compilation and formatting before further structural changes.
+
+## Final structural closure
+
+Moved concrete approval cutover gate/executor and protected-route policy into their respective `impl` packages; kept their consumed interfaces and canonical route rules in the owning packages. Bootstrap and known existing tests now use the implementation constructors directly. No forwarding constructors retained. Approval state and authorization evaluation remain pure packages with cohesive transition/decision ownership; no new abstractions added for folder symmetry. Compile and formatting verification are required before architecture closure.

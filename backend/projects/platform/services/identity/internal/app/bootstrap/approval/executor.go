@@ -16,7 +16,7 @@ import (
 	transitionimpl "grovehub/services/identity/internal/app/services/account/operations/transition/impl"
 	replaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
 	"grovehub/services/identity/internal/app/services/approval"
-	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	cutoverimpl "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -77,5 +77,5 @@ func NewExecutor(input ExecutorDependencies) (approval.Executor, error) {
 		Assignments: input.Assignments,
 		Effects:     effects,
 	})
-	return cutover.Wrap(input.Gate, executor), nil
+	return cutoverimpl.Wrap(input.Gate, executor), nil
 }

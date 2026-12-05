@@ -1,4 +1,4 @@
-package cutover_test
+package impl_test
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	cutoverimpl "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -49,7 +49,7 @@ func TestRegistryExecutionGate(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			gate := cutover.New(func(_ context.Context, tenant string) (session.TenantState, error) {
+			gate := cutoverimpl.New(func(_ context.Context, tenant string) (session.TenantState, error) {
 				if tenant != actor.TenantID {
 					t.Fatal("wrong tenant lookup")
 				}
@@ -74,11 +74,11 @@ func TestRegistryExecutionGate(t *testing.T) {
 func TestUnscopedExecutionDenied(t *testing.T) {
 	actor := session.Principal{ProjectID: "project-a", TenantID: "tenant-a", AccountID: "actor", SessionID: "session", SessionGeneration: 1}
 	ctx := session.WithPrincipal(context.Background(), actor)
-	gate := cutover.New(func(context.Context, string) (session.TenantState, error) {
+	gate := cutoverimpl.New(func(context.Context, string) (session.TenantState, error) {
 		t.Fatal("unscoped request reached lookup")
 		return session.TenantState{}, nil
 	})
-	if gate.Configured(ctx) || cutover.New(nil).Configured(ctx) || gate.Configured(context.Background()) {
+	if gate.Configured(ctx) || cutoverimpl.New(nil).Configured(ctx) || gate.Configured(context.Background()) {
 		t.Fatal("unverified execution accepted")
 	}
 }
