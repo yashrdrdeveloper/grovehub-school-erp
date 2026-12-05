@@ -38,10 +38,10 @@ func findFeature(db *gorm.DB, code feature.Code, module string) (string, error) 
 	if result.Error != nil {
 		return "", result.Error
 	}
-	if result.RowsAffected == 0 {
+	if utils.IsEqual(result.RowsAffected, 0) {
 		return "", registry.ErrFeatureMissing
 	}
-	if result.RowsAffected != 1 || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, module) {
+	if utils.IsNotEqual(result.RowsAffected, 1) || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, module) {
 		return "", registry.ErrConflict
 	}
 	return stored.ID, nil
@@ -49,7 +49,7 @@ func findFeature(db *gorm.DB, code feature.Code, module string) (string, error) 
 
 func RegisterPermission(db *gorm.DB, definition permission.Definition) (int, error) {
 	var featureID *string
-	if definition.Feature != "" {
+	if utils.IsNotEmpty(definition.Feature) {
 		identifier, err := findFeature(db, definition.Feature, definition.Module)
 		if err != nil {
 			return 0, err
@@ -69,7 +69,7 @@ func RegisterPermission(db *gorm.DB, definition permission.Definition) (int, err
 	if found.Error != nil {
 		return 0, found.Error
 	}
-	if found.RowsAffected != 1 || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, definition.Module) || !sameBinding(stored.FeatureID, featureID) {
+	if utils.IsNotEqual(found.RowsAffected, 1) || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, definition.Module) || !sameBinding(stored.FeatureID, featureID) {
 		return 0, registry.ErrConflict
 	}
 	return int(result.RowsAffected), nil
