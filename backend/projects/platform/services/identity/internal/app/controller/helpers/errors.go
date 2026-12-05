@@ -7,6 +7,7 @@ import (
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountrole "grovehub/services/identity/internal/app/repository/accountrole"
+	credentialrepo "grovehub/services/identity/internal/app/repository/credential"
 	approvalrepo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/authority"
@@ -18,6 +19,7 @@ import (
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
+	credential "grovehub/services/identity/internal/app/services/credential"
 	principal "grovehub/services/identity/internal/app/services/security/principal"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
@@ -63,10 +65,14 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.ResetAttemptsExceeded)
 	case errors.Is(err, tokenrepo.ErrAttemptsExceeded):
 		return coreerrors.NewError(definitions.SetupAttemptsExceeded)
-	case errors.Is(err, sessionrepo.ErrInvalidSession), errors.Is(err, tokenrepo.ErrInvalidToken):
+	case errors.Is(err, sessionrepo.ErrInvalidSession), errors.Is(err, tokenrepo.ErrInvalidToken), errors.Is(err, auth.ErrInvalidProofPurpose), errors.Is(err, auth.ErrInvalidProof), errors.Is(err, auth.ErrExpiredProof), errors.Is(err, auth.ErrInvalidResetGrant):
 		return coreerrors.NewError(definitions.InvalidToken)
 	case errors.Is(err, auth.ErrInvalidCredentials), errors.Is(err, auth.ErrInvalidRefreshToken):
 		return coreerrors.NewError(definitions.InvalidCredentials)
+	case errors.Is(err, auth.ErrInvalidAccountStatus), errors.Is(err, auth.ErrInvalidSessionID), errors.Is(err, credential.ErrInvalidPasswordLength):
+		return coreerrors.NewError(definitions.InvalidRequest)
+	case errors.Is(err, credential.ErrAlreadyConfigured), errors.Is(err, credentialrepo.ErrVersionConflict):
+		return coreerrors.NewError(definitions.Conflict)
 	case errors.Is(err, principal.ErrAuthenticationRequired):
 		return coreerrors.NewError(definitions.Unauthorized)
 	case errors.Is(err, principal.ErrTenantForbidden), errors.Is(err, principal.ErrAdminForbidden), errors.Is(err, principal.ErrRecentAuthenticationRequired):
