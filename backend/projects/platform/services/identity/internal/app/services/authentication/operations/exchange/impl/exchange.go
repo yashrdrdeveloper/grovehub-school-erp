@@ -2,11 +2,10 @@ package impl
 
 import (
 	"context"
-	"errors"
-	"grovehub/libs/core/utils"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
@@ -45,12 +44,12 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 		tokenPurpose = entity.AccountSetup
 		grantPurpose = entity.SetupGrant
 	default:
-		return auth.Grant{}, errors.New("invalid proof purpose")
+		return auth.Grant{}, auth.ErrInvalidProofPurpose
 	}
 
 	digest, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
 	if err != nil {
-		return auth.Grant{}, errors.New("invalid proof")
+		return auth.Grant{}, auth.ErrInvalidProof
 	}
 	grantSecret, err := secrets.NewSecret(authconstants.ProofSecretBytes)
 	if err != nil {
@@ -71,10 +70,10 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 			return err
 		}
 		if utils.IsEqual(tokenPurpose, entity.AccountSetup) && (utils.IsNotEqual(account.Status, entity.PendingSetup) || (utils.IsNotNull(proof.AccountVersion) && utils.IsNotEqual(*proof.AccountVersion, account.Version))) {
-			return errors.New("account setup no longer available")
+			return tokenrepo.ErrInvalidToken
 		}
 		if utils.IsEqual(tokenPurpose, entity.PasswordReset) && utils.IsNotEqual(account.Status, entity.Active) {
-			return errors.New("password reset no longer available")
+			return tokenrepo.ErrInvalidToken
 		}
 
 		if platformsession.CheckAccountGeneration(transactionCtx, account.TenantID, proof.SessionGeneration) != nil {
@@ -99,7 +98,7 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 		})
 	})
 	if err != nil {
-		return auth.Grant{}, errors.New("invalid or expired proof")
+		return auth.Grant{}, auth.ErrExpiredProof
 	}
 
 	return auth.Grant{
