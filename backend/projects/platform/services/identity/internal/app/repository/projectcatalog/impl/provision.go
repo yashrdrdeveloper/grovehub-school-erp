@@ -16,6 +16,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
+	"grovehub/services/identity/internal/app/repository/projectcatalog/helpers"
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
 	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
@@ -53,14 +54,14 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 	}
 	execution, _ := scope.From(ctx)
 	ctx = session.WithTenantStateLookup(ctx, r.lookup)
-	state, err := session.ResolveTenantState(ctx, request.TenantID)
-	if err != nil || !state.Active || utils.IsNotEqual(state.ProjectID, projectID) {
+	state, err := helpers.ResolveActiveTenant(ctx, request.TenantID, projectID)
+	if err != nil {
 		return projectcatalog.ProvisionResult{}, scope.ErrDenied
 	}
 	var result projectcatalog.ProvisionResult
 	err = r.locker.Run(ctx, request.TenantID, func(tx context.Context) error {
-		current, err := session.ResolveTenantState(tx, request.TenantID)
-		if err != nil || !current.Active || utils.IsNotEqual(current.ProjectID, projectID) || utils.IsNotEqual(current.Generation, state.Generation) {
+		current, err := helpers.RequireTenantGeneration(tx, request.TenantID, projectID, state.Generation)
+		if err != nil {
 			return scope.ErrDenied
 		}
 		db := coredb.TransactionDB(tx, r.db)
