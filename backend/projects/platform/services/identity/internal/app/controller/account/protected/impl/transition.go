@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/services/identity/internal/app/controller/constants"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/account"
 )
@@ -17,13 +18,13 @@ func (controller *Controller) transition(writer http.ResponseWriter, request *ht
 }
 
 func (controller *Controller) Suspend(writer http.ResponseWriter, request *http.Request) {
-	controller.transition(writer, request, "suspend")
+	controller.transition(writer, request, constants.AccountSuspendAction)
 }
 
 func (controller *Controller) Activate(writer http.ResponseWriter, request *http.Request) {
-	controller.transition(writer, request, "activate")
+	controller.transition(writer, request, constants.AccountActivateAction)
 }
 
 func (controller *Controller) Deactivate(writer http.ResponseWriter, request *http.Request) {
-	controller.transition(writer, request, "deactivate")
+	controller.transition(writer, request, constants.AccountDeactivateAction)
 }
