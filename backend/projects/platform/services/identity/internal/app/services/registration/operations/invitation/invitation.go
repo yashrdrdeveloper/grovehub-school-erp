@@ -2,7 +2,6 @@ package invitation
 
 import (
 	"context"
-	"errors"
 	"net/url"
 	"time"
 
@@ -38,21 +37,21 @@ func New(tokens passwordtokenrepo.Repository, mail invitationrepo.Repository, co
 
 func (service *Service) Queue(ctx context.Context, account entity.Account, purpose entity.TokenPurpose, name string) error {
 	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.codec) || utils.IsNull(service.tokens) || utils.IsNull(service.mail) {
-		return errors.New("invitation dependencies unavailable")
+		return ErrDependenciesUnavailable
 	}
-	if len(service.config.EncryptionKey) != constants.EncryptionKeyBytes {
-		return errors.New("invitation encryption unavailable")
+	if utils.IsNotEqual(len(service.config.EncryptionKey), constants.EncryptionKeyBytes) {
+		return ErrEncryptionUnavailable
 	}
 	if utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) || utils.IsEmpty(account.AccountID) {
-		return errors.New("invitation requires a tenant-scoped account")
+		return ErrAccountScopeRequired
 	}
 
-	if purpose != entity.AccountSetup && purpose != entity.PasswordReset {
-		return errors.New("invalid invitation purpose")
+	if utils.IsNotEqual(purpose, entity.AccountSetup) && utils.IsNotEqual(purpose, entity.PasswordReset) {
+		return ErrInvalidPurpose
 	}
-	if account.Version < 1 || (purpose == entity.PasswordReset && account.Status != entity.Active) ||
-		(purpose == entity.AccountSetup && account.Status != entity.PendingSetup) {
-		return errors.New("invalid invitation account state")
+	if account.Version < 1 || (utils.IsEqual(purpose, entity.PasswordReset) && utils.IsNotEqual(account.Status, entity.Active)) ||
+		(utils.IsEqual(purpose, entity.AccountSetup) && utils.IsNotEqual(account.Status, entity.PendingSetup)) {
+		return ErrInvalidAccountState
 	}
 
 	generation, err := session.TenantGeneration(ctx, *account.TenantID)
@@ -62,14 +61,14 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 
 	target := service.config.SetupURL
 	minutes := constants.SetupMinutes
-	if purpose == entity.PasswordReset {
+	if utils.IsEqual(purpose, entity.PasswordReset) {
 		target = service.config.ResetURL
 		minutes = constants.ResetMinutes
 	}
 
 	link, err := url.Parse(target)
-	if err != nil || link.Scheme != "https" || link.Host == "" {
-		return errors.New("invalid trusted reset/setup URL")
+	if err != nil || utils.IsNotEqual(link.Scheme, "https") || utils.IsEmpty(link.Host) {
+		return ErrInvalidTrustedURL
 	}
 	token, err := secrets.NewSecret(authconstants.ProofSecretBytes)
 	if err != nil {
@@ -84,12 +83,12 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	}
 
 	version := &account.Version
-	if purpose == entity.PasswordReset {
+	if utils.IsEqual(purpose, entity.PasswordReset) {
 		if err := service.tokens.Invalidate(ctx, account.AccountID, entity.ResetGrant); err != nil {
 			return err
 		}
 	}
-	if purpose == entity.AccountSetup {
+	if utils.IsEqual(purpose, entity.AccountSetup) {
 		if err := service.tokens.Invalidate(ctx, account.AccountID, entity.SetupGrant); err != nil {
 			return err
 		}
@@ -110,17 +109,17 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	// A fragment avoids sending the secret in the initial HTTP GET URL.
 	link.Fragment = constants.ProofFragment + "=" + url.QueryEscape(token)
 	mail := dto.Content{
-		Title:       "Welcome to GrooveHub",
+		Title:       constants.SetupTitle,
 		Name:        name,
-		Description: "Your GrooveHub school account is ready. Choose your password to finish setup.",
-		Button:      "Set up your account",
+		Description: constants.SetupDescription,
+		Button:      constants.SetupButton,
 		URL:         link.String(),
 		Minutes:     minutes,
 	}
-	if purpose == entity.PasswordReset {
-		mail.Title = "Reset your GrooveHub password"
-		mail.Description = "You requested to reset your GrooveHub password."
-		mail.Button = "Reset password"
+	if utils.IsEqual(purpose, entity.PasswordReset) {
+		mail.Title = constants.ResetTitle
+		mail.Description = constants.ResetDescription
+		mail.Button = constants.ResetButton
 	}
 
 	nonce, ciphertext, err := service.codec.Encrypt(account.AccountID, mail)
