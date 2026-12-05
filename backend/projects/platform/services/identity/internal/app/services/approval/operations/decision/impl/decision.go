@@ -46,17 +46,7 @@ func (operation *Operation) Decide(ctx context.Context, request dto.Review) (ent
 		return entity.ApprovalRequest{}, authorization.ErrUnavailable
 	}
 	return operation.transition.Run(ctx, request.RequestID, func(tx context.Context, actor principal.Principal, current entity.ApprovalRequest) (entity.ApprovalRequest, error) {
-		if err := helpers.ReviewerIndependent(current, actor.AccountID); err != nil {
-			return entity.ApprovalRequest{}, err
-		}
-		step, err := operation.repository.Step(tx, actor.TenantID, current.RequestID, current.CurrentStep)
-		if err != nil {
-			return entity.ApprovalRequest{}, err
-		}
-		if err := validate.Reviewer(tx, operation.snapshots, actor, step); err != nil {
-			return entity.ApprovalRequest{}, err
-		}
-		if err := helpers.VerifyIntent(current); err != nil {
+		if err := validate.ReviewAdmission(tx, operation.repository, operation.snapshots, actor, current); err != nil {
 			return entity.ApprovalRequest{}, err
 		}
 		now, err := operation.repository.Now(tx)
