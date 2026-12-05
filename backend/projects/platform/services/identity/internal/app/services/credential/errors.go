@@ -4,5 +4,5 @@ import "errors"
 
 var (
 	ErrInvalidPasswordLength = errors.New("invalid password length")
-	ErrAlreadyConfigured      = errors.New("password already configured")
+	ErrAlreadyConfigured     = errors.New("password already configured")
 )
