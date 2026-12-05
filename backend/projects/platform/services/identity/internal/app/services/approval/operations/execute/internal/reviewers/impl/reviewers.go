@@ -38,11 +38,11 @@ func (validator *Validator) Validate(ctx context.Context, request entity.Approva
 	if err != nil {
 		return err
 	}
-	if len(records) != request.StepCount {
+	if utils.IsNotEqual(len(records), request.StepCount) {
 		return repo.ErrConflict
 	}
 	for index, record := range records {
-		if record.Step != index+1 || utils.IsNotEqual(record.RequesterID, request.RequesterID) || utils.IsEqual(record.ReviewerID, request.RequesterID) || utils.IsNotEqual(record.Decision, kind.Approve) || record.At.Before(request.CreatedAt) || !record.At.Before(request.ExpiresAt) {
+		if utils.IsNotEqual(record.Step, index+1) || utils.IsNotEqual(record.RequesterID, request.RequesterID) || utils.IsEqual(record.ReviewerID, request.RequesterID) || utils.IsNotEqual(record.Decision, kind.Approve) || record.At.Before(request.CreatedAt) || !record.At.Before(request.ExpiresAt) {
 			return repo.ErrConflict
 		}
 		if err := helpers.ReviewerIndependent(request, record.ReviewerID); err != nil {
