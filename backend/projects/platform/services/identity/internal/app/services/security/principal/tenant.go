@@ -18,8 +18,8 @@ func RequireTenant(ctx context.Context) (Principal, error) {
 		return Principal{}, ErrTenantForbidden
 	}
 	if execution, ok := scope.From(ctx); ok {
-		if scope.ValidateExecution(execution) != nil || execution.Target.Level != scope.Tenant ||
-			execution.PrincipalType != scope.User || utils.IsNotEqual(execution.Target.ProjectID, actor.ProjectID) ||
+		if scope.ValidateExecution(execution) != nil || utils.IsNotEqual(execution.Target.Level, scope.Tenant) ||
+			utils.IsNotEqual(execution.PrincipalType, scope.User) || utils.IsNotEqual(execution.Target.ProjectID, actor.ProjectID) ||
 			utils.IsNotEqual(execution.Target.TenantID, actor.TenantID) || utils.IsNotEqual(execution.PrincipalID, actor.AccountID) ||
 			utils.IsNotEqual(execution.SessionID, actor.SessionID) || utils.IsNotEqual(execution.CallerProjectID, actor.ProjectID) {
 			return Principal{}, ErrTenantForbidden
