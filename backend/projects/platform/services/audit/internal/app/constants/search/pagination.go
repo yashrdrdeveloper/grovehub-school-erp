@@ -1,4 +1,4 @@
-package pagination
+package search
 
 const (
 	MaxPageNumber    = 10000

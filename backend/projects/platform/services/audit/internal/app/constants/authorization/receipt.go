@@ -1,4 +1,4 @@
-package capability
+package authorization
 
 const (
 	ReceiptRead  = "audit.receipt.read"

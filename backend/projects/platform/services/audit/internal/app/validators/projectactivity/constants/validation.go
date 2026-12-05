@@ -3,7 +3,7 @@ package constants
 import (
 	"time"
 
-	"grovehub/services/audit/internal/app/constants/pagination"
+	pagination "grovehub/services/audit/internal/app/constants/search"
 )
 
 const (

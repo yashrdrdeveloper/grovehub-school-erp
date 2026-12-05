@@ -3,7 +3,7 @@ package helpers
 import (
 	"time"
 
-	"grovehub/services/audit/internal/app/constants/data/fields"
+	fields "grovehub/services/audit/internal/app/constants/search"
 	"grovehub/services/audit/internal/app/entity"
 )
 

@@ -2,7 +2,7 @@ package config
 
 import (
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/audit/internal/app/constants/data/fields"
+	fields "grovehub/services/audit/internal/app/constants/search"
 	queries "grovehub/services/audit/internal/app/repository/activity/constants/query"
 )
 

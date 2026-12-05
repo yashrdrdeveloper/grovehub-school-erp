@@ -1,4 +1,4 @@
-package fields
+package search
 
 const (
 	ProjectID   = "projectId"

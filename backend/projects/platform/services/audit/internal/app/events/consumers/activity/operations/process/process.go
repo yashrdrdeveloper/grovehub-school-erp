@@ -4,7 +4,7 @@ import (
 	"context"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	constants "grovehub/services/audit/internal/app/constants/delivery"
+	constants "grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/flows"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies"
 	"grovehub/services/infrastructure/client/messaging"

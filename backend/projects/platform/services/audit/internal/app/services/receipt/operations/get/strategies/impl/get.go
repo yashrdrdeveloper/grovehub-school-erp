@@ -8,7 +8,7 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
-	capability "grovehub/services/audit/internal/app/constants/capability"
+	capability "grovehub/services/audit/internal/app/constants/authorization"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	mapper "grovehub/services/audit/internal/app/mappers/receipt"

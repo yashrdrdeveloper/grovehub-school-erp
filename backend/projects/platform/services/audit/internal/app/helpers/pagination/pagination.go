@@ -1,6 +1,6 @@
 package pagination
 
-import "grovehub/services/audit/internal/app/constants/pagination"
+import pagination "grovehub/services/audit/internal/app/constants/search"
 
 func IsValidPagination(pageNumber, rowSize int) bool {
 	return pageNumber >= 1 && pageNumber <= pagination.MaxPageNumber &&

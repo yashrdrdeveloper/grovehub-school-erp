@@ -2,7 +2,7 @@ package helpers
 
 import (
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/audit/internal/app/constants/data/fields"
+	fields "grovehub/services/audit/internal/app/constants/search"
 )
 
 func sortFields() map[string]coresearch.CursorValueValidator {

@@ -13,7 +13,7 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit"
-	capability "grovehub/services/audit/internal/app/constants/capability"
+	capability "grovehub/services/audit/internal/app/constants/authorization"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"
 	repoimpl "grovehub/services/audit/internal/app/repository/projectactivity/impl"

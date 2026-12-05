@@ -9,7 +9,7 @@ import (
 
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/platform/scope"
-	capability "grovehub/services/audit/internal/app/constants/capability"
+	capability "grovehub/services/audit/internal/app/constants/authorization"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/entity"
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"

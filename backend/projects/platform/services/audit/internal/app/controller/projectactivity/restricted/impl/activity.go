@@ -6,7 +6,7 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/platform/authorization"
-	capability "grovehub/services/audit/internal/app/constants/capability"
+	capability "grovehub/services/audit/internal/app/constants/authorization"
 	"grovehub/services/audit/internal/app/controller/projectactivity/restricted"
 	"grovehub/services/audit/internal/app/controller/projectactivity/restricted/helpers"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"

@@ -1,6 +1,6 @@
 package constants
 
-import "grovehub/services/audit/internal/app/constants/pagination"
+import pagination "grovehub/services/audit/internal/app/constants/search"
 
 const (
 	ForbiddenTextCharacters = "\x00\r\n\t"

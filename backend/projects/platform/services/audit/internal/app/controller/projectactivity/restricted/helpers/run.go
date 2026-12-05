@@ -7,7 +7,7 @@ import (
 	"grovehub/libs/core/request"
 	"grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/audit/internal/app/constants/data/fields"
+	fields "grovehub/services/audit/internal/app/constants/search"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	controllerconstants "grovehub/services/audit/internal/app/controller/constants"
 	"grovehub/services/audit/internal/app/controller/contracts"

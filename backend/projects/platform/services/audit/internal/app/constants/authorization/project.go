@@ -1,4 +1,4 @@
-package capability
+package authorization
 
 const (
 	ProjectActivityRead  = "audit.project-activity.read"
