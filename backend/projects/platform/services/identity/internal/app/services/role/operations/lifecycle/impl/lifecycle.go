@@ -7,8 +7,8 @@ import (
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/helpers"
-	"grovehub/services/identity/internal/app/services/role/operations/lifecycle"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/role/operations/lifecycle"
 )
 
 type Operation struct {
