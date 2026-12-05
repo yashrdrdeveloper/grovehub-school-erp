@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/entity"
@@ -100,7 +99,7 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 		if err != nil {
 			return err
 		}
-		next, err := state.EffectResult(helpers.Snapshot(current), version, kind.Applied, now)
+		_, err = state.EffectResult(helpers.Snapshot(current), version, kind.Applied, now)
 		if errors.Is(err, state.ErrExpired) {
 			expired, err := state.Expire(helpers.Snapshot(current), version, now)
 			if err != nil {
@@ -135,34 +134,7 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 		if utils.IsNull(apply) {
 			return authorization.ErrUnavailable
 		}
-		return executor.guard.Run(tx, actor.TenantID, func(effectCtx context.Context) error {
-			effectCtx = coreevents.WithCausationID(effectCtx, current.RequestID)
-			before, err := executor.snapshot.Read(effectCtx, current)
-			if err != nil {
-				return err
-			}
-			if err := apply(effectCtx); err != nil {
-				return err
-			}
-			after, err := executor.snapshot.Read(effectCtx, current)
-			if err != nil {
-				return err
-			}
-			finished, err := executor.repository.Now(effectCtx)
-			if err != nil {
-				return err
-			}
-			// Never commit an effect after its approval deadline.
-			next, err = state.EffectResult(helpers.Snapshot(current), version, kind.Applied, finished)
-			if err != nil {
-				return err
-			}
-			if err := executor.audit.Record(effectCtx, current, before, after, finished); err != nil {
-				return err
-			}
-			updated = helpers.Advance(current, next, finished)
-			return executor.repository.Advance(effectCtx, current, updated)
-		})
+		return executor.applyEffect(tx, actor.TenantID, current, version, apply, &updated)
 	})
 	if err != nil {
 		return entity.ApprovalRequest{}, err
