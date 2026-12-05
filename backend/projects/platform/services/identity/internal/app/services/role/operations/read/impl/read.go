@@ -65,5 +65,5 @@ func (service *Operation) Search(ctx context.Context, request coresearch.Request
 	if err != nil {
 		return coresearch.Result[roledto.Detail]{}, err
 	}
-	return searchoperation.Hydrate(query, rows)
+	return searchoperation.Hydrate(query, rows, service.mapper)
 }
