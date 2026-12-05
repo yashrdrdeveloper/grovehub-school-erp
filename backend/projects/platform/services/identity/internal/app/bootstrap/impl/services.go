@@ -21,7 +21,7 @@ import (
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	account "grovehub/services/identity/internal/app/services/account"
 	catalog "grovehub/services/identity/internal/app/services/account/operations/roles/impl"
-	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
+	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	"grovehub/services/identity/internal/app/services/accountrole"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
@@ -81,7 +81,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	gate := cutover.New(b.tenantState)
 	policy := routepolicy.NewWithExecution(authorizer, gate, session.ActiveTenantCheck(b.tenantState))
 	readiness := repositories.readiness
-	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
+	proofs := eligibilityimpl.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
 	approved := invitationimpl.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
 	accounts, err := accountbootstrap.New(accountbootstrap.Dependencies{
 		Accounts:           reader,

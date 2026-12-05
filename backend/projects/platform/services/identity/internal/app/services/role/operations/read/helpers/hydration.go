@@ -1,4 +1,4 @@
-package search
+package helpers
 
 import (
 	coresearch "grovehub/libs/core/search"
@@ -7,7 +7,6 @@ import (
 	rolemapper "grovehub/services/identity/internal/app/mappers/role"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
-	"grovehub/services/identity/internal/app/services/role/operations/search/helpers"
 )
 
 // Hydrate maps role rows with the composed mapper and builds pagination metadata.
@@ -22,7 +21,7 @@ func Hydrate(query coresearch.Query[string], rows coresearch.QueryResult[rolerep
 	if !rows.HasNext || utils.IsEmpty(rows.Items) {
 		return result, nil
 	}
-	cursor, err := helpers.EncodeNextCursor(query, rows.Items[len(rows.Items)-1].Role)
+	cursor, err := EncodeNextCursor(query, rows.Items[len(rows.Items)-1].Role)
 	if err != nil {
 		return coresearch.Result[roledto.Detail]{}, err
 	}

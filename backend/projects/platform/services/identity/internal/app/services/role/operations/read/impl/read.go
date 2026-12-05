@@ -12,7 +12,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/role/helpers"
 	"grovehub/services/identity/internal/app/services/role/operations/read"
-	searchoperation "grovehub/services/identity/internal/app/services/role/operations/search"
+	readhelpers "grovehub/services/identity/internal/app/services/role/operations/read/helpers"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
@@ -66,5 +66,5 @@ func (service *Operation) Search(ctx context.Context, request coresearch.Request
 	if err != nil {
 		return coresearch.Result[roledto.Detail]{}, err
 	}
-	return searchoperation.Hydrate(query, rows, service.mapper)
+	return readhelpers.Hydrate(query, rows, service.mapper)
 }

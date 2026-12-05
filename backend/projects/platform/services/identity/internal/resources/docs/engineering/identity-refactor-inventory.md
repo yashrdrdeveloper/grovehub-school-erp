@@ -434,7 +434,7 @@ Baseline: `3756fee76859c72eca2dee676a870f4a3e5cf386` — 464 tracked files; exac
 | `internal/app/services/role/impl/role.go` | P5 | REVIEW / REFACTOR | Lifecycle, draft/permission set authority and version; split operation implementation and inject typed collaborators. |
 | `internal/app/services/role/impl/search.go` | P5 | REVIEW / REFACTOR | Lifecycle, draft/permission set authority and version; split operation implementation and inject typed collaborators. |
 | `internal/app/services/role/operations/lifecycle/lifecycle.go` | P5 | REVIEW / REFACTOR | Lifecycle, draft/permission set authority and version; verify interface/operation ownership and remove redundant forwarding. |
-| `internal/app/services/role/operations/search/search.go` | P5 | REVIEW / REFACTOR | Lifecycle, draft/permission set authority and version; verify interface/operation ownership and remove redundant forwarding. |
+| `internal/app/services/role/operations/search/search.go` | P5 | MOVED | Role search hydration belongs to the read operation helpers; separate helper-only search operation removed. |
 | `internal/app/services/role/role.go` | P5 | REVIEW / REFACTOR | Lifecycle, draft/permission set authority and version; verify interface/operation ownership and remove redundant forwarding. |
 | `internal/app/services/security/execution/account.go` | P5 | REVIEW / REFACTOR | Verified principal/execution and route policy; no bypass; verify interface/operation ownership and remove redundant forwarding. |
 | `internal/app/services/security/impl/access.go` | P5 | REVIEW / REFACTOR | Verified principal/execution and route policy; no bypass; split operation implementation and inject typed collaborators. |
@@ -621,3 +621,7 @@ The four existing restricted capability routes now use `controller/projectcatalo
 ## Project catalog validation ownership
 
 Removed the three pass-through files in `services/projectcatalog/operations/prepare`. The restricted controller and project catalog repository operations already consume the canonical `validators/projectcatalog` package; their import aliases now identify validation explicitly. Workload checks, capability checks, tenant scope, normalization, receipt and transaction behavior remain in their original owners. Branch-wide build and annotation checks remain pending CI.
+
+## Role read and setup proof ownership
+
+Role search hydration and cursor encoding now belong to `role/operations/read/helpers`; the standalone helper-only search package was removed. The account setup `ProofRunner` contract remains in eligibility, while its concrete guard moves to `eligibility/impl`; bootstrap constructs the implementation directly. Existing authorization and proof admission behavior is unchanged. Full generation and compilation remain pending CI.
