@@ -52,7 +52,7 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.RBACConflict)
 	case errors.Is(err, state.ErrForbidden), errors.Is(err, authorization.ErrForbidden):
 		return coreerrors.NewError(definitions.Forbidden)
-	case errors.Is(err, authorization.ErrUnavailable):
+	case errors.Is(err, authorization.ErrUnavailable), errors.Is(err, credential.ErrUnavailable):
 		return coreerrors.NewError(definitions.Unavailable)
 	case errors.Is(err, rolerepo.ErrNotFound), errors.Is(err, approvalrepo.ErrNotFound), errors.Is(err, accountrole.ErrNotFound):
 		return coreerrors.NewError(definitions.RBACNotFound)
