@@ -21,16 +21,17 @@ type Operation struct {
 	repository rolerepo.Repository
 	authorizer authorization.Service
 	mapper     rolemapper.Mapper
+	validator  rolevalidator.Validator
 }
 
 var _ read.Operation = (*Operation)(nil)
 
-func New(repository rolerepo.Repository, authorizer authorization.Service, mapper rolemapper.Mapper) read.Operation {
-	return &Operation{repository: repository, authorizer: authorizer, mapper: mapper}
+func New(repository rolerepo.Repository, authorizer authorization.Service, mapper rolemapper.Mapper, validator rolevalidator.Validator) read.Operation {
+	return &Operation{repository: repository, authorizer: authorizer, mapper: mapper, validator: validator}
 }
 
 func (service *Operation) authorize(ctx context.Context, code permission.Code) (principal.Principal, error) {
-	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.mapper) {
+	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.mapper) || utils.IsNull(service.validator) {
 		return principal.Principal{}, authorization.ErrUnavailable
 	}
 	return helpers.Authorize(ctx, service.authorizer, code)
@@ -41,7 +42,7 @@ func (service *Operation) Get(ctx context.Context, roleID string) (roledto.Detai
 	if err != nil {
 		return roledto.Detail{}, err
 	}
-	roleID, err = rolevalidator.NormalizeID(roleID)
+	roleID, err = service.validator.NormalizeID(roleID)
 	if err != nil {
 		return roledto.Detail{}, err
 	}
@@ -57,7 +58,7 @@ func (service *Operation) Search(ctx context.Context, request coresearch.Request
 	if err != nil {
 		return coresearch.Result[roledto.Detail]{}, err
 	}
-	query, err := rolevalidator.NormalizeSearch(request)
+	query, err := service.validator.NormalizeSearch(request)
 	if err != nil {
 		return coresearch.Result[roledto.Detail]{}, err
 	}
