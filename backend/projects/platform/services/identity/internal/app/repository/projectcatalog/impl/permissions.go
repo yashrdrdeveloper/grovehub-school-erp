@@ -17,7 +17,7 @@ func registerPermissions(db *gorm.DB, projectID string, entries []projectcatalog
 		if found.Error != nil {
 			return 0, found.Error
 		}
-		if found.RowsAffected != 1 || utils.IsEmpty(feature.ID) || utils.IsNotEqual(feature.Module, entry.Module) {
+		if utils.IsNotEqual(found.RowsAffected, 1) || utils.IsEmpty(feature.ID) || utils.IsNotEqual(feature.Module, entry.Module) {
 			return 0, projectcatalog.ErrConflict
 		}
 		id, err := coreid.NewUUIDv7()
@@ -33,7 +33,7 @@ func registerPermissions(db *gorm.DB, projectID string, entries []projectcatalog
 		if found.Error != nil {
 			return 0, found.Error
 		}
-		if found.RowsAffected != 1 || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, entry.Module) ||
+		if utils.IsNotEqual(found.RowsAffected, 1) || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, entry.Module) ||
 			utils.IsNotEqual(stored.Name, entry.Name) || utils.IsNotEqual(stored.FeatureID, feature.ID) {
 			return 0, projectcatalog.ErrConflict
 		}
