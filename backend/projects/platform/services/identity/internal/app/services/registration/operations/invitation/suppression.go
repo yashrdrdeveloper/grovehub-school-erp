@@ -26,11 +26,11 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if err != nil {
 		return "", err
 	}
-	if utils.IsNull(account.TenantID) || *account.TenantID != tenant || account.Email != invitation.Email {
+	if utils.IsNull(account.TenantID) || utils.IsNotEqual(*account.TenantID, tenant) || utils.IsNotEqual(account.Email, invitation.Email) {
 		return constants.AccountIneligible, nil
 	}
 	purpose := entity.TokenPurpose(invitation.Purpose)
-	if purpose != entity.AccountSetup && purpose != entity.PasswordReset {
+	if utils.IsNotEqual(purpose, entity.AccountSetup) && utils.IsNotEqual(purpose, entity.PasswordReset) {
 		return constants.InvalidProof, nil
 	}
 	link, err := url.Parse(data.URL)
@@ -52,27 +52,27 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if err != nil {
 		return "", err
 	}
-	if proof.AccountID != account.AccountID {
+	if utils.IsNotEqual(proof.AccountID, account.AccountID) {
 		return constants.InvalidProof, nil
 	}
 	if utils.IsNull(worker.tenantState) {
-		return "", errors.New("tenant state resolver unavailable")
+		return "", ErrTenantStateUnavailable
 	}
 	state, err := worker.tenantState(ctx, tenant)
 	reason, err := TenantDeliveryDecision(state, err, proof.SessionGeneration)
-	if err == nil && reason == "" && state.ProjectID == "" {
-		return "", errors.New("tenant project ownership unavailable")
+	if err == nil && utils.IsEmpty(reason) && utils.IsEmpty(state.ProjectID) {
+		return "", ErrTenantOwnershipUnavailable
 	}
-	if err != nil || reason != "" {
+	if err != nil || utils.IsNotEmpty(reason) {
 		return reason, err
 	}
-	if purpose == entity.PasswordReset {
-		if account.Status != entity.Active || utils.IsNull(proof.AccountVersion) || *proof.AccountVersion != account.Version {
+	if utils.IsEqual(purpose, entity.PasswordReset) {
+		if utils.IsNotEqual(account.Status, entity.Active) || utils.IsNull(proof.AccountVersion) || utils.IsNotEqual(*proof.AccountVersion, account.Version) {
 			return constants.AccountIneligible, nil
 		}
 		return "", nil
 	}
-	if account.Status != entity.PendingSetup || utils.IsNull(proof.AccountVersion) || *proof.AccountVersion != account.Version {
+	if utils.IsNotEqual(account.Status, entity.PendingSetup) || utils.IsNull(proof.AccountVersion) || utils.IsNotEqual(*proof.AccountVersion, account.Version) {
 		return constants.AccountIneligible, nil
 	}
 	if err := eligibility.Require(ctx, account, worker.assignments, worker.snapshots); err != nil {
