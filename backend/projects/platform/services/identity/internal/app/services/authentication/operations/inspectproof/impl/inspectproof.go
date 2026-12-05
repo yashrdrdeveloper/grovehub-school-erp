@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"grovehub/libs/core/utils"
@@ -12,6 +11,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
+	auth "grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/authentication/operations/inspectproof"
 )
@@ -54,7 +54,7 @@ func (operation *Inspector) Execute(ctx context.Context, proof string, purpose s
 	}
 	account, err := operation.accounts.FindByID(ctx, token.AccountID)
 	if err != nil {
-		return authdto.GrantResult{}, errors.New("invalid or expired proof")
+		return authdto.GrantResult{}, auth.ErrExpiredProof
 	}
 	if utils.IsNotEqual(account.Status, expected) || session.CheckAccountGeneration(ctx, account.TenantID, token.SessionGeneration) != nil {
 		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
