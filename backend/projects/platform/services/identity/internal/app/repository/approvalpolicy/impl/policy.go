@@ -63,7 +63,7 @@ func (writer *Provisioner) Apply(ctx context.Context, manifest approvalpolicy.Ma
 		if err := db.Raw(constants.Author, manifest.TenantID, manifest.AuthorID).Scan(&count).Error; err != nil {
 			return err
 		}
-		if count != 1 {
+		if utils.IsNotEqual(count, 1) {
 			return approvalpolicy.ErrInvalid
 		}
 		for _, revision := range manifest.Policies {
