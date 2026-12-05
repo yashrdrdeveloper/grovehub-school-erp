@@ -15,15 +15,14 @@ import (
 	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	"grovehub/services/identity/internal/app/repository/rbacmigration"
-	migrationimpl "grovehub/services/identity/internal/app/repository/rbacmigration/impl"
+	"grovehub/services/identity/internal/app/repository/rbacprovision"
 	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 )
 
 func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, author string, reviewerRole string, requestID string, oldPolicyID string) {
 	readiness := policyimpl.NewReadiness(db, authorityimpl.New(db), rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
-	Expect(readiness.Require(ctx, tenant)).To(MatchError(rbacmigration.ErrNotReady))
-	provisioner := policyimpl.New(db, migrationimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
+	Expect(readiness.Require(ctx, tenant)).To(MatchError(approvalpolicy.ErrNotReady))
+	provisioner := policyimpl.New(db, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	steps := []approvalpolicy.Step{{Permission: permission.AccountRoleAssign}}
 	manifest := approvalpolicy.Manifest{TenantID: tenant, AuthorID: author, Policies: []approvalpolicy.Revision{
 		{Type: kind.AccountLifecycleChange, ExpectedVersion: 0, Steps: steps},
@@ -57,11 +56,11 @@ func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, a
 	Expect(db.Exec("DELETE FROM identity.approval_policy_receipts WHERE receipt_id = ?", receipt.ReceiptID).Error).To(HaveOccurred())
 	// The latest receipt must match the live active revisions.
 	Expect(db.Exec("UPDATE identity.approval_policies SET active = false WHERE tenant_id = ? AND policy_id = ?", tenant, receipt.Policies[0].PolicyID).Error).NotTo(HaveOccurred())
-	Expect(readiness.Require(ctx, tenant)).To(MatchError(rbacmigration.ErrNotReady))
+	Expect(readiness.Require(ctx, tenant)).To(MatchError(approvalpolicy.ErrNotReady))
 	Expect(db.Exec("UPDATE identity.approval_policies SET active = true WHERE tenant_id = ? AND policy_id = ?", tenant, receipt.Policies[0].PolicyID).Error).NotTo(HaveOccurred())
 	// Eligibility is checked again even when the provisioning receipt exists.
 	Expect(db.Exec("UPDATE identity.roles SET status = 'INACTIVE' WHERE tenant_id = ? AND role_id = ?", tenant, reviewerRole).Error).NotTo(HaveOccurred())
-	Expect(readiness.Require(ctx, tenant)).To(MatchError(rbacmigration.ErrNotReady))
+	Expect(readiness.Require(ctx, tenant)).To(MatchError(approvalpolicy.ErrNotReady))
 	Expect(db.Exec("UPDATE identity.roles SET status = 'ACTIVE' WHERE tenant_id = ? AND role_id = ?", tenant, reviewerRole).Error).NotTo(HaveOccurred())
 	Expect(readiness.Require(ctx, tenant)).To(Succeed())
 

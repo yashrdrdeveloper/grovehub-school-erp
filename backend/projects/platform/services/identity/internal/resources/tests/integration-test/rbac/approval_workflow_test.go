@@ -39,12 +39,12 @@ import (
 	"grovehub/services/identity/internal/app/repository/authority"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
-	migrationrepo "grovehub/services/identity/internal/app/repository/rbacmigration"
-	migrationimpl "grovehub/services/identity/internal/app/repository/rbacmigration/impl"
+	migrationrepo "grovehub/services/identity/internal/app/repository/rbacprovision"
+	migrationimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
-	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
@@ -53,7 +53,7 @@ import (
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
-	"grovehub/services/identity/internal/app/services/role/operations/lifecycle"
+	lifecycle "grovehub/services/identity/internal/app/services/role/operations/lifecycle/impl"
 	infrastructure "grovehub/services/infrastructure"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )
@@ -86,7 +86,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 		Locker:      authorityimpl.New(db),
 		Authorizer:  authimpl.New(snapshots),
 		Snapshots:   snapshots,
-		Accounts:    accountimpl.NewNormalizedReader(db),
+		Accounts:    accountimpl.New(db),
 		Roles:       roleimpl.New(db),
 		Assignments: assignmentimpl.New(db),
 	})
@@ -330,12 +330,12 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	readiness := migrationimpl.NewReadiness(db)
 	effects := execute.Effects{Audit: resourceproducer.New(audit.NewProducer(store, auditpolicy.Policy())), Permissions: roleimpl.NewDraftWriter(db, locker, roleimpl.New(db)), Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignmentimpl.New(db))), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roleimpl.New(db)))}
 	buildExecutor := func(effects execute.Effects) *executeimpl.Executor {
-		return executeimpl.New(repository.New(db, recorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.NewNormalizedReader(db), roleimpl.New(db), assignmentimpl.New(db), effects)
+		return executeimpl.New(repository.New(db, recorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.New(db), roleimpl.New(db), assignmentimpl.New(db), effects)
 	}
 	executor := buildExecutor(effects)
 	_, err = executor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).To(MatchError(migrationrepo.ErrNotReady))
-	Expect(db.Exec("INSERT INTO identity.rbac_migration_receipts(receipt_id, tenant_id, operator_id, operation, input_sha256, result) VALUES ('10000000-0000-4000-8000-000000000013', ?, ?, 'BACKFILL', repeat('c',64), '{}'::jsonb), ('10000000-0000-4000-8000-000000000014', ?, ?, 'BOOTSTRAP', repeat('d',64), '{}'::jsonb)", tenant, requester, tenant, requester).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.tenant_rbac_provision_receipts(receipt_id, tenant_id, operator_id, input_sha256, result) VALUES ('10000000-0000-4000-8000-000000000013', ?, ?, repeat('c',64), '{}'::jsonb)", tenant, requester).Error).NotTo(HaveOccurred())
 	_, err = executor.Execute(reviewerCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).To(MatchError(state.ErrForbidden))
 	Expect(db.Exec("UPDATE identity.roles SET status = 'INACTIVE' WHERE tenant_id = ? AND role_id = ?", tenant, requiredRole).Error).NotTo(HaveOccurred())
@@ -356,7 +356,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(persisted.Status).To(Equal(kind.Approved))
 
 	failingRecorder := producerimpl.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy()))
-	failingExecutor := executeimpl.New(repository.New(db, failingRecorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.NewNormalizedReader(db), roleimpl.New(db), assignmentimpl.New(db), effects)
+	failingExecutor := executeimpl.New(repository.New(db, failingRecorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.New(db), roleimpl.New(db), assignmentimpl.New(db), effects)
 	_, err = failingExecutor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	grantSet, err = roleimpl.New(db).Permissions(ctx, tenant, draftID)

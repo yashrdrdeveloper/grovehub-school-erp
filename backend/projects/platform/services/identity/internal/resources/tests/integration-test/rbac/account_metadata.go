@@ -51,7 +51,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	now := time.Now().UTC()
 	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{SessionGeneration: 1, TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
-	accounts := accountimpl.NewNormalizedReader(db)
+	accounts := accountimpl.New(db)
 	tokens := tokenimpl.New(db)
 	locker := authorityimpl.New(db)
 	authorizer := authimpl.New(authrepo.New(db))

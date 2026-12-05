@@ -50,7 +50,7 @@ import (
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
 	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
-	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
@@ -76,7 +76,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
-	accounts := accountimpl.NewNormalizedReader(db)
+	accounts := accountimpl.New(db)
 	assignments := assignmentimpl.New(db)
 	snapshots := authrepo.New(db)
 	authorizer := authimpl.New(snapshots)

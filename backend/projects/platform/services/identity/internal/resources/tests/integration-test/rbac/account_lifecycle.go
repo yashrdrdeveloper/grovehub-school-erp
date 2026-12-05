@@ -36,7 +36,7 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	sessionimpl "grovehub/services/identity/internal/app/repository/session/impl"
-	"grovehub/services/identity/internal/app/services/account/operations/transition"
+	transition "grovehub/services/identity/internal/app/services/account/operations/transition/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
@@ -62,7 +62,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
-	accounts := accountimpl.NewNormalizedReader(db)
+	accounts := accountimpl.New(db)
 	assignments := assignmentimpl.New(db)
 	snapshots := authrepo.New(db)
 	authorizer := authimpl.New(snapshots)

@@ -15,6 +15,7 @@ import (
 	coresearch "grovehub/libs/core/search"
 	schoolgateway "grovehub/libs/platform/session"
 	authorizationimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	registryservice "grovehub/services/identity/internal/app/bootstrap/registry"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/constants/persona"
@@ -29,7 +30,6 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registry"
-	registryservice "grovehub/services/identity/internal/app/services/registry/impl"
 	readhelpers "grovehub/services/identity/internal/app/services/role/operations/read/helpers"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 	"grovehub/services/identity/internal/resources/migrations"
@@ -71,13 +71,13 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		verifyTenantSessionReconciliation(ctx, db)
 
 		roles := roleimpl.New(db)
-		draft := rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "  Senior Teacher  ", Personas: []persona.Code{persona.Teacher, persona.Coordinator}}
+		draft := rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "  Senior Teacher  ", Personas: []persona.Code{"TEACHER", "COORDINATOR"}}
 		createdRole, err := roles.CreateDraft(ctx, draft)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(createdRole.Role.Name).To(Equal("Senior Teacher"))
 		Expect(createdRole.Role.Status).To(Equal(entity.RoleInactive))
 		Expect(createdRole.Role.Version).To(Equal(int64(1)))
-		Expect(createdRole.Personas).To(Equal([]persona.Code{persona.Coordinator, persona.Teacher}))
+		Expect(createdRole.Personas).To(Equal([]persona.Code{"COORDINATOR", "TEACHER"}))
 		_, err = roles.FindByID(ctx, "school-b", createdRole.Role.RoleID)
 		Expect(err).To(MatchError(rolerepo.ErrNotFound))
 		draft.Name = "senior teacher"
@@ -87,7 +87,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		_, err = roles.CreateDraft(ctx, draft)
 		Expect(err).NotTo(HaveOccurred())
 		draft.Name = "Invalid role"
-		draft.Personas = []persona.Code{persona.Teacher, persona.Teacher}
+		draft.Personas = []persona.Code{"TEACHER", "TEACHER"}
 		_, err = roles.CreateDraft(ctx, draft)
 		Expect(err).To(MatchError(rolerepo.ErrInvalidDraft))
 		var draftCount int64
@@ -97,14 +97,14 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(draftCount).To(BeZero())
 
 		update := rolerepo.MetadataUpdate{
-			Draft:  rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Lead Teacher", Personas: []persona.Code{persona.Teacher}},
+			Draft:  rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Lead Teacher", Personas: []persona.Code{"TEACHER"}},
 			RoleID: createdRole.Role.RoleID, Version: 1,
 		}
 		updatedRole, err := roles.UpdateMetadata(ctx, update)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(updatedRole.Role.Version).To(Equal(int64(2)))
 		Expect(updatedRole.Role.Status).To(Equal(entity.RoleInactive))
-		Expect(updatedRole.Personas).To(Equal([]persona.Code{persona.Teacher}))
+		Expect(updatedRole.Personas).To(Equal([]persona.Code{"TEACHER"}))
 		_, err = roles.UpdateMetadata(ctx, update)
 		Expect(err).To(MatchError(rolerepo.ErrVersionConflict))
 		update.TenantID = "school-b"
@@ -135,7 +135,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(updatedRole.Role.Version).To(Equal(int64(3)))
 
-		_, err = roles.CreateDraft(ctx, rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Zulu Teacher", Personas: []persona.Code{persona.Teacher}})
+		_, err = roles.CreateDraft(ctx, rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Zulu Teacher", Personas: []persona.Code{"TEACHER"}})
 		Expect(err).NotTo(HaveOccurred())
 		requestSearch := coresearch.Request{
 			PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 1},
@@ -149,7 +149,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(*pageRows.TotalRecords).To(Equal(int64(2)))
 		Expect(pageRows.Items).To(HaveLen(1))
 		Expect(pageRows.Items[0].Role.Name).To(Equal("Concurrent edit"))
-		Expect(pageRows.Items[0].Personas).To(Equal([]persona.Code{persona.Teacher}))
+		Expect(pageRows.Items[0].Personas).To(Equal([]persona.Code{"TEACHER"}))
 		page, err := readhelpers.Hydrate(query, pageRows, rolemapperimpl.New())
 		Expect(err).NotTo(HaveOccurred())
 		Expect(page.PageInfo.NextCursor).NotTo(BeEmpty())
