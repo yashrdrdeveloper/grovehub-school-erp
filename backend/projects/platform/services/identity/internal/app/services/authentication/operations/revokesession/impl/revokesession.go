@@ -2,10 +2,12 @@ package impl
 
 import (
 	"context"
-	"errors"
+
 	"github.com/google/uuid"
+
 	"grovehub/libs/core/utils"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
+	auth "grovehub/services/identity/internal/app/services/authentication"
 	revokesession "grovehub/services/identity/internal/app/services/authentication/operations/revokesession"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -30,7 +32,7 @@ func (op *Service) Execute(ctx context.Context, sessionID string) error {
 		return err
 	}
 	if _, err := uuid.Parse(sessionID); err != nil {
-		return errors.New("invalid session ID")
+		return auth.ErrInvalidSessionID
 	}
 	return op.sessions.Revoke(ctx, actor.AccountID, sessionID)
 }
