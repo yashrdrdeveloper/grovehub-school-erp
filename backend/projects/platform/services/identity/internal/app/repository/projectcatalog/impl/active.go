@@ -24,7 +24,7 @@ func activeID(db *gorm.DB, query, projectID, code string) (string, error) {
 	if result.Error != nil {
 		return "", result.Error
 	}
-	if result.RowsAffected != 1 || utils.IsEmpty(id) {
+	if utils.IsNotEqual(result.RowsAffected, 1) || utils.IsEmpty(id) {
 		return "", projectcatalog.ErrConflict
 	}
 	return id, nil
