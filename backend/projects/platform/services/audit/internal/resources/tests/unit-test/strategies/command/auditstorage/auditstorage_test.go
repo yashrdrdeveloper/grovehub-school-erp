@@ -2,6 +2,7 @@ package auditstorage_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"reflect"
 	"strings"
@@ -10,6 +11,8 @@ import (
 	"gorm.io/gorm"
 
 	storage "grovehub/services/audit/internal/app/dto/storage"
+	"grovehub/services/audit/internal/app/repository/storage/constants"
+	"grovehub/services/audit/internal/app/strategies/command/auditstorage/helpers"
 	auditstorage "grovehub/services/audit/internal/app/strategies/command/auditstorage/impl"
 	"grovehub/services/audit/internal/resources/tests/helpers/operatorfixture"
 )
@@ -60,5 +63,17 @@ func TestAuditStorage(t *testing.T) {
 				t.Fatal("JSON result missing")
 			}
 		})
+	}
+}
+
+// The production inspection adapter must reject a missing database without
+// opening a connection or returning any storage records.
+func TestInspectRequiresDatabase(t *testing.T) {
+	tables, err := helpers.Inspect(context.Background(), nil, "audit")
+	if !errors.Is(err, constants.ErrDatabaseRequired) {
+		t.Fatalf("expected database-required error, got %v", err)
+	}
+	if len(tables) != 0 {
+		t.Fatalf("expected no storage records, got %v", tables)
 	}
 }
