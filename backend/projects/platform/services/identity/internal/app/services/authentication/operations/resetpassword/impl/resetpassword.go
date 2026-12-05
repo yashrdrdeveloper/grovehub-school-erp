@@ -2,17 +2,17 @@ package impl
 
 import (
 	"context"
-	"errors"
-	"grovehub/libs/core/utils"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
+	auth "grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	resetpassword "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword"
 	credential "grovehub/services/identity/internal/app/services/credential"
@@ -39,7 +39,7 @@ func (op *Service) Execute(ctx context.Context, grant string, password string) e
 
 	digest, err := secrets.Digest(grant, authconstants.ProofSecretBytes)
 	if err != nil {
-		return errors.New("invalid reset grant")
+		return auth.ErrInvalidResetGrant
 	}
 
 	return op.unit.Run(ctx, func(transactionCtx context.Context) error {
@@ -52,7 +52,7 @@ func (op *Service) Execute(ctx context.Context, grant string, password string) e
 			return err
 		}
 		if utils.IsNotEqual(account.Status, entity.Active) {
-			return errors.New("invalid account status")
+			return auth.ErrInvalidAccountStatus
 		}
 		if platformsession.CheckAccountGeneration(transactionCtx, account.TenantID, proof.SessionGeneration) != nil {
 			return tokenrepo.ErrInvalidToken
