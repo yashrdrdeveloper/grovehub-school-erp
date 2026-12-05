@@ -5,15 +5,14 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
 	dto "grovehub/services/identity/internal/app/dto/role"
-	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata"
 	rolemapper "grovehub/services/identity/internal/app/mappers/role"
 	"grovehub/services/identity/internal/app/repository/authority"
 	repo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/role/operations/metadata"
+	"grovehub/services/identity/internal/app/services/role/operations/metadata/helpers"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	validator "grovehub/services/identity/internal/app/validators/role"
 )
@@ -67,18 +66,12 @@ func (service *Operation) CreateDraft(ctx context.Context, request dto.CreateDra
 		if err != nil {
 			return err
 		}
-		detail, err := service.repository.CreateDraft(tx, repo.Draft{
-			TenantID:    actor.TenantID,
-			ActorID:     actor.AccountID,
-			Name:        normalized.Name,
-			Description: normalized.Description,
-			Personas:    normalized.Personas,
-		})
+		detail, err := service.repository.CreateDraft(tx, helpers.Draft(actor, normalized.Name, normalized.Description, normalized.Personas))
 		if err != nil {
 			return err
 		}
 		result = service.mapper.ToDetail(detail)
-		after, err := service.snapshot(tx, actor.TenantID, detail.Role.RoleID)
+		after, err := helpers.Snapshot(tx, service.repository, actor.TenantID, detail.Role.RoleID)
 		if err != nil {
 			return err
 		}
@@ -104,18 +97,12 @@ func (service *Operation) UpdateMetadata(ctx context.Context, roleID string, req
 		if err := service.inspector.Require(tx, actor.TenantID, id, normalized.Version); err != nil {
 			return err
 		}
-		before, err := service.snapshot(tx, actor.TenantID, id)
+		before, err := helpers.Snapshot(tx, service.repository, actor.TenantID, id)
 		if err != nil {
 			return err
 		}
 		detail, err := service.repository.UpdateMetadata(tx, repo.MetadataUpdate{
-			Draft: repo.Draft{
-				TenantID:    actor.TenantID,
-				ActorID:     actor.AccountID,
-				Name:        normalized.Name,
-				Description: normalized.Description,
-				Personas:    normalized.Personas,
-			},
+			Draft: helpers.Draft(actor, normalized.Name, normalized.Description, normalized.Personas),
 			RoleID:  id,
 			Version: normalized.Version,
 		})
@@ -123,7 +110,7 @@ func (service *Operation) UpdateMetadata(ctx context.Context, roleID string, req
 			return err
 		}
 		result = service.mapper.ToDetail(detail)
-		after, err := service.snapshot(tx, actor.TenantID, id)
+		after, err := helpers.Snapshot(tx, service.repository, actor.TenantID, id)
 		if err != nil {
 			return err
 		}
@@ -133,19 +120,4 @@ func (service *Operation) UpdateMetadata(ctx context.Context, roleID string, req
 		return dto.Detail{}, err
 	}
 	return result, nil
-}
-
-func (service *Operation) snapshot(ctx context.Context, tenantID string, roleID string) (changed.Snapshot, error) {
-	detail, err := service.repository.FindByID(ctx, tenantID, roleID)
-	if err != nil {
-		return changed.Snapshot{}, err
-	}
-	grants, err := service.repository.Permissions(ctx, tenantID, roleID)
-	if err != nil {
-		return changed.Snapshot{}, err
-	}
-	if utils.IsNotEqual(detail.Role.TenantID, tenantID) || utils.IsNotEqual(detail.Role.RoleID, roleID) || utils.IsNotEqual(grants.RoleID, roleID) || utils.IsNotEqual(detail.Role.Version, grants.Version) {
-		return changed.Snapshot{}, repo.ErrVersionConflict
-	}
-	return changed.Snapshot{ID: roleID, Version: detail.Role.Version, Role: &changed.Role{Name: detail.Role.Name, Description: detail.Role.Description, Status: detail.Role.Status, Personas: append([]persona.Code{}, detail.Personas...), Permissions: append([]permission.Code{}, grants.Codes...)}}, nil
 }
