@@ -25,11 +25,12 @@ type Operation struct {
 	locker     authority.Locker
 	inspector  repo.DraftInspector
 	recorder   rolemetadata.Recorder
+	validator  validator.Validator
 }
 
 var _ metadata.Operation = (*Operation)(nil)
 
-func New(repository repo.Repository, authorizer authorization.Service, locker authority.Locker, inspector repo.DraftInspector, recorder rolemetadata.Recorder, mapper rolemapper.Mapper) metadata.Operation {
+func New(repository repo.Repository, authorizer authorization.Service, locker authority.Locker, inspector repo.DraftInspector, recorder rolemetadata.Recorder, mapper rolemapper.Mapper, validation validator.Validator) metadata.Operation {
 	return &Operation{
 		mapper:     mapper,
 		repository: repository,
@@ -37,6 +38,7 @@ func New(repository repo.Repository, authorizer authorization.Service, locker au
 		locker:     locker,
 		inspector:  inspector,
 		recorder:   recorder,
+		validator:  validation,
 	}
 }
 
@@ -48,7 +50,7 @@ func (service *Operation) write(ctx context.Context, code permission.Code, opera
 	if err != nil {
 		return err
 	}
-	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) || utils.IsNull(service.locker) || utils.IsNull(service.inspector) || utils.IsNull(service.recorder) || utils.IsNull(service.mapper) || utils.IsNull(operation) {
+	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) || utils.IsNull(service.locker) || utils.IsNull(service.inspector) || utils.IsNull(service.recorder) || utils.IsNull(service.mapper) || utils.IsNull(service.validator) || utils.IsNull(operation) {
 		return authorization.ErrUnavailable
 	}
 	return service.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
@@ -62,7 +64,7 @@ func (service *Operation) write(ctx context.Context, code permission.Code, opera
 func (service *Operation) CreateDraft(ctx context.Context, request dto.CreateDraft) (dto.Detail, error) {
 	var result dto.Detail
 	err := service.write(ctx, permission.RoleCreate, func(tx context.Context, actor principal.Principal) error {
-		normalized, err := validator.NormalizeCreateDraft(request)
+		normalized, err := service.validator.NormalizeCreateDraft(request)
 		if err != nil {
 			return err
 		}
@@ -86,11 +88,11 @@ func (service *Operation) CreateDraft(ctx context.Context, request dto.CreateDra
 func (service *Operation) UpdateMetadata(ctx context.Context, roleID string, request dto.UpdateMetadata) (dto.Detail, error) {
 	var result dto.Detail
 	err := service.write(ctx, permission.RoleUpdate, func(tx context.Context, actor principal.Principal) error {
-		id, err := validator.NormalizeID(roleID)
+		id, err := service.validator.NormalizeID(roleID)
 		if err != nil {
 			return err
 		}
-		normalized, err := validator.NormalizeUpdateMetadata(request)
+		normalized, err := service.validator.NormalizeUpdateMetadata(request)
 		if err != nil {
 			return err
 		}
