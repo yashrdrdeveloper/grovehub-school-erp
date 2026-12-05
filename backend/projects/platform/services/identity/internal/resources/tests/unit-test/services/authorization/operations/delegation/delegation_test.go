@@ -37,7 +37,7 @@ var _ = Describe("Preview", func() {
 		Expect(err).To(MatchError(authorization.ErrForbidden))
 		for _, code := range []permission.Code{permission.PermissionRegister, permission.FeatureRegister, permission.FeatureManage} {
 			_, err = delegation.Preview(append(held, code), nil, []permission.Code{code})
-			Expect(err).To(MatchError(authorization.ErrForbidden))
+			Expect(err).To(MatchError(delegation.ErrInvalidSet))
 		}
 	})
 	It("rejects unknown or duplicate codes and supports empty replacement", func() {

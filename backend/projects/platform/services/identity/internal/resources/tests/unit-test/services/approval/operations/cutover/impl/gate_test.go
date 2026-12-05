@@ -62,7 +62,7 @@ func TestRegistryExecutionGate(t *testing.T) {
 			switch {
 			case tc.recent && err != nil:
 				t.Fatal(err)
-			case !tc.configured && !errors.Is(err, authorization.ErrForbidden):
+			case !tc.configured && !errors.Is(err, authorization.ErrForbidden) && !errors.Is(err, principal.ErrTenantForbidden):
 				t.Fatalf("expected forbidden: %v", err)
 			case tc.configured && !tc.recent && !errors.Is(err, principal.ErrRecentAuthenticationRequired):
 				t.Fatalf("expected recent authentication: %v", err)

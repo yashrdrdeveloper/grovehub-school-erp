@@ -25,7 +25,7 @@ const accountID = "11111111-1111-4111-8111-111111111111"
 const tenantID = "school-1"
 
 func snapshotRows() *sqlmock.Rows {
-	return sqlmock.NewRows([]string{"account_id", "tenant_id", "account_status", "role_id", "role_tenant_id", "role_status", "permission_code", "permission_active", "feature_code", "feature_active", "feature_enabled"})
+	return sqlmock.NewRows([]string{"account_id", "tenant_id", "account_status", "role_id", "role_tenant_id", "role_status", "permission_code", "permission_project_id", "permission_active", "feature_code", "feature_active", "feature_enabled"})
 }
 
 var _ = Describe("LoadSnapshot", func() {
@@ -44,16 +44,16 @@ var _ = Describe("LoadSnapshot", func() {
 			Expect(mock.ExpectationsWereMet()).To(Succeed())
 		})
 		repository = authorizationimpl.New(db)
-		query = regexp.QuoteMeta(strings.Replace(strings.Replace(constants.SnapshotQuery, "?", "$1", 1), "?", "$2", 1))
+		query = regexp.QuoteMeta(strings.Replace(strings.Replace(strings.Replace(constants.SnapshotQuery, "?", "$1", 1), "?", "$2", 1), "?", "$3", 1))
 		ctx = schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: accountID, TenantID: tenantID, SessionID: "session-1"})
 	})
 
 	It("loads grants and feature states from one tenant-scoped statement", func() {
 		rows := snapshotRows().
-			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSearch), true, string(feature.AccountManagement), true, true).
-			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSelfView), true, nil, nil, nil).
-			AddRow(accountID, tenantID, string(entity.Active), "role-2", tenantID, "INACTIVE", string(permission.AccountSearch), true, string(feature.AccountManagement), true, true)
-		mock.ExpectQuery(query).WithArgs(tenantID, accountID).WillReturnRows(rows)
+			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSearch), nil, true, string(feature.AccountManagement), true, true).
+			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSelfView), nil, true, nil, nil, nil).
+			AddRow(accountID, tenantID, string(entity.Active), "role-2", tenantID, "INACTIVE", string(permission.AccountSearch), nil, true, string(feature.AccountManagement), true, true)
+		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).NotTo(HaveOccurred())
@@ -66,8 +66,8 @@ var _ = Describe("LoadSnapshot", func() {
 	})
 
 	It("denies a permission if the tenant entitlement is absent", func() {
-		rows := snapshotRows().AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSearch), true, string(feature.AccountManagement), true, nil)
-		mock.ExpectQuery(query).WithArgs(tenantID, accountID).WillReturnRows(rows)
+		rows := snapshotRows().AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSearch), nil, true, string(feature.AccountManagement), true, nil)
+		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).NotTo(HaveOccurred())
@@ -75,8 +75,8 @@ var _ = Describe("LoadSnapshot", func() {
 	})
 
 	It("loads an account without grants without synthesizing a role", func() {
-		rows := snapshotRows().AddRow(accountID, tenantID, string(entity.Active), nil, nil, nil, nil, nil, nil, nil, nil)
-		mock.ExpectQuery(query).WithArgs(tenantID, accountID).WillReturnRows(rows)
+		rows := snapshotRows().AddRow(accountID, tenantID, string(entity.Active), nil, nil, nil, nil, nil, nil, nil, nil, nil)
+		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).NotTo(HaveOccurred())
@@ -92,7 +92,7 @@ var _ = Describe("LoadSnapshot", func() {
 	})
 
 	It("returns not found for accounts outside the requested scope", func() {
-		mock.ExpectQuery(query).WithArgs(tenantID, accountID).WillReturnRows(snapshotRows())
+		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(snapshotRows())
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).To(MatchError(authorizationrepo.ErrNotFound))
@@ -100,20 +100,20 @@ var _ = Describe("LoadSnapshot", func() {
 	})
 
 	It("rejects inconsistent returned tenant or role scope", func() {
-		rows := snapshotRows().AddRow(accountID, "school-2", string(entity.Active), nil, nil, nil, nil, nil, nil, nil, nil)
-		mock.ExpectQuery(query).WithArgs(tenantID, accountID).WillReturnRows(rows)
+		rows := snapshotRows().AddRow(accountID, "school-2", string(entity.Active), nil, nil, nil, nil, nil, nil, nil, nil, nil)
+		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 		_, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).To(MatchError(authorizationrepo.ErrInvalidSnapshot))
 
-		rows = snapshotRows().AddRow(accountID, tenantID, string(entity.Active), "role-1", "school-2", "ACTIVE", nil, nil, nil, nil, nil)
-		mock.ExpectQuery(query).WithArgs(tenantID, accountID).WillReturnRows(rows)
+		rows = snapshotRows().AddRow(accountID, tenantID, string(entity.Active), "role-1", "school-2", "ACTIVE", nil, nil, nil, nil, nil, nil)
+		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 		_, err = repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).To(MatchError(authorizationrepo.ErrInvalidSnapshot))
 	})
 
 	It("propagates database errors without grants", func() {
 		dbErr := errors.New("database unavailable")
-		mock.ExpectQuery(query).WithArgs(tenantID, accountID).WillReturnError(dbErr)
+		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnError(dbErr)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).To(MatchError(dbErr))

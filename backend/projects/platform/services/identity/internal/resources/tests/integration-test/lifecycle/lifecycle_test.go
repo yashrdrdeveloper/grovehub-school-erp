@@ -46,14 +46,15 @@ import (
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	sessions "grovehub/services/identity/internal/app/repository/session/impl"
 	identityroutes "grovehub/services/identity/internal/app/routes"
-	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
+	eligibility "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
-	reconcile "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant"
+	reconcile "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant/impl"
 	credentials "grovehub/services/identity/internal/app/services/credential/impl"
-	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation/impl"
 	security "grovehub/services/identity/internal/app/services/security"
 	access "grovehub/services/identity/internal/app/services/security/impl"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyimpl "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 	cookieimpl "grovehub/services/identity/internal/app/transport/cookies/impl"
 	"grovehub/services/infrastructure"
 	"grovehub/services/infrastructure/client/messaging"
@@ -71,7 +72,7 @@ func (idleBroker) Health(context.Context) error { return nil }
 
 type identityBoundary struct {
 	security.AccessVerifier
-	policy *routepolicy.Policy
+	policy routepolicy.Authorizer
 }
 
 func (b identityBoundary) AuthorizeProtectedRoute(ctx context.Context, pattern string) error {
@@ -270,7 +271,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		SetupProofs: eligibility.NewProofGuard(ar, tr, locker, nil, nil, nil),
 	})
 	must(t, err)
-	actor := identityBoundary{AccessVerifier: access.New(ar, sr, nil), policy: routepolicy.NewWithExecution(nil, nil, check)}
+	actor := identityBoundary{AccessVerifier: access.New(ar, sessions.NewAccessReader(db), nil), policy: routepolicyimpl.NewWithExecution(nil, nil, check)}
 	t.Setenv("GROVEHUB_INTEGRATION_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	// No real provider or message broker is required for mailbox listing or
 	// the synchronous receipt ledger. Consumer loops stop on cancellation.
@@ -297,10 +298,9 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	mux.HandleFunc("POST /identity/restricted/auth/logout", prot.Logout)
 	identityroutes.RegisterSessionResolution(mux, sessioncontroller.New(actor))
 	integrationModule.RegisterHTTP(mux)
-	auditModule.RegisterHTTP(mux)
 	scopedMux := http.NewServeMux()
 	registryRuntime.RegisterHTTP(scopedMux)
-	must(t, audit.RegisterScopedHTTP(scopedMux, db, registryRuntime.Authorization()))
+	must(t, audit.RegisterHTTP(mux, scopedMux, auditModule, db, registryRuntime.Authorization()))
 	receiptPath := "/audit/restricted/projects/" + projectID + "/tenants/" + school + "/mutation-receipts"
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
 	workloads := gateway.NewRegistryWorkloadVerifier(registryRuntime.Authorization(), actor, integrationModule)

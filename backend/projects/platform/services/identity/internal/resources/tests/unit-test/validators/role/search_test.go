@@ -24,7 +24,7 @@ var _ = Describe("NormalizeSearch", func() {
 	})
 	It("rejects invalid filters, duplicate sorts and oversized pages", func() {
 		for _, request := range []coresearch.Request{
-			{Filters: []coresearch.Filter{{Field: searchfield.Personas, Operator: coresearch.OperatorEquals, Values: []string{"UNKNOWN"}}}},
+			{Filters: []coresearch.Filter{{Field: searchfield.Personas, Operator: coresearch.OperatorEquals, Values: []string{"invalid-persona"}}}},
 			{Sort: []coresearch.Sort{{Field: searchfield.Name, Direction: coresearch.DirectionAscending}, {Field: searchfield.Name, Direction: coresearch.DirectionDescending}}},
 			{PageInfo: coresearch.PageRequest{RowSize: 101}},
 			{PageInfo: coresearch.PageRequest{Cursor: "bad"}},
