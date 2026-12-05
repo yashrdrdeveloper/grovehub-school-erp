@@ -30,6 +30,7 @@ import (
 	"grovehub/services/identity/internal/app/services/capability"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	invitationimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/impl"
 	registry "grovehub/services/identity/internal/app/services/registry"
 	role "grovehub/services/identity/internal/app/services/role"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
@@ -54,14 +55,14 @@ type serviceGraph struct {
 
 func (b *builder) newServices(repositories repositories, cfg config.Config) (serviceGraph, error) {
 	credentials := credentialimpl.New(repositories.credentials)
-	invitations := invitation.New(repositories.tokens, repositories.mail, cfg)
+	invitations := invitationimpl.New(repositories.tokens, repositories.mail, cfg)
 	accountEvents := b.newEvents()
 
 	reader := repositories.accounts
 	accountValidator := validator.New()
 	accountMapper := mapper.New()
 
-	worker := invitation.NewWorker(invitation.WorkerDependencies{
+	worker := invitationimpl.NewWorker(invitation.WorkerDependencies{
 		Repository:  repositories.mail,
 		Accounts:    reader,
 		Tokens:      repositories.tokens,
@@ -81,7 +82,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	policy := routepolicy.NewWithExecution(authorizer, gate, session.ActiveTenantCheck(b.tenantState))
 	readiness := repositories.readiness
 	proofs := eligibility.NewProofGuard(reader, repositories.tokens, repositories.authority, readiness, repositories.accountRoles, repositories.authorization)
-	approved := invitation.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
+	approved := invitationimpl.NewApproved(reader, repositories.accountRoles, repositories.authorization, invitations)
 	accounts, err := accountbootstrap.New(accountbootstrap.Dependencies{
 		Accounts:           reader,
 		Registration:       repositories.registration,

@@ -1,4 +1,4 @@
-package invitation
+package impl
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/config"
 	constants "grovehub/services/identity/internal/app/constants/invitation"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -15,6 +14,7 @@ import (
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
+	invitationcontract "grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation/internal/codec"
 	codecimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/internal/codec/impl"
 	mailhelpers "grovehub/services/identity/internal/app/services/registration/operations/register/helpers"
@@ -33,26 +33,9 @@ type Worker struct {
 	tenantState session.TenantStateLookup
 }
 
-// WorkerRunner is the delivery contract consumed by runtime.
-type WorkerRunner interface {
-	RunOnce(ctx context.Context) (bool, error)
-}
+var _ invitationcontract.WorkerRunner = (*Worker)(nil)
 
-type WorkerDependencies struct {
-	Repository  invitationrepo.Repository
-	Accounts    accountrepo.Reader
-	Tokens      tokenrepo.Repository
-	Locker      authority.Locker
-	Assignments accountrole.Repository
-	Snapshots   authrepo.Repository
-	Client      integrationclient.Client
-	Config      config.Config
-	TenantState session.TenantStateLookup
-}
-
-var _ WorkerRunner = (*Worker)(nil)
-
-func NewWorker(input WorkerDependencies) WorkerRunner {
+func NewWorker(input invitationcontract.WorkerDependencies) invitationcontract.WorkerRunner {
 	return &Worker{
 		repository:  input.Repository,
 		accounts:    input.Accounts,
@@ -68,7 +51,7 @@ func NewWorker(input WorkerDependencies) WorkerRunner {
 
 func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
 	if utils.IsNull(ctx) || utils.IsNull(worker) || utils.IsNull(worker.codec) || utils.IsNull(worker.repository) || utils.IsNull(worker.accounts) || utils.IsNull(worker.tokens) || utils.IsNull(worker.locker) || utils.IsNull(worker.tenantState) {
-		return false, ErrWorkerUnavailable
+		return false, invitationcontract.ErrWorkerUnavailable
 	}
 	ctx = session.WithTenantStateLookup(ctx, worker.tenantState)
 	invitation, claimed, err := worker.repository.Claim(ctx, time.Now().UTC())

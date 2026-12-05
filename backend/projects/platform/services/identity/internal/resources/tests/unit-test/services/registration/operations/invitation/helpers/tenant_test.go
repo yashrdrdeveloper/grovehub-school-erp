@@ -1,9 +1,9 @@
-package invitation_test
+package helpers_test
 
 import (
 	"errors"
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	"grovehub/services/identity/internal/app/services/registration/operations/invitation/helpers"
 	"testing"
 )
 
@@ -24,7 +24,7 @@ func TestTenantDeliveryDecision(t *testing.T) {
 		{"invalid state", schoolgateway.TenantState{Active: true}, 2, nil, "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			reason, err := invitation.TenantDeliveryDecision(tc.state, tc.err, tc.issued)
+			reason, err := helpers.TenantDeliveryDecision(tc.state, tc.err, tc.issued)
 			if reason != tc.reason || (err != nil) != tc.retry {
 				t.Fatal(reason, err)
 			}

@@ -1,4 +1,4 @@
-package invitation
+package impl
 
 import (
 	"context"
@@ -16,6 +16,8 @@ import (
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
+	invitationcontract "grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	"grovehub/services/identity/internal/app/services/registration/operations/invitation/helpers"
 )
 
 func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invitation entity.Invitation, data dto.Content) (string, error) {
@@ -56,12 +58,12 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 		return constants.InvalidProof, nil
 	}
 	if utils.IsNull(worker.tenantState) {
-		return "", ErrTenantStateUnavailable
+		return "", invitationcontract.ErrTenantStateUnavailable
 	}
 	state, err := worker.tenantState(ctx, tenant)
-	reason, err := TenantDeliveryDecision(state, err, proof.SessionGeneration)
+	reason, err := helpers.TenantDeliveryDecision(state, err, proof.SessionGeneration)
 	if err == nil && utils.IsEmpty(reason) && utils.IsEmpty(state.ProjectID) {
-		return "", ErrTenantOwnershipUnavailable
+		return "", invitationcontract.ErrTenantOwnershipUnavailable
 	}
 	if err != nil || utils.IsNotEmpty(reason) {
 		return reason, err
