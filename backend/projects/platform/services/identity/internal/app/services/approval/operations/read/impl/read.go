@@ -6,7 +6,7 @@ import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	mapperimpl "grovehub/services/identity/internal/app/mappers/approval/impl"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -30,10 +30,10 @@ type Operation struct {
 
 var _ approval.Reader = (*Operation)(nil)
 
-func New(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository) approval.Reader {
+func New(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository, mapper approvalmapper.Mapper) approval.Reader {
 	runner := visibilityimpl.New(repository, locker, snapshots)
 	return &Operation{
-		detail: detailimpl.New(reader, runner, mapperimpl.New()),
+		detail: detailimpl.New(reader, runner, mapper),
 		search: searchimpl.New(reader, runner),
 		count:  countimpl.New(reader, runner),
 	}
