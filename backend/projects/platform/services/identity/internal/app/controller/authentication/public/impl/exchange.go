@@ -11,6 +11,7 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/transport/cookies"
+	cookiehelpers "grovehub/services/identity/internal/app/transport/cookies/helpers"
 )
 
 func (controller *Controller) exchange(writer http.ResponseWriter, request *http.Request, prefix string, purpose string, cookie string, path string) {
@@ -24,14 +25,7 @@ func (controller *Controller) exchange(writer http.ResponseWriter, request *http
 			return corepipeline.Result[dto.GrantResult]{}, helpers.Map(err)
 		}
 		controller.cookies.SetGrant(writer, cookie, path, grant.Secret)
-		http.SetCookie(writer, &http.Cookie{
-			Name:     cookies.CSRFName,
-			Value:    csrf,
-			Path:     cookies.SessionPath,
-			MaxAge:   cookies.GrantMaxAge,
-			Secure:   true,
-			SameSite: http.SameSiteStrictMode,
-		})
+		cookiehelpers.WriteCSRF(writer, csrf, cookies.GrantMaxAge)
 		return corepipeline.OK(grant.Data), nil
 	}))
 }
