@@ -11,6 +11,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/cancel"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/approval/operations/transition"
+	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -44,15 +45,8 @@ func (operation *Operation) Cancel(ctx context.Context, requestID string, versio
 		return entity.ApprovalRequest{}, authorization.ErrUnavailable
 	}
 	return operation.transition.Run(ctx, requestID, func(tx context.Context, actor principal.Principal, current entity.ApprovalRequest) (entity.ApprovalRequest, error) {
-		if utils.IsNotEqual(current.RequesterID, actor.AccountID) {
-			return entity.ApprovalRequest{}, state.ErrForbidden
-		}
-		snapshot, err := operation.snapshots.LoadSnapshot(tx, actor.TenantID, actor.AccountID)
-		if err != nil {
+		if err := validate.CancellationActor(tx, operation.snapshots, actor, current); err != nil {
 			return entity.ApprovalRequest{}, err
-		}
-		if utils.IsNotEqual(snapshot.Status, entity.Active) || utils.IsNotEqual(snapshot.AccountID, actor.AccountID) || utils.IsNotEqual(snapshot.TenantID, actor.TenantID) {
-			return entity.ApprovalRequest{}, authorization.ErrForbidden
 		}
 		now, err := operation.repository.Now(tx)
 		if err != nil {
