@@ -17,12 +17,13 @@ import (
 type Operation struct {
 	repository repo.Repository
 	authorizer authorization.Service
+	validator  validator.Validator
 }
 
 var _ preview.Operation = (*Operation)(nil)
 
-func New(repository repo.Repository, authorizer authorization.Service) preview.Operation {
-	return &Operation{repository: repository, authorizer: authorizer}
+func New(repository repo.Repository, authorizer authorization.Service, validation validator.Validator) preview.Operation {
+	return &Operation{repository: repository, authorizer: authorizer, validator: validation}
 }
 
 func (service *Operation) Execute(ctx context.Context, accountID string, request dto.Replace) (dto.Preview, error) {
@@ -33,7 +34,7 @@ func (service *Operation) Execute(ctx context.Context, accountID string, request
 	if err != nil {
 		return dto.Preview{}, err
 	}
-	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) {
+	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) || utils.IsNull(service.validator) {
 		return dto.Preview{}, authorization.ErrUnavailable
 	}
 	effective, err := service.authorizer.Effective(ctx)
@@ -43,11 +44,11 @@ func (service *Operation) Execute(ctx context.Context, accountID string, request
 	if !slices.Contains(effective, permission.AccountRoleAssign) {
 		return dto.Preview{}, authorization.ErrForbidden
 	}
-	id, err := validator.NormalizeID(accountID)
+	id, err := service.validator.NormalizeID(accountID)
 	if err != nil {
 		return dto.Preview{}, err
 	}
-	request, err = validator.NormalizeReplace(request)
+	request, err = service.validator.NormalizeReplace(request)
 	if err != nil {
 		return dto.Preview{}, err
 	}
