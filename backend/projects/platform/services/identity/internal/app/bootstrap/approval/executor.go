@@ -14,14 +14,14 @@ import (
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	transitionimpl "grovehub/services/identity/internal/app/services/account/operations/transition/impl"
-	"grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	replaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
 	"grovehub/services/identity/internal/app/services/authorization"
 	protectimpl "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
-	"grovehub/services/identity/internal/app/services/role/operations/lifecycle"
+	lifecycleimpl "grovehub/services/identity/internal/app/services/role/operations/lifecycle/impl"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 )
 
@@ -61,9 +61,9 @@ func NewExecutor(input ExecutorDependencies) (approval.Executor, error) {
 		PendingInvitation: input.Invitations,
 		Audit:             input.Audit,
 		AccountLifecycle:  transitionimpl.NewNormalized(guard, input.Readiness, input.Authorizer, input.Accounts, input.Status, input.Assignments, input.Sessions, input.Mapper, input.Events),
-		RoleLifecycle:     lifecycle.New(guard, input.RoleLifecycle),
+		RoleLifecycle:     lifecycleimpl.New(guard, input.RoleLifecycle),
 		Permissions:       input.Permissions,
-		Assignment:        replace.New(guard, input.AssignmentWriter),
+		Assignment:        replaceimpl.New(guard, input.AssignmentWriter),
 	}
 	executor := executebootstrap.New(executebootstrap.Dependencies{
 		Repository:  input.Repository,
