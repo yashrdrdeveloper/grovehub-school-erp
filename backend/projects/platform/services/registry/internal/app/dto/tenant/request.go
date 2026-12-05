@@ -1,6 +1,6 @@
 package tenant
 
-import "grovehub/services/registry/internal/app/constants/domain"
+import status "grovehub/services/registry/internal/app/constants/domain"
 
 type CreateInput struct {
 	ExternalReference string `json:"externalReference"`

@@ -1,6 +1,6 @@
 package project
 
-import "grovehub/services/registry/internal/app/constants/domain"
+import status "grovehub/services/registry/internal/app/constants/domain"
 
 type CreateInput struct {
 	Code string `json:"code"`
