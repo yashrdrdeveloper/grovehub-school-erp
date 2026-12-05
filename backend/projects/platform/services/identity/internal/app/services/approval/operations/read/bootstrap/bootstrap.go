@@ -11,6 +11,7 @@ import (
 	detailimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/detail/impl"
 	searchimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/search/impl"
 	visibilityimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility/impl"
+	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )
 
 // New shares one authoritative visibility runner across all read operations.
@@ -18,7 +19,7 @@ func New(reader repo.Reader, repository repo.Repository, locker authority.Locker
 	runner := visibilityimpl.New(repository, locker, snapshots)
 	return readerimpl.New(
 		detailimpl.New(reader, runner, mapper),
-		searchimpl.New(reader, runner),
+		searchimpl.New(reader, runner, validatorimpl.New()),
 		countimpl.New(reader, runner),
 	)
 }
