@@ -13,17 +13,12 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/authority"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
-	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute/internal/reviewers"
-	reviewerimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/internal/reviewers/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute/internal/snapshot"
-	snapshotimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/internal/snapshot/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute/internal/strategies"
-	strategyimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/internal/strategies/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -43,16 +38,16 @@ type Executor struct {
 var _ approval.Executor = (*Executor)(nil)
 
 // New constructs the transactional effect executor. HTTP callers must use the tenant cutover gate.
-func New(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, authorizer authorization.Service, snapshots authrepo.Repository, accounts accountrepo.Reader, roles rolerepo.Repository, assignments accountrole.Repository, effects execute.Effects) *Executor {
+func New(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, strategy strategies.Effect, reader snapshot.Reader, validator reviewers.Validator, audit resource.Recorder) approval.Executor {
 	return &Executor{
 		repository: repository,
 		locker:     locker,
 		guard:      guard,
 		readiness:  readiness,
-		strategy:   strategyimpl.New(authorizer, accounts, roles, assignments, effects),
-		snapshot:   snapshotimpl.New(roles, assignments),
-		reviewers:  reviewerimpl.New(repository, snapshots),
-		audit:      effects.Audit,
+		strategy:   strategy,
+		snapshot:   reader,
+		reviewers:  validator,
+		audit:      audit,
 	}
 }
 
