@@ -23,7 +23,7 @@ func NewReadiness(db *gorm.DB) rbacprovision.Readiness {
 }
 
 func (reader *Readiness) Require(ctx context.Context, tenantID string) error {
-	if reader.db == nil || utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
+	if utils.IsNull(ctx) || utils.IsNull(reader) || utils.IsNull(reader.db) || utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return rbacprovision.ErrNotReady
 	}
 	var ready bool
