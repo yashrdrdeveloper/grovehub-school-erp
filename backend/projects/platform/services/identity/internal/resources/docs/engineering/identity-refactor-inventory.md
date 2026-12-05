@@ -649,3 +649,11 @@ Evidence: commit `96765a2f8f7110497665bc9d3f3c0736482f8f3a`, Identity architectu
 | Removed packages | Added CI gate rejecting imports of retired projectcatalog prepare and role search packages across tracked backend Go source, including existing tests. | New gate must pass CI; other stale symbols are covered only insofar as packages are compiled. |
 
 Scope frozen: no further discretionary structural cleanup. Full baseline file disposition reconciliation and final verification record remain Batch 4. The historical 464-row inventory has not been exhaustively reconciled; do not infer per-file completion from this targeted validation. Tests and coverage remain P10; existing platform operator coverage was failing before Batch 2 and must be reported separately.
+
+## Final architecture closure — Batch 4
+
+- [Path reconciliation](identity-refactor-path-reconciliation.md) records all 464 baseline paths and 365 newly introduced paths against the reviewed commit `0e1f93a0d436787b1e9c31a08fdb02123824f8c2`. This closes the mechanical inventory reconciliation, not the outstanding per-file semantic review.
+- Identity formatting passed in run [47527913729](https://github.com/yashrdrdeveloper/grovehub-school-erp/actions/runs/47527913729). Its new retired-import guard caught a single stale RBAC integration fixture import, now corrected to the read helpers and injected role mapper. Generation and independent build were skipped in that run; the preceding run 47527774667 passed both.
+- Platform annotation generation and executable compilation passed in run [47527913813](https://github.com/yashrdrdeveloper/grovehub-school-erp/actions/runs/47527913813); its relocated operator coverage gate failed. Independent project backends and shared library workflows passed on the reviewed commit.
+- Final production architecture CI must pass on this closure commit. Full file-level semantic review, external OpenAPI parity, existing test compilation, runtime authorization/transaction/security verification, and the 100% measured coverage target are not certified. Existing tests may require additional caller alignment as part of P10.
+- Structural scope is frozen; do not reopen discretionary restructuring. Fix only concrete verified defects. Merge requires explicit approval and disclosure of remaining verification gates.

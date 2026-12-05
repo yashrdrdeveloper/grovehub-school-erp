@@ -20,6 +20,7 @@ import (
 	"grovehub/services/identity/internal/app/constants/persona"
 	"grovehub/services/identity/internal/app/constants/searchfield"
 	"grovehub/services/identity/internal/app/entity"
+	rolemapperimpl "grovehub/services/identity/internal/app/mappers/role/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
@@ -29,7 +30,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registry"
 	registryservice "grovehub/services/identity/internal/app/services/registry/impl"
-	searchoperation "grovehub/services/identity/internal/app/services/role/operations/search"
+	readhelpers "grovehub/services/identity/internal/app/services/role/operations/read/helpers"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 	"grovehub/services/identity/internal/resources/migrations"
 	infrastructure "grovehub/services/infrastructure"
@@ -149,7 +150,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(pageRows.Items).To(HaveLen(1))
 		Expect(pageRows.Items[0].Role.Name).To(Equal("Concurrent edit"))
 		Expect(pageRows.Items[0].Personas).To(Equal([]persona.Code{persona.Teacher}))
-		page, err := searchoperation.Hydrate(query, pageRows)
+		page, err := readhelpers.Hydrate(query, pageRows, rolemapperimpl.New())
 		Expect(err).NotTo(HaveOccurred())
 		Expect(page.PageInfo.NextCursor).NotTo(BeEmpty())
 		requestSearch.PageInfo.PageNumber = 2
