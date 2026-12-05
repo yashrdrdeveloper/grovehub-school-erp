@@ -103,6 +103,19 @@ jobs:
           name: identity-architecture-inventory
           path: ${{ runner.temp }}/identity-architecture-inventory.txt
           if-no-files-found: error
+      - name: Reject retired Identity package imports
+        shell: bash
+        run: |
+          retired='"grovehub/services/identity/internal/app/services/(projectcatalog/operations/prepare|role/operations/search(/helpers)?)"'
+          if git grep -nE "$retired" -- ':(glob)backend/**/*.go'; then
+            echo 'A retired Identity package is still referenced.'
+            exit 1
+          else
+            status=$?
+            if [[ "$status" -ne 1 ]]; then
+              exit "$status"
+            fi
+          fi
       - name: Generate annotated source
         run: bash scripts/backend/generate-annotations.sh
       - name: Compile Identity independently of the platform executable

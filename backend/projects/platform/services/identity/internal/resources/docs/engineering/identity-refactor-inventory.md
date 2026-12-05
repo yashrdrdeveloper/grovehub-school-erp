@@ -633,3 +633,19 @@ Latest failed CI at `d032bbcf` reported an unused permission import in account t
 ## Final structural closure
 
 Moved concrete approval cutover gate/executor and protected-route policy into their respective `impl` packages; kept their consumed interfaces and canonical route rules in the owning packages. Bootstrap and known existing tests now use the implementation constructors directly. No forwarding constructors retained. Approval state and authorization evaluation remain pure packages with cohesive transition/decision ownership; no new abstractions added for folder symmetry. Compile and formatting verification are required before architecture closure.
+
+## Final architecture validation — Batch 3
+
+Evidence: commit `96765a2f8f7110497665bc9d3f3c0736482f8f3a`, Identity architecture run [47527774667](https://github.com/yashrdrdeveloper/grovehub-school-erp/actions/runs/47527774667) (both jobs passed), platform command run [47527774602](https://github.com/yashrdrdeveloper/grovehub-school-erp/actions/runs/47527774602) (generation and executable compilation passed). These verify production compilation and formatting, not runtime behavior or complete test coverage.
+
+| Boundary | Validation | Remaining verification |
+|---|---|---|
+| Bootstrap and dependency composition | Reviewed build, dependencies, config, repository and service graph: typed dependencies, schema readiness before workers, shared authority locker, source-bound Audit producer. | Startup/rollback runtime tests deferred. |
+| Restricted catalog | Reviewed controller request checks and canonical ownership validator; four annotated route suffixes match the public projectcatalog path constants; strict POST, no query, workload ownership before bounded decoding. | Runtime route parity and negative cases deferred. |
+| Protected routes | Route policy and cutover compile with interface-based composition; generated route and platform builds pass. | Full authorization and tenant isolation matrix deferred. |
+| Transactions | Reviewed authority lock transaction implementation and invitation worker claim, tenant lock, suppression and retry flow. | Database concurrency, fencing and rollback tests deferred. |
+| External service contracts | Bootstrap compiles against Foundation person, Audit producer, Integration connection and Infrastructure event store; Registry state lookup is explicitly injected. | Runtime provider and cross-service contract tests deferred. |
+| Generated code | Annotation inventory and generation passed; 11 @Routes, 4 @Mapper, 7 @Repository, 14 @Service occurrences in the maintained source inventory. | Full external OpenAPI/client parity not established by the Identity build. |
+| Removed packages | Added CI gate rejecting imports of retired projectcatalog prepare and role search packages across tracked backend Go source, including existing tests. | New gate must pass CI; other stale symbols are covered only insofar as packages are compiled. |
+
+Scope frozen: no further discretionary structural cleanup. Full baseline file disposition reconciliation and final verification record remain Batch 4. The historical 464-row inventory has not been exhaustively reconciled; do not infer per-file completion from this targeted validation. Tests and coverage remain P10; existing platform operator coverage was failing before Batch 2 and must be reported separately.
