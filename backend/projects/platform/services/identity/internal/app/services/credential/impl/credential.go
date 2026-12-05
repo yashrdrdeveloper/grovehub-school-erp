@@ -8,6 +8,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	credentialrepo "grovehub/services/identity/internal/app/repository/credential"
 	credential "grovehub/services/identity/internal/app/services/credential"
+	"grovehub/services/identity/internal/app/services/credential/constants"
 	"grovehub/services/identity/internal/app/services/credential/helpers"
 )
 
@@ -22,8 +23,8 @@ func New(repository credentialrepo.Repository) credential.Service {
 }
 
 func validate(password string) error {
-	if len(password) < 12 || len(password) > 256 {
-		return errors.New("invalid password length")
+	if len(password) < constants.MinPasswordLength || len(password) > constants.MaxPasswordLength {
+		return credential.ErrInvalidPasswordLength
 	}
 	return nil
 }
@@ -34,7 +35,7 @@ func (service *Service) Set(ctx context.Context, accountID string, password stri
 	}
 	_, err := service.repository.Find(ctx, accountID)
 	if err == nil {
-		return errors.New("password already configured")
+		return credential.ErrAlreadyConfigured
 	}
 	if !errors.Is(err, credentialrepo.ErrNotFound) {
 		return err
