@@ -2,6 +2,7 @@ package rbac_test
 
 import (
 	"context"
+	"time"
 
 	. "github.com/onsi/gomega"
 	"gorm.io/gorm"
@@ -31,7 +32,6 @@ import (
 	"grovehub/services/identity/internal/app/services/registry"
 	lifecycle "grovehub/services/identity/internal/app/services/role/operations/lifecycle/impl"
 	accountvalidator "grovehub/services/identity/internal/app/validators/account/impl"
-	"time"
 )
 
 func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
@@ -173,9 +173,9 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	Expect(readiness.Require(ctx, legacyTenant)).To(MatchError(rbacprovision.ErrNotReady))
 	provisioner := provisionimpl.New(db, reader)
 	manifest := rbacprovision.Manifest{
-		TenantID: legacyTenant,
+		TenantID:       legacyTenant,
 		Administrators: []rbacprovision.Administrator{{AccountID: legacyAccount, Version: 2}},
-		Permissions: permission.AdministratorRecoveryCapabilities(),
+		Permissions:    permission.AdministratorRecoveryCapabilities(),
 	}
 	const digest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	_, err = provisioner.Apply(ctx, manifest, first, digest)
@@ -203,7 +203,7 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	Expect(projected.PrimaryRoleID).NotTo(BeNil())
 	Expect(*projected.PrimaryRoleID).To(Equal(provisioned.RoleID))
 	query, err := accountvalidator.New().Search(coresearch.Request{
-		Filters: []coresearch.Filter{{Field: searchfield.PrimaryRoleID, Operator: coresearch.OperatorEquals, Values: []string{provisioned.RoleID}}},
+		Filters:  []coresearch.Filter{{Field: searchfield.PrimaryRoleID, Operator: coresearch.OperatorEquals, Values: []string{provisioned.RoleID}}},
 		PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 25},
 	})
 	Expect(err).NotTo(HaveOccurred())

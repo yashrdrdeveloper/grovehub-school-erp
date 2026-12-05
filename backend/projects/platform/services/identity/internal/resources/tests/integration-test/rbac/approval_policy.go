@@ -15,7 +15,6 @@ import (
 	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	"grovehub/services/identity/internal/app/repository/rbacprovision"
 	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
 )
 
