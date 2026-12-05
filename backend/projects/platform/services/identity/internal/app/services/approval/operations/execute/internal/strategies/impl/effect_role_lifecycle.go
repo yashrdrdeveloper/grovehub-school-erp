@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
+	"grovehub/services/identity/internal/app/constants/lifecycle"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
@@ -34,7 +35,7 @@ func (strategy *Effect) prepareRoleLifecycle(ctx context.Context, actor principa
 		}
 	}
 	status := entity.RoleInactive
-	if utils.IsEqual(intent.Action, "activate") {
+	if utils.IsEqual(intent.Action, lifecycle.Activate) {
 		status = entity.RoleActive
 	}
 	return func(tx context.Context) error {
