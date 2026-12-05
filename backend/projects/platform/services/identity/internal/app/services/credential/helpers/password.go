@@ -4,12 +4,13 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"golang.org/x/crypto/argon2"
+
+	"grovehub/services/identity/internal/app/services/credential"
 )
 
 const (
@@ -27,7 +28,8 @@ const (
 	maxHashKeyLength = 64
 )
 
-var ErrInvalidPasswordHash = errors.New("invalid password hash")
+// ErrInvalidPasswordHash shares the service error identity with existing callers.
+var ErrInvalidPasswordHash = credential.ErrInvalidPasswordHash
 
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, passwordHashSaltLength)
