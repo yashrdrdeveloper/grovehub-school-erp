@@ -7,7 +7,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/approval"
-	readimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
+	readbootstrap "grovehub/services/identity/internal/app/services/approval/operations/read/bootstrap"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
 
@@ -15,5 +15,5 @@ func NewReader(reader repo.Reader, repository repo.Repository, locker authority.
 	if utils.IsNull(reader) || utils.IsNull(repository) || utils.IsNull(locker) || utils.IsNull(snapshots) {
 		return nil, authorization.ErrUnavailable
 	}
-	return readimpl.New(reader, repository, locker, snapshots, mapperimpl.New()), nil
+	return readbootstrap.New(reader, repository, locker, snapshots, mapperimpl.New()), nil
 }
