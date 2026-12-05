@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
+	"grovehub/services/identity/internal/app/constants/lifecycle"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -54,11 +55,11 @@ func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, cu
 
 func transitionPermission(action string) (permission.Code, bool) {
 	switch action {
-	case "suspend":
+	case lifecycle.Suspend:
 		return permission.AccountSuspend, true
-	case "activate":
+	case lifecycle.Activate:
 		return permission.AccountActivate, true
-	case "deactivate":
+	case lifecycle.Deactivate:
 		return permission.AccountDeactivate, true
 	default:
 		return "", false
@@ -67,7 +68,7 @@ func transitionPermission(action string) (permission.Code, bool) {
 
 func eventOperation(status entity.AccountStatus) string {
 	if utils.IsEqual(status, entity.Active) {
-		return "ACTIVATED"
+		return lifecycle.ActivatedEvent
 	}
 	return string(status)
 }
