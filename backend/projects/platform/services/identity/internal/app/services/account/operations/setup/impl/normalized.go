@@ -56,11 +56,11 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 	if err != nil {
 		return dto.SetupResult{}, err
 	}
-	if proof.AccountVersion == nil {
+	if utils.IsNull(proof.AccountVersion) {
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	initial, err := operation.accounts.FindByID(ctx, proof.AccountID)
-	if err != nil || initial.AccountID != proof.AccountID || initial.TenantID == nil || *initial.TenantID == "" || initial.Status != entity.PendingSetup || initial.Version != *proof.AccountVersion {
+	if err != nil || utils.IsNotEqual(initial.AccountID, proof.AccountID) || utils.IsNull(initial.TenantID) || utils.IsEmpty(*initial.TenantID) || utils.IsNotEqual(initial.Status, entity.PendingSetup) || utils.IsNotEqual(initial.Version, *proof.AccountVersion) {
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	tenantID := *initial.TenantID
@@ -79,7 +79,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err != nil {
 			return err
 		}
-		if current.AccountID != proof.AccountID || current.TenantID == nil || *current.TenantID != tenantID || current.Version != *proof.AccountVersion {
+		if utils.IsNotEqual(current.AccountID, proof.AccountID) || utils.IsNull(current.TenantID) || utils.IsNotEqual(*current.TenantID, tenantID) || utils.IsNotEqual(current.Version, *proof.AccountVersion) {
 			return tokens.ErrInvalidToken
 		}
 		if session.CheckTenantSession(tx, tenantID, proof.SessionGeneration) != nil {
@@ -92,7 +92,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err != nil {
 			return err
 		}
-		if id != current.AccountID {
+		if utils.IsNotEqual(id, current.AccountID) {
 			return tokens.ErrInvalidToken
 		}
 		if err := operation.credentials.Set(tx, id, input.Password); err != nil {
