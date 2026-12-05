@@ -82,6 +82,37 @@ jobs:
           name: identity-annotation-inventory
           path: ${{ runner.temp }}/identity-annotations.txt
           if-no-files-found: error
+      - name: Inventory Identity architecture and forwarding callers
+        shell: bash
+        run: |
+          root=backend/projects/platform/services/identity
+          report="$RUNNER_TEMP/identity-architecture-inventory.txt"
+          {
+            echo '=== Maintained Go files ==='
+            git ls-files -- "$root" | grep '\.go        run: bash scripts/backend/generate-annotations.sh
+      - name: Compile Identity independently of the platform executable
+        working-directory: backend/projects/platform
+        run: |
+          go build -overlay=.generated/overlay.json \
+            ./services/identity \
+            ./services/identity/client/... \
+            ./services/identity/internal/app/... \
+            ./services/identity/internal/resources/migrations/...
+          echo 'Production packages compiled; integration and unit tests are deferred.'
+
+            echo '=== References to previous operation and helper contracts ==='
+            git grep -nE 'services/projectcatalog/operations/prepare|helpers\.ValidatePolicy|helpers\.ErrInvalidPasswordHash|personprofile\.New\(|transition\.NewNormalized\(|replace\.New\(|lifecycle\.New\(|registryimpl\.New\(' -- "$root" || true
+            echo '=== Repository imports from services ==='
+            git grep -nF 'internal/app/services/' -- "$root/internal/app/repository" || true
+            echo '=== Raw error producers ==='
+            git grep -nE 'errors\.New\(|fmt\.Errorf\(' -- "$root/internal/app" || true
+          } > "$report"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-architecture-inventory
+          path: ${{ runner.temp }}/identity-architecture-inventory.txt
+          if-no-files-found: error
       - name: Generate annotated source
         run: bash scripts/backend/generate-annotations.sh
       - name: Compile Identity independently of the platform executable
