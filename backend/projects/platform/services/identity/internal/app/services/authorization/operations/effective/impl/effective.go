@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"grovehub/services/identity/internal/app/services/security/principal"
 	"slices"
 
 	"grovehub/libs/core/utils"
@@ -11,6 +10,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization/operations/effective"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
 	"grovehub/services/identity/internal/app/services/authorization/operations/snapshot"
+	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 type Operation struct {
