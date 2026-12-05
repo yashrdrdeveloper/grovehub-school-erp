@@ -21,7 +21,6 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 	credential "grovehub/services/identity/internal/app/services/credential"
-	credentialhelpers "grovehub/services/identity/internal/app/services/credential/helpers"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	principal "grovehub/services/identity/internal/app/services/security/principal"
 	accountvalidation "grovehub/services/identity/internal/app/validators/account/constants"
@@ -77,7 +76,7 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.InvalidToken)
 	case errors.Is(err, auth.ErrInvalidCredentials), errors.Is(err, auth.ErrInvalidRefreshToken):
 		return coreerrors.NewError(definitions.InvalidCredentials)
-	case errors.Is(err, auth.ErrInvalidSecretSize), errors.Is(err, credentialhelpers.ErrInvalidPasswordHash), errors.Is(err, authrepo.ErrInvalidSnapshot):
+	case errors.Is(err, auth.ErrInvalidSecretSize), errors.Is(err, credential.ErrInvalidPasswordHash), errors.Is(err, authrepo.ErrInvalidSnapshot):
 		return coreerrors.NewError(definitions.Internal)
 	case errors.Is(err, invitation.ErrDependenciesUnavailable), errors.Is(err, invitation.ErrEncryptionUnavailable), errors.Is(err, invitation.ErrWorkerUnavailable), errors.Is(err, invitation.ErrTenantStateUnavailable), errors.Is(err, invitation.ErrTenantOwnershipUnavailable), errors.Is(err, invitation.ErrInvalidTrustedURL):
 		return coreerrors.NewError(definitions.Internal)
