@@ -6,7 +6,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/controller/constants"
 	"grovehub/services/identity/internal/app/controller/projectcatalog/restricted/helpers"
-	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
+	prepare "grovehub/services/identity/internal/app/validators/projectcatalog"
 )
 
 // catalogHandler preserves the restricted contract: exact POST path, no query,
