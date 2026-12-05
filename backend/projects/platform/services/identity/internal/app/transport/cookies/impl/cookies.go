@@ -6,8 +6,11 @@ import (
 	"net/http"
 	"strings"
 
+	"grovehub/libs/core/utils"
+
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	cookies "grovehub/services/identity/internal/app/transport/cookies"
+	"grovehub/services/identity/internal/app/transport/cookies/helpers"
 )
 
 const (
@@ -45,15 +48,8 @@ func (*Manager) Issue(writer http.ResponseWriter, access string, refresh string,
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
 	})
-	if csrf != "" {
-		http.SetCookie(writer, &http.Cookie{
-			Name:     CSRFName,
-			Value:    csrf,
-			Path:     cookies.SessionPath,
-			MaxAge:   authconstants.RefreshMaxAge,
-			Secure:   true,
-			SameSite: http.SameSiteStrictMode,
-		})
+	if utils.IsNotEmpty(csrf) {
+		helpers.WriteCSRF(writer, csrf, authconstants.RefreshMaxAge)
 	}
 	writer.Header().Set(cookies.HeaderCacheControl, cookies.DirectiveNoStore)
 }
@@ -73,7 +69,7 @@ func (*Manager) ClearSession(writer http.ResponseWriter) {
 			Path:     cookie.path,
 			MaxAge:   -1,
 			Secure:   true,
-			HttpOnly: cookie.name != CSRFName,
+			HttpOnly: utils.IsNotEqual(cookie.name, CSRFName),
 			SameSite: http.SameSiteStrictMode,
 		})
 	}
@@ -114,9 +110,9 @@ func (m *Manager) ClearGrant(writer http.ResponseWriter, name string, path strin
 }
 
 func (*Manager) Proof(request *http.Request, prefix string) string {
-	authorization := request.Header.Get("Authorization")
-	if !strings.HasPrefix(authorization, prefix+" ") {
+	authorization := request.Header.Get(cookies.HeaderAuthorization)
+	if !strings.HasPrefix(authorization, prefix+cookies.ProofSeparator) {
 		return ""
 	}
-	return strings.TrimPrefix(authorization, prefix+" ")
+	return strings.TrimPrefix(authorization, prefix+cookies.ProofSeparator)
 }
