@@ -8,9 +8,7 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/services/accountrole"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/get"
-	getimpl "grovehub/services/identity/internal/app/services/accountrole/operations/get/impl"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/preview"
-	previewimpl "grovehub/services/identity/internal/app/services/accountrole/operations/preview/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -23,10 +21,10 @@ type Service struct {
 
 var _ accountrole.Service = (*Service)(nil)
 
-func New(repository repo.Repository, authorizer authorization.Service) accountrole.Service {
+func New(getOperation get.Operation, previewOperation preview.Operation) accountrole.Service {
 	return &Service{
-		get:     getimpl.New(repository, authorizer),
-		preview: previewimpl.New(repository, authorizer),
+		get:     getOperation,
+		preview: previewOperation,
 	}
 }
 
