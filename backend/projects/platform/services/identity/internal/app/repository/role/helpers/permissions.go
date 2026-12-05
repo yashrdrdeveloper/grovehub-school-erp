@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/ownership"
@@ -15,21 +16,21 @@ import (
 )
 
 func NormalizePermissionUpdate(update role.DraftPermissionUpdate) (role.DraftPermissionUpdate, error) {
-	if strings.TrimSpace(update.TenantID) == "" || strings.TrimSpace(update.TenantID) != update.TenantID {
+	if utils.IsEmpty(strings.TrimSpace(update.TenantID)) || utils.IsNotEqual(strings.TrimSpace(update.TenantID), update.TenantID) {
 		return role.DraftPermissionUpdate{}, role.ErrScopeRequired
 	}
 	actorID, err := uuid.Parse(update.ActorID)
-	if err != nil || actorID == uuid.Nil {
+	if err != nil || utils.IsEqual(actorID, uuid.Nil) {
 		return role.DraftPermissionUpdate{}, role.ErrInvalidPermissions
 	}
 	roleID, err := uuid.Parse(update.RoleID)
-	if err != nil || roleID == uuid.Nil {
+	if err != nil || utils.IsEqual(roleID, uuid.Nil) {
 		return role.DraftPermissionUpdate{}, role.ErrNotFound
 	}
 	if update.Version < 1 {
 		return role.DraftPermissionUpdate{}, role.ErrVersionConflict
 	}
-	if update.Codes == nil {
+	if utils.IsNull(update.Codes) {
 		return role.DraftPermissionUpdate{}, role.ErrInvalidPermissions
 	}
 	codes, valid := permission.NormalizeDelegationSet(update.Codes)
@@ -64,7 +65,7 @@ func ResolveTenantPermissionIDs(ctx context.Context, db *gorm.DB, tenantID strin
 }
 
 func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []permission.Code) ([]string, error) {
-	if db == nil {
+	if utils.IsNull(db) {
 		return nil, role.ErrInvalidPermissions
 	}
 	if _, valid := permission.DelegationSet(codes); !valid {
@@ -73,7 +74,7 @@ func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []permi
 	ids := make([]string, 0, len(codes))
 	for _, code := range codes {
 		definition, known := permission.Find(code)
-		if !known && tenantID == "" {
+		if !known && utils.IsEmpty(tenantID) {
 			return nil, role.ErrInvalidPermissions
 		}
 		var stored registeredPermission
@@ -81,13 +82,13 @@ func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []permi
 		if result.Error != nil {
 			return nil, result.Error
 		}
-		if result.RowsAffected != 1 || stored.ID == "" {
+		if utils.IsNotEqual(result.RowsAffected, 1) || utils.IsEmpty(stored.ID) {
 			return nil, role.ErrInvalidPermissions
 		}
 		if !permission.MatchesTenantRegistration(code, feature.Code(stored.FeatureCode), stored.ProjectID, projectID) {
 			return nil, role.ErrInvalidPermissions
 		}
-		if known && stored.Module != definition.Module {
+		if known && utils.IsNotEqual(stored.Module, definition.Module) {
 			return nil, role.ErrInvalidPermissions
 		}
 		ids = append(ids, stored.ID)
