@@ -3,7 +3,9 @@ package cookies
 import authconstants "grovehub/services/identity/internal/app/constants/authentication"
 
 const (
-	HeaderCacheControl = "Cache-Control"
+	HeaderAuthorization = "Authorization"
+	ProofSeparator      = " "
+	HeaderCacheControl  = "Cache-Control"
 	DirectiveNoStore   = "no-store"
 	GrantMaxAge        = authconstants.GrantMaxAge
 	SessionPath        = "/"
