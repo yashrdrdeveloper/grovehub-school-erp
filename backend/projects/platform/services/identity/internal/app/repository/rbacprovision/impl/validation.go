@@ -1,11 +1,13 @@
 package impl
 
 import (
+	"encoding/hex"
 	"math"
 	"strings"
 
-	"encoding/hex"
 	"github.com/google/uuid"
+
+	"grovehub/libs/core/utils"
 
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/rbacprovision"
@@ -13,19 +15,19 @@ import (
 
 func canonical(value string) bool {
 	id, err := uuid.Parse(value)
-	return err == nil && id != uuid.Nil && id.String() == value
+	return err == nil && utils.IsNotEqual(id, uuid.Nil) && utils.IsEqual(id.String(), value)
 }
 
 func validate(m rbacprovision.Manifest, operator, digest string) error {
 	_, err := hex.DecodeString(digest)
-	if err != nil || len(digest) != 64 || digest != strings.ToLower(digest) ||
+	if err != nil || utils.IsNotEqual(len(digest), 64) || utils.IsNotEqual(digest, strings.ToLower(digest)) ||
 		!canonical(operator) || !canonical(m.TenantID) || len(m.Administrators) < 1 || len(m.Administrators) > 3 ||
 		len(m.Permissions) < 1 || len(m.Permissions) > len(permission.Catalog()) {
 		return rbacprovision.ErrInvalid
 	}
 	accounts := make(map[string]bool)
 	for _, a := range m.Administrators {
-		if !canonical(a.AccountID) || accounts[a.AccountID] || a.Version < 1 || a.Version == math.MaxInt64 {
+		if !canonical(a.AccountID) || accounts[a.AccountID] || a.Version < 1 || utils.IsEqual(a.Version, math.MaxInt64) {
 			return rbacprovision.ErrInvalid
 		}
 		accounts[a.AccountID] = true
