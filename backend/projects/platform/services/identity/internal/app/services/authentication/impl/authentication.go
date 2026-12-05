@@ -4,6 +4,7 @@ package impl
 import (
 	"context"
 
+	"grovehub/libs/core/utils"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
 	auth "grovehub/services/identity/internal/app/services/authentication"
@@ -20,6 +21,7 @@ import (
 	revokesession "grovehub/services/identity/internal/app/services/authentication/operations/revokesession"
 	sessions "grovehub/services/identity/internal/app/services/authentication/operations/sessions"
 	strategies "grovehub/services/identity/internal/app/services/authentication/strategies"
+	"grovehub/services/identity/internal/app/services/authorization"
 )
 
 // @Service
@@ -77,53 +79,92 @@ func New(operations Operations) auth.Service {
 }
 
 func (service *Service) Login(ctx context.Context, input authdto.Login, userAgent string) (auth.SessionResult, error) {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.login) {
+		return auth.SessionResult{}, auth.ErrInvalidCredentials
+	}
 	return service.login.Login(ctx, input, userAgent)
 }
 
 func (service *Service) Refresh(ctx context.Context, token string) (auth.RefreshResult, error) {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.refresh) {
+		return auth.RefreshResult{}, auth.ErrInvalidRefreshToken
+	}
 	return service.refresh.Execute(ctx, token)
 }
 
 func (service *Service) Forgot(ctx context.Context, email string) error {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.forgot) {
+		return nil
+	}
 	return service.forgot.Execute(ctx, email)
 }
 
 func (service *Service) Exchange(ctx context.Context, secret string, purpose string) (auth.Grant, error) {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.exchange) {
+		return auth.Grant{}, authorization.ErrUnavailable
+	}
 	return service.exchange.Execute(ctx, secret, purpose)
 }
 
 func (service *Service) InspectProof(ctx context.Context, proof string, purpose string) (authdto.GrantResult, error) {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.inspectproof) {
+		return authdto.GrantResult{}, authorization.ErrUnavailable
+	}
 	return service.inspectproof.Execute(ctx, proof, purpose)
 }
 
 func (service *Service) ResetPassword(ctx context.Context, grant string, password string) error {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.resetpassword) {
+		return authorization.ErrUnavailable
+	}
 	return service.resetpassword.Execute(ctx, grant, password)
 }
 
 func (service *Service) Reauthenticate(ctx context.Context, password string) error {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.reauthenticate) {
+		return auth.ErrInvalidCredentials
+	}
 	return service.reauthenticate.Execute(ctx, password)
 }
 
 func (service *Service) ChangePassword(ctx context.Context, password string) error {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.changepassword) {
+		return authorization.ErrUnavailable
+	}
 	return service.changepassword.Execute(ctx, password)
 }
 
 func (service *Service) Logout(ctx context.Context) error {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.logout) {
+		return authorization.ErrUnavailable
+	}
 	return service.logout.Execute(ctx)
 }
 
 func (service *Service) LogoutAll(ctx context.Context) (int64, error) {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.logoutall) {
+		return 0, authorization.ErrUnavailable
+	}
 	return service.logoutall.Execute(ctx)
 }
 
 func (service *Service) ListSessions(ctx context.Context) (authdto.SessionsResult, error) {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.sessions) {
+		return authdto.SessionsResult{}, authorization.ErrUnavailable
+	}
 	return service.sessions.Execute(ctx)
 }
 
 func (service *Service) RevokeSession(ctx context.Context, sessionID string) error {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.revokesession) {
+		return authorization.ErrUnavailable
+	}
 	return service.revokesession.Execute(ctx, sessionID)
 }
 
 func (service *Service) Me(ctx context.Context) (accountdto.Account, error) {
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.me) {
+		return accountdto.Account{}, authorization.ErrUnavailable
+	}
 	return service.me.Execute(ctx)
 }
