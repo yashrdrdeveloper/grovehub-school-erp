@@ -18,3 +18,9 @@ const (
 	CSRFSecretBytes       = 32
 	SessionIDPathParam    = "sessionId"
 )
+
+const (
+	AccountSuspendAction    = "suspend"
+	AccountActivateAction   = "activate"
+	AccountDeactivateAction = "deactivate"
+)
