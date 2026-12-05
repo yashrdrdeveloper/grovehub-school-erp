@@ -1,5 +1,7 @@
 package constants
 
+import "grovehub/services/identity/internal/app/constants/lifecycle"
+
 const InvitationQueued = "QUEUED"
 
 const (
@@ -20,7 +22,7 @@ const (
 )
 
 const (
-	AccountSuspendAction    = "suspend"
-	AccountActivateAction   = "activate"
-	AccountDeactivateAction = "deactivate"
+	AccountSuspendAction    = lifecycle.Suspend
+	AccountActivateAction   = lifecycle.Activate
+	AccountDeactivateAction = lifecycle.Deactivate
 )
