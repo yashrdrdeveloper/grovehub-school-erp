@@ -4,6 +4,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	accountbootstrap "grovehub/services/identity/internal/app/bootstrap/account"
+	accountrolebootstrap "grovehub/services/identity/internal/app/bootstrap/accountrole"
 	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	authorizationbootstrap "grovehub/services/identity/internal/app/bootstrap/authorization"
@@ -21,7 +22,6 @@ import (
 	catalog "grovehub/services/identity/internal/app/services/account/operations/roles"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	"grovehub/services/identity/internal/app/services/accountrole"
-	accountroleimpl "grovehub/services/identity/internal/app/services/accountrole/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
 	auth "grovehub/services/identity/internal/app/services/authentication"
@@ -167,7 +167,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 	return serviceGraph{
 		capabilities:      capabilityimpl.New(repositories.capabilities, repositories.authority, authorizer, gate),
 		approvalExecutor:  approvalExecutor,
-		accountRoles:      accountroleimpl.New(repositories.accountRoles, authorizer),
+		accountRoles:      accountrolebootstrap.New(repositories.accountRoles, authorizer),
 		approvalReads:     approvalReads,
 		approvalMutations: approvalMutations,
 		account:           accounts,
