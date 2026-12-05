@@ -10,7 +10,7 @@ import (
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
 	repo "grovehub/services/identity/internal/app/repository/projectcatalog"
-	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
+	prepare "grovehub/services/identity/internal/app/validators/projectcatalog"
 )
 
 type repository struct {
