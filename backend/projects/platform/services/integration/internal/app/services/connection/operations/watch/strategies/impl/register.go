@@ -4,7 +4,7 @@ import (
 	"context"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	providerconstants "grovehub/services/integration/internal/app/constants/providers"
+	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"

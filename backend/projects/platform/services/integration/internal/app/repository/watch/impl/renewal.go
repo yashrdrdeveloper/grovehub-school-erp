@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	connectionconstants "grovehub/services/integration/internal/app/constants/connections"
-	providerconstants "grovehub/services/integration/internal/app/constants/providers"
+	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
+	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	"grovehub/services/integration/internal/app/entity"
 	"grovehub/services/integration/internal/app/repository/watch/constants"
 )

@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	connectionconstants "grovehub/services/integration/internal/app/constants/connections"
+	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"

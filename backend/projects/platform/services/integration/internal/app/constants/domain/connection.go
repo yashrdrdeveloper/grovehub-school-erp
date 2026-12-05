@@ -1,4 +1,4 @@
-package connections
+package domain
 
 const (
 	PendingSetup         = "PENDING_SETUP"

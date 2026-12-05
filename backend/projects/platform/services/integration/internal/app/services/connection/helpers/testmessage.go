@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"net/mail"
 
-	connectionconstants "grovehub/services/integration/internal/app/constants/connections"
+	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 )
 
 var ErrInvalidTestMailbox = errors.New("invalid test mailbox address")

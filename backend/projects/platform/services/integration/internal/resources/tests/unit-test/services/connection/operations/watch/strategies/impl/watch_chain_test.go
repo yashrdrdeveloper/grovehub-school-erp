@@ -8,7 +8,7 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
-	providers "grovehub/services/integration/internal/app/constants/providers"
+	providers "grovehub/services/integration/internal/app/constants/provider"
 	"grovehub/services/integration/internal/app/entity"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"

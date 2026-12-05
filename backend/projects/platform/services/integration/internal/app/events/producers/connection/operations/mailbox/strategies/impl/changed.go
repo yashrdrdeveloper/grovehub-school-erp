@@ -6,7 +6,7 @@ import (
 
     "grovehub/libs/core/utils"
     "grovehub/libs/platform/scope"
-    eventconstants "grovehub/services/integration/internal/app/constants/events"
+    eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 
     mailbox "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
     helpers "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/helpers"

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"grovehub/libs/platform/session"
-	constants "grovehub/services/integration/internal/app/constants/connections"
+	constants "grovehub/services/integration/internal/app/constants/domain"
 	dto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"

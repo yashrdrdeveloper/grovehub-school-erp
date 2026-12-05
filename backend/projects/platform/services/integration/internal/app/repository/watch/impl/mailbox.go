@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	providerconstants "grovehub/services/integration/internal/app/constants/providers"
+	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	"grovehub/services/integration/internal/app/entity"
 )
 

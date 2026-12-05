@@ -7,7 +7,7 @@ import (
 	"context"
     schoolgateway "grovehub/libs/platform/session"
     "grovehub/libs/platform/scope"
-    eventconstants "grovehub/services/integration/internal/app/constants/events"
+    eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 	"encoding/json"
     "errors"
 	"time"

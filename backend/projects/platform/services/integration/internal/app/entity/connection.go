@@ -1,7 +1,7 @@
 package entity
 
 import (
-	connectionconstants "grovehub/services/integration/internal/app/constants/connections"
+	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 )
 

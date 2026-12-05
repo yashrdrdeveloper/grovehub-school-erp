@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	providerconstants "grovehub/services/integration/internal/app/constants/providers"
+	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	mailboxevents "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"

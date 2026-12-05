@@ -10,11 +10,11 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm/clause"
 	coredatabase "grovehub/libs/core/database"
-	providerconstants "grovehub/services/integration/internal/app/constants/providers"
+	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/repository/ownership"
 
-	connectionconstants "grovehub/services/integration/internal/app/constants/connections"
+	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 	"grovehub/services/integration/internal/app/entity"
 )
 

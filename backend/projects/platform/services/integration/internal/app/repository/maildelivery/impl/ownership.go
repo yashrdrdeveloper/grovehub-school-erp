@@ -5,7 +5,7 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
-	mailconstants "grovehub/services/integration/internal/app/constants/mail"
+	reconciliationauth "grovehub/services/integration/internal/app/constants/authorization"
 )
 
 // Reconciliation is a read-only platform diagnostic, including historical
@@ -20,7 +20,7 @@ func authorizeReceiptRead(ctx context.Context, tenantID string) error {
 	if _, scoped := scope.From(ctx); !scoped {
 		return nil
 	}
-	execution, err := scope.Require(ctx, scope.Target{Level: scope.Platform}, mailconstants.ReconciliationScope)
+	execution, err := scope.Require(ctx, scope.Target{Level: scope.Platform}, reconciliationauth.ReconciliationScope)
 	if err != nil || execution.PrincipalType != scope.Workload || execution.CallerProjectID != "" {
 		return scope.ErrDenied
 	}

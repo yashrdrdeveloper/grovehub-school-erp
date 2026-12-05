@@ -5,7 +5,7 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
-	eventconstants "grovehub/services/integration/internal/app/constants/events"
+	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 )
 
 // Mailbox discovery crosses tenant boundaries only for verified provider ingress.

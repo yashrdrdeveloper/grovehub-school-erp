@@ -6,7 +6,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
-	eventconstants "grovehub/services/integration/internal/app/constants/events"
+	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 )
 
 // RequireVerifiedPush is the provider ingress authorization boundary.

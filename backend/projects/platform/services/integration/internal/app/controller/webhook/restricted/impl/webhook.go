@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"grovehub/libs/platform/scope"
-	eventconstants "grovehub/services/integration/internal/app/constants/events"
+	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 
 	coreerrors "grovehub/libs/core/errors"
 	integrationconfig "grovehub/services/integration/internal/app/config"
