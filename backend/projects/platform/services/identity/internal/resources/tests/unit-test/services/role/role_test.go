@@ -141,15 +141,15 @@ var _ = BeforeEach(func() {
 
 var _ = Describe("CreateDraft", func() {
 	It("requires role create and derives tenant and actor from principal", func() {
-		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: " Teacher ", Description: " Test ", Personas: []persona.Code{persona.Teacher}})
+		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: " Teacher ", Description: " Test ", Personas: []persona.Code{"TEACHER"}})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(auth.code).To(Equal(permission.RoleCreate))
-		Expect(repo.draft).To(Equal(rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Teacher", Description: "Test", Personas: []persona.Code{persona.Teacher}}))
+		Expect(repo.draft).To(Equal(rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Teacher", Description: "Test", Personas: []persona.Code{"TEACHER"}}))
 		Expect(result.Status).To(Equal("INACTIVE"))
 		Expect(result.Version).To(Equal(int64(1)))
 	})
 	It("rejects unauthenticated, denied and invalid requests without writes", func() {
-		request := roledto.CreateDraft{Name: "Teacher", Personas: []persona.Code{persona.Teacher}}
+		request := roledto.CreateDraft{Name: "Teacher", Personas: []persona.Code{"TEACHER"}}
 		_, err := service.CreateDraft(context.Background(), request)
 		Expect(err).To(MatchError(principal.ErrAuthenticationRequired))
 		auth.err = authorization.ErrForbidden
@@ -162,7 +162,7 @@ var _ = Describe("CreateDraft", func() {
 	})
 	It("does not return a result on a persistence failure", func() {
 		repo.err = rolerepo.ErrConflict
-		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: "Teacher", Personas: []persona.Code{persona.Teacher}})
+		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: "Teacher", Personas: []persona.Code{"TEACHER"}})
 		Expect(err).To(MatchError(rolerepo.ErrConflict))
 		Expect(result).To(Equal(roledto.Detail{}))
 	})
@@ -201,7 +201,7 @@ var _ = Describe("Get", func() {
 
 var _ = Describe("UpdateMetadata", func() {
 	It("requires role update and passes scoped metadata and expected version", func() {
-		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: " Teacher ", Personas: []persona.Code{persona.Teacher}, Version: 4})
+		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: " Teacher ", Personas: []persona.Code{"TEACHER"}, Version: 4})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(auth.code).To(Equal(permission.RoleUpdate))
 		Expect(repo.update.TenantID).To(Equal("school-a"))
@@ -211,7 +211,7 @@ var _ = Describe("UpdateMetadata", func() {
 		Expect(result.Version).To(Equal(int64(5)))
 	})
 	It("rejects forbidden and invalid updates without persistence", func() {
-		request := roledto.UpdateMetadata{Name: "Teacher", Personas: []persona.Code{persona.Teacher}, Version: 1}
+		request := roledto.UpdateMetadata{Name: "Teacher", Personas: []persona.Code{"TEACHER"}, Version: 1}
 		auth.err = authorization.ErrForbidden
 		_, err := service.UpdateMetadata(ctx, roleID, request)
 		Expect(err).To(MatchError(authorization.ErrForbidden))
@@ -223,7 +223,7 @@ var _ = Describe("UpdateMetadata", func() {
 	})
 	It("returns no success response on a stale write", func() {
 		repo.err = rolerepo.ErrVersionConflict
-		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: "Teacher", Personas: []persona.Code{persona.Teacher}, Version: 1})
+		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: "Teacher", Personas: []persona.Code{"TEACHER"}, Version: 1})
 		Expect(err).To(MatchError(rolerepo.ErrVersionConflict))
 		Expect(result).To(Equal(roledto.Detail{}))
 	})

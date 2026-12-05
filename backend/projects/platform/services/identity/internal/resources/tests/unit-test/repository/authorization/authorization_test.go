@@ -16,7 +16,7 @@ import (
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
-	"grovehub/services/identity/internal/app/repository/authorization/helpers"
+	"grovehub/services/identity/internal/app/repository/authorization/constants"
 	authorizationimpl "grovehub/services/identity/internal/app/repository/authorization/impl"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
 )
@@ -44,7 +44,7 @@ var _ = Describe("LoadSnapshot", func() {
 			Expect(mock.ExpectationsWereMet()).To(Succeed())
 		})
 		repository = authorizationimpl.New(db)
-		query = regexp.QuoteMeta(strings.Replace(strings.Replace(helpers.SnapshotQuery, "?", "$1", 1), "?", "$2", 1))
+		query = regexp.QuoteMeta(strings.Replace(strings.Replace(constants.SnapshotQuery, "?", "$1", 1), "?", "$2", 1))
 		ctx = schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: accountID, TenantID: tenantID, SessionID: "session-1"})
 	})
 

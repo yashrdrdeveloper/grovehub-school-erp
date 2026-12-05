@@ -19,7 +19,7 @@ func TestRoleValidator(t *testing.T) {
 
 var _ = Describe("NormalizeCreateDraft", func() {
 	It("normalizes whitespace while preserving input", func() {
-		input := roledto.CreateDraft{Name: " Teacher ", Description: " Example ", Personas: []persona.Code{persona.Teacher}}
+		input := roledto.CreateDraft{Name: " Teacher ", Description: " Example ", Personas: []persona.Code{"TEACHER"}}
 		actual, err := rolevalidator.NormalizeCreateDraft(input)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(actual.Name).To(Equal("Teacher"))
@@ -30,12 +30,12 @@ var _ = Describe("NormalizeCreateDraft", func() {
 		for _, input := range []roledto.CreateDraft{
 			{},
 			{Name: "Teacher"},
-			{Name: strings.Repeat("a", 121), Personas: []persona.Code{persona.Teacher}},
-			{Name: "Teacher", Description: strings.Repeat("a", 1001), Personas: []persona.Code{persona.Teacher}},
-			{Name: "Teacher", Personas: []persona.Code{"UNKNOWN"}},
-			{Name: "Teacher", Personas: []persona.Code{persona.Teacher, persona.Teacher}},
-			{Name: "Teacher", Description: "\x00", Personas: []persona.Code{persona.Teacher}},
-			{Name: string([]byte{0xff}), Personas: []persona.Code{persona.Teacher}},
+			{Name: strings.Repeat("a", 121), Personas: []persona.Code{"TEACHER"}},
+			{Name: "Teacher", Description: strings.Repeat("a", 1001), Personas: []persona.Code{"TEACHER"}},
+			{Name: "Teacher", Personas: []persona.Code{"invalid-persona"}},
+			{Name: "Teacher", Personas: []persona.Code{"TEACHER", "TEACHER"}},
+			{Name: "Teacher", Description: "\x00", Personas: []persona.Code{"TEACHER"}},
+			{Name: string([]byte{0xff}), Personas: []persona.Code{"TEACHER"}},
 		} {
 			_, err := rolevalidator.NormalizeCreateDraft(input)
 			Expect(err).To(MatchError(rolevalidator.ErrInvalidDraft))
@@ -57,7 +57,7 @@ var _ = Describe("NormalizeID", func() {
 
 var _ = Describe("NormalizeUpdateMetadata", func() {
 	It("normalizes complete metadata and preserves the expected version", func() {
-		result, err := rolevalidator.NormalizeUpdateMetadata(roledto.UpdateMetadata{Name: " Teacher ", Personas: []persona.Code{persona.Teacher}, Version: 2})
+		result, err := rolevalidator.NormalizeUpdateMetadata(roledto.UpdateMetadata{Name: " Teacher ", Personas: []persona.Code{"TEACHER"}, Version: 2})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Name).To(Equal("Teacher"))
 		Expect(result.Version).To(Equal(int64(2)))

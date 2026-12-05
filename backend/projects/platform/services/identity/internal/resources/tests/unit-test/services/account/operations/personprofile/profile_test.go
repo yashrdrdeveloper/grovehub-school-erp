@@ -8,7 +8,7 @@ import (
 	foundation "grovehub/services/foundation/client/person"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/services/account/operations/personprofile"
+	personprofile "grovehub/services/identity/internal/app/services/account/operations/personprofile/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"strings"
 	"testing"

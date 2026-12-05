@@ -43,24 +43,7 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/identity-test-compile.log"
       - name: Measure existing unit coverage
         if: ${{ !cancelled() }}
-        working-directory: backend/projects/platform
-        shell: bash
-        run: |
-          set -o pipefail
-          go test -overlay=.generated/overlay.json -count=1 -covermode=atomic \
-            -coverpkg=./services/identity,./services/identity/client/...,./services/identity/internal/app/... \
-            -coverprofile="$RUNNER_TEMP/identity-unit.cover" \
-            ./services/identity ./services/identity/client/... \
-            ./services/identity/internal/app/... \
-            ./services/identity/internal/resources/tests/unit-test/... \
-            2>&1 | tee "$RUNNER_TEMP/identity-unit-test.log"
-      - name: Report available measured coverage
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          if [[ -s "$RUNNER_TEMP/identity-unit.cover" ]]; then
-            go tool cover -func="$RUNNER_TEMP/identity-unit.cover" | tee "$RUNNER_TEMP/identity-unit-coverage.txt"
-          fi
+        run: python3 scripts/testing/identity-unit-coverage.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

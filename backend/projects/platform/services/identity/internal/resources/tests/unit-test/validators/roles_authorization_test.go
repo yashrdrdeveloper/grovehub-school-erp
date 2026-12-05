@@ -7,9 +7,9 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/services/account/operations/roles"
+	roles "grovehub/services/identity/internal/app/services/account/operations/roles/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicy "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 )
 
 type catalogPermission struct {

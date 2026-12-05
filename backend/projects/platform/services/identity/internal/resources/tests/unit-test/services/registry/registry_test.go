@@ -8,12 +8,12 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	registrybootstrap "grovehub/services/identity/internal/app/bootstrap/registry"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 	"grovehub/services/identity/internal/app/services/registry"
 	"grovehub/services/identity/internal/app/services/registry/helpers"
-	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 )
 
 func TestRegistryService(t *testing.T) {
@@ -86,7 +86,7 @@ var _ = Describe("PrepareBatch", func() {
 var _ = Describe("Register", func() {
 	It("rejects invalid input before persistence and forwards only canonical definitions", func() {
 		repo := &recorder{}
-		service := registryimpl.New(repo)
+		service := registrybootstrap.New(repo)
 		_, err := service.Register(context.Background(), registry.Request{Permissions: []permission.Code{"UNKNOWN"}})
 		Expect(err).To(MatchError(registry.ErrInvalidBatch))
 		Expect(repo.calls).To(BeZero())
