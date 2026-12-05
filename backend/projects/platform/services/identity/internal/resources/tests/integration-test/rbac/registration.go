@@ -14,6 +14,7 @@ import (
 	foundation "grovehub/services/foundation/client/person"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registrationbootstrap "grovehub/services/identity/internal/app/bootstrap/registration"
+	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
@@ -29,7 +30,6 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
 	"grovehub/services/identity/internal/app/services/registry"
-	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )

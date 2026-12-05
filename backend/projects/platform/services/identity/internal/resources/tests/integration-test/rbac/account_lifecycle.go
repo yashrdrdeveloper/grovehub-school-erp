@@ -15,6 +15,7 @@ import (
 
 	schoolgateway "grovehub/libs/platform/session"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
@@ -25,6 +26,7 @@ import (
 	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval"
 	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
 	approvalrepo "grovehub/services/identity/internal/app/repository/approval/impl"
@@ -38,12 +40,11 @@ import (
 	sessionimpl "grovehub/services/identity/internal/app/repository/session/impl"
 	transition "grovehub/services/identity/internal/app/services/account/operations/transition/impl"
 	"grovehub/services/identity/internal/app/services/approval"
-	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
-	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
+	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	"grovehub/services/identity/internal/app/services/registry"
-	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )
 
@@ -72,7 +73,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, accounts, accountimpl.NewStatusWriter(db), assignments, sessions, mapper.New(), accountproducer.New(store)),
 	}
 	build := func(effects execute.Effects) approval.Executor {
-		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), executeimpl.New(approvalrepo.New(db, recorder), locker, guard, readiness, authorizer, snapshots, accounts, roleimpl.New(db), assignments, effects))
+		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), executebootstrap.New(executebootstrap.Dependencies{Repository: approvalrepo.New(db, recorder), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roleimpl.New(db), Assignments: assignments, Effects: effects}))
 	}
 	executor := build(effects)
 	firstSession := entity.Session{SessionID: uuid.NewString(), AccountID: target, AccessHash: strings.Repeat("a", 64), RefreshHash: strings.Repeat("b", 64), AccessExpiresAt: now.Add(time.Hour), RefreshExpiresAt: now.Add(24 * time.Hour), CreatedAt: now, UpdatedAt: now}
@@ -100,7 +101,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	_, err = sessions.FindAccess(ctx, firstSession.AccessHash, now)
 	Expect(err).NotTo(HaveOccurred())
 
-	controller := approvalcontroller.New(nil, service, executor)
+	controller := approvalcontroller.New(nil, service, executor, approvalmapper.New())
 	request := httptest.NewRequest(http.MethodPost, "/identity/protected/approvals/"+suspended.RequestID+"/execute", strings.NewReader(`{"version":2}`)).WithContext(requesterCtx)
 	request.SetPathValue("requestId", suspended.RequestID)
 	response := httptest.NewRecorder()

@@ -21,6 +21,7 @@ import (
 	"grovehub/services/audit"
 	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/feature"
 	"grovehub/services/identity/internal/app/constants/permission"
@@ -31,6 +32,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	producerimpl "grovehub/services/identity/internal/app/events/producers/approval/impl"
 	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentrepo "grovehub/services/identity/internal/app/repository/accountrole"
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
@@ -46,13 +48,11 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
-	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
-	approvalreadimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
+	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/authorization"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	"grovehub/services/identity/internal/app/services/registry"
-	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	lifecycle "grovehub/services/identity/internal/app/services/role/operations/lifecycle/impl"
 	infrastructure "grovehub/services/infrastructure"
 	messaging "grovehub/services/infrastructure/client/messaging"
@@ -116,7 +116,8 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(created.Status).To(Equal(kind.Pending))
 	Expect(created.StepCount).To(Equal(2))
-	reads := approvalreadimpl.New(repository.NewReader(db), repository.New(db, recorder), authorityimpl.New(db), snapshots)
+	reads, err := approvalbootstrap.NewReader(repository.NewReader(db), repository.New(db, recorder), authorityimpl.New(db), snapshots)
+	Expect(err).NotTo(HaveOccurred())
 	query := coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 25}}
 	historyQuery := query
 	historyQuery.Filters = []coresearch.Filter{{Field: searchfield.RequestID, Operator: coresearch.OperatorEquals, Values: []string{created.RequestID}}}
@@ -140,7 +141,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	detail, err := reads.Detail(reviewerCtx, created.RequestID)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(detail.Reason).To(Equal(intent.Reason))
-	controller := approvalcontroller.New(reads, nil, nil)
+	controller := approvalcontroller.New(reads, nil, nil, approvalmapper.New())
 	httpRequest := httptest.NewRequest(http.MethodGet, "/identity/protected/approvals/"+created.RequestID, nil).WithContext(reviewerCtx)
 	httpRequest.SetPathValue("requestId", created.RequestID)
 	response := httptest.NewRecorder()
@@ -231,7 +232,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	_, err = service.Decide(reviewerCtx, dto.Review{RequestID: expired.RequestID, Version: 1, Decision: kind.Approve})
 	Expect(err).To(MatchError(state.ErrExpired))
 
-	mutationController := approvalcontroller.New(reads, service, nil)
+	mutationController := approvalcontroller.New(reads, service, nil, approvalmapper.New())
 	body, err := json.Marshal(intent)
 	Expect(err).NotTo(HaveOccurred())
 	submit := func(key string) *httptest.ResponseRecorder {
@@ -330,7 +331,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	readiness := migrationimpl.NewReadiness(db)
 	effects := execute.Effects{Audit: resourceproducer.New(audit.NewProducer(store, auditpolicy.Policy())), Permissions: roleimpl.NewDraftWriter(db, locker, roleimpl.New(db)), Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignmentimpl.New(db))), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roleimpl.New(db)))}
 	buildExecutor := func(effects execute.Effects) *executeimpl.Executor {
-		return executeimpl.New(repository.New(db, recorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.New(db), roleimpl.New(db), assignmentimpl.New(db), effects)
+		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository.New(db, recorder), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roleimpl.New(db), Assignments: assignmentimpl.New(db), Effects: effects})
 	}
 	executor := buildExecutor(effects)
 	_, err = executor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
@@ -356,7 +357,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(persisted.Status).To(Equal(kind.Approved))
 
 	failingRecorder := producerimpl.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy()))
-	failingExecutor := executeimpl.New(repository.New(db, failingRecorder), locker, guard, readiness, authimpl.New(snapshots), snapshots, accountimpl.New(db), roleimpl.New(db), assignmentimpl.New(db), effects)
+	failingExecutor := executebootstrap.New(executebootstrap.Dependencies{Repository: repository.New(db, failingRecorder), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roleimpl.New(db), Assignments: assignmentimpl.New(db), Effects: effects})
 	_, err = failingExecutor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	grantSet, err = roleimpl.New(db).Permissions(ctx, tenant, draftID)

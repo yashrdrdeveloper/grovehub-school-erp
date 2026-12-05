@@ -13,6 +13,7 @@ import (
 	"grovehub/services/audit"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
+	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/constants/persona"
@@ -29,7 +30,6 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registry"
-	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )
 

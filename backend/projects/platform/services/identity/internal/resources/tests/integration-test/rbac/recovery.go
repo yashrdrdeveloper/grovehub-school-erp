@@ -26,11 +26,11 @@ import (
 	tokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	sessionimpl "grovehub/services/identity/internal/app/repository/session/impl"
-	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
+	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
-	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	invitationimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/impl"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
@@ -41,7 +41,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	sessions := sessionimpl.New(db)
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"}
-	sender := invitation.New(tokens, mailrepo.New(db, audit.NewProducer(infrastructure.NewEventStore(db), auditpolicy.Policy())), cfg)
+	sender := invitationimpl.New(tokens, mailrepo.New(db, audit.NewProducer(infrastructure.NewEventStore(db), auditpolicy.Policy())), cfg)
 	unit := coredatabase.NewUnitOfWork(db)
 	locker := authorityrepo.New(db)
 	service, err := authbootstrap.New(authbootstrap.Dependencies{
@@ -54,7 +54,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 		Invitations: sender,
 		Mapper:      mapper.New(),
 		Audit:       authenticationevent.New(audit.NewProducer(infrastructure.NewEventStore(db), auditpolicy.Policy())),
-		SetupProofs: eligibility.NewProofGuard(accounts, tokens, locker, nil, nil, nil),
+		SetupProofs: eligibilityimpl.NewProofGuard(accounts, tokens, locker, nil, nil, nil),
 	})
 	Expect(err).NotTo(HaveOccurred())
 	account, err := accounts.FindByID(ctx, accountID)

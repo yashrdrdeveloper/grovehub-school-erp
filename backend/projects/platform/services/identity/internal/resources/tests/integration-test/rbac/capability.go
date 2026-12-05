@@ -12,17 +12,17 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
+	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	"grovehub/services/identity/internal/app/constants/permission"
 	controller "grovehub/services/identity/internal/app/controller/capability/protected/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
 	capabilityrepo "grovehub/services/identity/internal/app/repository/capability/impl"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
-	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registry"
-	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
-	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicy "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 )
 
 func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string) {

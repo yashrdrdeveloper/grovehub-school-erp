@@ -20,6 +20,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	"grovehub/services/identity/internal/app/config"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/constants/permission"
@@ -48,20 +49,21 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	accountservice "grovehub/services/identity/internal/app/services/account/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
+	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
 	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
 	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
-	executeimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/impl"
+	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	invitationimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/impl"
 	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"
 	"grovehub/services/identity/internal/app/services/registry"
-	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	messaging "grovehub/services/infrastructure/client/messaging"
 	integrationclient "grovehub/services/integration/client/connection"
@@ -84,8 +86,8 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	tokens := tokenimpl.New(db)
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), SetupURL: "https://school.example/set-password"}
-	sender := invitation.New(tokens, mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())), cfg)
-	approvedInvitations := invitation.NewApproved(accounts, assignments, snapshots, sender)
+	sender := invitationimpl.New(tokens, mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())), cfg)
+	approvedInvitations := invitationimpl.NewApproved(accounts, assignments, snapshots, sender)
 	repository := approvalrepo.New(db, approvalproducer.New(audit.NewProducer(store, auditpolicy.Policy())))
 	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
 		Repository:  repository,
@@ -109,7 +111,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	effects := execute.Effects{Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignments)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(audit.NewProducer(store, auditpolicy.Policy()))}
 	build := func(effects execute.Effects) *executeimpl.Executor {
-		return executeimpl.New(repository, locker, guard, readiness, authorizer, snapshots, accounts, roles, assignments, effects)
+		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roles, Assignments: assignments, Effects: effects})
 	}
 	fault := effects
 	fault.Audit = resourceproducer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy()))
@@ -148,8 +150,8 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	proof := query.Get("proof")
 	exchangeOperation := exchangeimpl.New(accountimpl.New(db), tokens, coredatabase.NewUnitOfWork(db))
 	// The verified execution supplies the tenant, not a configured cutover tenant.
-	proofs := eligibility.NewProofGuard(accounts, tokens, locker, readiness, assignments, snapshots)
-	disabledProofs := eligibility.NewProofGuard(accounts, tokens, locker, nil, assignments, snapshots)
+	proofs := eligibilityimpl.NewProofGuard(accounts, tokens, locker, readiness, assignments, snapshots)
+	disabledProofs := eligibilityimpl.NewProofGuard(accounts, tokens, locker, nil, assignments, snapshots)
 	disabledAuth := exchangeimpl.NewGuarded(exchangeOperation, nil, disabledProofs)
 	_, err = disabledAuth.Execute(ctx, proof, "invitation")
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
@@ -184,7 +186,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(*token.AccountVersion).To(Equal(before.Version + 1))
 
 	// The exchanged proof is no longer deliverable, even if the worker never sent it.
-	worker := invitation.NewWorker(invitation.WorkerDependencies{
+	worker := invitationimpl.NewWorker(invitation.WorkerDependencies{
 		Repository:  mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())),
 		Accounts:    accounts,
 		Tokens:      tokens,
@@ -292,7 +294,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(db.Exec("UPDATE identity.invitations SET next_attempt_at = ? WHERE id = ?", time.Now().UTC().Add(-time.Minute), rotated.ID).Error).NotTo(HaveOccurred())
 	transport := &invitationTransport{}
 	transport.fail.Store(true)
-	worker = invitation.NewWorker(invitation.WorkerDependencies{
+	worker = invitationimpl.NewWorker(invitation.WorkerDependencies{
 		Repository:  mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())),
 		Accounts:    accounts,
 		Tokens:      tokens,

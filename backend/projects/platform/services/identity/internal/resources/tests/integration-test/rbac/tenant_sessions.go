@@ -52,7 +52,7 @@ func verifyTenantSessionReconciliation(ctx context.Context, db *gorm.DB) {
 	Expect(sessions.Revoke(actorCtx, account, stale.SessionID)).To(MatchError(sessionrepo.ErrInvalidSession))
 	Expect(sessions.Revoke(actorCtx, account, future.SessionID)).To(MatchError(sessionrepo.ErrInvalidSession))
 
-	verifier := securityimpl.New(accountimpl.New(tx), sessions, nil)
+	verifier := securityimpl.New(accountimpl.New(tx), sessionimpl.NewAccessReader(tx), nil)
 	delegated, ok := verifier.(interface {
 		VerifyDelegatedSession(context.Context, string) (schoolgateway.Principal, error)
 	})
