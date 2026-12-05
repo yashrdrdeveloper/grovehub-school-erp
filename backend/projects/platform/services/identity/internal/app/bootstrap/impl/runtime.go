@@ -10,6 +10,7 @@ import (
 	accountclient "grovehub/services/identity/client/account"
 	"grovehub/services/identity/internal/app/bootstrap"
 	"grovehub/services/identity/internal/app/bootstrap/workers"
+	projectcatalog "grovehub/services/identity/internal/app/controller/projectcatalog/restricted"
 	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
 	"grovehub/services/identity/internal/app/routes"
 	security "grovehub/services/identity/internal/app/services/security"
@@ -19,7 +20,7 @@ import (
 type runtime struct {
 	logger         *slog.Logger
 	routes         controllerGraph
-	projectCatalog projectControllers
+	projectCatalog projectcatalog.ProjectCatalogController
 	client         accountclient.Client
 	verifier       security.AccessVerifier
 	policy         routepolicy.Authorizer
@@ -30,7 +31,7 @@ var _ bootstrap.Runtime = (*runtime)(nil)
 
 func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
 	module.routes.RegisterHTTP(mux)
-	module.projectCatalog.RegisterHTTP(mux)
+	routes.RegisterProjectCatalog(mux, module.projectCatalog)
 	routes.RegisterSessionResolution(mux, sessioncontroller.New(module.verifier))
 }
 

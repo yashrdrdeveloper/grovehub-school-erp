@@ -613,3 +613,7 @@ Baseline: `3756fee76859c72eca2dee676a870f4a3e5cf386` — 464 tracked files; exac
 ## Implementation record
 
 Record actual inspected path, disposition (retained / modified / moved / deleted), replacement path if applicable, commit, verification result and remaining blocker. Do not mark a row completed solely because its phase has been started. New files need corresponding inventory entries. Tests remain deferred except necessary contract/import alignment.
+
+## Project catalog route migration
+
+The four existing restricted capability routes now use `controller/projectcatalog/restricted/projectcatalog.go` with `@Routes /capabilities`. Bootstrap injects the catalog, lifecycle and provision interfaces into one controller. Generated registration replaces the manual mux registration; the exact public client path constants and workload ownership checks remain in the handler. Generation and compile verification are pending CI. The baseline inventory remains historical.

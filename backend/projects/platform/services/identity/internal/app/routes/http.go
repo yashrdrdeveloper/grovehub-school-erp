@@ -10,6 +10,7 @@ import (
 	authprotected "grovehub/services/identity/internal/app/controller/authentication/protected"
 	authpublic "grovehub/services/identity/internal/app/controller/authentication/public"
 	capabilityprotected "grovehub/services/identity/internal/app/controller/capability/protected"
+	projectcatalogrestricted "grovehub/services/identity/internal/app/controller/projectcatalog/restricted"
 	roleprotected "grovehub/services/identity/internal/app/controller/role/protected"
 	sessionrestricted "grovehub/services/identity/internal/app/controller/session/restricted"
 )
@@ -30,4 +31,8 @@ func RegisterHTTP(mux *http.ServeMux, publicAuth authpublic.AuthenticationContro
 
 func RegisterSessionResolution(mux *http.ServeMux, controller sessionrestricted.SessionController) {
 	registerRestrictedSessionRoutes(mux, controller)
+}
+
+func RegisterProjectCatalog(mux *http.ServeMux, controller projectcatalogrestricted.ProjectCatalogController) {
+	registerRestrictedProjectCatalogRoutes(mux, controller)
 }
