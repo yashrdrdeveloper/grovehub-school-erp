@@ -24,6 +24,7 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
+// @Service
 type Executor struct {
 	repository repo.Repository
 	locker     authority.Locker
