@@ -46,7 +46,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, purpose st
 		return result, nil
 	}
 
-	if purpose != authconstants.RecoveryPurpose {
+	if utils.IsNotEqual(purpose, authconstants.RecoveryPurpose) {
 		return operation.base.Execute(ctx, secret, purpose)
 	}
 	if utils.IsNull(operation.proofs) {
