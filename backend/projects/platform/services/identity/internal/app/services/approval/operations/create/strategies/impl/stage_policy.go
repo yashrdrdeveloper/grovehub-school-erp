@@ -6,9 +6,9 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
-	policyvalidation "grovehub/services/identity/internal/app/validators/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/create/flows"
 	"grovehub/services/identity/internal/app/services/authorization"
+	policyvalidation "grovehub/services/identity/internal/app/validators/approval"
 )
 
 func (strategy *Creation) ResolvePolicy(ctx context.Context, flow *flows.Create) corepipeline.Outcome[entity.ApprovalRequest] {
