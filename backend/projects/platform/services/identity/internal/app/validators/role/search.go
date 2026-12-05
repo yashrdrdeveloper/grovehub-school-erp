@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	coresearch "grovehub/libs/core/search"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/searchfield"
 	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 	"grovehub/services/identity/internal/app/validators/role/helpers"
@@ -41,7 +42,7 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 	if err := coresearch.ValidatePageCursor(request.PageInfo, page, rows, ErrInvalidSearch); err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	if request.PageInfo.PageNumber == 0 {
+	if utils.IsEqual(request.PageInfo.PageNumber, 0) {
 		page = 0
 	}
 	return coresearch.Query[string]{
