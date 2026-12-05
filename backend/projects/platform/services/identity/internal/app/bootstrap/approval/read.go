@@ -2,6 +2,7 @@ package approval
 
 import (
 	"grovehub/libs/core/utils"
+	mapperimpl "grovehub/services/identity/internal/app/mappers/approval/impl"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/authority"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -14,5 +15,5 @@ func NewReader(reader repo.Reader, repository repo.Repository, locker authority.
 	if utils.IsNull(reader) || utils.IsNull(repository) || utils.IsNull(locker) || utils.IsNull(snapshots) {
 		return nil, authorization.ErrUnavailable
 	}
-	return readimpl.New(reader, repository, locker, snapshots), nil
+	return readimpl.New(reader, repository, locker, snapshots, mapperimpl.New()), nil
 }
