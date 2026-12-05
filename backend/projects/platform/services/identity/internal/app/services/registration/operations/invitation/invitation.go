@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/platform/session"
+	integrationclient "grovehub/services/identity/internal/app/accessor/integration"
 	"grovehub/services/identity/internal/app/config"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -11,7 +12,6 @@ import (
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
-	integrationclient "grovehub/services/integration/client/connection"
 )
 
 // WorkerRunner is the delivery contract consumed by runtime.

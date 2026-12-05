@@ -7,10 +7,10 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
-	auditclient "grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
+	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
 	producer "grovehub/services/identity/internal/app/events/producers/registration"
 	repo "grovehub/services/identity/internal/app/repository/account"
 )
@@ -19,10 +19,10 @@ const EventType = eventconstants.RegistrationChanged
 const Topic = eventconstants.RegistrationChangedTopic
 
 type Producer struct {
-	store auditclient.Client
+	store auditproducer.Producer
 }
 
-func New(store auditclient.Client) producer.Producer {
+func New(store auditproducer.Producer) producer.Producer {
 	return &Producer{store: store}
 }
 
@@ -43,5 +43,5 @@ func (producer *Producer) Enqueue(ctx context.Context, registration repo.Registr
 	if err != nil {
 		return err
 	}
-	return producer.store.Produce(ctx, auditclient.Event{Type: envelope.EventType, Payload: payload})
+	return producer.store.Project(ctx, envelope.EventType, payload)
 }

@@ -9,8 +9,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
-	integrationaudit "grovehub/services/integration/client/auditpolicy"
+	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"io"
 	"net"
 	"net/http"
@@ -31,6 +30,7 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
 	"grovehub/services/identity"
+	identitypermissions "grovehub/services/identity/client/permissions"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	"grovehub/services/identity/internal/app/config"
 	protected "grovehub/services/identity/internal/app/controller/authentication/protected/impl"
@@ -63,6 +63,16 @@ import (
 )
 
 type idleBroker struct{ messaging.MessagingClient }
+
+type allowAuditPermissions struct{}
+
+func (allowAuditPermissions) Check(_ context.Context, request identitypermissions.CheckRequest) (identitypermissions.CheckResponse, error) {
+	decisions := make([]identitypermissions.Decision, 0, len(request.Permissions))
+	for _, code := range request.Permissions {
+		decisions = append(decisions, identitypermissions.Decision{Code: code, Allowed: true})
+	}
+	return identitypermissions.CheckResponse{Permissions: decisions}, nil
+}
 
 func (idleBroker) Consume(ctx context.Context, _ string, _ messaging.MessageHandler) error {
 	<-ctx.Done()
@@ -254,7 +264,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		must(t, cred.Set(ctx, row.id, password))
 	}
 	eventStore := infrastructure.NewEventStore(db)
-	producer := audit.NewProducer(eventStore, auditpolicy.Policy())
+	producer := identityevents.New(eventStore)
 	sender := invitation.New(tr, mailrepo.New(db, producer), config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"})
 	unit := coredatabase.NewUnitOfWork(db)
 	locker := authority.New(db)
@@ -278,10 +288,10 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	for _, v := range []string{"GROVEHUB_GMAIL_CLIENT_ID", "GROVEHUB_OUTLOOK_CLIENT_ID", "GROVEHUB_GMAIL_PUBSUB_TOPIC", "GROVEHUB_GMAIL_PUBSUB_AUDIENCE", "GROVEHUB_GMAIL_PUBSUB_SERVICE_ACCOUNT"} {
 		t.Setenv(v, "")
 	}
-	integrationModule, err := integration.Bootstrap().Build(integration.Dependencies{DB: db, Events: idleBroker{}, Audit: audit.NewProducer(eventStore, integrationaudit.Policy()), TenantState: []schoolgateway.TenantStateLookup{lookup}})
+	integrationModule, err := integration.Bootstrap().Build(integration.Dependencies{DB: db, Events: idleBroker{}, EventStore: eventStore, TenantState: []schoolgateway.TenantStateLookup{lookup}})
 	must(t, err)
 	defer integrationModule.Close()
-	auditModule, err := audit.Bootstrap().Build(audit.Dependencies{DB: db, Events: idleBroker{}, Access: actor})
+	auditModule, err := audit.Bootstrap().Build(audit.Dependencies{DB: db, Events: idleBroker{}, Identity: allowAuditPermissions{}})
 	must(t, err)
 	defer auditModule.Close()
 	mux := http.NewServeMux()

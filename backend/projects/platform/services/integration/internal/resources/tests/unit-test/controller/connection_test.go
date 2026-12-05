@@ -12,8 +12,8 @@ import (
 
 	clientprincipal "grovehub/services/integration/client/principal"
 	integrationconfig "grovehub/services/integration/internal/app/config"
-	publicconnections "grovehub/services/integration/internal/app/controller/connection/public/impl"
 	protectedconnections "grovehub/services/integration/internal/app/controller/connection/protected/impl"
+	publicconnections "grovehub/services/integration/internal/app/controller/connection/public/impl"
 	providerscontroller "grovehub/services/integration/internal/app/controller/provider/public/impl"
 	restrictedwebhooks "grovehub/services/integration/internal/app/controller/webhook/restricted/impl"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
@@ -81,6 +81,10 @@ func (*serviceStub) ExecuteSystemMail(context.Context, string, json.RawMessage) 
 	return nil, nil
 }
 
+func (*serviceStub) SendSystemMail(context.Context, string, connectiondto.SystemMailRequest) (connectiondto.SystemMailReceipt, error) {
+	return connectiondto.SystemMailReceipt{Accepted: true}, nil
+}
+
 func (*serviceStub) ConfigureSystemMailSender(context.Context, string, string) error {
 	return nil
 }
@@ -109,7 +113,7 @@ var _ = Describe("Integration access-tier controllers", func() {
 	It("denies protected operations without a gateway-verified principal", func() {
 		controller := protectedconnections.New(service)
 		for _, testCase := range []struct {
-			path string
+			path    string
 			handler http.HandlerFunc
 		}{
 			{"/integrations/restricted/connections/abc/oauth/start", controller.BeginOAuth},
@@ -130,8 +134,8 @@ var _ = Describe("Integration access-tier controllers", func() {
 
 	It("rejects a Gmail webhook without valid signed workload authorization", func() {
 		configuration := integrationconfig.GmailPush{
-			Topic: "projects/test/topics/mail",
-			Audience: "https://example.test/push",
+			Topic:          "projects/test/topics/mail",
+			Audience:       "https://example.test/push",
 			ServiceAccount: "push@example.test",
 		}
 		controller := restrictedwebhooks.New(service, configuration)
@@ -154,7 +158,7 @@ var _ = Describe("Integration access-tier controllers", func() {
 		)
 		for _, testCase := range []struct {
 			method string
-			path string
+			path   string
 			status int
 		}{
 			{http.MethodGet, "/integrations/restricted/providers", http.StatusOK},

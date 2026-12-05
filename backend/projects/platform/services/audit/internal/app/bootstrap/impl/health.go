@@ -6,9 +6,9 @@ import (
 
 	"gorm.io/gorm"
 
+	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 	"grovehub/services/audit/internal/app/services/monitoring"
 	monitoringconstants "grovehub/services/audit/internal/app/services/monitoring/constants"
-	"grovehub/services/infrastructure/client/messaging"
 )
 
 type probeWorker struct {

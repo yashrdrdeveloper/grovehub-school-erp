@@ -26,8 +26,9 @@ type Client interface {
 	ListConnections(ctx context.Context, tenantID, ownerGID string) ([]connectiondto.Connection, error)
 	// @Proxy connections.Disconnect
 	DisconnectConnection(ctx context.Context, tenantID, id string) (connectiondto.Connection, error)
-	// @Proxy connections.ExecuteSystemMail
-	ExecuteSystemMail(ctx context.Context, tenantID string, input json.RawMessage) (any, error)
+	// SendSystemMail publishes an Integration-owned, deduplicated system email.
+	// @Proxy connections.SendSystemMail
+	SendSystemMail(ctx context.Context, tenantID string, input connectiondto.SystemMailRequest) (connectiondto.SystemMailReceipt, error)
 
 	// @Proxy connections.ExecuteAction
 	ExecuteAction(ctx context.Context, tenantID, connectionID string, action providerdto.Action, input json.RawMessage) (any, error)
@@ -36,19 +37,21 @@ type Client interface {
 // Client-facing aliases expose typed Integration contracts without exporting
 // private DTO packages.
 type (
-    CreateConnection = connectiondto.CreateConnection
-    Connection = connectiondto.Connection
-    ConnectionTest = connectiondto.ConnectionTest
-    OAuthStart = connectiondto.OAuthStart
-    OAuthCompletion = connectiondto.OAuthCompletion
-    Watch = connectiondto.Watch
-    ProviderDetails = providerresponse.ProviderDetails
-    Action = providerdto.Action
-    Descriptor = providerdto.Descriptor
+	CreateConnection  = connectiondto.CreateConnection
+	Connection        = connectiondto.Connection
+	ConnectionTest    = connectiondto.ConnectionTest
+	OAuthStart        = connectiondto.OAuthStart
+	OAuthCompletion   = connectiondto.OAuthCompletion
+	Watch             = connectiondto.Watch
+	ProviderDetails   = providerresponse.ProviderDetails
+	Action            = providerdto.Action
+	Descriptor        = providerdto.Descriptor
+	SystemMailRequest = connectiondto.SystemMailRequest
+	SystemMailReceipt = connectiondto.SystemMailReceipt
 )
 
 // Existing aliases retain the delivery error identity for errors.Is callers.
 var (
 	ErrMailDeliveryUncertain = constants.ErrMailDeliveryUncertain
-	ErrMailDeliveryConflict = constants.ErrMailDeliveryConflict
+	ErrMailDeliveryConflict  = constants.ErrMailDeliveryConflict
 )

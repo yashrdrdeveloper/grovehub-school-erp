@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"gorm.io/driver/postgres"
@@ -16,10 +17,10 @@ import (
 func TestCredentialUpdateRequiresExistingRow(t *testing.T) {
 	injected := errors.New("database unavailable")
 	for _, tc := range []struct {
-		name string
-		rows int64
+		name  string
+		rows  int64
 		dbErr error
-		want error
+		want  error
 	}{
 		{"updated", 1, nil, nil},
 		{"missing", 0, nil, repository.ErrConnectionNotFound},
@@ -31,8 +32,13 @@ func TestCredentialUpdateRequiresExistingRow(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer raw.Close()
+			now := time.Now().UTC()
+			mock.ExpectQuery(`SELECT \* FROM .*connections.*WHERE id = \$1 LIMIT \$2`).
+				WithArgs("connection", 1).
+				WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "owner_gid", "provider", "status", "created_at", "updated_at"}).
+					AddRow("connection", "tenant", "owner", "GMAIL", "ACTIVE", now, now))
 			db, err := gorm.Open(postgres.New(postgres.Config{Conn: raw}), &gorm.Config{
-				DisableAutomaticPing: true,
+				DisableAutomaticPing:   true,
 				SkipDefaultTransaction: true,
 			})
 			if err != nil {

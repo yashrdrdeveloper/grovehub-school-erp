@@ -1,29 +1,20 @@
-// Package auditpolicy owns identity's Audit publication rules.
+// Package auditpolicy owns Identity's safe audit projections and event rules.
 package auditpolicy
 
 import (
+	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
-	"grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 )
 
-func Policy() producer.Policy {
-	return producer.Policy{
-		Source:           eventconstants.Source,
-		ValidateActivity: validateActivity,
-		SubjectAccount:   subjectAccount,
-		ProjectEvent:     projectEvent,
-	}
-}
-
-func subjectAccount(data producer.Activity) string {
+func SubjectAccount(data coreevents.AuditActivity) string {
 	if utils.IsEqual(data.Source, eventconstants.Source) && utils.IsEqual(data.AssetType, eventconstants.AssetAccount) {
 		return data.AssetID
 	}
 	return ""
 }
 
-func validateActivity(data producer.Activity) bool {
+func ValidateActivity(data coreevents.AuditActivity) bool {
 	if utils.IsNotEqual(data.Source, eventconstants.Source) {
 		return false
 	}

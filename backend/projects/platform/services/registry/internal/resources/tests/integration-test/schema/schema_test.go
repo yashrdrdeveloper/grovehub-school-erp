@@ -16,8 +16,9 @@ import (
 	"grovehub/libs/platform/scope"
 	status "grovehub/services/registry/internal/app/constants/domain"
 	"grovehub/services/registry/internal/app/entity"
-	"grovehub/services/registry/internal/app/repository/constants"
 	authrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
+	capabilityrepo "grovehub/services/registry/internal/app/repository/capability/impl"
+	"grovehub/services/registry/internal/app/repository/constants"
 	grantrepo "grovehub/services/registry/internal/app/repository/grant/impl"
 	keyrepo "grovehub/services/registry/internal/app/repository/key/impl"
 	projectrepo "grovehub/services/registry/internal/app/repository/project/impl"
@@ -97,7 +98,7 @@ func TestRegistryConstraints(t *testing.T) {
 	}
 	// Run GORM repository reads inside the same transaction as the fixtures.
 	gormDB, err := gorm.Open(postgres.New(postgres.Config{Conn: tx}), &gorm.Config{
-		DisableAutomaticPing: true,
+		DisableAutomaticPing:   true,
 		SkipDefaultTransaction: true,
 	})
 	if err != nil {
@@ -184,6 +185,34 @@ func TestRegistryConstraints(t *testing.T) {
 	if err != nil || second.Status != status.Disabled {
 		t.Fatalf("workload creation failed: %+v %v", second, err)
 	}
+	capabilities := capabilityrepo.New(gormDB)
+	registered, err := capabilities.Register(ctx, []entity.Capability{{
+		Code: "provider.widget.read", Scope: scope.Project, RegisteredByWorkload: w2,
+	}})
+	if err != nil || registered != 1 {
+		t.Fatalf("provider capability registration failed: count=%d err=%v", registered, err)
+	}
+	registered, err = capabilities.Register(ctx, []entity.Capability{{
+		Code: "provider.widget.read", Scope: scope.Project, RegisteredByWorkload: w2,
+	}})
+	if err != nil || registered != 0 {
+		t.Fatalf("same-owner registration was not idempotent: count=%d err=%v", registered, err)
+	}
+	if _, err := capabilities.Register(ctx, []entity.Capability{{
+		Code: "provider.widget.read", Scope: scope.Project, RegisteredByWorkload: workload,
+	}}); !errors.Is(err, constants.ErrConflict) {
+		t.Fatalf("another workload took ownership of a capability: %v", err)
+	}
+	if _, err := capabilities.Register(ctx, []entity.Capability{
+		{Code: "provider.atomic.read", Scope: scope.Project, RegisteredByWorkload: w2},
+		{Code: "audit.read", Scope: scope.Project, RegisteredByWorkload: w2},
+	}); !errors.Is(err, constants.ErrConflict) {
+		t.Fatalf("registration batch overwrote a static capability: %v", err)
+	}
+	var atomicCount int64
+	if err := gormDB.Table("registry.capabilities").Where("code = ? AND scope = ?", "provider.atomic.read", scope.Project).Count(&atomicCount).Error; err != nil || atomicCount != 0 {
+		t.Fatalf("failed registration batch was not rolled back: count=%d err=%v", atomicCount, err)
+	}
 	if _, err := workloads.ChangeStatus(ctx, w2, 1, status.Active); err != nil {
 		t.Fatal(err)
 	}
@@ -243,11 +272,15 @@ func TestRegistryConstraints(t *testing.T) {
 	if err := grants.Create(ctx, entity.WorkloadGrant{
 		GrantID: grant3, WorkloadID: w2, TargetProjectID: &created.ProjectID,
 		Scope: scope.Project, Capability: "registry.project.read",
-	}); err != nil { t.Fatal(err) }
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := auth.Resolve(ctx, nextKey.KeyID, target, "registry.project.read", true); !errors.Is(err, constants.ErrNotFound) {
 		t.Fatalf("disabled caller project authorized: %v", err)
 	}
-	if _, err := projects.ChangeStatus(ctx, p3, 1, status.Active); err != nil { t.Fatal(err) }
+	if _, err := projects.ChangeStatus(ctx, p3, 1, status.Active); err != nil {
+		t.Fatal(err)
+	}
 	resolved, err := auth.Resolve(ctx, nextKey.KeyID, target, "registry.project.read", false)
 	if err != nil || resolved.WorkloadID != w2 || resolved.CallerProjectID != p3 {
 		t.Fatalf("live key not resolved: %+v %v", resolved, err)

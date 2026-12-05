@@ -8,22 +8,23 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/core/utils"
+	"grovehub/services/foundation/internal/app/accessor/infrastructure"
+	infrastructureimpl "grovehub/services/foundation/internal/app/accessor/infrastructure/impl"
 	"grovehub/services/foundation/internal/app/bootstrap"
 	"grovehub/services/foundation/internal/app/bootstrap/constants"
 	"grovehub/services/foundation/internal/app/bootstrap/helpers"
-	"grovehub/services/infrastructure/client/messaging"
 )
 
 type builder struct {
 	logger *slog.Logger
 	db     *gorm.DB
-	events messaging.EventStore
+	events infrastructure.EventStore
 }
 
 var _ bootstrap.Bootstrap = (*builder)(nil)
 
-func New(logger *slog.Logger, db *gorm.DB, events messaging.EventStore) bootstrap.Bootstrap {
-	return &builder{logger: logger, db: db, events: events}
+func New(logger *slog.Logger, db *gorm.DB, events infrastructure.EventStore) bootstrap.Bootstrap {
+	return &builder{logger: logger, db: db, events: infrastructureimpl.NewEventStore(events)}
 }
 
 func (b *builder) Build() (bootstrap.Runtime, error) {

@@ -7,6 +7,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
+	integrationclient "grovehub/services/identity/internal/app/accessor/integration"
 	constants "grovehub/services/identity/internal/app/constants/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -18,7 +19,6 @@ import (
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation/internal/codec"
 	codecimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/internal/codec/impl"
 	mailhelpers "grovehub/services/identity/internal/app/services/registration/operations/register/helpers"
-	integrationclient "grovehub/services/integration/client/connection"
 )
 
 type Worker struct {

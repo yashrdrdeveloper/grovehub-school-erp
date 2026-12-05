@@ -7,7 +7,7 @@ import (
 
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/utils"
-	"grovehub/libs/platform/session"
+	"grovehub/services/audit/internal/app/accessor/identity"
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
@@ -20,17 +20,17 @@ type builder struct {
 	logger    *slog.Logger
 	db        *gorm.DB
 	messaging messaging.MessagingClient
-	access    session.ProtectedRouteAuthorizer
+	identity  identity.Accessor
 }
 
 var _ bootstrap.Bootstrap = (*builder)(nil)
 
-func New(logger *slog.Logger, db *gorm.DB, client messaging.MessagingClient, access session.ProtectedRouteAuthorizer) bootstrap.Bootstrap {
-	return &builder{logger: logger, db: db, messaging: client, access: access}
+func New(logger *slog.Logger, db *gorm.DB, client messaging.MessagingClient, identity identity.Accessor) bootstrap.Bootstrap {
+	return &builder{logger: logger, db: db, messaging: client, identity: identity}
 }
 
 func (b *builder) Build() (bootstrap.Runtime, error) {
-	if !helpers.ValidDatabase(b.db) || utils.IsNull(b.messaging) || utils.IsNull(b.access) {
+	if !helpers.ValidDatabase(b.db) || utils.IsNull(b.messaging) || utils.IsNull(b.identity) {
 		return nil, coreerrors.NewError(constants.DependenciesRequired)
 	}
 
@@ -44,7 +44,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		return nil, err
 	}
 
-	services := newServices(repositories, b.access)
+	services := newServices(repositories, b.identity)
 	controller := newActivityController(services.activity)
 	monitor, err := monitoringimpl.New([]string{events.ActivityTopic})
 	if err != nil {

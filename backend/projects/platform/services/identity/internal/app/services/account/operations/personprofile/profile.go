@@ -4,7 +4,7 @@ package personprofile
 import (
 	"context"
 
-	foundation "grovehub/services/foundation/client/person"
+	foundation "grovehub/services/identity/internal/app/accessor/foundation"
 	dto "grovehub/services/identity/internal/app/dto/account"
 )
 

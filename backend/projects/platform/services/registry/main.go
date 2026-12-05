@@ -10,6 +10,7 @@ import (
 	"grovehub/libs/platform/session"
 	
 	"grovehub/services/registry/client/project"
+	"grovehub/services/registry/client/capability"
 	"grovehub/services/registry/client/tenant"
 	"grovehub/services/registry/client/workload"
 	"grovehub/services/registry/internal/app/bootstrap"
@@ -40,6 +41,10 @@ func InitializeAdministrator(ctx context.Context, db *gorm.DB, input Administrat
 // They never grant access simply because a call originates in-process.
 func NewProjectClient(handler http.Handler) project.Client {
 	return bootstrapimpl.NewProjectClient(handler)
+}
+
+func NewCapabilityClient(handler http.Handler) capability.Client {
+	return bootstrapimpl.NewCapabilityClient(handler)
 }
 
 func NewTenantClient(handler http.Handler) tenant.Client {

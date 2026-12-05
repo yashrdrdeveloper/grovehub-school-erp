@@ -1,7 +1,7 @@
 package impl
 
 import (
-	"grovehub/libs/platform/session"
+	"grovehub/services/audit/internal/app/accessor/identity"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
 	consumerimpl "grovehub/services/audit/internal/app/events/consumers/activity/impl"
 	activity "grovehub/services/audit/internal/app/services/activity"
@@ -13,7 +13,7 @@ type services struct {
 	consumer consumer.Consumer
 }
 
-func newServices(r repositories, access session.ProtectedRouteAuthorizer) services {
+func newServices(r repositories, access identity.Accessor) services {
 	return services{
 		activity: activityimpl.New(r.activity, access),
 		consumer: consumerimpl.New(r.activity, r.rejection),

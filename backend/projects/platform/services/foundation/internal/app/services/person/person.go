@@ -13,6 +13,7 @@ import (
 // Search owns query preparation through the injected validator before repository access.
 type PersonService interface {
 	Create(ctx context.Context, request persondto.CreatePersonRequest) (persondto.Person, bool, error)
+	Resolve(ctx context.Context, request persondto.ResolvePersonRequest) (persondto.Person, error)
 	GetByGID(ctx context.Context, request persondto.GetPersonByGIDRequest) (persondto.Person, error)
 	Update(ctx context.Context, request persondto.UpdatePersonRequest) (persondto.Person, error)
 	Search(ctx context.Context, request persondto.SearchPersonsRequest) (coresearch.Result[persondto.Person], error)

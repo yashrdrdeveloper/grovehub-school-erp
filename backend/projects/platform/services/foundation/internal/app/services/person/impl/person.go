@@ -2,8 +2,16 @@
 package impl
 
 import (
+	"context"
+	"strings"
+
 	coredatabase "grovehub/libs/core/database"
+	coreerrors "grovehub/libs/core/errors"
+	headercontext "grovehub/libs/core/headercontext"
+	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
+	personerrors "grovehub/services/foundation/internal/app/constants/error"
+	persondto "grovehub/services/foundation/internal/app/dto/person"
 	eventproducers "grovehub/services/foundation/internal/app/events/producers/person"
 	foundationmappers "grovehub/services/foundation/internal/app/mappers/person"
 	contactrepository "grovehub/services/foundation/internal/app/repository/contact"
@@ -33,6 +41,37 @@ type PersonService struct {
 }
 
 var _ foundationservices.PersonService = (*PersonService)(nil)
+
+func (service *PersonService) Resolve(ctx context.Context, request persondto.ResolvePersonRequest) (persondto.Person, error) {
+	input := request.RequestBody
+	result, err := service.Search(ctx, persondto.SearchPersonsRequest{RequestBody: coresearch.Request{
+		Filters:  []coresearch.Filter{{Field: "contacts.email", Operator: coresearch.OperatorEquals, Values: []string{input.Email}}},
+		PageInfo: coresearch.PageRequest{Rows: 2},
+	}})
+	if err != nil {
+		return persondto.Person{}, err
+	}
+	if len(result.Items) > 1 {
+		return persondto.Person{}, coreerrors.NewError(personerrors.PersonContactConflict)
+	}
+	if len(result.Items) == 1 {
+		for _, email := range result.Items[0].Contacts.Emails {
+			if strings.EqualFold(email.Value, input.Email) {
+				return result.Items[0], nil
+			}
+		}
+		return persondto.Person{}, coreerrors.NewError(personerrors.PersonContactConflict)
+	}
+
+	contacts := persondto.Contacts{Emails: []persondto.ContactValue{{Value: input.Email, IsPrimary: true}}}
+	if utils.IsNotEmpty(input.PhoneNumber) {
+		contacts.Phones = []persondto.ContactValue{{Value: input.PhoneNumber, IsPrimary: true}}
+	}
+	person, _, err := service.Create(headercontext.WithoutIdempotencyKey(ctx), persondto.CreatePersonRequest{
+		RequestBody: persondto.CreatePerson{PersonNames: input.Names, Contacts: contacts},
+	})
+	return person, err
+}
 
 func NewPersonService(
 	personRepository personrepository.PersonRepository,

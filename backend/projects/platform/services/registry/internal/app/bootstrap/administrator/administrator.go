@@ -146,5 +146,6 @@ func platformCapabilities() []string {
 		capability.KeyRevoke,
 		capability.GrantCreate,
 		capability.GrantRevoke,
+		capability.CapabilityRegister,
 	}
 }

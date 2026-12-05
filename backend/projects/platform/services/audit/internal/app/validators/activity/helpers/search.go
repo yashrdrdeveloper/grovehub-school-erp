@@ -3,8 +3,8 @@ package helpers
 import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
-	fields "grovehub/services/audit/internal/app/constants/search"
 	definitions "grovehub/services/audit/internal/app/constants/error"
+	fields "grovehub/services/audit/internal/app/constants/search"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	"grovehub/services/audit/internal/app/validators/activity/constants"
 )

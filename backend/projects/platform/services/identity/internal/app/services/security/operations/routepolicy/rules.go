@@ -13,10 +13,8 @@ type Rule struct {
 }
 
 var rules = map[string]Rule{
-	"POST /audit/protected/search": {ScopedRead: true},
-	AuditTenantSearch:              {Permission: authconstants.AuditView},
-	RoleCreate:                     {Permission: authconstants.RoleCreate},
-	RoleUpdate:                     {Permission: authconstants.RoleUpdate},
+	RoleCreate: {Permission: authconstants.RoleCreate},
+	RoleUpdate: {Permission: authconstants.RoleUpdate},
 	"GET /identity/protected/capabilities/me":                     {ScopedRead: true},
 	CapabilityPermissions:                                         {Permission: authconstants.PermissionView},
 	"POST /identity/protected/approvals/lifecycle":                {ScopedMutation: true},

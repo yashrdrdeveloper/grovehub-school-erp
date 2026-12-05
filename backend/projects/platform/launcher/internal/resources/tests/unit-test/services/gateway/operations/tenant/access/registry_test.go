@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"grovehub/launcher/internal/src/services/gateway/operations/tenant/access"
+	platformauthorization "grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/session"
 	"grovehub/services/registry/client/authorization"
 )
@@ -18,7 +19,7 @@ type registryStateClient struct {
 	calls     int
 }
 
-func (c *registryStateClient) Verify(context.Context, authorization.Request) (context.Context, error) {
+func (c *registryStateClient) Verify(context.Context, platformauthorization.Request) (context.Context, error) {
 	return nil, errors.New("unexpected credential verification")
 }
 

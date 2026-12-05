@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	coreevents "grovehub/libs/core/events"
 	coresearch "grovehub/libs/core/search"
 	constants "grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
@@ -45,11 +46,16 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 	const project = "11111111-1111-4111-8111-111111111111"
 	const account = "22222222-2222-4222-8222-222222222222"
 	const id = "33333333-3333-4333-8333-333333333333"
-	kind := "identity.account.changed.v1"
-	raw, err := json.Marshal(map[string]any{
-		"projectId": project, "eventId": id, "eventType": kind, "version": 1,
-		"aggregateId": account, "occurredAt": time.Now().UTC(),
-		"data": map[string]any{"tenantId": "tenant", "source": "identity", "assetType": "ACCOUNT", "operation": "UPDATED", "assetVersion": 1, "data": map[string]any{"new": map[string]any{"accountId": account, "version": 1}}},
+	kind := coreevents.AuditActivityEventType
+	now := time.Now().UTC()
+	raw, err := json.Marshal(coreevents.Envelope[coreevents.AuditActivity]{
+		ProjectID: project, EventID: id, EventType: kind, Version: 1,
+		AggregateID: account, OccurredAt: now,
+		Data: coreevents.AuditActivity{
+			OccurrenceID: id, TenantID: "tenant", Source: "identity", AssetType: "ACCOUNT",
+			AssetID: account, Operation: "UPDATED", OccurredAt: now,
+			Data: json.RawMessage(`{"new":{"accountId":"22222222-2222-4222-8222-222222222222","version":1}}`),
+		},
 	})
 	if err != nil {
 		t.Fatal(err)

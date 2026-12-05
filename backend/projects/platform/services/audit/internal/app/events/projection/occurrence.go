@@ -1,8 +1,6 @@
 package projection
 
 import (
-	"encoding/json"
-
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
 )
@@ -36,7 +34,7 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		ActorID:          optionalID(data.ActorID),
 		PersonID:         optionalID(data.PersonID),
 		SubjectAccountID: optionalID(data.SubjectAccountID),
-		Data:             json.RawMessage(events.EmptyObject),
+		Data:             data.Data,
 		OccurredAt:       data.OccurredAt.UTC(),
 	}
 
@@ -44,5 +42,5 @@ func projectOccurrence(raw []byte) (entity.Activity, error) {
 		event.ProjectID, data.TenantID, data.Source, data.AssetType,
 		data.AssetID, events.ActivityOccurred, data.Operation, identity,
 	}
-	return finalizeProjection(entry, key, data.ActorID, data.PersonID, data.SubjectAccountID, entry.OccurredAt)
+	return finalizeProjection(entry, key, data.ActorID, data.PersonID, data.SubjectAccountID, data.Data, entry.OccurredAt)
 }

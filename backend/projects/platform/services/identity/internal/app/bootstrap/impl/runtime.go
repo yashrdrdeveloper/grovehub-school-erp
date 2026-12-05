@@ -8,6 +8,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	accountclient "grovehub/services/identity/client/account"
+	permissionclient "grovehub/services/identity/client/permissions"
 	"grovehub/services/identity/internal/app/bootstrap"
 	"grovehub/services/identity/internal/app/bootstrap/workers"
 	projectcatalog "grovehub/services/identity/internal/app/controller/projectcatalog/restricted"
@@ -22,6 +23,7 @@ type runtime struct {
 	routes         controllerGraph
 	projectCatalog projectcatalog.ProjectCatalogController
 	client         accountclient.Client
+	permissions    permissionclient.Client
 	verifier       security.AccessVerifier
 	policy         routepolicy.Authorizer
 	worker         workers.Handle
@@ -41,6 +43,10 @@ func (module *runtime) VerifyAccess(ctx context.Context, secret string) (session
 
 func (module *runtime) AccountClient() accountclient.Client {
 	return module.client
+}
+
+func (module *runtime) PermissionsClient() permissionclient.Client {
+	return module.permissions
 }
 
 func (module *runtime) Close() {

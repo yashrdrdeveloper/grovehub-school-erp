@@ -26,11 +26,11 @@ func WorkerSpecs() {
 			Expect(fixture.closed).To(Equal([]string{"tenant worker", "audit", "audit database", "identity", "integration", "foundation", "infrastructure"}))
 		})
 		It("rejects invalid project configuration before opening the database", func() {
-			cfg := config.Config{RegistryAudience: "platform", SessionProjectID: "invalid"}
+			cfg := config.Config{RegistryAudience: ""}
 			fixture := newCompositionFixture("")
 			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
 			Expect(runtime).To(BeNil())
-			Expect(err).To(MatchError(ContainSubstring("invalid Registry session configuration")))
+			Expect(err).To(MatchError(ContainSubstring("Registry audience required")))
 			Expect(fixture.started).To(BeEmpty())
 		})
 	})

@@ -1,7 +1,7 @@
 package impl
 
 import (
-	"grovehub/libs/platform/session"
+	"grovehub/services/audit/internal/app/accessor/identity"
 	mapperimpl "grovehub/services/audit/internal/app/mappers/activity/impl"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/activity"
@@ -17,7 +17,7 @@ type Service struct {
 
 var _ activity.Service = (*Service)(nil)
 
-func New(repository repo.Repository, access session.ProtectedRouteAuthorizer) activity.Service {
+func New(repository repo.Repository, access identity.Accessor) activity.Service {
 	rules := validatorimpl.New()
 	mapping := mapperimpl.NewActivityMapper()
 

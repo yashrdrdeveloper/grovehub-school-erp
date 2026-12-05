@@ -13,7 +13,6 @@ import (
 // UI hints, not resource-specific authorization or approval eligibility.
 func Actions(effective []authconstants.PermissionCode) map[string]bool {
 	patterns := map[string]string{
-		authconstants.ActionAuditSearch:             routepolicy.AuditTenantSearch,
 		authconstants.ActionAccountSearch:           routepolicy.AccountSearch,
 		authconstants.ActionAccountView:             routepolicy.AccountGet,
 		authconstants.ActionAccountCreate:           routepolicy.AccountCreate,

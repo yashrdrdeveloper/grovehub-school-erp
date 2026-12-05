@@ -7,6 +7,7 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/platform/session"
+	"grovehub/services/audit/internal/app/accessor/identity"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	"grovehub/services/audit/internal/app/entity"
@@ -19,16 +20,19 @@ const tenant = "22222222-2222-4222-8222-222222222222"
 const account = "33333333-3333-4333-8333-333333333333"
 
 type authorizer struct {
-	deny   string
-	routes []string
+	deny  bool
+	calls int
 }
 
-func (a *authorizer) AuthorizeProtectedRoute(_ context.Context, route string) error {
-	a.routes = append(a.routes, route)
-	if route == a.deny {
-		return errors.New("denied")
+func (a *authorizer) Check(_ context.Context, request identity.CheckRequest) (identity.CheckResponse, error) {
+	a.calls++
+	if len(request.Permissions) != 1 {
+		return identity.CheckResponse{}, errors.New("unexpected permission request")
 	}
-	return nil
+	if request.Permissions[0] != "IDENTITY_AUDIT_VIEW" {
+		return identity.CheckResponse{}, errors.New("unexpected permission code")
+	}
+	return identity.CheckResponse{Permissions: []identity.Decision{{Code: request.Permissions[0], Allowed: !a.deny}}}, nil
 }
 
 type repository struct {
@@ -54,18 +58,18 @@ func actorContext() context.Context {
 
 func TestAuditSearchAuthorization(t *testing.T) {
 	for _, tc := range []struct {
-		name, scope, deniedRoute string
-		ctx                      context.Context
-		allow                    bool
+		name, scope string
+		ctx         context.Context
+		deny        bool
+		allow       bool
 	}{
-		{"missing actor", "", "", context.Background(), false},
-		{"route denied", "", "POST /audit/protected/search", actorContext(), false},
-		{"tenant denied", "", "AUDIT tenant search", actorContext(), false},
-		{"self permitted", "ME", "AUDIT tenant search", actorContext(), true},
-		{"tenant permitted", "", "", actorContext(), true},
+		{"missing actor", "", context.Background(), false, false},
+		{"tenant denied", "", actorContext(), true, false},
+		{"self permitted", "ME", actorContext(), true, true},
+		{"tenant permitted", "", actorContext(), false, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a := &authorizer{deny: tc.deniedRoute}
+			a := &authorizer{deny: tc.deny}
 			r := &repository{}
 			_, err := impl.New(r, a).Search(tc.ctx, dto.Search{Scope: tc.scope})
 			if !tc.allow {
@@ -77,10 +81,10 @@ func TestAuditSearchAuthorization(t *testing.T) {
 			if err != nil || r.calls != 1 || r.project != project || r.tenant != tenant {
 				t.Fatalf("authorized search not scoped correctly: %v", err)
 			}
-			if tc.scope == "ME" && (r.self != account || len(a.routes) != 1) {
+			if tc.scope == "ME" && (r.self != account || a.calls != 0) {
 				t.Fatal("self search was not restricted to the actor")
 			}
-			if tc.scope == "" && (r.self != "" || len(a.routes) != 2) {
+			if tc.scope == "" && (r.self != "" || a.calls != 1) {
 				t.Fatal("tenant search did not require tenant-wide authorization")
 			}
 		})

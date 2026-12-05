@@ -9,21 +9,21 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 
+	infrastructure "grovehub/services/foundation/internal/app/accessor/infrastructure"
 	foundationevents "grovehub/services/foundation/internal/app/constants/events"
 	personevents "grovehub/services/foundation/internal/app/events/producers/person/operations/changed"
 	eventflows "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/flows"
-	messagingclient "grovehub/services/infrastructure/client/messaging"
 )
 
 // BuildMessage creates the immutable bytes and metadata stored by the outbox.
-func BuildMessage(ctx context.Context, change eventflows.Change) (messagingclient.Event, error) {
+func BuildMessage(ctx context.Context, change eventflows.Change) (infrastructure.Event, error) {
 	if utils.IsNull(ctx) || ctx.Err() != nil {
-		return messagingclient.Event{}, scope.ErrDenied
+		return infrastructure.Event{}, scope.ErrDenied
 	}
 	execution, ok := scope.From(ctx)
 	if !ok || scope.ValidateExecution(execution) != nil ||
 		(utils.IsNotEqual(execution.Target.Level, scope.Platform) && utils.IsInvalidUUID(execution.Target.ProjectID)) {
-		return messagingclient.Event{}, scope.ErrDenied
+		return infrastructure.Event{}, scope.ErrDenied
 	}
 	eventID := uuid.NewString()
 	envelope := BuildChanged(ctx, eventID, change.Operation, change.Old, change.New)
@@ -40,9 +40,9 @@ func BuildMessage(ctx context.Context, change eventflows.Change) (messagingclien
 	}
 	payload, err := json.Marshal(envelope)
 	if err != nil {
-		return messagingclient.Event{}, err
+		return infrastructure.Event{}, err
 	}
-	return messagingclient.Event{
+	return infrastructure.Event{
 		EventID:  eventID,
 		Topic:    personevents.ChangedTopic,
 		Payload:  payload,

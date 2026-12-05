@@ -7,9 +7,11 @@ import (
 
 	"grovehub/libs/platform/session"
 	"grovehub/services/registry/client/project"
+	"grovehub/services/registry/client/capability"
 	"grovehub/services/registry/client/tenant"
 	"grovehub/services/registry/client/workload"
 	projectimpl "grovehub/services/registry/internal/app/client/project/impl"
+	capabilityimpl "grovehub/services/registry/internal/app/client/capability/impl"
 	tenantimpl "grovehub/services/registry/internal/app/client/tenant/impl"
 	workloadimpl "grovehub/services/registry/internal/app/client/workload/impl"
 	authorizationrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
@@ -17,6 +19,10 @@ import (
 
 func NewProjectClient(handler http.Handler) project.Client {
 	return projectimpl.NewProjectClient(handler)
+}
+
+func NewCapabilityClient(handler http.Handler) capability.Client {
+	return capabilityimpl.NewCapabilityClient(handler)
 }
 
 func NewTenantClient(handler http.Handler) tenant.Client {

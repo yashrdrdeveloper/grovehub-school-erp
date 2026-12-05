@@ -13,6 +13,12 @@ type CreatePersonRequest struct {
 	RequestBody CreatePerson `validate:"valid"`
 }
 
+type ResolvePersonRequest struct {
+	corerequest.Request
+	// @Valid
+	RequestBody ResolvePerson `validate:"valid"`
+}
+
 type GetPersonByGIDRequest struct {
 	corerequest.Request
 	// @Valid

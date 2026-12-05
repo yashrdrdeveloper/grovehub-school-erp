@@ -6,19 +6,18 @@ import (
 
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
-	"grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/events/auditpolicy/helpers"
 	"grovehub/services/identity/internal/app/events/auditpolicy/internal/dto"
 	"grovehub/services/identity/internal/app/events/producers/invitation"
 )
 
-func projectInvitation(input producer.Event) (producer.Projection, bool) {
+func projectInvitation(eventType string, payload []byte) (coreevents.AuditActivity, bool) {
 	var event coreevents.Envelope[invitation.Delivery]
-	if json.Unmarshal(input.Payload, &event) != nil || utils.IsNotEqual(event.EventType, input.Type) ||
+	if json.Unmarshal(payload, &event) != nil || utils.IsNotEqual(event.EventType, eventType) ||
 		!helpers.ValidateInvitation(event.Data) || utils.IsInvalidUUID(event.Data.AccountID) ||
 		int64(event.Data.Attempt) == math.MaxInt64 {
-		return producer.Projection{}, false
+		return coreevents.AuditActivity{}, false
 	}
 	data := event.Data
 	details, err := json.Marshal(dto.InvitationDetails{
@@ -26,11 +25,11 @@ func projectInvitation(input producer.Event) (producer.Projection, bool) {
 		Attempt: data.Attempt, Reason: data.Reason, NextAttemptAt: data.NextAttemptAt,
 	})
 	if err != nil {
-		return producer.Projection{}, false
+		return coreevents.AuditActivity{}, false
 	}
-	return producer.Projection{
+	return coreevents.AuditActivity{
 		TenantID: data.TenantID, Source: eventconstants.Source, AssetType: eventconstants.AssetInvitation,
-		Operation: data.Operation, AssetVersion: int64(data.Attempt) + 1,
-		SubjectAccountID: &data.AccountID, Data: details,
+		AssetID: event.AggregateID, Operation: data.Operation, AssetVersion: int64(data.Attempt) + 1,
+		SubjectAccountID: data.AccountID, OccurredAt: event.OccurredAt.UTC(), Data: details,
 	}, true
 }

@@ -3,6 +3,7 @@ package helpers
 import (
 	"regexp"
 
+	coreevents "grovehub/libs/core/events"
 	"grovehub/services/audit/internal/app/validators/events/constants"
 	validationhelpers "grovehub/services/audit/internal/app/validators/helpers"
 )
@@ -22,7 +23,7 @@ func ValidActivityToken(value string) bool {
 }
 
 func ValidEventType(value string) bool {
-	return len(value) <= constants.MaxEventTypeBytes && eventTypePattern.MatchString(value)
+	return value == coreevents.AuditActivityEventType && len(value) <= constants.MaxEventTypeBytes && eventTypePattern.MatchString(value)
 }
 
 func ValidTenantID(value string) bool {

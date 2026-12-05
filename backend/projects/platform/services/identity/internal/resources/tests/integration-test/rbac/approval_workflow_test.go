@@ -3,7 +3,7 @@ package rbac_test
 import (
 	"context"
 	"errors"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
+	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"strings"
 	"time"
 
@@ -18,7 +18,6 @@ import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/audit"
 	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
@@ -81,7 +80,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(db.Exec("INSERT INTO identity.account_roles(tenant_id, account_id, role_id, assignment_type) VALUES (?, ?, ?, 'PRIMARY'), (?, ?, ?, 'PRIMARY')", tenant, requester, managementRole, tenant, reviewer, requiredRole).Error).NotTo(HaveOccurred())
 	snapshots := authrepo.New(db)
 	store := infrastructure.NewEventStore(db)
-	recorder := producerimpl.New(audit.NewProducer(store, auditpolicy.Policy()))
+	recorder := producerimpl.New(identityevents.New(store))
 	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
 		Repository:  repository.New(db, recorder),
 		Locker:      authorityimpl.New(db),
@@ -330,7 +329,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := migrationimpl.NewReadiness(db)
-	effects := execute.Effects{Audit: resourceproducer.New(audit.NewProducer(store, auditpolicy.Policy())), Permissions: roleimpl.NewDraftWriter(db, locker, roleimpl.New(db)), Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignmentimpl.New(db))), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roleimpl.New(db)))}
+	effects := execute.Effects{Audit: resourceproducer.New(identityevents.New(store)), Permissions: roleimpl.NewDraftWriter(db, locker, roleimpl.New(db)), Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignmentimpl.New(db))), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roleimpl.New(db)))}
 	buildExecutor := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository.New(db, recorder), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roleimpl.New(db), Assignments: assignmentimpl.New(db), Effects: effects})
 	}
@@ -357,7 +356,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(db.Raw("SELECT * FROM identity.approval_requests WHERE tenant_id = ? AND request_id = ?", tenant, approvedPermission.RequestID).Scan(&persisted).Error).NotTo(HaveOccurred())
 	Expect(persisted.Status).To(Equal(kind.Approved))
 
-	failingRecorder := producerimpl.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy()))
+	failingRecorder := producerimpl.New(identityevents.New(failingOutbox{}))
 	failingExecutor := executebootstrap.New(executebootstrap.Dependencies{Repository: repository.New(db, failingRecorder), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roleimpl.New(db), Assignments: assignmentimpl.New(db), Effects: effects})
 	_, err = failingExecutor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
@@ -373,7 +372,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE tenant_id = ? AND request_id = ?", tenant, approvedPermission.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
 	Expect(auditCount).To(BeZero())
 	fault = effects
-	fault.Audit = resourceproducer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy()))
+	fault.Audit = resourceproducer.New(identityevents.New(failingOutbox{}))
 	_, err = buildExecutor(fault).Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	grantSet, err = roleimpl.New(db).Permissions(ctx, tenant, draftID)

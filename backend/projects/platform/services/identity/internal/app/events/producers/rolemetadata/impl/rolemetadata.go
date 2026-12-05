@@ -11,10 +11,10 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
-	auditclient "grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
+	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
 	resource "grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata/helpers"
@@ -28,10 +28,10 @@ const Topic = eventconstants.RoleMetadataChangedTopic
 var ErrInvalid = errors.New("invalid role metadata audit transition")
 
 type Recorder struct {
-	events auditclient.Client
+	events auditproducer.Producer
 }
 
-func New(events auditclient.Client) rolemetadata.Recorder {
+func New(events auditproducer.Producer) rolemetadata.Recorder {
 	return &Recorder{events: events}
 }
 
@@ -61,5 +61,5 @@ func (recorder *Recorder) Record(ctx context.Context, before *resource.Snapshot,
 	if err != nil {
 		return err
 	}
-	return recorder.events.Produce(ctx, auditclient.Event{Type: envelope.EventType, Payload: payload})
+	return recorder.events.Project(ctx, envelope.EventType, payload)
 }

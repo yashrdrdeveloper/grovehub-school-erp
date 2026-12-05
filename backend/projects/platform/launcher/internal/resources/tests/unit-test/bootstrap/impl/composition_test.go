@@ -107,7 +107,6 @@ func newCompositionFixture(failure string) *compositionFixture {
 	f.dependencies.BuildIntegration = func(input integration.Dependencies) (integration.Module, error) {
 		Expect(input.DB).To(BeIdenticalTo(db))
 		Expect(input.Events).To(BeIdenticalTo(f.messaging))
-		Expect(input.Audit).NotTo(BeNil())
 		Expect(input.TenantState).To(HaveLen(1))
 		Expect(input.TenantState[0]).NotTo(BeNil())
 		if err := record("integration"); err != nil {
@@ -143,7 +142,7 @@ func newCompositionFixture(failure string) *compositionFixture {
 	}
 	f.dependencies.BuildAudit = func(input audit.Dependencies) (audit.Module, error) {
 		Expect(input.Events).To(BeIdenticalTo(f.messaging))
-		Expect(input.Access).To(BeIdenticalTo(identityModule))
+		Expect(input.Identity).To(BeNil())
 		if err := record("audit"); err != nil {
 			return nil, err
 		}
@@ -187,6 +186,7 @@ func newCompositionFixture(failure string) *compositionFixture {
 	identityModule.EXPECT().RegisterHTTP(gomock.Any()).AnyTimes()
 	f.audit.EXPECT().RegisterHTTP(gomock.Any()).AnyTimes()
 	identityModule.EXPECT().RouteLimits().Return(nil).AnyTimes()
+	identityModule.EXPECT().PermissionsClient().Return(nil).AnyTimes()
 	return f
 }
 
@@ -195,10 +195,8 @@ func compositionLogger() *slog.Logger {
 }
 
 func expectScopedAuditSchema(fixture *compositionFixture) {
-	for range 2 {
-		fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.mutation_receipts LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
-		fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.project_activities LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
-	}
+	fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.mutation_receipts LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
+	fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.project_activities LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
 }
 
 // @Testing suite=LauncherBootstrapImplementation
@@ -298,16 +296,13 @@ func CompositionSpecs() {
 			cfg := config.Config{RegistryAudience: "platform"}
 			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
 			Expect(runtime).To(BeNil())
-			Expect(err).To(MatchError(ContainSubstring("initialize scoped Audit routes")))
+			Expect(err).To(MatchError(ContainSubstring("initialize Audit routes")))
 			Expect(fixture.closed).To(Equal([]string{"audit", "audit database", "identity", "integration", "foundation", "infrastructure"}))
 			Expect(fixture.auditMock.ExpectationsWereMet()).To(Succeed())
 		})
 		It("registers scoped Registry and Audit routes and starts the Registry-backed worker", func() {
 			fixture := newCompositionFixture("")
-			for range 2 {
-				fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.mutation_receipts LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
-				fixture.auditMock.ExpectExec(`SELECT .* FROM audit\.project_activities LIMIT 0`).WillReturnResult(sqlmock.NewResult(0, 0))
-			}
+			expectScopedAuditSchema(fixture)
 			cfg := config.Config{RegistryAudience: "platform"}
 			runtime, err := impl.NewWithDependencies(compositionLogger(), cfg, fixture.dependencies).Build()
 			Expect(err).NotTo(HaveOccurred())

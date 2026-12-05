@@ -9,7 +9,7 @@ import (
 )
 
 func TestMatchesDelivery(t *testing.T) {
-	entry := entity.Activity{ProjectID: "project", TenantID: "tenant", SourceEventID: "event", Source: "identity", AuditType: "identity.account.changed.v1"}
+	entry := entity.Activity{ProjectID: "project", TenantID: "tenant", SourceEventID: "event", Source: "identity", AuditType: events.ActivityOccurred}
 	valid := func() map[string]string {
 		return map[string]string{"scope-level": "TENANT", "project-id": "project", "tenant-id": "tenant", "event-id": "event", "event-type": entry.AuditType, "source": "identity", "producer-source": "identity"}
 	}

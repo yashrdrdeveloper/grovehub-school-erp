@@ -7,6 +7,8 @@ import (
 
 	"grovehub/services/registry/client/authorization"
 	"grovehub/services/registry/internal/app/bootstrap"
+	capabilitycontroller "grovehub/services/registry/internal/app/controller/capability/restricted"
+	capabilitycontrollerimpl "grovehub/services/registry/internal/app/controller/capability/restricted/impl"
 	projectcontroller "grovehub/services/registry/internal/app/controller/project/restricted"
 	projectcontrollerimpl "grovehub/services/registry/internal/app/controller/project/restricted/impl"
 	tenantcontroller "grovehub/services/registry/internal/app/controller/tenant/restricted"
@@ -19,11 +21,13 @@ import (
 	projectrepo "grovehub/services/registry/internal/app/repository/project/impl"
 	tenantrepo "grovehub/services/registry/internal/app/repository/tenant/impl"
 	workloadrepo "grovehub/services/registry/internal/app/repository/workload/impl"
+	capabilityrepo "grovehub/services/registry/internal/app/repository/capability/impl"
 	"grovehub/services/registry/internal/app/routes"
 	authorizationservice "grovehub/services/registry/internal/app/services/authorization/impl"
 	projectservice "grovehub/services/registry/internal/app/services/project/impl"
 	tenantservice "grovehub/services/registry/internal/app/services/tenant/impl"
 	workloadservice "grovehub/services/registry/internal/app/services/workload/impl"
+	capabilityservice "grovehub/services/registry/internal/app/services/capability/impl"
 )
 
 type runtime struct {
@@ -31,6 +35,7 @@ type runtime struct {
 	projects      projectcontroller.ProjectController
 	tenants       tenantcontroller.TenantController
 	workloads     workloadcontroller.WorkloadController
+	capabilities  capabilitycontroller.CapabilityController
 }
 
 func (r *runtime) Authorization() authorization.Client {
@@ -38,7 +43,7 @@ func (r *runtime) Authorization() authorization.Client {
 }
 
 func (r *runtime) RegisterHTTP(mux *http.ServeMux) {
-	routes.RegisterHTTP(mux, r.projects, r.tenants, r.workloads)
+	routes.RegisterHTTP(mux, r.projects, r.tenants, r.workloads, r.capabilities)
 }
 
 func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
@@ -57,11 +62,13 @@ func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 		keyrepo.NewKeyRepository(input.DB),
 		grantrepo.NewGrantRepository(input.DB),
 	)
+	capabilities := capabilityservice.New(capabilityrepo.New(input.DB))
 
 	return &runtime{
 		authorization: verifier,
 		projects: projectcontrollerimpl.New(projects, verifier),
 		tenants: tenantcontrollerimpl.New(tenants, verifier),
 		workloads: workloadcontrollerimpl.New(workloads, verifier),
+		capabilities: capabilitycontrollerimpl.New(capabilities, verifier),
 	}, nil
 }

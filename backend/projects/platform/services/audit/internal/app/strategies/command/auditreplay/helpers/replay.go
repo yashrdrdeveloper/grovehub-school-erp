@@ -14,6 +14,7 @@ import (
 )
 
 func Replay(ctx context.Context, auditDB, businessDB *gorm.DB, request replay.Request) (replay.Result, error) {
+	// This operator command composes the Infrastructure-owned replay source; it does not interpret foreign event schemas.
 	return bootstraphelpers.NewReplayService(auditDB, infrastructure.NewReplaySource(businessDB)).Replay(ctx, request)
 }
 

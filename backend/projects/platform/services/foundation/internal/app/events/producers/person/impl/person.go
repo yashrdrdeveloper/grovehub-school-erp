@@ -5,7 +5,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
-	auditclient "grovehub/services/audit/client/producer"
+	"grovehub/services/foundation/internal/app/accessor/infrastructure"
 	foundationevents "grovehub/services/foundation/internal/app/constants/events"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	eventproducers "grovehub/services/foundation/internal/app/events/producers/person"
@@ -16,15 +16,14 @@ import (
 
 type PersonProducer struct {
 	pipeline eventpipelines.Pipeline
-	audit    auditclient.Client
+	events   infrastructure.EventStore
 }
 
 var _ eventproducers.ChangedProducer = (*PersonProducer)(nil)
 
-// New requires explicit composition of the domain pipeline and Audit client.
-// An absent Audit client is permitted only for events without a tenant user actor.
-func New(pipeline eventpipelines.Pipeline, audit auditclient.Client) eventproducers.ChangedProducer {
-	return &PersonProducer{pipeline: pipeline, audit: audit}
+// New requires the service-local pipeline and Infrastructure outbox store.
+func New(pipeline eventpipelines.Pipeline, store infrastructure.EventStore) eventproducers.ChangedProducer {
+	return &PersonProducer{pipeline: pipeline, events: store}
 }
 
 func (producer *PersonProducer) Enqueue(ctx context.Context, operation foundationevents.Operation, old, next *persondto.Person) error {
@@ -43,7 +42,7 @@ func (producer *PersonProducer) Enqueue(ctx context.Context, operation foundatio
 	// Only verified tenant user execution can produce an account-attributed Audit
 	// occurrence. Platform, project and non-user executions never invent an actor.
 	auditRequired := utils.IsEqual(execution.Target.Level, scope.Tenant) && utils.IsEqual(execution.PrincipalType, scope.User)
-	if auditRequired && utils.IsNull(producer.audit) {
+	if auditRequired && utils.IsNull(producer.events) {
 		return scope.ErrDenied
 	}
 	if err := producer.pipeline.Enqueue(ctx, change); err != nil {
@@ -53,5 +52,9 @@ func (producer *PersonProducer) Enqueue(ctx context.Context, operation foundatio
 		return nil
 	}
 
-	return producer.audit.Record(ctx, eventhelpers.AuditActivity(execution, change))
+	auditEvent, err := eventhelpers.BuildAuditMessage(ctx, execution, change)
+	if err != nil {
+		return err
+	}
+	return producer.events.Enqueue(ctx, auditEvent)
 }

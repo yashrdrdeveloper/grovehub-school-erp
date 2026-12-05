@@ -8,8 +8,7 @@ import (
 	"errors"
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/audit"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
+	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"net/url"
 	"sync/atomic"
 	"time"
@@ -87,9 +86,9 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	tokens := tokenimpl.New(db)
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), SetupURL: "https://school.example/set-password"}
-	sender := invitationimpl.New(tokens, mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())), cfg)
+	sender := invitationimpl.New(tokens, mailrepo.New(db, identityevents.New(store)), cfg)
 	approvedInvitations := invitationimpl.NewApproved(accounts, assignments, snapshots, sender)
-	repository := approvalrepo.New(db, approvalproducer.New(audit.NewProducer(store, auditpolicy.Policy())))
+	repository := approvalrepo.New(db, approvalproducer.New(identityevents.New(store)))
 	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
 		Repository:  repository,
 		Locker:      locker,
@@ -110,12 +109,12 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	approved, err := service.Decide(reviewerCtx, dto.Review{RequestID: pending.RequestID, Version: pending.Version, Decision: kind.Approve})
 	Expect(err).NotTo(HaveOccurred())
-	effects := execute.Effects{Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignments)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(audit.NewProducer(store, auditpolicy.Policy()))}
+	effects := execute.Effects{Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignments)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(identityevents.New(store))}
 	build := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roles, Assignments: assignments, Effects: effects})
 	}
 	fault := effects
-	fault.Audit = resourceproducer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy()))
+	fault.Audit = resourceproducer.New(identityevents.New(failingOutbox{}))
 	_, err = build(fault).Execute(requesterCtx, approved.RequestID, approved.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	var count int64
@@ -188,7 +187,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 
 	// The exchanged proof is no longer deliverable, even if the worker never sent it.
 	worker := invitationimpl.NewWorker(invitation.WorkerDependencies{
-		Repository:  mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())),
+		Repository:  mailrepo.New(db, identityevents.New(store)),
 		Accounts:    accounts,
 		Tokens:      tokens,
 		Locker:      locker,
@@ -296,7 +295,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	transport := &invitationTransport{}
 	transport.fail.Store(true)
 	worker = invitationimpl.NewWorker(invitation.WorkerDependencies{
-		Repository:  mailrepo.New(db, audit.NewProducer(store, auditpolicy.Policy())),
+		Repository:  mailrepo.New(db, identityevents.New(store)),
 		Accounts:    accounts,
 		Tokens:      tokens,
 		Locker:      locker,

@@ -1,7 +1,9 @@
 package events
 
+import coreevents "grovehub/libs/core/events"
+
 const (
-	ActivityOccurred = "audit.activity.occurred.v1"
-	ActivityTopic    = "audit_activity"
+	ActivityOccurred = coreevents.AuditActivityEventType
+	ActivityTopic    = coreevents.AuditActivityTopic
 	InvalidEventType = "invalid"
 )

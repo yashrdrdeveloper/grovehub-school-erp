@@ -8,6 +8,7 @@ func foundationPolicies() map[string]core.RoutePolicy {
 		"GET /foundation/restricted/persons/{gid}":              {Scope: "foundation.persons.get", RequireActor: false},
 		"PATCH /foundation/restricted/persons/{gid}":            {Scope: "foundation.persons.update", RequireActor: false},
 		"POST /foundation/restricted/persons/search":            {Scope: "foundation.persons.search", RequireActor: false},
+		"POST /foundation/restricted/persons/resolve":           {Scope: "foundation.persons.resolve", RequireActor: false},
 		"PATCH /foundation/restricted/persons/{gid}/deactivate": {Scope: "foundation.persons.deactivate", RequireActor: false},
 	}
 }

@@ -2,7 +2,6 @@ package authorization
 
 // Action keys are the stable discovery response contract.
 const (
-	ActionAuditSearch              = "auditSearch"
 	ActionAccountSearch            = "accountSearch"
 	ActionAccountView              = "accountView"
 	ActionAccountCreate            = "accountCreate"

@@ -2,6 +2,7 @@ package rbac_test
 
 import (
 	"context"
+	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,7 +11,6 @@ import (
 	"gorm.io/gorm"
 
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/audit"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
@@ -20,7 +20,6 @@ import (
 	controller "grovehub/services/identity/internal/app/controller/role/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
 	producer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
@@ -49,14 +48,14 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 		Authorizer: authorizer,
 		Locker:     locker,
 		Inspector:  roleimpl.NewDraftInspector(db),
-		Recorder:   producer.New(audit.NewProducer(store, auditpolicy.Policy())),
+		Recorder:   producer.New(identityevents.New(store)),
 	})
 	failing := rolebootstrap.New(rolebootstrap.Dependencies{
 		Repository: roles,
 		Authorizer: authorizer,
 		Locker:     locker,
 		Inspector:  roleimpl.NewDraftInspector(db),
-		Recorder:   producer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy())),
+		Recorder:   producer.New(identityevents.New(failingOutbox{})),
 	})
 	draft := dto.CreateDraft{Name: "Audited role draft", Description: "Initial metadata", Personas: []authconstants.PersonaCode{"TEACHER"}}
 	_, err = service.CreateDraft(reviewerCtx, draft)

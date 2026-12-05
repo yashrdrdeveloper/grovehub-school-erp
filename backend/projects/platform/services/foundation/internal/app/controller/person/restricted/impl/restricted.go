@@ -26,6 +26,12 @@ func (c *restrictedController) Create(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (c *restrictedController) Resolve(w http.ResponseWriter, r *http.Request) {
+	if helpers.Allow(w, r, c.next, capability.PersonResolve) {
+		c.next.Resolve(w, r)
+	}
+}
+
 func (c *restrictedController) GetByGID(w http.ResponseWriter, r *http.Request) {
 	if helpers.Allow(w, r, c.next, capability.PersonGet) {
 		c.next.GetByGID(w, r)

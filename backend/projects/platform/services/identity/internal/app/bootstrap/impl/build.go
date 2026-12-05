@@ -8,27 +8,30 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
-	"grovehub/services/audit"
-	auditclient "grovehub/services/audit/client/producer"
-	foundationclient "grovehub/services/foundation/client/person"
+	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
+	foundationaccessorimpl "grovehub/services/identity/internal/app/accessor/foundation/impl"
+	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
+	integrationaccessor "grovehub/services/identity/internal/app/accessor/integration"
+	integrationaccessorimpl "grovehub/services/identity/internal/app/accessor/integration/impl"
 	"grovehub/services/identity/internal/app/bootstrap"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
 	"grovehub/services/identity/internal/app/bootstrap/helpers"
+	permissionimpl "grovehub/services/identity/internal/app/client/permissions/impl"
 	configimpl "grovehub/services/identity/internal/app/config/impl"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
+	identityaudit "grovehub/services/identity/internal/app/events/producers/audit"
+	auditimpl "grovehub/services/identity/internal/app/events/producers/audit/impl"
 	"grovehub/services/identity/internal/app/repository/schema"
 	securityimpl "grovehub/services/identity/internal/app/services/security/impl"
 	infrastructure "grovehub/services/infrastructure/client/messaging"
-	integrationclient "grovehub/services/integration/client/connection"
 )
 
 type builder struct {
 	logger      *slog.Logger
 	db          *gorm.DB
-	foundation  foundationclient.Client
-	integration integrationclient.Client
+	foundation  foundationaccessor.Accessor
+	integration integrationaccessor.Accessor
 	events      infrastructure.EventStore
-	audit       auditclient.Client
+	audit       identityaudit.Producer
 	tenantState session.TenantStateLookup
 }
 
@@ -38,8 +41,8 @@ func New(input bootstrap.Dependencies) bootstrap.Bootstrap {
 	return &builder{
 		logger:      input.Logger,
 		db:          input.DB,
-		foundation:  input.Foundation,
-		integration: input.Integration,
+		foundation:  foundationaccessorimpl.New(input.Foundation),
+		integration: integrationaccessorimpl.New(input.Integration),
 		events:      input.Events,
 		tenantState: input.TenantState,
 	}
@@ -64,7 +67,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if err := schema.Check(ctx, b.db); err != nil {
 		return nil, err
 	}
-	b.audit = audit.NewProducer(b.events, auditpolicy.Policy())
+	b.audit = auditimpl.New(infrastructureaccessor.NewEventStore(b.events))
 	repositories := b.newRepository()
 	services, err := b.newServices(repositories, settings)
 	if err != nil {
@@ -76,6 +79,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		routes:         controllers,
 		projectCatalog: b.newProjectControllers(repositories),
 		client:         b.newClient(controllers.protectedAccount),
+		permissions:    permissionimpl.New(services.authorization),
 		verifier:       securityimpl.New(repositories.accounts, repositories.sessionAccess, settings.AdminIDs),
 		policy:         services.policy,
 	}

@@ -11,10 +11,10 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
-	auditclient "grovehub/services/audit/client/producer"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
+	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
 	"grovehub/services/identity/internal/app/events/producers/resource"
 	"grovehub/services/identity/internal/app/events/producers/resource/helpers"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
@@ -24,12 +24,12 @@ import (
 var ErrInvalid = errors.New("invalid resource audit transition")
 
 type Recorder struct {
-	events auditclient.Client
+	events auditproducer.Producer
 }
 
 var _ resource.Recorder = (*Recorder)(nil)
 
-func New(events auditclient.Client) resource.Recorder {
+func New(events auditproducer.Producer) resource.Recorder {
 	return &Recorder{events: events}
 }
 
@@ -65,5 +65,5 @@ func (recorder *Recorder) Record(ctx context.Context, request entity.ApprovalReq
 	if err != nil {
 		return err
 	}
-	return recorder.events.Produce(ctx, auditclient.Event{Type: envelope.EventType, Payload: payload})
+	return recorder.events.Project(ctx, envelope.EventType, payload)
 }

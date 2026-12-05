@@ -7,7 +7,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
-	foundation "grovehub/services/foundation/client/person"
+	foundation "grovehub/services/identity/internal/app/accessor/foundation"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/account/operations/personprofile"

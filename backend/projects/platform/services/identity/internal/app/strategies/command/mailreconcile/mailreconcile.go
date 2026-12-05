@@ -30,6 +30,8 @@ type strategy struct {
 }
 
 func New(db command.Database[*gorm.DB]) command.Command {
+	// TODO(communication-service): remove this reconciliation workflow and use
+	// the Communication service client when that service becomes available.
 	return NewWithSearch(db, func(ctx context.Context, db *gorm.DB, request mail.SearchRequest) (mail.Report, error) {
 		return integration.NewMailReconciliationClient(db, invitation.AsMailJobReader(invitationclient.NewInvitationClient(invitationrepo.NewDeliveryReader(db)))).Search(ctx, request)
 	})

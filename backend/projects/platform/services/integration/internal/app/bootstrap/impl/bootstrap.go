@@ -11,7 +11,8 @@ import (
 
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/session"
-	auditclient "grovehub/services/audit/client/producer"
+	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
+	infrastructureimpl "grovehub/services/integration/internal/app/accessor/infrastructure/impl"
 	gmail "grovehub/services/integration/internal/app/externalService/mail/gmail"
 
 	messaging "grovehub/services/infrastructure/client/messaging"
@@ -29,7 +30,8 @@ type builder struct {
 	logger      *slog.Logger
 	db          *gorm.DB
 	messaging   messaging.MessagingClient
-	audit       auditclient.Client
+	publisher   infrastructure.Publisher
+	eventStore  infrastructure.EventStore
 	lookupCount int
 	devAuth     integrationconfig.DevAuth
 	tenantState session.TenantStateLookup
@@ -39,11 +41,12 @@ var _ bootstrap.Bootstrap = (*builder)(nil)
 
 func New(input bootstrap.Dependencies) bootstrap.Bootstrap {
 	b := &builder{
-		logger: input.Logger,
-		db: input.DB,
-		messaging: input.Events,
-		audit: input.Audit,
-		devAuth: input.DevAuth,
+		logger:      input.Logger,
+		db:          input.DB,
+		messaging:   input.Events,
+		publisher:   infrastructureimpl.NewPublisher(input.Events),
+		eventStore:  infrastructureimpl.NewEventStore(input.EventStore),
+		devAuth:     input.DevAuth,
 		lookupCount: len(input.TenantState),
 	}
 	if len(input.TenantState) == 1 {
@@ -75,8 +78,8 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if b.messaging == nil {
 		return nil, errors.New("integration bootstrap requires Infrastructure messaging")
 	}
-	if b.audit == nil {
-		return nil, errors.New("integration bootstrap requires an Audit producer")
+	if b.eventStore == nil {
+		return nil, errors.New("integration bootstrap requires an Infrastructure event store")
 	}
 	if b.lookupCount > 1 || (b.lookupCount == 1 && b.tenantState == nil) {
 		return nil, errors.New("integration bootstrap received invalid tenant lookup configuration")

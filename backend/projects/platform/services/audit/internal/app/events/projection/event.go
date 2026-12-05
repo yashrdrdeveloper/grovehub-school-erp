@@ -31,11 +31,8 @@ func Project(ctx context.Context, kind string, raw []byte) (entity.Activity, err
 	if err := ctx.Err(); err != nil {
 		return entity.Activity{}, err
 	}
-	if !validationhelpers.ValidEventType(kind) {
+	if kind != events.ActivityOccurred {
 		return entity.Activity{}, validator.ErrInvalidEvent
 	}
-	if kind == events.ActivityOccurred {
-		return projectOccurrence(raw)
-	}
-	return projectVersioned(kind, raw)
+	return projectOccurrence(raw)
 }

@@ -2,6 +2,7 @@ package activity_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"testing"
@@ -11,10 +12,11 @@ import (
 	"gorm.io/gorm"
 	bootstrap "grovehub/launcher"
 	coredatabase "grovehub/libs/core/database"
+	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit"
-	client "grovehub/services/audit/client/producer"
 	"grovehub/services/infrastructure"
+	"grovehub/services/infrastructure/client/messaging"
 )
 
 func TestSeparateAuditDatabase(t *testing.T) {
@@ -66,16 +68,29 @@ func TestSeparateAuditDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	producer := audit.NewProducer(infrastructure.NewEventStore(business), client.Policy{
-		Source: "identity",
-		ValidateActivity: func(activity client.Activity) bool {
-			return activity.Source == "identity" && activity.Operation == "LOGIN_SUCCEEDED"
-		},
-	})
-	activity := client.Activity{OccurrenceID: event, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, ActorID: account, Operation: "LOGIN_SUCCEEDED", OccurredAt: time.Now().UTC()}
+	activity := coreevents.AuditActivity{OccurrenceID: event, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, ActorID: account, Operation: "LOGIN_SUCCEEDED", OccurredAt: time.Now().UTC()}
+	store := messaging.BindEventSource(infrastructure.NewEventStore(business), "identity")
+	enqueue := func(tx context.Context) error {
+		envelope := coreevents.NewEnvelope(tx, coreevents.Metadata{
+			ProjectID: projectID, EventID: event, EventType: coreevents.AuditActivityEventType,
+			Version: 1, AggregateID: account, OccurredAt: activity.OccurredAt,
+		}, activity)
+		payload, err := json.Marshal(envelope)
+		if err != nil {
+			return err
+		}
+		return store.Enqueue(tx, messaging.Event{
+			EventID: event, Topic: coreevents.AuditActivityTopic, Payload: payload,
+			Metadata: map[string]string{
+				coreevents.EventTypeMetadata: coreevents.AuditActivityEventType,
+				coreevents.EventIDMetadata:   event, coreevents.ProjectIDMetadata: projectID,
+				coreevents.TenantIDMetadata: tenant, coreevents.SourceMetadata: "identity",
+			},
+		})
+	}
 	rollback := errors.New("injected rollback")
 	if err := coredatabase.RunTransaction(ctx, business, func(tx context.Context) error {
-		if err := producer.Record(tx, activity); err != nil {
+		if err := enqueue(tx); err != nil {
 			return err
 		}
 		return rollback
@@ -86,7 +101,7 @@ func TestSeparateAuditDatabase(t *testing.T) {
 	if err := business.Raw("SELECT count(*) FROM infrastructure.messaging WHERE event_id = ?", event).Scan(&count).Error; err != nil || count != 0 {
 		t.Fatal("rolled-back outbox persisted")
 	}
-	if err := coredatabase.RunTransaction(ctx, business, func(tx context.Context) error { return producer.Record(tx, activity) }); err != nil {
+	if err := coredatabase.RunTransaction(ctx, business, enqueue); err != nil {
 		t.Fatal(err)
 	}
 	if err := business.Exec("UPDATE infrastructure.messaging SET status='SENT',published_at=now() WHERE event_id = ?", event).Error; err != nil {

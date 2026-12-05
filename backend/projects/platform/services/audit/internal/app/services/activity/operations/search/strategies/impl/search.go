@@ -8,12 +8,13 @@ import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
+	"grovehub/services/audit/internal/app/accessor/identity"
+	authorizationconstants "grovehub/services/audit/internal/app/constants/authorization"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	mapper "grovehub/services/audit/internal/app/mappers/activity"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/activity/helpers"
-	"grovehub/services/audit/internal/app/services/activity/operations/search/constants"
 	"grovehub/services/audit/internal/app/services/activity/operations/search/flows"
 	"grovehub/services/audit/internal/app/services/activity/operations/search/strategies"
 	validator "grovehub/services/audit/internal/app/validators/activity"
@@ -23,14 +24,14 @@ import (
 // @Strategy
 type Searcher struct {
 	repository repo.Repository
-	access     session.ProtectedRouteAuthorizer
+	access     identity.Accessor
 	validator  validator.ActivityValidator
 	mapper     mapper.ActivityMapper
 }
 
 var _ strategies.SearchStrategy = (*Searcher)(nil)
 
-func New(repository repo.Repository, access session.ProtectedRouteAuthorizer, rules validator.ActivityValidator, mapping mapper.ActivityMapper) strategies.SearchStrategy {
+func New(repository repo.Repository, access identity.Accessor, rules validator.ActivityValidator, mapping mapper.ActivityMapper) strategies.SearchStrategy {
 	return &Searcher{
 		repository: repository,
 		access:     access,
@@ -43,8 +44,7 @@ func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) co
 	actor, ok := session.PrincipalFrom(ctx)
 	if !ok || utils.IsInvalidUUID(actor.ProjectID) || utils.IsEmpty(actor.TenantID) ||
 		utils.IsNull(strategy.access) || utils.IsNull(strategy.repository) ||
-		utils.IsNull(strategy.validator) || utils.IsNull(strategy.mapper) ||
-		strategy.access.AuthorizeProtectedRoute(ctx, constants.SearchRoute) != nil {
+		utils.IsNull(strategy.validator) || utils.IsNull(strategy.mapper) {
 		return corepipeline.Fail[dto.Page](definitions.ErrForbidden)
 	}
 
@@ -55,8 +55,12 @@ func (strategy *Searcher) Authorize(ctx context.Context, state *flows.Search) co
 			return corepipeline.Fail[dto.Page](definitions.ErrForbidden)
 		}
 		state.SelfAccountID = actor.AccountID
-	} else if strategy.access.AuthorizeProtectedRoute(ctx, constants.TenantSearchRoute) != nil {
-		return corepipeline.Fail[dto.Page](definitions.ErrForbidden)
+	} else {
+		decision, err := strategy.access.Check(ctx, identity.CheckRequest{Permissions: []string{authorizationconstants.ActivityView}})
+		if err != nil || len(decision.Permissions) != 1 ||
+			decision.Permissions[0].Code != authorizationconstants.ActivityView || !decision.Permissions[0].Allowed {
+			return corepipeline.Fail[dto.Page](definitions.ErrForbidden)
+		}
 	}
 	return corepipeline.Next[dto.Page]()
 }

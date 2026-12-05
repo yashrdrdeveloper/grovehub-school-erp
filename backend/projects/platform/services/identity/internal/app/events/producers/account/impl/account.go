@@ -10,6 +10,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
+	infrastructure "grovehub/services/identity/internal/app/accessor/infrastructure"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/account"
@@ -17,7 +18,6 @@ import (
 	changed "grovehub/services/identity/internal/app/events/producers/account/operations/changed"
 	"grovehub/services/identity/internal/app/mappers/account"
 	mapperimpl "grovehub/services/identity/internal/app/mappers/account/impl"
-	infrastructure "grovehub/services/infrastructure/client/messaging"
 )
 
 type Producer struct {

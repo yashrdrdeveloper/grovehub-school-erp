@@ -2,7 +2,7 @@ package rbac_test
 
 import (
 	"context"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
+	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 
 	"github.com/google/uuid"
 	. "github.com/onsi/gomega"
@@ -10,7 +10,6 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/audit"
 	foundation "grovehub/services/foundation/client/person"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registrationbootstrap "grovehub/services/identity/internal/app/bootstrap/registration"
@@ -66,7 +65,7 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 			Locker:     locker,
 			Readiness:  readiness,
 			Authorizer: authorizer,
-			Events:     producer.New(audit.NewProducer(store, auditpolicy.Policy())),
+			Events:     producer.New(identityevents.New(store)),
 		})
 	}
 	operation := build(store)

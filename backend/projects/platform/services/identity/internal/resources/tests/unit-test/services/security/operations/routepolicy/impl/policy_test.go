@@ -67,7 +67,6 @@ var _ = Describe("RBAC read routes", func() {
 		auth := &authorizer{}
 		policy := routepolicyimpl.New(auth)
 		for pattern, code := range map[string]authconstants.PermissionCode{
-			"AUDIT tenant search":                                         authconstants.AuditView,
 			"POST /identity/protected/roles/search":                       authconstants.RoleView,
 			"GET /identity/protected/roles/{roleId}":                      authconstants.RoleView,
 			"GET /identity/protected/roles/{roleId}/permissions":          authconstants.RolePermissionView,
@@ -89,7 +88,6 @@ var _ = Describe("RBAC read routes", func() {
 	It("requires tenant authentication and service-level visibility for approval reads", func() {
 		ctx := schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session"})
 		for _, pattern := range []string{
-			"POST /audit/protected/search",
 			"POST /identity/protected/approvals/history/search",
 			"POST /identity/protected/approvals/inbox/search",
 			"GET /identity/protected/approvals/inbox/count",
@@ -179,8 +177,6 @@ func TestConfiguredTenantPolicyForDirectCallers(t *testing.T) {
 		"POST /identity/protected/accounts/search",
 		"POST /identity/protected/roles/search",
 		"POST /identity/protected/approvals/{requestId}/execute",
-		"POST /audit/protected/search",
-		"AUDIT tenant search",
 	}
 	for _, path := range paths {
 		if err := policy.Authorize(ctx, path); err != nil {

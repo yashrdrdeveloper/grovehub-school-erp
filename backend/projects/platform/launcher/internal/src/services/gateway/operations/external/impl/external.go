@@ -123,7 +123,7 @@ func (operation *operation) serveProtected(writer http.ResponseWriter, request *
 	}
 
 	ctx := schoolgateway.WithPrincipal(request.Context(), principal)
-	if strings.HasPrefix(route, "/identity/protected/") || strings.HasPrefix(route, "/audit/protected/") {
+	if strings.HasPrefix(route, "/identity/protected/") {
 		policy, ok := operation.access.(schoolgateway.ProtectedRouteAuthorizer)
 		if !ok || policy.AuthorizeProtectedRoute(ctx, request.Pattern) != nil {
 			helpers.RejectForbidden(writer, request, "identity_permission_denied")

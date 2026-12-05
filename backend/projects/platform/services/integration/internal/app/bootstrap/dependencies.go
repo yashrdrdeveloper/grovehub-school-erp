@@ -7,7 +7,6 @@ import (
 
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/session"
-	auditclient "grovehub/services/audit/client/producer"
 	"grovehub/services/infrastructure/client/messaging"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 )
@@ -18,7 +17,7 @@ type Dependencies struct {
 	Logger      *slog.Logger
 	DB          *gorm.DB
 	Events      messaging.MessagingClient
-	Audit       auditclient.Client
+	EventStore  messaging.EventStore
 	DevAuth     integrationconfig.DevAuth
 	TenantState []session.TenantStateLookup
 }

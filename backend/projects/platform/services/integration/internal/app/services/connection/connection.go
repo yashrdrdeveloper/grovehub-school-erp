@@ -1,12 +1,12 @@
 package connection
 
 import (
-    providerdto "grovehub/services/integration/internal/app/providers/dto"
 	"context"
 	"encoding/json"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
 
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	
+
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 )
 
@@ -26,5 +26,6 @@ type ConnectionService interface {
 	RenewExpiring(ctx context.Context) error
 	ExecuteAction(ctx context.Context, tenantID, connectionID string, action providerdto.Action, input json.RawMessage) (any, error)
 	ExecuteSystemMail(ctx context.Context, tenantID string, input json.RawMessage) (any, error)
+	SendSystemMail(ctx context.Context, tenantID string, input connectiondto.SystemMailRequest) (connectiondto.SystemMailReceipt, error)
 	ConfigureSystemMailSender(ctx context.Context, tenantID string, connectionID string) error
 }

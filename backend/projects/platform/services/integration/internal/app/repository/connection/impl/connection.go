@@ -3,21 +3,21 @@ package impl
 import (
 	"gorm.io/gorm"
 
-	auditclient "grovehub/services/audit/client/producer"
+	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 )
 
 type ConnectionRepository struct {
-	db    *gorm.DB
-	audit auditclient.Client
+	db     *gorm.DB
+	events infrastructure.EventStore
 }
 
 var _ integrationrepository.ConnectionRepository = (*ConnectionRepository)(nil)
 
-func NewConnectionRepository(db *gorm.DB, clients ...auditclient.Client) integrationrepository.ConnectionRepository {
-	repository := &ConnectionRepository{db: db}
-	if len(clients) > 0 {
-		repository.audit = clients[0]
+func NewConnectionRepository(db *gorm.DB, stores ...infrastructure.EventStore) integrationrepository.ConnectionRepository {
+	var store infrastructure.EventStore
+	if len(stores) == 1 {
+		store = stores[0]
 	}
-	return repository
+	return &ConnectionRepository{db: db, events: store}
 }

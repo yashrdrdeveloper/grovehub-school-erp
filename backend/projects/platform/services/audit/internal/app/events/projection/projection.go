@@ -18,14 +18,6 @@ func optionalID(value string) *string {
 	return &value
 }
 
-// versionedKey includes the publishing service in the logical identity.
-func versionedKey(entry entity.Activity) []any {
-	return []any{
-		entry.ProjectID, entry.TenantID, entry.Source, entry.AssetType, entry.AssetID,
-		entry.AuditType, entry.Operation, entry.AssetVersion,
-	}
-}
-
 // finalizeProjection computes storage identity only after schema validation and
 // redaction. Projectors supply their own canonical semantic fields; the original
 // delivery event ID is deliberately excluded from logical identity.

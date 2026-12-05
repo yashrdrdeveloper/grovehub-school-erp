@@ -1,0 +1,65 @@
+package impl
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"grovehub/libs/platform/scope"
+	registrycapability "grovehub/services/registry/internal/app/constants/authorization"
+	dto "grovehub/services/registry/internal/app/dto/capability"
+	"grovehub/services/registry/internal/app/entity"
+	"grovehub/services/registry/internal/app/repository/capability"
+	capabilityservice "grovehub/services/registry/internal/app/services/capability"
+)
+
+var (
+	ErrInvalidRegistration = errors.New("invalid capability registration")
+	ErrRegistrationDenied  = errors.New("capability registration requires an authorized provider workload")
+	validCode              = regexp.MustCompile(`^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+$`)
+)
+
+type Service struct{ repository capability.Repository }
+
+var _ capabilityservice.Service = (*Service)(nil)
+
+func New(repository capability.Repository) capabilityservice.Service {
+	return &Service{repository: repository}
+}
+
+func (s *Service) Register(ctx context.Context, input dto.RegisterInput) (int, error) {
+	if s == nil || s.repository == nil || ctx == nil || ctx.Err() != nil || len(input.Capabilities) == 0 || len(input.Capabilities) > 100 {
+		return 0, ErrInvalidRegistration
+	}
+	execution, err := scope.Require(ctx, scope.Target{Level: scope.Platform}, registrycapability.CapabilityRegister)
+	if err != nil || execution.PrincipalType != scope.Workload || !validUUID(execution.WorkloadID) {
+		return 0, ErrRegistrationDenied
+	}
+
+	values := make([]entity.Capability, 0, len(input.Capabilities))
+	seen := make(map[string]struct{}, len(input.Capabilities))
+	for _, definition := range input.Capabilities {
+		code := definition.Code
+		if !validCode.MatchString(code) || strings.HasPrefix(code, "registry.") ||
+			(definition.Scope != scope.Platform && definition.Scope != scope.Project && definition.Scope != scope.Tenant) {
+			return 0, ErrInvalidRegistration
+		}
+		key := code + "\x00" + string(definition.Scope)
+		if _, exists := seen[key]; exists {
+			return 0, ErrInvalidRegistration
+		}
+		seen[key] = struct{}{}
+		values = append(values, entity.Capability{
+			Code: code, Scope: definition.Scope, RegisteredByWorkload: execution.WorkloadID,
+		})
+	}
+	return s.repository.Register(ctx, values)
+}
+
+func validUUID(value string) bool {
+	parsed, err := uuid.Parse(value)
+	return err == nil && parsed != uuid.Nil && parsed.String() == value
+}

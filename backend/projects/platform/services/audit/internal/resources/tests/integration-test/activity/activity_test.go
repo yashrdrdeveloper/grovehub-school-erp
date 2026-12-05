@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -12,11 +13,12 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
+	coreevents "grovehub/libs/core/events"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/platform/scope"
 	session "grovehub/libs/platform/session"
 	"grovehub/services/audit"
-	client "grovehub/services/audit/client/producer"
+	"grovehub/services/audit/internal/app/accessor/identity"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity/impl"
 	helpers "grovehub/services/audit/internal/app/events/projection"
@@ -33,11 +35,23 @@ type access struct {
 	tenantDeny bool
 }
 
-func (auth access) AuthorizeProtectedRoute(ctx context.Context, pattern string) error {
-	if auth.deny || (pattern != "POST /audit/protected/search" && pattern != "AUDIT tenant search") || (auth.tenantDeny && pattern == "AUDIT tenant search") {
-		return errors.New("denied")
+func mustJSON(t *testing.T, value any) []byte {
+	t.Helper()
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return nil
+	return raw
+}
+
+func (auth access) Check(_ context.Context, request identity.CheckRequest) (identity.CheckResponse, error) {
+	if auth.deny {
+		return identity.CheckResponse{}, errors.New("denied")
+	}
+	if len(request.Permissions) != 1 {
+		return identity.CheckResponse{}, errors.New("unexpected permission request")
+	}
+	return identity.CheckResponse{Permissions: []identity.Decision{{Code: request.Permissions[0], Allowed: !auth.tenantDeny}}}, nil
 }
 
 func TestAuditProjectionAndPersistence(t *testing.T) {
@@ -64,9 +78,23 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	tenant, account, actor := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	projectID := uuid.NewString()
-	eventType := "identity.account.metadata.changed.v1"
+	eventType := coreevents.AuditActivityEventType
 	raw := func(eventID string, tenantID string, name string, version int) []byte {
-		value, _ := json.Marshal(map[string]any{"projectId": projectID, "eventId": eventID, "eventType": eventType, "version": 1, "aggregateId": account, "occurredAt": time.Now().UTC(), "data": map[string]any{"tenantId": tenantID, "source": "identity", "assetType": "ACCOUNT", "actorId": actor, "subjectAccountId": account, "operation": "UPDATED", "assetVersion": version, "data": map[string]any{"new": map[string]any{"accountId": account, "username": name, "version": version}}}})
+		occurredAt := time.Now().UTC()
+		data := coreevents.AuditActivity{
+			OccurrenceID: eventID, TenantID: tenantID, Source: "identity", AssetType: "ACCOUNT",
+			AssetID: account, ActorID: actor, SubjectAccountID: account, Operation: "UPDATED",
+			AssetVersion: int64(version), OccurredAt: occurredAt,
+			Data: json.RawMessage(fmt.Sprintf(`{"new":{"accountId":%q,"username":%q,"version":%d}}`, account, name, version)),
+		}
+		if version > 0 {
+			data.OccurrenceID = coreevents.VersionedAuditEventID(projectID, data)
+		}
+		envelope := coreevents.Envelope[coreevents.AuditActivity]{
+			ProjectID: projectID, EventID: data.OccurrenceID, EventType: eventType,
+			Version: 1, AggregateID: account, OccurredAt: occurredAt, Data: data,
+		}
+		value, _ := json.Marshal(envelope)
 		return value
 	}
 	repository := repo.New(db)
@@ -83,14 +111,6 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	if err := repository.Insert(ctx, duplicate); err != nil {
 		t.Fatal(err)
-	}
-	reused, _ := helpers.Project(ctx, eventType, raw(duplicate.SourceEventID, tenant, "other revision", 99))
-	if err := repository.Insert(ctx, reused); !errors.Is(err, activity.ErrConflict) {
-		t.Fatalf("alias reuse accepted: %v", err)
-	}
-	var aliasCount int64
-	if err := db.Raw("SELECT count(*) FROM audit.activities WHERE audit_id = ?", reused.AuditID).Scan(&aliasCount).Error; err != nil || aliasCount != 0 {
-		t.Fatal("conflicting alias insert did not roll back")
 	}
 	conflict, _ := helpers.Project(ctx, eventType, raw(uuid.NewString(), tenant, "changed", 2))
 	if err := repository.Insert(ctx, conflict); !errors.Is(err, activity.ErrConflict) {
@@ -110,13 +130,17 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	// Reuse an envelope ID and tenant in a different project. Both
 	// the deterministic activity ID and source receipt must remain isolated.
 	otherProject := uuid.NewString()
-	var foreignEnvelope map[string]any
-	if err := json.Unmarshal(raw(first.SourceEventID, tenant, "name", 2), &foreignEnvelope); err != nil {
-		t.Fatal(err)
+	foreignData := coreevents.AuditActivity{
+		TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account,
+		ActorID: actor, SubjectAccountID: account, Operation: "UPDATED", AssetVersion: 2,
+		OccurredAt: time.Now().UTC(), Data: json.RawMessage(`{"new":{"accountId":"other","username":"name","version":2}}`),
 	}
-	foreignEnvelope["projectId"] = otherProject
-	foreignRaw, _ := json.Marshal(foreignEnvelope)
-	foreignProjectEntry, err := helpers.Project(ctx, eventType, foreignRaw)
+	foreignData.OccurrenceID = coreevents.VersionedAuditEventID(otherProject, foreignData)
+	foreignEnvelope := coreevents.Envelope[coreevents.AuditActivity]{
+		ProjectID: otherProject, EventID: foreignData.OccurrenceID, EventType: eventType,
+		Version: 1, AggregateID: account, OccurredAt: foreignData.OccurredAt, Data: foreignData,
+	}
+	foreignProjectEntry, err := helpers.Project(ctx, eventType, mustJSON(t, foreignEnvelope))
 	if err != nil || foreignProjectEntry.AuditID == first.AuditID {
 		t.Fatal("project identity collision", err)
 	}
@@ -188,25 +212,28 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	}
 	now := time.Now().UTC()
 	occurrence := uuid.NewString()
-	failed := client.Activity{OccurrenceID: occurrence, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, SubjectAccountID: account, Operation: "LOGIN_FAILED", OccurredAt: now}
-	envelope := func(value client.Activity) []byte {
-		raw, err := json.Marshal(map[string]any{"projectId": projectID, "eventId": value.OccurrenceID, "eventType": client.ActivityOccurred, "version": 1, "aggregateId": value.AssetID, "occurredAt": value.OccurredAt, "data": value})
+	failed := coreevents.AuditActivity{OccurrenceID: occurrence, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, SubjectAccountID: account, Operation: "LOGIN_FAILED", OccurredAt: now}
+	envelope := func(value coreevents.AuditActivity) []byte {
+		raw, err := json.Marshal(coreevents.Envelope[coreevents.AuditActivity]{
+			ProjectID: projectID, EventID: value.OccurrenceID, EventType: coreevents.AuditActivityEventType,
+			Version: 1, AggregateID: value.AssetID, OccurredAt: value.OccurredAt, Data: value,
+		})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return raw
 	}
-	entry, err := helpers.Project(ctx, client.ActivityOccurred, envelope(failed))
+	entry, err := helpers.Project(ctx, coreevents.AuditActivityEventType, envelope(failed))
 	if err != nil || entry.ActorID != nil || entry.SubjectAccountID == nil || *entry.SubjectAccountID != account {
 		t.Fatalf("failed login projection: %v", err)
 	}
 	for range 2 {
-		if _, err := handler.Process(ctx, client.ActivityOccurred, messaging.Message{Payload: envelope(failed), Metadata: delivery(failed.OccurrenceID, client.ActivityOccurred)}); err != nil {
+		if _, err := handler.Process(ctx, coreevents.AuditActivityEventType, messaging.Message{Payload: envelope(failed), Metadata: delivery(failed.OccurrenceID, coreevents.AuditActivityEventType)}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	failed.ActorID = "invalid-uuid"
-	if _, err := helpers.Project(ctx, client.ActivityOccurred, envelope(failed)); err == nil {
+	if _, err := helpers.Project(ctx, coreevents.AuditActivityEventType, envelope(failed)); err == nil {
 		t.Fatal("malformed actor accepted")
 	}
 	self, err := reader.Search(authCtx, dto.Search{Scope: "ME", Request: coresearch.Request{Filters: []coresearch.Filter{{Field: "operation", Operator: coresearch.OperatorEquals, Values: []string{"LOGIN_FAILED"}}}}})
@@ -236,7 +263,8 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := db.Raw("SELECT count(*) FROM audit.activities WHERE audit_id=?", forgedEntry.AuditID).Scan(&forgedCount).Error; err != nil || forgedCount != 0 {
 		t.Fatal("forged activity persisted", forgedCount, err)
 	}
-	replayEvent := uuid.NewString()
+	replayActivity := coreevents.AuditActivity{TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, Operation: "UPDATED", AssetVersion: 4, OccurredAt: time.Now().UTC()}
+	replayEvent := coreevents.VersionedAuditEventID(projectID, replayActivity)
 	replayPayload := raw(replayEvent, tenant, "replay", 4)
 	publishCtx, err := scope.WithVerifiedExecution(ctx, scope.Execution{
 		Target:     scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenant},
@@ -246,7 +274,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := messaging.BindEventSource(infrastructure.NewEventStore(db), "identity")
-	event := messaging.Event{EventID: replayEvent, Topic: client.ActivityTopic, Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant, "source": "identity", "event-type": eventType}}
+	event := messaging.Event{EventID: replayEvent, Topic: coreevents.AuditActivityTopic, Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant, "source": "identity", "event-type": eventType}}
 	if err := store.Enqueue(ctx, event); !errors.Is(err, scope.ErrDenied) {
 		t.Fatalf("unverified ownership accepted: %v", err)
 	}

@@ -5,12 +5,12 @@ import (
 	"log/slog"
 	"time"
 
+	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/constants/events"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
 	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/services/monitoring"
-	"grovehub/services/infrastructure/client/messaging"
 )
 
 type consumerWorker struct {

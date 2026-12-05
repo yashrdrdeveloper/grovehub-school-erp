@@ -8,28 +8,21 @@ import (
 
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/audit"
 	core "grovehub/libs/core/gateway"
+	"grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
-	"grovehub/libs/platform/authorization"
 )
 
 const project = "11111111-1111-4111-8111-111111111111"
 const tenant = "22222222-2222-4222-8222-222222222222"
 
-type actor struct{ deny bool }
+type actor struct{}
 
 func (a actor) VerifyAccess(_ context.Context, proof string) (session.Principal, error) {
 	if proof != "secret" {
 		return session.Principal{}, core.ErrWorkloadDenied
 	}
 	return session.Principal{ProjectID: project, TenantID: tenant, AccountID: "account", SessionID: "session", SessionGeneration: 1}, nil
-}
-
-func (a actor) AuthorizeProtectedRoute(_ context.Context, pattern string) error {
-	if a.deny || pattern != "POST /audit/protected/search" {
-		return core.ErrWorkloadDenied
-	}
-	return nil
 }
 
 type grants struct {
@@ -59,16 +52,15 @@ func (f *fallback) VerifyWorkload(ctx context.Context, _ *http.Request) (context
 
 func TestRegistryAuditSearch(t *testing.T) {
 	for _, tc := range []struct {
-		name, proof                                                string
-		grantDenied, foreign, rbacDenied, disabled, stale, allowed bool
+		name, proof                                    string
+		grantDenied, foreign, disabled, stale, allowed bool
 	}{
-		{"valid", "secret", false, false, false, false, false, true},
-		{"bad proof", "bad", false, false, false, false, false, false},
-		{"revoked grant", "secret", true, false, false, false, false, false},
-		{"foreign project", "secret", false, true, false, false, false, false},
-		{"RBAC denied", "secret", false, false, true, false, false, false},
-		{"disabled", "secret", false, false, false, true, false, false},
-		{"stale", "secret", false, false, false, false, true, false},
+		{"valid", "secret", false, false, false, false, true},
+		{"bad proof", "bad", false, false, false, false, false},
+		{"revoked grant", "secret", true, false, false, false, false},
+		{"foreign project", "secret", false, true, false, false, false},
+		{"disabled", "secret", false, false, true, false, false},
+		{"stale", "secret", false, false, false, true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			g := &grants{deny: tc.grantDenied, foreign: tc.foreign}
@@ -86,7 +78,7 @@ func TestRegistryAuditSearch(t *testing.T) {
 				}
 				return 1, nil
 			})
-			result, err := audit.WithRegistry(g, actor{tc.rbacDenied}, f).VerifyWorkload(ctx, r)
+			result, err := audit.WithRegistry(g, actor{}, f).VerifyWorkload(ctx, r)
 			if (err == nil) != tc.allowed || f.calls != 0 {
 				t.Fatal("unexpected authorization or fallback", err)
 			}

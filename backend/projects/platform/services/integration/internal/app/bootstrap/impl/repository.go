@@ -8,5 +8,5 @@ import (
 )
 
 func (b *builder) newRepository() (connectionrepo.ConnectionRepository, watchrepo.WatchRepository) {
-	return connectionimpl.NewConnectionRepository(b.db, b.audit), watchimpl.NewWatchRepository(b.db)
+	return connectionimpl.NewConnectionRepository(b.db, b.eventStore), watchimpl.NewWatchRepository(b.db)
 }

@@ -6,9 +6,9 @@ import (
 
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
+	infrastructure "grovehub/services/foundation/internal/app/accessor/infrastructure"
 	eventflows "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/flows"
 	changedstrategies "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/strategies"
-	messagingclient "grovehub/services/infrastructure/client/messaging"
 )
 
 // Pipeline is the narrow producer-facing event operation.
@@ -18,17 +18,17 @@ type Pipeline interface {
 
 type ChangedPipeline struct {
 	strategy changedstrategies.ChangedStrategy
-	store    messagingclient.EventStore
+	store    infrastructure.EventStore
 }
 
 var _ Pipeline = (*ChangedPipeline)(nil)
 
-func NewChangedPipeline(strategy changedstrategies.ChangedStrategy, store messagingclient.EventStore) *ChangedPipeline {
+func NewChangedPipeline(strategy changedstrategies.ChangedStrategy, store infrastructure.EventStore) *ChangedPipeline {
 	return &ChangedPipeline{strategy: strategy, store: store}
 }
 
-func (pipeline *ChangedPipeline) Rules() coreevents.Rules[eventflows.Change, messagingclient.Event] {
-	return coreevents.Rules[eventflows.Change, messagingclient.Event]{
+func (pipeline *ChangedPipeline) Rules() coreevents.Rules[eventflows.Change, infrastructure.Event] {
+	return coreevents.Rules[eventflows.Change, infrastructure.Event]{
 		ShouldEmit: pipeline.strategy.ShouldEmit,
 		Build:      pipeline.strategy.Build,
 		Enqueue:    pipeline.store.Enqueue,

@@ -3,8 +3,7 @@ package rbac_test
 import (
 	"context"
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/audit"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
+	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"grovehub/services/infrastructure"
 	"time"
 
@@ -41,7 +40,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	sessions := sessionimpl.New(db)
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"}
-	sender := invitationimpl.New(tokens, mailrepo.New(db, audit.NewProducer(infrastructure.NewEventStore(db), auditpolicy.Policy())), cfg)
+	sender := invitationimpl.New(tokens, mailrepo.New(db, identityevents.New(infrastructure.NewEventStore(db))), cfg)
 	unit := coredatabase.NewUnitOfWork(db)
 	locker := authorityrepo.New(db)
 	service, err := authbootstrap.New(authbootstrap.Dependencies{
@@ -53,7 +52,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 		Credentials: credentials,
 		Invitations: sender,
 		Mapper:      mapper.New(),
-		Audit:       authenticationevent.New(audit.NewProducer(infrastructure.NewEventStore(db), auditpolicy.Policy())),
+		Audit:       authenticationevent.New(identityevents.New(infrastructure.NewEventStore(db))),
 		SetupProofs: eligibilityimpl.NewProofGuard(accounts, tokens, locker, nil, nil, nil),
 	})
 	Expect(err).NotTo(HaveOccurred())

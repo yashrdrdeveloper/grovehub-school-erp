@@ -9,12 +9,12 @@ import (
 )
 
 func TestEventTypes(t *testing.T) {
-	for _, kind := range []string{events.ActivityOccurred, "finance.invoice.changed.v1", "new-service.asset.changed.v2"} {
+	for _, kind := range []string{events.ActivityOccurred} {
 		if !validationhelpers.ValidEventType(kind) || projection.DeliveryType(map[string]string{events.EventTypeMetadata: kind}) != kind {
 			t.Fatalf("valid type rejected: %s", kind)
 		}
 	}
-	for _, kind := range []string{"", "unversioned", "identity.account.changed.v0", "identity.account.changed.v01", "invalid event", "identity.*.v1"} {
+	for _, kind := range []string{"", "unversioned", "identity.account.changed.v1", "finance.invoice.changed.v1", "identity.account.changed.v0", "identity.account.changed.v01", "invalid event", "identity.*.v1"} {
 		if validationhelpers.ValidEventType(kind) || projection.DeliveryType(map[string]string{events.EventTypeMetadata: kind}) != events.InvalidEventType {
 			t.Fatalf("invalid type accepted: %s", kind)
 		}

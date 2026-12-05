@@ -2,7 +2,6 @@ package routepolicy
 
 // Route keys shared with capability discovery.
 const (
-	AuditTenantSearch     = "AUDIT tenant search"
 	RoleSearch            = "POST /identity/protected/roles/search"
 	RoleGet               = "GET /identity/protected/roles/{roleId}"
 	RoleCreate            = "POST /identity/protected/roles"

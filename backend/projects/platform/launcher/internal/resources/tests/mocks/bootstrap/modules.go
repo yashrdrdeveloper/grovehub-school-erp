@@ -7,6 +7,7 @@ import (
 	"grovehub/libs/platform/session"
 	person "grovehub/services/foundation/client/person"
 	account "grovehub/services/identity/client/account"
+	permissions "grovehub/services/identity/client/permissions"
 	"grovehub/services/infrastructure/client/messaging"
 	connection "grovehub/services/integration/client/connection"
 )
@@ -41,6 +42,7 @@ type IdentityModule interface {
 	VerifyDelegatedSession(context.Context, string) (session.Principal, error)
 	AuthorizeProtectedRoute(context.Context, string) error
 	AccountClient() account.Client
+	PermissionsClient() permissions.Client
 	RouteLimits() map[string]int
 	Close()
 }

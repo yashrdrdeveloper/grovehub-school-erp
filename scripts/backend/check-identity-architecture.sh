@@ -28,7 +28,7 @@ for required in \
   "$app/client/account/impl/account.go" \
   "$app/bootstrap/impl/operator.go" \
   "$app/strategies/command/bootstrapadmin/bootstrapadmin.go" \
-  "$app/strategies/command/rbacmigrate/rbacmigrate.go" \
+  "$app/strategies/command/rbacprovision/rbacprovision.go" \
   "$app/strategies/command/mailreconcile/mailreconcile.go"; do
   if [[ ! -f "$required" ]]; then
     printf '[ERROR] Required Identity architecture path is missing: %s\n' "$required" >&2

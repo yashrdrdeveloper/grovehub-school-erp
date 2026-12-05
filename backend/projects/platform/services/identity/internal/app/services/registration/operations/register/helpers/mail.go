@@ -3,12 +3,11 @@ package helpers
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"html/template"
 
+	integrationclient "grovehub/services/identity/internal/app/accessor/integration"
 	"grovehub/services/identity/internal/resources"
-	integrationclient "grovehub/services/integration/client/connection"
 )
 
 type Mail struct {
@@ -46,22 +45,12 @@ func Send(ctx context.Context, client integrationclient.Client, tenantID string,
 		return err
 	}
 
-	input := map[string]any{
-		"to":      []string{recipient},
-		"subject": mail.Title,
-		"body": map[string]string{
-			"html": html,
-			"text": mail.Description + "\n" + mail.URL,
-		},
-	}
-	if mail.DeliveryID != "" {
-		input["deliveryId"] = mail.DeliveryID
-	}
-	payload, err := json.Marshal(input)
-	if err != nil {
-		return err
-	}
-
-	_, err = client.ExecuteSystemMail(ctx, tenantID, json.RawMessage(payload))
+	_, err = client.SendSystemMail(ctx, tenantID, integrationclient.SystemMailRequest{
+		DeliveryID: mail.DeliveryID,
+		Recipients: []string{recipient},
+		Subject:    mail.Title,
+		HTMLBody:   html,
+		TextBody:   mail.Description + "\n" + mail.URL,
+	})
 	return err
 }

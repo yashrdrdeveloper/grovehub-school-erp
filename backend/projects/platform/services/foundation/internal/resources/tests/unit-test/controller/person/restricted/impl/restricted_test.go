@@ -18,6 +18,7 @@ func (c *recordingPersonController) respond(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusNoContent)
 }
 func (c *recordingPersonController) Create(w http.ResponseWriter, _ *http.Request)     { c.respond(w) }
+func (c *recordingPersonController) Resolve(w http.ResponseWriter, _ *http.Request)    { c.respond(w) }
 func (c *recordingPersonController) GetByGID(w http.ResponseWriter, _ *http.Request)   { c.respond(w) }
 func (c *recordingPersonController) Update(w http.ResponseWriter, _ *http.Request)     { c.respond(w) }
 func (c *recordingPersonController) Search(w http.ResponseWriter, _ *http.Request)     { c.respond(w) }
@@ -31,6 +32,7 @@ func TestRestrictedPersonController(t *testing.T) {
 		invoke     func(restricted.PersonController, http.ResponseWriter, *http.Request)
 	}{
 		{"foundation.persons.create", restricted.PersonController.Create},
+		{"foundation.persons.resolve", restricted.PersonController.Resolve},
 		{"foundation.persons.get", restricted.PersonController.GetByGID},
 		{"foundation.persons.update", restricted.PersonController.Update},
 		{"foundation.persons.search", restricted.PersonController.Search},

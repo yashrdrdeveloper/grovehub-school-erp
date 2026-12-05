@@ -47,10 +47,11 @@ CREATE TABLE registry.workload_keys (
 );
 CREATE INDEX workload_keys_owner ON registry.workload_keys(workload_id);
 
--- These capabilities are provider-owned, never defined by untrusted request data.
+-- Workload registrations are ownership-bound; static system capabilities use a null owner.
 CREATE TABLE registry.capabilities (
     code text NOT NULL CHECK (length(btrim(code)) BETWEEN 1 AND 128),
     scope text NOT NULL CHECK (scope IN ('PLATFORM','PROJECT','TENANT')),
+    registered_by_workload_id uuid REFERENCES registry.workloads(workload_id) ON DELETE RESTRICT,
     PRIMARY KEY (code, scope)
 );
 

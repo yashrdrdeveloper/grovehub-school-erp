@@ -6,24 +6,24 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	messagingclient "grovehub/services/infrastructure/client/messaging"
+	"grovehub/services/foundation/internal/app/accessor/infrastructure"
 )
 
 var ErrTransactionRequired = errors.New("foundation event publication requires an active transaction")
 
 type transactionalStore struct {
-	store messagingclient.EventStore
+	store infrastructure.EventStore
 }
 
-var _ messagingclient.EventStore = (*transactionalStore)(nil)
+var _ infrastructure.EventStore = (*transactionalStore)(nil)
 
 // NewTransactionalStore prevents production publication outside the mutation's
 // context-bound transaction; Infrastructure still owns the durable outbox.
-func NewTransactionalStore(store messagingclient.EventStore) messagingclient.EventStore {
+func NewTransactionalStore(store infrastructure.EventStore) infrastructure.EventStore {
 	return &transactionalStore{store: store}
 }
 
-func (store *transactionalStore) Enqueue(ctx context.Context, event messagingclient.Event) error {
+func (store *transactionalStore) Enqueue(ctx context.Context, event infrastructure.Event) error {
 	if utils.IsNull(ctx) || ctx.Err() != nil || utils.IsNull(store.store) || !coredatabase.TransactionActive(ctx) {
 		return ErrTransactionRequired
 	}

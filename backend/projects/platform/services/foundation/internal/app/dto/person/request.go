@@ -33,6 +33,17 @@ type CreatePerson struct {
 	Contacts Contacts `json:"contacts,omitempty" validate:"valid"`
 }
 
+// ResolvePerson contains the person-owned matching inputs used by account
+// registration. Foundation owns the matching and create-on-miss behavior.
+type ResolvePerson struct {
+	// @NotBlank
+	Email string `json:"email" validate:"notblank,maxrunes=254"`
+	// @Valid
+	Names PersonNames `json:"names" validate:"valid"`
+	// @Size max=40
+	PhoneNumber string `json:"phoneNumber,omitempty" normalize:"trim" validate:"maxrunes=40"`
+}
+
 // @PatchRequestDto
 // UpdatePerson distinguishes absent, null, and supplied values.
 // FirstName and LastName cannot be cleared; MiddleName and Contacts can.

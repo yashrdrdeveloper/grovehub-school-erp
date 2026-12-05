@@ -5,9 +5,9 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
+	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
-	"grovehub/services/infrastructure/client/messaging"
 )
 
 func HasRequiredIdentity(entry entity.Activity) bool {

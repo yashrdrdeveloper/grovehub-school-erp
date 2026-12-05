@@ -9,7 +9,6 @@ import (
 
 	"grovehub/libs/platform/authorization"
 	"grovehub/services/audit/client"
-	producer "grovehub/services/audit/client/producer"
 	"grovehub/services/audit/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
 	replay "grovehub/services/audit/internal/app/dto/replay"
@@ -23,11 +22,6 @@ type Service = bootstrap.Service
 // Bootstrap is the common typed service entry point.
 func Bootstrap() Service {
 	return bootstrapimpl.NewServiceBootstrap()
-}
-
-// NewProducer constructs the Audit producer without starting its runtime.
-func NewProducer(store messaging.EventStore, policy producer.Policy) producer.Client {
-	return bootstrapimpl.NewProducer(store, policy)
 }
 
 type ReplayRequest = replay.Request

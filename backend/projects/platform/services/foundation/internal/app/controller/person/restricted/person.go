@@ -6,6 +6,8 @@ import "net/http"
 type PersonController interface {
 	// @POST /
 	Create(writer http.ResponseWriter, request *http.Request)
+	// @POST /resolve
+	Resolve(writer http.ResponseWriter, request *http.Request)
 	// @GET /{gid}
 	GetByGID(writer http.ResponseWriter, request *http.Request)
 	// @PATCH /{gid}

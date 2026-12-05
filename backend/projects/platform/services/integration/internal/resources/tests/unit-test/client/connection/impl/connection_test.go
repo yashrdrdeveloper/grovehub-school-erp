@@ -15,13 +15,13 @@ import (
 
 type connectionService struct {
 	connections.ConnectionService
-	ctx context.Context
-	tenant string
-	id string
-	input connection.CreateConnection
-	action connection.Action
+	ctx     context.Context
+	tenant  string
+	id      string
+	input   connection.CreateConnection
+	action  connection.Action
 	payload json.RawMessage
-	err error
+	err     error
 }
 
 func (s *connectionService) Create(ctx context.Context, tenant string, input connection.CreateConnection) (connection.Connection, error) {
@@ -53,10 +53,15 @@ func (s *connectionService) ExecuteSystemMail(ctx context.Context, tenant string
 	return "mail", s.err
 }
 
+func (s *connectionService) SendSystemMail(ctx context.Context, tenant string, input connection.SystemMailRequest) (connection.SystemMailReceipt, error) {
+	s.ctx, s.tenant = ctx, tenant
+	return connection.SystemMailReceipt{Accepted: true}, s.err
+}
+
 type providerService struct {
 	providers.ProviderService
 	ctx context.Context
-	id string
+	id  string
 	err error
 }
 
@@ -99,7 +104,7 @@ func TestConnectionClient(t *testing.T) {
 		if got, err := client.ExecuteAction(ctx, "tenant", "id", connection.Action("mail.send"), payload); err != failure || got != "action" || connections.action != "mail.send" || !reflect.DeepEqual(connections.payload, payload) {
 			t.Fatal("action not forwarded")
 		}
-		if got, err := client.ExecuteSystemMail(ctx, "tenant", payload); err != failure || got != "mail" || !reflect.DeepEqual(connections.payload, payload) {
+		if got, err := client.SendSystemMail(ctx, "tenant", connection.SystemMailRequest{Recipients: []string{"a@example.test"}, Subject: "hello", TextBody: "body"}); err != failure || !got.Accepted || connections.tenant != "tenant" || connections.ctx != ctx {
 			t.Fatal("system mail not forwarded")
 		}
 	}

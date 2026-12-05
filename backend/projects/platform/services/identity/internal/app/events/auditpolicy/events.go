@@ -1,26 +1,26 @@
 package auditpolicy
 
 import (
-	"grovehub/services/audit/client/producer"
+	coreevents "grovehub/libs/core/events"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/events/producers/invitation"
 )
 
 // projectEvent selects Identity-owned schemas and returns only approved fields.
-func projectEvent(event producer.Event) (producer.Projection, bool) {
-	switch event.Type {
+func ProjectEvent(eventType string, payload []byte) (coreevents.AuditActivity, bool) {
+	switch eventType {
 	case eventconstants.AccountChanged,
 		eventconstants.RegistrationChanged,
 		eventconstants.AccountMetadataChanged,
 		eventconstants.AccountAuthorityChanged:
-		return projectSnapshot(event, eventconstants.AssetAccount)
+		return projectSnapshot(eventType, payload, eventconstants.AssetAccount)
 	case eventconstants.RoleChanged, eventconstants.RoleMetadataChanged:
-		return projectSnapshot(event, eventconstants.AssetRole)
+		return projectSnapshot(eventType, payload, eventconstants.AssetRole)
 	case eventconstants.ApprovalChanged:
-		return projectSnapshot(event, eventconstants.AssetApproval)
+		return projectSnapshot(eventType, payload, eventconstants.AssetApproval)
 	case invitation.EventType:
-		return projectInvitation(event)
+		return projectInvitation(eventType, payload)
 	default:
-		return producer.Projection{}, false
+		return coreevents.AuditActivity{}, false
 	}
 }

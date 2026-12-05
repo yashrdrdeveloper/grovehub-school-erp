@@ -8,36 +8,35 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/session"
-	auditclient "grovehub/services/audit/client/producer"
 	"grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/integration"
 )
-
-type configuredAudit struct {
-	auditclient.Client
-}
 
 type configuredMessaging struct {
 	messaging.Client
 }
 
+type configuredStore struct{ messaging.EventStore }
+
+func (configuredStore) Enqueue(context.Context, messaging.Event) error { return nil }
+
 func TestIntegrationBootstrapRejectsMissingDependencies(t *testing.T) {
 	valid := integration.Dependencies{
-		DB: &gorm.DB{},
-		Events: configuredMessaging{},
-		Audit: configuredAudit{},
+		DB:         &gorm.DB{},
+		Events:     configuredMessaging{},
+		EventStore: configuredStore{},
 	}
 	lookup := func(context.Context, string) (session.TenantState, error) {
 		return session.TenantState{}, nil
 	}
 	for _, tc := range []struct {
-		name string
+		name   string
 		update func(*integration.Dependencies)
-		want string
+		want   string
 	}{
 		{"database", func(d *integration.Dependencies) { d.DB = nil }, "requires a database"},
 		{"messaging", func(d *integration.Dependencies) { d.Events = nil }, "requires Infrastructure messaging"},
-		{"audit", func(d *integration.Dependencies) { d.Audit = nil }, "requires an Audit producer"},
+		{"event store", func(d *integration.Dependencies) { d.EventStore = nil }, "requires an Infrastructure event store"},
 		{"duplicate lookups", func(d *integration.Dependencies) { d.TenantState = []session.TenantStateLookup{lookup, lookup} }, "invalid tenant lookup"},
 		{"nil lookup", func(d *integration.Dependencies) { d.TenantState = []session.TenantStateLookup{nil} }, "invalid tenant lookup"},
 	} {

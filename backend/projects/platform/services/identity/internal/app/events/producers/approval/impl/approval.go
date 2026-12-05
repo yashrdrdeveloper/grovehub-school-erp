@@ -9,12 +9,12 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
-	auditclient "grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	producer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/events/producers/approval/operations/changed"
+	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
 	mapperimpl "grovehub/services/identity/internal/app/mappers/approval/impl"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -26,13 +26,13 @@ const Topic = eventconstants.ApprovalChangedTopic
 var ErrUnavailable = producer.ErrUnavailable
 
 type Recorder struct {
-	events auditclient.Client
+	events auditproducer.Producer
 	mapper approvalmapper.Mapper
 }
 
 var _ producer.Recorder = (*Recorder)(nil)
 
-func New(events auditclient.Client) producer.Recorder {
+func New(events auditproducer.Producer) producer.Recorder {
 	return &Recorder{events: events, mapper: mapperimpl.New()}
 }
 
@@ -75,5 +75,5 @@ func (recorder *Recorder) Record(ctx context.Context, operation string, before *
 	if err != nil {
 		return err
 	}
-	return recorder.events.Produce(ctx, auditclient.Event{Type: envelope.EventType, Payload: payload})
+	return recorder.events.Project(ctx, envelope.EventType, payload)
 }

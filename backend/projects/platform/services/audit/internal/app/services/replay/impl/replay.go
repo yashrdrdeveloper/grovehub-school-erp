@@ -2,13 +2,13 @@ package impl
 
 import (
 	coredatabase "grovehub/libs/core/database"
+	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 	"grovehub/services/audit/internal/app/repository/activity"
 	replayrepo "grovehub/services/audit/internal/app/repository/replay"
 	"grovehub/services/audit/internal/app/services/replay"
 	operation "grovehub/services/audit/internal/app/services/replay/operations/replay"
 	strategy "grovehub/services/audit/internal/app/services/replay/operations/replay/strategies/impl"
 	validator "grovehub/services/audit/internal/app/validators/replay"
-	"grovehub/services/infrastructure/client/messaging"
 )
 
 // @Service

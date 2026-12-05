@@ -11,6 +11,8 @@ import (
 // The original types and their validation behavior stay inside internal/app/dto.
 type (
 	CreatePersonRequest     = persondto.CreatePersonRequest
+	ResolvePersonRequest    = persondto.ResolvePersonRequest
+	ResolvePerson           = persondto.ResolvePerson
 	GetPersonByGIDRequest   = persondto.GetPersonByGIDRequest
 	UpdatePersonRequest     = persondto.UpdatePersonRequest
 	SearchPersonsRequest    = persondto.SearchPersonsRequest
@@ -31,6 +33,8 @@ type (
 type Client interface {
 	// @RequestLine POST /restricted/persons
 	CreatePerson(ctx context.Context, request persondto.CreatePersonRequest) (persondto.Person, bool, error)
+	// @RequestLine POST /restricted/persons/resolve
+	ResolvePerson(ctx context.Context, request persondto.ResolvePersonRequest) (persondto.Person, error)
 	// @RequestLine GET /restricted/persons/{gid}
 	GetPersonByGID(ctx context.Context, request persondto.GetPersonByGIDRequest) (persondto.Person, error)
 	// @RequestLine PATCH /restricted/persons/{gid}

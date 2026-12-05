@@ -1,7 +1,7 @@
 package impl
 
 import (
-	foundation "grovehub/services/foundation/client/person"
+	foundation "grovehub/services/identity/internal/app/accessor/foundation"
 	producer "grovehub/services/identity/internal/app/events/producers/registration"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"

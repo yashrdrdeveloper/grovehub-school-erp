@@ -8,13 +8,13 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
-	auditclient "grovehub/services/audit/client/producer"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata/helpers"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata/operations/changed"
+	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	mapperimpl "grovehub/services/identity/internal/app/mappers/account/impl"
 	"grovehub/services/identity/internal/app/repository/account"
@@ -25,11 +25,11 @@ const EventType = eventconstants.AccountMetadataChanged
 const Topic = eventconstants.AccountMetadataChangedTopic
 
 type Recorder struct {
-	events auditclient.Client
+	events auditproducer.Producer
 	mapper accountmapper.Mapper
 }
 
-func New(events auditclient.Client) accountmetadata.Recorder {
+func New(events auditproducer.Producer) accountmetadata.Recorder {
 	return &Recorder{events: events, mapper: mapperimpl.New()}
 }
 
@@ -54,5 +54,5 @@ func (recorder *Recorder) Record(ctx context.Context, before entity.Account, aft
 	if err != nil {
 		return err
 	}
-	return recorder.events.Produce(ctx, auditclient.Event{Type: envelope.EventType, Payload: payload})
+	return recorder.events.Project(ctx, envelope.EventType, payload)
 }

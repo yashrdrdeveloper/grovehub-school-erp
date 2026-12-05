@@ -2,7 +2,7 @@ package rbac_test
 
 import (
 	"context"
-	"grovehub/services/identity/internal/app/events/auditpolicy"
+	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"strings"
 	"time"
 
@@ -13,7 +13,6 @@ import (
 	"net/http/httptest"
 
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/audit"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
@@ -56,7 +55,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	locker := authorityimpl.New(db)
 	authorizer := authimpl.New(authrepo.New(db))
 	build := func(events messaging.EventStore) update.Operation {
-		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db)), authorizer, mapper.New(), validator.New(), eventimpl.New(audit.NewProducer(events, auditpolicy.Policy())))
+		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db)), authorizer, mapper.New(), validator.New(), eventimpl.New(identityevents.New(events)))
 	}
 	operation := build(store)
 	before, err := accounts.FindByID(ctx, target)

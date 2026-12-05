@@ -8,6 +8,7 @@ import (
 
 type PersonValidator interface {
 	CreateRules() coreannotation.ValidationRules[persondto.CreatePersonRequest]
+	ResolveRules() coreannotation.ValidationRules[persondto.ResolvePersonRequest]
 	UpdateRules() coreannotation.ValidationRules[persondto.UpdatePersonRequest]
 	NormalizeSearch(request coresearch.Request) (coresearch.Query[string], coresearch.CursorPayload, error)
 }

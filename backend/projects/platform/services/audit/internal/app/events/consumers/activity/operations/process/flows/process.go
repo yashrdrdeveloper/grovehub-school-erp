@@ -1,8 +1,8 @@
 package flows
 
 import (
+	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 	"grovehub/services/audit/internal/app/entity"
-	"grovehub/services/infrastructure/client/messaging"
 )
 
 type Process struct {

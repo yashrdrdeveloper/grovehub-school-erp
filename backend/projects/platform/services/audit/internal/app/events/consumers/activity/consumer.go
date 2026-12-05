@@ -3,7 +3,7 @@ package activity
 import (
 	"context"
 
-	"grovehub/services/infrastructure/client/messaging"
+	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 )
 
 // Consumer is the Audit delivery processing contract.

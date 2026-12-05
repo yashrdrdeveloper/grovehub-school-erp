@@ -9,6 +9,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
+	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/entity"
@@ -19,7 +20,6 @@ import (
 	"grovehub/services/audit/internal/app/services/replay/operations/replay/strategies"
 	validator "grovehub/services/audit/internal/app/validators/replay"
 	"grovehub/services/audit/internal/app/validators/replay/constants"
-	"grovehub/services/infrastructure/client/messaging"
 )
 
 // @Strategy

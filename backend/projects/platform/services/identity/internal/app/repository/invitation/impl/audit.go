@@ -13,7 +13,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
-	auditclient "grovehub/services/audit/client/producer"
+
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/events/producers/invitation"
@@ -59,5 +59,5 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 	if err != nil {
 		return err
 	}
-	return repository.audit.Produce(ctx, auditclient.Event{Type: event.EventType, Payload: payload})
+	return repository.audit.Project(ctx, event.EventType, payload)
 }

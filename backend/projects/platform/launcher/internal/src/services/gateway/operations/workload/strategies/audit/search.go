@@ -6,18 +6,16 @@ import (
 
 	"grovehub/launcher/internal/src/services/gateway/operations/workload/strategies/delegation"
 	core "grovehub/libs/core/gateway"
-	"grovehub/libs/platform/session"
 	"grovehub/libs/platform/authorization"
+	"grovehub/libs/platform/session"
 )
 
 const SearchPath = "/audit/restricted/search"
 const SearchPattern = "POST " + SearchPath
 const SearchCapability = "audit.search"
-const protectedSearchPattern = "POST /audit/protected/search"
 
 type ActorVerifier interface {
 	session.AccessVerifier
-	session.ProtectedRouteAuthorizer
 }
 
 // @Strategy
@@ -55,6 +53,6 @@ func (s *search) VerifyWorkload(ctx context.Context, r *http.Request) (context.C
 			if session.CheckTenantSession(verified, actor.TenantID, actor.SessionGeneration) != nil {
 				return core.ErrWorkloadDenied
 			}
-			return s.actors.AuthorizeProtectedRoute(verified, protectedSearchPattern)
+			return nil
 		})
 }
