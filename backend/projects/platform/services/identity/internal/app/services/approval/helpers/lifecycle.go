@@ -10,6 +10,7 @@ import (
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
+	policyvalidation "grovehub/services/identity/internal/app/validators/approval"
 )
 
 func NormalizeID(value string) (string, error) {
@@ -67,22 +68,7 @@ func validText(value string, limit int) bool {
 	return strings.TrimSpace(value) != "" && utf8.ValidString(value) && !strings.ContainsRune(value, 0) && utf8.RuneCountInString(value) <= limit
 }
 
+// ValidatePolicy delegates to the shared policy validation rules.
 func ValidatePolicy(policy repo.Policy) error {
-	if _, err := NormalizeID(policy.PolicyID); err != nil || len(policy.Steps) < 1 || len(policy.Steps) > approval.MaxSteps {
-		return repo.ErrPolicy
-	}
-	for index, step := range policy.Steps {
-		if step.Number != index+1 {
-			return repo.ErrPolicy
-		}
-		if _, known := permission.Find(step.Permission); !known || !permission.CanDelegateToTenant(step.Permission) {
-			return repo.ErrPolicy
-		}
-		if step.RoleID != nil {
-			if _, err := NormalizeID(*step.RoleID); err != nil {
-				return repo.ErrPolicy
-			}
-		}
-	}
-	return nil
+	return policyvalidation.ValidatePolicy(policy)
 }
