@@ -408,9 +408,9 @@ Baseline: `3756fee76859c72eca2dee676a870f4a3e5cf386` — 464 tracked files; exac
 | `internal/app/services/credential/credential.go` | P7 | REVIEW / REFACTOR | Argon2id/hash handling and no secret logging; verify interface/operation ownership and remove redundant forwarding. |
 | `internal/app/services/credential/helpers/password.go` | P7 | REVIEW / REFACTOR | Argon2id/hash handling and no secret logging; extract only coherent pure helpers. |
 | `internal/app/services/credential/impl/credential.go` | P7 | REVIEW / REFACTOR | Argon2id/hash handling and no secret logging; split operation implementation and inject typed collaborators. |
-| `internal/app/services/projectcatalog/operations/prepare/lifecycle.go` | P5 | REVIEW / REFACTOR | Scoped lifecycle/provision/receipt semantics; verify interface/operation ownership and remove redundant forwarding. |
-| `internal/app/services/projectcatalog/operations/prepare/prepare.go` | P5 | REVIEW / REFACTOR | Scoped lifecycle/provision/receipt semantics; verify interface/operation ownership and remove redundant forwarding. |
-| `internal/app/services/projectcatalog/operations/prepare/provision.go` | P5 | REVIEW / REFACTOR | Scoped lifecycle/provision/receipt semantics; verify interface/operation ownership and remove redundant forwarding. |
+| `internal/app/services/projectcatalog/operations/prepare/lifecycle.go` | P5 | REMOVED | Redundant forwarding functions removed; controller and repository use the canonical projectcatalog validators directly. |
+| `internal/app/services/projectcatalog/operations/prepare/prepare.go` | P5 | REMOVED | Redundant forwarding functions removed; controller and repository use the canonical projectcatalog validators directly. |
+| `internal/app/services/projectcatalog/operations/prepare/provision.go` | P5 | REMOVED | Redundant forwarding functions removed; controller and repository use the canonical projectcatalog validators directly. |
 | `internal/app/services/rbacprovision/operations/cli/cli.go` | P5 | REVIEW / REFACTOR | Provisioning, cutover, readiness and idempotency; verify interface/operation ownership and remove redundant forwarding. |
 | `internal/app/services/rbacprovision/operations/cli/helpers/input.go` | P5 | REVIEW / REFACTOR | Provisioning, cutover, readiness and idempotency; extract only coherent pure helpers. |
 | `internal/app/services/registration/operations/invitation/approved.go` | P6 | REVIEW / REFACTOR | Registration/invitation eligibility, intent/proof, cooldown and provider reconciliation; verify interface/operation ownership and remove redundant forwarding. |
@@ -617,3 +617,7 @@ Record actual inspected path, disposition (retained / modified / moved / deleted
 ## Project catalog route migration
 
 The four existing restricted capability routes now use `controller/projectcatalog/restricted/projectcatalog.go` with `@Routes /capabilities`. Bootstrap injects the catalog, lifecycle and provision interfaces into one controller. Generated registration replaces the manual mux registration; the exact public client path constants and workload ownership checks remain in the handler. Generation and compile verification are pending CI. The baseline inventory remains historical.
+
+## Project catalog validation ownership
+
+Removed the three pass-through files in `services/projectcatalog/operations/prepare`. The restricted controller and project catalog repository operations already consume the canonical `validators/projectcatalog` package; their import aliases now identify validation explicitly. Workload checks, capability checks, tenant scope, normalization, receipt and transaction behavior remain in their original owners. Branch-wide build and annotation checks remain pending CI.

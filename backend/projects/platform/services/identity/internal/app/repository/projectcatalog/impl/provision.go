@@ -14,7 +14,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/helpers"
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
-	prepare "grovehub/services/identity/internal/app/validators/projectcatalog"
+	validation "grovehub/services/identity/internal/app/validators/projectcatalog"
 )
 
 type provisioner struct {
@@ -33,11 +33,11 @@ func NewProvisioner(db *gorm.DB, lookup session.TenantStateLookup, locker author
 // Provision is the narrow first-grant exception to ordinary actor delegation.
 // It cannot grant platform permissions or modify any existing role.
 func (r *provisioner) Provision(ctx context.Context, request projectcatalog.ProvisionRequest) (projectcatalog.ProvisionResult, error) {
-	projectID, err := prepare.OwnerFor(ctx, projectcatalog.ProvisionCapability)
+	projectID, err := validation.OwnerFor(ctx, projectcatalog.ProvisionCapability)
 	if err != nil {
 		return projectcatalog.ProvisionResult{}, err
 	}
-	request, err = prepare.Provision(projectID, request)
+	request, err = validation.Provision(projectID, request)
 	if err != nil {
 		return projectcatalog.ProvisionResult{}, err
 	}

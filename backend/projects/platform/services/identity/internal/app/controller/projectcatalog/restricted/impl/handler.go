@@ -6,7 +6,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/controller/constants"
 	"grovehub/services/identity/internal/app/controller/projectcatalog/restricted/helpers"
-	prepare "grovehub/services/identity/internal/app/validators/projectcatalog"
+	validation "grovehub/services/identity/internal/app/validators/projectcatalog"
 )
 
 // catalogHandler preserves the restricted contract: exact POST path, no query,
@@ -17,7 +17,7 @@ func catalogHandler[Request, Result any](w http.ResponseWriter, r *http.Request,
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	if _, err := prepare.OwnerFor(r.Context(), capability); err != nil {
+	if _, err := validation.OwnerFor(r.Context(), capability); err != nil {
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
