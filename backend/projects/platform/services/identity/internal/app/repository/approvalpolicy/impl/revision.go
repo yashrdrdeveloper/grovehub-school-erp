@@ -4,11 +4,10 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/core/utils"
-	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/constants"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy/helpers"
 	approvalhelpers "grovehub/services/identity/internal/app/services/approval/helpers"
 )
 
@@ -18,7 +17,7 @@ func requireRevision(db *gorm.DB, tenantID string, revision approvalpolicy.Activ
 	if result.Error != nil {
 		return result.Error
 	}
-	if result.RowsAffected != 1 || utils.IsNotEqual(active, revision) {
+	if utils.IsNotEqual(result.RowsAffected, 1) || utils.IsNotEqual(active, revision) {
 		return approvalpolicy.ErrNotReady
 	}
 	policy := approval.Policy{PolicyID: active.PolicyID}
@@ -29,15 +28,11 @@ func requireRevision(db *gorm.DB, tenantID string, revision approvalpolicy.Activ
 		return approvalpolicy.ErrNotReady
 	}
 	for _, step := range policy.Steps {
-		definition, known := permission.Find(step.Permission)
-		if !known {
-			return approvalpolicy.ErrNotReady
-		}
-		var count int64
-		if err := db.Raw(constants.Eligible, tenantID, step.Permission, definition.Feature, definition.Feature, step.RoleID, step.RoleID).Scan(&count).Error; err != nil {
+		known, sufficient, err := helpers.ReviewerEligibility(db, tenantID, step.Permission, step.RoleID)
+		if err != nil {
 			return err
 		}
-		if count < kind.MinEligibleReviewers {
+		if !known || !sufficient {
 			return approvalpolicy.ErrNotReady
 		}
 	}
