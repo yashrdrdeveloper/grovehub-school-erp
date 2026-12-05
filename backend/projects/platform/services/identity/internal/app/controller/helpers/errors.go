@@ -26,6 +26,7 @@ import (
 	credential "grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
+	"grovehub/services/identity/internal/app/services/security"
 	principal "grovehub/services/identity/internal/app/services/security/principal"
 	accountvalidation "grovehub/services/identity/internal/app/validators/account/constants"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
@@ -56,7 +57,7 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.RBACConflict)
 	case errors.Is(err, state.ErrForbidden), errors.Is(err, authorization.ErrForbidden), errors.Is(err, scope.ErrDenied), errors.Is(err, platformsession.ErrTenantDenied):
 		return coreerrors.NewError(definitions.Forbidden)
-	case errors.Is(err, authorization.ErrUnavailable), errors.Is(err, credential.ErrUnavailable):
+	case errors.Is(err, authorization.ErrUnavailable), errors.Is(err, credential.ErrUnavailable), errors.Is(err, security.ErrVerifierUnavailable):
 		return coreerrors.NewError(definitions.Unavailable)
 	case errors.Is(err, rolerepo.ErrNotFound), errors.Is(err, approvalrepo.ErrNotFound), errors.Is(err, accountrole.ErrNotFound):
 		return coreerrors.NewError(definitions.RBACNotFound)
@@ -94,7 +95,7 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.Conflict)
 	case errors.Is(err, register.ErrAmbiguousPerson), errors.Is(err, register.ErrContactMismatch):
 		return coreerrors.NewError(definitions.Internal)
-	case errors.Is(err, principal.ErrAuthenticationRequired):
+	case errors.Is(err, principal.ErrAuthenticationRequired), errors.Is(err, security.ErrInvalidSession), errors.Is(err, security.ErrInvalidAccess), errors.Is(err, security.ErrDelegatedSession), errors.Is(err, security.ErrInactiveAccount):
 		return coreerrors.NewError(definitions.Unauthorized)
 	case errors.Is(err, principal.ErrTenantForbidden), errors.Is(err, principal.ErrAdminForbidden), errors.Is(err, principal.ErrRecentAuthenticationRequired):
 		return coreerrors.NewError(definitions.Forbidden)
