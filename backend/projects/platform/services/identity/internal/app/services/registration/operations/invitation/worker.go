@@ -68,7 +68,7 @@ func NewWorker(input WorkerDependencies) WorkerRunner {
 
 func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
 	if utils.IsNull(ctx) || utils.IsNull(worker) || utils.IsNull(worker.codec) || utils.IsNull(worker.repository) || utils.IsNull(worker.accounts) || utils.IsNull(worker.tokens) || utils.IsNull(worker.locker) || utils.IsNull(worker.tenantState) {
-		return false, errors.New("invitation worker dependencies unavailable")
+		return false, ErrWorkerUnavailable
 	}
 	ctx = session.WithTenantStateLookup(ctx, worker.tenantState)
 	invitation, claimed, err := worker.repository.Claim(ctx, time.Now().UTC())
