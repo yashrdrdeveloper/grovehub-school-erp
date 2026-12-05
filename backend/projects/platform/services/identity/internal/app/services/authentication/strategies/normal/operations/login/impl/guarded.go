@@ -40,18 +40,18 @@ func (operation *Guarded) Execute(ctx context.Context, input dto.Login, userAgen
 	if err != nil || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
 	}
-	if account.Status != entity.Active {
+	if utils.IsNotEqual(account.Status, entity.Active) {
 		secrets.RecordRejectedLogin(ctx, operation.accounts, operation.locker, operation.audit, account, email)
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
 	}
-	if account.TenantID == nil || *account.TenantID == "" {
+	if utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) {
 		return operation.base.Execute(ctx, input, userAgent)
 	}
 	tenant := *account.TenantID
 	var result authentication.SessionResult
 	err = operation.locker.Run(ctx, tenant, func(tx context.Context) error {
 		current, err := operation.accounts.FindByEmail(tx, email)
-		if err != nil || current.AccountID != account.AccountID || !secrets.IsEligibleRecoveryAccount(current, tenant) {
+		if err != nil || utils.IsNotEqual(current.AccountID, account.AccountID) || !secrets.IsEligibleRecoveryAccount(current, tenant) {
 			return authentication.ErrInvalidCredentials
 		}
 		result, err = operation.base.Execute(tx, input, userAgent)
