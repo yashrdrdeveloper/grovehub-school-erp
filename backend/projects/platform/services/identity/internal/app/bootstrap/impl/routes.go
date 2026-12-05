@@ -19,6 +19,8 @@ import (
 	capabilityimpl "grovehub/services/identity/internal/app/controller/capability/protected/impl"
 	roleprotected "grovehub/services/identity/internal/app/controller/role/protected"
 	roleprotectedimpl "grovehub/services/identity/internal/app/controller/role/protected/impl"
+	accountrolemapper "grovehub/services/identity/internal/app/mappers/accountrole/impl"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	"grovehub/services/identity/internal/app/routes"
 	"grovehub/services/identity/internal/app/services/account/operations/personprofile"
 	cookieimpl "grovehub/services/identity/internal/app/transport/cookies/impl"
@@ -44,8 +46,8 @@ func (b *builder) newControllers(services serviceGraph) controllerGraph {
 		publicActivation:      activationpublicimpl.New(services.account, manager),
 		protectedAccount:      accountprotectedimpl.New(services.account, services.catalog, personprofile.New(services.account, b.foundation, services.policy)),
 		roleController:        roleprotectedimpl.New(services.roles),
-		accountroleController: accountroleprotectedimpl.New(services.accountRoles),
-		approvalController:    approvalprotectedimpl.New(services.approvalReads, services.approvalMutations, services.approvalExecutor),
+		accountroleController: accountroleprotectedimpl.New(services.accountRoles, accountrolemapper.New()),
+		approvalController:    approvalprotectedimpl.New(services.approvalReads, services.approvalMutations, services.approvalExecutor, approvalmapper.New()),
 	}
 }
 
