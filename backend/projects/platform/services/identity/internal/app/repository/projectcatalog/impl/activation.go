@@ -4,6 +4,7 @@ import (
 	"context"
 
 	coredb "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
@@ -21,7 +22,7 @@ func (r *lifecycle) Activate(ctx context.Context, request projectcatalog.Activat
 	if err != nil {
 		return projectcatalog.ActivationResult{}, err
 	}
-	if r.db == nil {
+	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return projectcatalog.ActivationResult{}, coredb.ErrMissingDatabase
 	}
 	if coredb.TransactionActive(ctx) {
