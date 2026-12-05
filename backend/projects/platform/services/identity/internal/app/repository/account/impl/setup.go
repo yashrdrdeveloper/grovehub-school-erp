@@ -31,7 +31,7 @@ func (writer *SetupWriter) ActivateSetup(ctx context.Context, tenantID string, a
 	if result.Error != nil {
 		return result.Error
 	}
-	if result.RowsAffected != 1 {
+	if utils.IsNotEqual(result.RowsAffected, 1) {
 		return account.ErrVersionConflict
 	}
 	return nil
