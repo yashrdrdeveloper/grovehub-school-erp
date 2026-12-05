@@ -53,6 +53,7 @@ import (
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
 	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
 	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
+	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
@@ -110,7 +111,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	approved, err := service.Decide(reviewerCtx, dto.Review{RequestID: pending.RequestID, Version: pending.Version, Decision: kind.Approve})
 	Expect(err).NotTo(HaveOccurred())
 	effects := execute.Effects{Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignments)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(audit.NewProducer(store, auditpolicy.Policy()))}
-	build := func(effects execute.Effects) *executeimpl.Executor {
+	build := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roles, Assignments: assignments, Effects: effects})
 	}
 	fault := effects

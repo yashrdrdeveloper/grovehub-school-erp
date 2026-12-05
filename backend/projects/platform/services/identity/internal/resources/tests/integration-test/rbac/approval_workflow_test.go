@@ -47,6 +47,7 @@ import (
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
+	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
@@ -330,7 +331,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
 	readiness := migrationimpl.NewReadiness(db)
 	effects := execute.Effects{Audit: resourceproducer.New(audit.NewProducer(store, auditpolicy.Policy())), Permissions: roleimpl.NewDraftWriter(db, locker, roleimpl.New(db)), Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignmentimpl.New(db))), RoleLifecycle: lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roleimpl.New(db)))}
-	buildExecutor := func(effects execute.Effects) *executeimpl.Executor {
+	buildExecutor := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository.New(db, recorder), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roleimpl.New(db), Assignments: assignmentimpl.New(db), Effects: effects})
 	}
 	executor := buildExecutor(effects)
