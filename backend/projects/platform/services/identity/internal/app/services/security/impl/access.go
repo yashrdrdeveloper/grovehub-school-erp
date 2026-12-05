@@ -13,6 +13,7 @@ import (
 	security "grovehub/services/identity/internal/app/services/security"
 )
 
+// @Service
 type Verifier struct {
 	accounts accountrepo.Repository
 	sessions sessionrepo.AccessReader
