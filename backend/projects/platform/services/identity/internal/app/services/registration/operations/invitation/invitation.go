@@ -22,6 +22,7 @@ import (
 	codecimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/internal/codec/impl"
 )
 
+// @Service
 type Service struct {
 	tokens passwordtokenrepo.Repository
 	mail   invitationrepo.Repository
