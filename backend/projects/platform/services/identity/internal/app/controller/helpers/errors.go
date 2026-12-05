@@ -10,6 +10,7 @@ import (
 	approvalrepo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/authority"
+	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	credentialrepo "grovehub/services/identity/internal/app/repository/credential"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/repository/rbacprovision"
@@ -20,6 +21,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 	credential "grovehub/services/identity/internal/app/services/credential"
+	credentialhelpers "grovehub/services/identity/internal/app/services/credential/helpers"
 	principal "grovehub/services/identity/internal/app/services/security/principal"
 	accountvalidation "grovehub/services/identity/internal/app/validators/account/constants"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
@@ -74,6 +76,10 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.InvalidToken)
 	case errors.Is(err, auth.ErrInvalidCredentials), errors.Is(err, auth.ErrInvalidRefreshToken):
 		return coreerrors.NewError(definitions.InvalidCredentials)
+	case errors.Is(err, auth.ErrInvalidSecretSize), errors.Is(err, credentialhelpers.ErrInvalidPasswordHash), errors.Is(err, authrepo.ErrInvalidSnapshot):
+		return coreerrors.NewError(definitions.Internal)
+	case errors.Is(err, auth.ErrInvalidCredentialEncoding), errors.Is(err, authority.ErrScopeRequired), errors.Is(err, authrepo.ErrScopeRequired):
+		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, auth.ErrInvalidAccountStatus), errors.Is(err, auth.ErrInvalidSessionID), errors.Is(err, credential.ErrInvalidPasswordLength):
 		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, credential.ErrAlreadyConfigured), errors.Is(err, credentialrepo.ErrVersionConflict):
