@@ -46,6 +46,34 @@ jobs:
           fi
       - name: Generate annotated source and compile executable
         run: make backend-build
+      - name: Compile all platform service packages
+        working-directory: backend/projects/platform
+        run: go build -overlay=.generated/overlay.json ./services/...
+      - name: Compile all maintained platform service tests
+        working-directory: backend/projects/platform
+        run: go test -vet=off -overlay=.generated/overlay.json -run '^      - name: Require exact 100 percent entry point coverage
+        run: make unit-coverage package=cmd
+      - name: Require exact 100 percent relocated operator coverage
+        run: python3 scripts/testing/platform-operator-coverage.py
+      - name: Verify CLI rejects unknown command without opening databases
+        shell: bash
+        run: |
+          set +e
+          .runtime/bin/groovehub-platform unknown
+          code=$?
+          set -e
+          test "$code" -eq 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platform-command-coverage
+          include-hidden-files: true
+          path: |
+            backend/projects/platform/.generated/unit-coverage/cmd.out
+            backend/projects/platform/.generated/unit-coverage/operator.out
+            backend/projects/platform/.generated/unit-coverage/operator-raw.out
+            .runtime/reports/unit-coverage/cmd.html
+ ./services/...
       - name: Require exact 100 percent entry point coverage
         run: make unit-coverage package=cmd
       - name: Require exact 100 percent relocated operator coverage
