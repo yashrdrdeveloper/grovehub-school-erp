@@ -31,29 +31,5 @@ func AllowedFor(accountID string, tenantID string, requested permission.Code, sn
 		return false
 	}
 
-	state, registered := snapshot.Permissions[requested]
-	if !registered || !state.Active {
-		return false
-	}
-	if !permission.MatchesTenantRegistration(requested, state.Feature, state.ProjectID, snapshot.ProjectID) {
-		return false
-	}
-	if utils.IsNotEmpty(state.Feature) {
-		entitlement, enabled := snapshot.Features[state.Feature]
-		if !enabled || !entitlement.Active || !entitlement.Enabled {
-			return false
-		}
-	}
-
-	for _, role := range snapshot.Roles {
-		if !role.Active || utils.IsEmpty(role.RoleID) || utils.IsNotEqual(role.TenantID, tenantID) {
-			continue
-		}
-		for _, granted := range role.Permissions {
-			if utils.IsEqual(granted, requested) {
-				return true
-			}
-		}
-	}
-	return false
+	return registeredAndEntitled(requested, snapshot) && heldByActiveRole(tenantID, requested, snapshot)
 }
