@@ -89,17 +89,7 @@ jobs:
           report="$RUNNER_TEMP/identity-architecture-inventory.txt"
           {
             echo '=== Maintained Go files ==='
-            git ls-files -- "$root" | grep '\.go        run: bash scripts/backend/generate-annotations.sh
-      - name: Compile Identity independently of the platform executable
-        working-directory: backend/projects/platform
-        run: |
-          go build -overlay=.generated/overlay.json \
-            ./services/identity \
-            ./services/identity/client/... \
-            ./services/identity/internal/app/... \
-            ./services/identity/internal/resources/migrations/...
-          echo 'Production packages compiled; integration and unit tests are deferred.'
-
+            git ls-files -- "$root" | grep '\.go$'
             echo '=== References to previous operation and helper contracts ==='
             git grep -nE 'services/projectcatalog/operations/prepare|helpers\.ValidatePolicy|helpers\.ErrInvalidPasswordHash|personprofile\.New\(|transition\.NewNormalized\(|replace\.New\(|lifecycle\.New\(|registryimpl\.New\(' -- "$root" || true
             echo '=== Repository imports from services ==='
