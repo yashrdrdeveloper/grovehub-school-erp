@@ -5,10 +5,9 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/core/utils"
-	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/constants"
+	"grovehub/services/identity/internal/app/repository/approvalpolicy/helpers"
 )
 
 func activate(db *gorm.DB, manifest approvalpolicy.Manifest, revision approvalpolicy.Revision) (approvalpolicy.Activated, error) {
@@ -20,17 +19,16 @@ func activate(db *gorm.DB, manifest approvalpolicy.Manifest, revision approvalpo
 		return approvalpolicy.Activated{}, approvalpolicy.ErrConflict
 	}
 	for _, step := range revision.Steps {
-		definition, known := permission.Find(step.Permission)
+		known, sufficient, err := helpers.ReviewerEligibility(db, manifest.TenantID, step.Permission, step.RoleID)
+		if err != nil {
+			return approvalpolicy.Activated{}, err
+		}
 		if !known {
 			return approvalpolicy.Activated{}, approvalpolicy.ErrInvalid
 		}
-		var count int64
-		if err := db.Raw(constants.Eligible, manifest.TenantID, step.Permission, definition.Feature, definition.Feature, step.RoleID, step.RoleID).Scan(&count).Error; err != nil {
-			return approvalpolicy.Activated{}, err
-		}
 		// Two accounts allow requester exclusion. Assignment requests can
 		// still exclude a second beneficiary; this is not a liveness guarantee.
-		if count < kind.MinEligibleReviewers {
+		if !sufficient {
 			return approvalpolicy.Activated{}, approvalpolicy.ErrReviewers
 		}
 	}
