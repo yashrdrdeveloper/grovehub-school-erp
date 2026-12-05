@@ -10,7 +10,7 @@ import (
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/helpers"
-	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
+	prepare "grovehub/services/identity/internal/app/validators/projectcatalog"
 )
 
 // SetEntitlement is a separately authorized project provisioning operation.
