@@ -34,10 +34,10 @@ type Normalized struct {
 	events      accountproducer.ChangedProducer
 }
 
-// NewNormalized is intentionally not wired into live routes. The approval
-// executor must bind this operation to the reviewed request and independent decision.
 var _ transition.Operation = (*Normalized)(nil)
 
+// NewNormalized constructs the internal account lifecycle effect. The approval
+// executor must bind this operation to the reviewed request and independent decision.
 func NewNormalized(guard authority.Guard, readiness approvalpolicy.Readiness, authorizer authorization.Service, accounts accountrepo.Reader, writer accountrepo.StatusWriter, assignments accountrole.Repository, sessions sessionrepo.Repository, mapper accountmapper.Mapper, events accountproducer.ChangedProducer) transition.Operation {
 	return &Normalized{guard: guard, readiness: readiness, authorizer: authorizer, accounts: accounts, writer: writer, assignments: assignments, sessions: sessions, mapper: mapper, events: events}
 }
