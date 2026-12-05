@@ -35,7 +35,7 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 	if err := validate(m, operator, digest); err != nil {
 		return rbacprovision.Result{}, err
 	}
-	if r.db == nil {
+	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return rbacprovision.Result{}, coredb.ErrMissingDatabase
 	}
 	if utils.IsNull(r.administrators) {
@@ -66,7 +66,7 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 			if row.Error != nil {
 				return row.Error
 			}
-			if row.RowsAffected != 1 || version != a.Version {
+			if utils.IsNotEqual(row.RowsAffected, 1) || utils.IsNotEqual(version, a.Version) {
 				return rbacprovision.ErrConflict
 			}
 		}
@@ -74,7 +74,7 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 		// Project permissions require their separate Registry-backed lifecycle.
 		requiredFeatures := make(map[feature.Code]bool)
 		for _, definition := range permission.Catalog() {
-			if slices.Contains(m.Permissions, definition.Code) && definition.Feature != "" {
+			if slices.Contains(m.Permissions, definition.Code) && utils.IsNotEmpty(definition.Feature) {
 				requiredFeatures[definition.Feature] = true
 			}
 		}
@@ -93,7 +93,7 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 			}
 			delete(requiredFeatures, definition.Code)
 		}
-		if len(requiredFeatures) != 0 {
+		if utils.IsNotEmpty(requiredFeatures) {
 			return rbacprovision.ErrInvalid
 		}
 		for _, definition := range permission.Catalog() {
@@ -134,7 +134,7 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 			if update.Error != nil {
 				return update.Error
 			}
-			if update.RowsAffected != 1 {
+			if utils.IsNotEqual(update.RowsAffected, 1) {
 				return rbacprovision.ErrConflict
 			}
 		}
@@ -142,7 +142,7 @@ func (r *repository) Apply(ctx context.Context, m rbacprovision.Manifest, operat
 		if err != nil {
 			return err
 		}
-		if count != int64(len(m.Administrators)) {
+		if utils.IsNotEqual(count, int64(len(m.Administrators))) {
 			return rbacprovision.ErrInvalid
 		}
 		receiptID, err := coreid.NewUUIDv7()
