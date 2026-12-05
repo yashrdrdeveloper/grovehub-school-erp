@@ -68,6 +68,20 @@ jobs:
           cache-dependency-path: |
             backend/projects/platform/go.sum
             backend/libs/core/go.sum
+      - name: Inventory maintained Identity annotations
+        shell: bash
+        run: |
+          root=backend/projects/platform/services/identity
+          report="$RUNNER_TEMP/identity-annotations.txt"
+          git grep -nE '^[[:space:]]*//[[:space:]]*@[A-Za-z][A-Za-z0-9_]*' -- "$root" > "$report"
+          echo 'Annotation occurrences by directive (includes test metadata):'
+          sed -E 's/^[^:]+:[0-9]+:[[:space:]]*\/\/[[:space:]]*@([A-Za-z][A-Za-z0-9_]*).*/@\1/' "$report" | sort | uniq -c
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-annotation-inventory
+          path: ${{ runner.temp }}/identity-annotations.txt
+          if-no-files-found: error
       - name: Generate annotated source
         run: bash scripts/backend/generate-annotations.sh
       - name: Compile Identity independently of the platform executable
