@@ -26,6 +26,9 @@ func From(ctx context.Context) (Principal, bool) {
 }
 
 func Require(ctx context.Context) (Principal, error) {
+	if utils.IsNull(ctx) {
+		return Principal{}, ErrAuthenticationRequired
+	}
 	principal, ok := From(ctx)
 	if !ok {
 		return Principal{}, ErrAuthenticationRequired
