@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/constants/permission"
@@ -21,10 +22,10 @@ func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, reque
 	if locked.Error != nil {
 		return locked.Error
 	}
-	if locked.RowsAffected != 1 {
+	if utils.IsNotEqual(locked.RowsAffected, 1) {
 		return scope.ErrDenied
 	}
-	if version != request.AccountVersion {
+	if utils.IsNotEqual(version, request.AccountVersion) {
 		return projectcatalog.ErrConflict
 	}
 	snapshot, err := r.authorization.LoadSnapshot(ctx, request.TenantID, request.AccountID)
@@ -46,7 +47,7 @@ func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, reque
 	if err := db.Raw(constants.AssignmentCounts, request.TenantID, request.AccountID).Scan(&counts).Error; err != nil {
 		return err
 	}
-	if counts.PrimaryCount != 1 || counts.SecondaryCount >= accountvalidator.MaxSecondaryRoles {
+	if utils.IsNotEqual(counts.PrimaryCount, 1) || counts.SecondaryCount >= accountvalidator.MaxSecondaryRoles {
 		return projectcatalog.ErrConflict
 	}
 	return nil
