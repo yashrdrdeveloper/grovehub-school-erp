@@ -4,18 +4,20 @@ import (
 	"math"
 
 	"github.com/google/uuid"
+
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/client/projectcatalog"
 )
 
 func Provision(projectID string, request projectcatalog.ProvisionRequest) (projectcatalog.ProvisionRequest, error) {
 	for _, value := range []string{request.TenantID, request.AccountID} {
 		id, err := uuid.Parse(value)
-		if err != nil || id == uuid.Nil || id.String() != value {
+		if err != nil || utils.IsEqual(id, uuid.Nil) || utils.IsNotEqual(id.String(), value) {
 			return projectcatalog.ProvisionRequest{}, projectcatalog.ErrInvalid
 		}
 	}
-	if request.AccountVersion < 1 || request.AccountVersion == math.MaxInt64 ||
-		len(request.Permissions) == 0 || len(request.Permissions) > projectcatalog.MaxBatchSize {
+	if request.AccountVersion < 1 || utils.IsEqual(request.AccountVersion, int64(math.MaxInt64)) ||
+		utils.IsEmpty(request.Permissions) || len(request.Permissions) > projectcatalog.MaxBatchSize {
 		return projectcatalog.ProvisionRequest{}, projectcatalog.ErrInvalid
 	}
 	codes, err := qualifySet(projectID, request.Permissions)
