@@ -17,16 +17,20 @@ import (
 type Operation struct {
 	reader     repo.Reader
 	visibility visibility.Runner
+	validator  validator.Validator
 }
 
 var _ search.Operation = (*Operation)(nil)
 
-func New(reader repo.Reader, runner visibility.Runner) search.Operation {
-	return &Operation{reader: reader, visibility: runner}
+func New(reader repo.Reader, runner visibility.Runner, validation validator.Validator) search.Operation {
+	return &Operation{reader: reader, visibility: runner, validator: validation}
 }
 
 func (operation *Operation) Execute(ctx context.Context, request coresearch.Request, inbox bool) (coresearch.Result[dto.Summary], error) {
-	query, err := validator.NormalizeSearch(request)
+	if utils.IsNull(operation) || utils.IsNull(operation.validator) {
+		return coresearch.Result[dto.Summary]{}, authorization.ErrUnavailable
+	}
+	query, err := operation.validator.NormalizeSearch(request)
 	if err != nil {
 		return coresearch.Result[dto.Summary]{}, err
 	}
