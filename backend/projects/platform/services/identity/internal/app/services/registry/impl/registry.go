@@ -3,26 +3,27 @@ package impl
 import (
 	"context"
 
+	"grovehub/libs/core/utils"
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
+	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registry"
-	"grovehub/services/identity/internal/app/services/registry/helpers"
+	"grovehub/services/identity/internal/app/services/registry/operations/register"
 )
 
 // @Service
 type Service struct {
-	repository registryrepo.Repository
+	registration register.Operation
 }
 
 var _ registry.Service = (*Service)(nil)
 
-func New(repository registryrepo.Repository) registry.Service {
-	return &Service{repository: repository}
+func New(registration register.Operation) registry.Service {
+	return &Service{registration: registration}
 }
 
 func (service *Service) Register(ctx context.Context, request registry.Request) (registryrepo.Result, error) {
-	batch, err := helpers.PrepareBatch(request)
-	if err != nil {
-		return registryrepo.Result{}, err
+	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.registration) {
+		return registryrepo.Result{}, authorization.ErrUnavailable
 	}
-	return service.repository.Register(ctx, batch)
+	return service.registration.Execute(ctx, request)
 }
