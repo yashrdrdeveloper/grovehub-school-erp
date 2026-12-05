@@ -4,6 +4,8 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/client/projectcatalog"
 )
 
@@ -39,8 +41,8 @@ func qualifySet(projectID string, codes []string) ([]string, error) {
 
 func Entitlement(projectID string, request projectcatalog.EntitlementRequest) (projectcatalog.EntitlementRequest, error) {
 	id, err := uuid.Parse(request.TenantID)
-	if err != nil || id == uuid.Nil || id.String() != request.TenantID ||
-		request.Enabled == nil || !codePattern.MatchString(request.FeatureCode) {
+	if err != nil || utils.IsEqual(id, uuid.Nil) || utils.IsNotEqual(id.String(), request.TenantID) ||
+		utils.IsNull(request.Enabled) || !codePattern.MatchString(request.FeatureCode) {
 		return projectcatalog.EntitlementRequest{}, projectcatalog.ErrInvalid
 	}
 	request.FeatureCode = qualified(projectID, request.FeatureCode)
