@@ -6,18 +6,10 @@ import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
-	repo "grovehub/services/identity/internal/app/repository/approval"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/count"
-	countimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/count/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/detail"
-	detailimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/detail/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/search"
-	searchimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/search/impl"
-	visibilityimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
 
@@ -30,12 +22,11 @@ type Operation struct {
 
 var _ approval.Reader = (*Operation)(nil)
 
-func New(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository, mapper approvalmapper.Mapper) approval.Reader {
-	runner := visibilityimpl.New(repository, locker, snapshots)
+func New(detailOperation detail.Operation, searchOperation search.Operation, countOperation count.Operation) approval.Reader {
 	return &Operation{
-		detail: detailimpl.New(reader, runner, mapper),
-		search: searchimpl.New(reader, runner),
-		count:  countimpl.New(reader, runner),
+		detail: detailOperation,
+		search: searchOperation,
+		count:  countOperation,
 	}
 }
 
