@@ -30,7 +30,7 @@ func (writer *RegistrationWriter) FindRegistration(ctx context.Context, tenantID
 	if result.Error != nil {
 		return repo.RegistrationReceipt{}, result.Error
 	}
-	if result.RowsAffected != 1 {
+	if utils.IsNotEqual(result.RowsAffected, 1) {
 		return repo.RegistrationReceipt{}, repo.ErrNotFound
 	}
 	return receipt, nil
