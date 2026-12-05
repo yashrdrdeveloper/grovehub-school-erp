@@ -11,6 +11,7 @@ import (
 	metadataimpl "grovehub/services/identity/internal/app/services/role/operations/metadata/impl"
 	permissionimpl "grovehub/services/identity/internal/app/services/role/operations/permissions/impl"
 	readimpl "grovehub/services/identity/internal/app/services/role/operations/read/impl"
+	validatorimpl "grovehub/services/identity/internal/app/validators/role/impl"
 )
 
 type Dependencies struct {
@@ -25,9 +26,10 @@ type Dependencies struct {
 // authority locker, draft inspector and audit recorder.
 func New(input Dependencies) role.Service {
 	mapper := mapperimpl.New()
+	validator := validatorimpl.New()
 	return roleimpl.New(
-		metadataimpl.New(input.Repository, input.Authorizer, input.Locker, input.Inspector, input.Recorder, mapper),
-		readimpl.New(input.Repository, input.Authorizer, mapper),
-		permissionimpl.New(input.Repository, input.Authorizer),
+		metadataimpl.New(input.Repository, input.Authorizer, input.Locker, input.Inspector, input.Recorder, mapper, validator),
+		readimpl.New(input.Repository, input.Authorizer, mapper, validator),
+		permissionimpl.New(input.Repository, input.Authorizer, validator),
 	)
 }
