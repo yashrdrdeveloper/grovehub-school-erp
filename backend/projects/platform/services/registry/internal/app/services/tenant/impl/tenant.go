@@ -7,10 +7,10 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/id"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/internal/app/constants/capability"
+	capability "grovehub/services/registry/internal/app/constants/authorization"
 	definitions "grovehub/services/registry/internal/app/constants/error"
-	"grovehub/services/registry/internal/app/constants/status"
-	"grovehub/services/registry/internal/app/constants/validation"
+	status "grovehub/services/registry/internal/app/constants/domain"
+
 	dto "grovehub/services/registry/internal/app/dto/tenant"
 	"grovehub/services/registry/internal/app/entity"
 	repository "grovehub/services/registry/internal/app/repository/tenant"
@@ -57,9 +57,9 @@ func (s *TenantService) Create(ctx context.Context, projectID string, input dto.
 		TenantID: gid,
 		ProjectID: projectID,
 		ExternalReference: input.ExternalReference,
-		SessionGeneration: validation.InitialGeneration,
+		SessionGeneration: status.InitialGeneration,
 		Status: status.Disabled,
-		Version: validation.InitialVersion,
+		Version: status.InitialVersion,
 		CreatedAt: now,
 		UpdatedAt: now,
 	}

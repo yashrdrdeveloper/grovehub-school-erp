@@ -2,7 +2,7 @@ package entity
 
 import (
 	"time"
-	"grovehub/services/registry/internal/app/constants/status"
+	status "grovehub/services/registry/internal/app/constants/domain"
 )
 
 // @Entity registry.tenants

@@ -6,7 +6,7 @@ import (
 
 	"grovehub/libs/core/pipeline"
 	"grovehub/libs/platform/authorization"
-	"grovehub/services/registry/internal/app/constants/capability"
+	capability "grovehub/services/registry/internal/app/constants/authorization"
 	"grovehub/services/registry/internal/app/controller/helpers"
 	"grovehub/services/registry/internal/app/controller/tenant/restricted"
 	dto "grovehub/services/registry/internal/app/dto/tenant"

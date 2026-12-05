@@ -7,10 +7,10 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/id"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/internal/app/constants/capability"
+	capability "grovehub/services/registry/internal/app/constants/authorization"
 	definitions "grovehub/services/registry/internal/app/constants/error"
-	"grovehub/services/registry/internal/app/constants/status"
-	"grovehub/services/registry/internal/app/constants/validation"
+	status "grovehub/services/registry/internal/app/constants/domain"
+
 	dto "grovehub/services/registry/internal/app/dto/project"
 	"grovehub/services/registry/internal/app/entity"
 	repository "grovehub/services/registry/internal/app/repository/project"
@@ -58,7 +58,7 @@ func (s *ProjectService) Create(ctx context.Context, input dto.CreateInput) (ent
 		Code: input.Code,
 		Name: input.Name,
 		Status: status.Disabled,
-		Version: validation.InitialVersion,
+		Version: status.InitialVersion,
 		CreatedAt: now,
 		UpdatedAt: now,
 	}

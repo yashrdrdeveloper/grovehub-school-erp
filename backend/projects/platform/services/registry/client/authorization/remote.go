@@ -8,7 +8,7 @@ import (
 
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/internal/app/constants/capability"
+	capability "grovehub/services/registry/internal/app/constants/authorization"
 	validator "grovehub/services/registry/internal/app/validators/workload"
 )
 

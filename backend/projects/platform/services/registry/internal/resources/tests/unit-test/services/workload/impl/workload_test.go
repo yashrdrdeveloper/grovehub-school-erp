@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/internal/app/constants/capability"
-	"grovehub/services/registry/internal/app/constants/status"
+	capability "grovehub/services/registry/internal/app/constants/authorization"
+	status "grovehub/services/registry/internal/app/constants/domain"
 	dto "grovehub/services/registry/internal/app/dto/workload"
 	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/constants"

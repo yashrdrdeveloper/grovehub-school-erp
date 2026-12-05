@@ -14,7 +14,7 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/internal/app/constants/status"
+	status "grovehub/services/registry/internal/app/constants/domain"
 	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/constants"
 	authrepo "grovehub/services/registry/internal/app/repository/authorization/impl"

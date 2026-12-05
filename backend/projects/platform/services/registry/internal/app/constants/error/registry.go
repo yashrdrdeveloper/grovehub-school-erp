@@ -1,4 +1,4 @@
-package definitions
+package errorcode
 
 import (
 	"net/http"

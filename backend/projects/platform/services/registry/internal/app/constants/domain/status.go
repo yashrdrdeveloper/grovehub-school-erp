@@ -1,4 +1,4 @@
-package status
+package domain
 
 type Status string
 

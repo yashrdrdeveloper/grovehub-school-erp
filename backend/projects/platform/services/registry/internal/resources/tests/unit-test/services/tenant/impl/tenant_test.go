@@ -8,9 +8,9 @@ import (
 
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/internal/app/constants/capability"
+	capability "grovehub/services/registry/internal/app/constants/authorization"
 	"grovehub/services/registry/internal/app/entity"
-	"grovehub/services/registry/internal/app/constants/status"
+	status "grovehub/services/registry/internal/app/constants/domain"
 	dto "grovehub/services/registry/internal/app/dto/tenant"
 	"grovehub/services/registry/internal/app/repository/constants"
 	"grovehub/services/registry/internal/app/services/tenant/impl"

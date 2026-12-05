@@ -3,7 +3,7 @@ package workload
 import (
 	"time"
 
-	"grovehub/services/registry/internal/app/constants/status"
+	status "grovehub/services/registry/internal/app/constants/domain"
 	"grovehub/services/registry/internal/app/entity"
 )
 

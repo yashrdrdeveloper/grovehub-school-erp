@@ -1,12 +1,12 @@
-package capability
+package authorization
 
 const (
-	ProjectRead   = "registry.project.read"
-	ProjectCreate = "registry.project.create"
-	ProjectStatus = "registry.project.status"
-	TenantRead    = "registry.tenant.read"
-	TenantCreate  = "registry.tenant.create"
-	TenantStatus  = "registry.tenant.status"
+	ProjectRead    = "registry.project.read"
+	ProjectCreate  = "registry.project.create"
+	ProjectStatus  = "registry.project.status"
+	TenantRead     = "registry.tenant.read"
+	TenantCreate   = "registry.tenant.create"
+	TenantStatus   = "registry.tenant.status"
 	WorkloadRead   = "registry.workload.read"
 	WorkloadCreate = "registry.workload.create"
 	WorkloadStatus = "registry.workload.status"

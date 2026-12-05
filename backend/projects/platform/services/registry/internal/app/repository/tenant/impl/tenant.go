@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	coredatabase "grovehub/libs/core/database"
-	"grovehub/services/registry/internal/app/constants/status"
+	status "grovehub/services/registry/internal/app/constants/domain"
 	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/constants"
 	"grovehub/services/registry/internal/app/repository/helpers"

@@ -7,8 +7,8 @@ import (
 	"grovehub/libs/core/utils"
 
 	definitions "grovehub/services/registry/internal/app/constants/error"
-	"grovehub/services/registry/internal/app/constants/status"
-	"grovehub/services/registry/internal/app/constants/validation"
+	status "grovehub/services/registry/internal/app/constants/domain"
+
 	dto "grovehub/services/registry/internal/app/dto/tenant"
 )
 
@@ -20,7 +20,7 @@ func Validate(projectID, tenantID string) error {
 }
 
 func ValidateCreate(projectID string, input dto.CreateInput) error {
-	reference, err := utils.NormalizeText(input.ExternalReference, validation.MaxReferenceBytes)
+	reference, err := utils.NormalizeText(input.ExternalReference, status.MaxReferenceBytes)
 	if utils.ValidateUUID(projectID) != nil || err != nil || reference == "" || reference != input.ExternalReference {
 		return coreerrors.NewError(definitions.Invalid)
 	}

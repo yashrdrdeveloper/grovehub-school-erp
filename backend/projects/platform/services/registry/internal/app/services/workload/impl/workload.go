@@ -6,9 +6,9 @@ import (
 
 	"grovehub/libs/core/id"
 	"grovehub/libs/core/utils"
-	"grovehub/services/registry/internal/app/constants/capability"
-	"grovehub/services/registry/internal/app/constants/status"
-	"grovehub/services/registry/internal/app/constants/validation"
+	capability "grovehub/services/registry/internal/app/constants/authorization"
+	status "grovehub/services/registry/internal/app/constants/domain"
+
 	dto "grovehub/services/registry/internal/app/dto/workload"
 	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/grant"
@@ -60,7 +60,7 @@ func (s *WorkloadService) Create(ctx context.Context, input dto.CreateInput) (en
 		Issuer: input.Issuer,
 		Subject: input.Subject,
 		Status: status.Disabled,
-		Version: validation.InitialVersion,
+		Version: status.InitialVersion,
 		CreatedAt: now,
 		UpdatedAt: now,
 	})

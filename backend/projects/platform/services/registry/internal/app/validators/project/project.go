@@ -8,8 +8,8 @@ import (
 	"grovehub/libs/core/utils"
 
 	definitions "grovehub/services/registry/internal/app/constants/error"
-	"grovehub/services/registry/internal/app/constants/status"
-	"grovehub/services/registry/internal/app/constants/validation"
+	status "grovehub/services/registry/internal/app/constants/domain"
+
 	dto "grovehub/services/registry/internal/app/dto/project"
 )
 
@@ -20,10 +20,10 @@ func Validate(projectID string) error {
 	return nil
 }
 
-var codePattern = regexp.MustCompile(validation.ProjectCodePattern)
+var codePattern = regexp.MustCompile(status.ProjectCodePattern)
 
 func ValidateCreate(input dto.CreateInput) error {
-	name, err := utils.NormalizeText(input.Name, validation.MaxNameBytes)
+	name, err := utils.NormalizeText(input.Name, status.MaxNameBytes)
 	if !codePattern.MatchString(input.Code) || err != nil || name == "" || name != input.Name {
 		return coreerrors.NewError(definitions.Invalid)
 	}

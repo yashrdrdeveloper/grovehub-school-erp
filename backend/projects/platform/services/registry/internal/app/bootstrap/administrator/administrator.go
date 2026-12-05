@@ -9,9 +9,9 @@ import (
 
 	"grovehub/libs/core/id"
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/internal/app/constants/capability"
-	"grovehub/services/registry/internal/app/constants/status"
-	"grovehub/services/registry/internal/app/constants/validation"
+	capability "grovehub/services/registry/internal/app/constants/authorization"
+	status "grovehub/services/registry/internal/app/constants/domain"
+
 	dto "grovehub/services/registry/internal/app/dto/workload"
 	"grovehub/services/registry/internal/app/entity"
 	validator "grovehub/services/registry/internal/app/validators/workload"
@@ -87,7 +87,7 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 			Issuer: input.Issuer,
 			Subject: input.Subject,
 			Status: status.Active,
-			Version: validation.InitialVersion,
+			Version: status.InitialVersion,
 			CreatedAt: createdAt,
 			UpdatedAt: createdAt,
 		}

@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/internal/app/constants/status"
+	status "grovehub/services/registry/internal/app/constants/domain"
 )
 
 type CreateInput struct {

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/core/request"
-	"grovehub/services/registry/internal/app/constants/status"
+	status "grovehub/services/registry/internal/app/constants/domain"
 	dto "grovehub/services/registry/internal/app/dto/workload"
 )
 
