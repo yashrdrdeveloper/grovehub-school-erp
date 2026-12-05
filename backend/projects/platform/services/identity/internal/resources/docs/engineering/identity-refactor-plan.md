@@ -222,3 +222,7 @@ Login and Refresh now have separate operation interfaces and impl packages. Thei
 ## Structural closure checkpoint
 
 Four final closure batches replace further discretionary structural iteration. See [inventory](identity-refactor-inventory.md) and [path reconciliation](identity-refactor-path-reconciliation.md) for exact snapshot dispositions and remaining verification limits. P10 remains separate; no coverage claim. Final CI is required before declaring the architecture gates green.
+
+## P10 execution checkpoint — baseline first
+
+Identity architecture passed on `131ce94f96f1f327825770698da30c8830d8b380` (run 47528734104); platform operator coverage passed at 259/259 statements (run 47528734155). This is not Identity-wide coverage. Structural scope remains closed. The separate testing workflow compiles maintained test fixtures without running database integration suites, runs existing unit tests with production-package coverage, and retains logs and profiles even on failure. Partial profiles are diagnostic only. P10 order: repair existing tests, establish measured unit coverage and close gaps, exercise disposable database and security/contract scenarios, and enforce the measured 100% target with explicit scope and evidence. Do not weaken assertions or introduce artificial exclusions.

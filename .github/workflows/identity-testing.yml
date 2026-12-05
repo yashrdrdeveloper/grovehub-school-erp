@@ -1,0 +1,73 @@
+name: Identity testing
+
+on:
+  push:
+    branches:
+      - refactor-identity
+    paths:
+      - 'backend/projects/platform/**'
+      - 'backend/libs/core/**'
+      - 'backend/libs/platform/**'
+      - 'scripts/backend/generate-annotations.sh'
+      - '.github/workflows/identity-testing.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GOWORK: 'off'
+  GOTOOLCHAIN: local
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.3'
+          cache-dependency-path: |
+            backend/projects/platform/go.sum
+            backend/libs/core/go.sum
+      - name: Generate annotated production and test source
+        run: bash scripts/backend/generate-annotations.sh
+      - name: Compile maintained Identity test suites
+        working-directory: backend/projects/platform
+        shell: bash
+        run: |
+          set -o pipefail
+          go test -overlay=.generated/overlay.json -run '^$' \
+            ./services/identity/internal/resources/tests/... \
+            2>&1 | tee "$RUNNER_TEMP/identity-test-compile.log"
+      - name: Measure existing unit coverage
+        if: ${{ !cancelled() }}
+        working-directory: backend/projects/platform
+        shell: bash
+        run: |
+          set -o pipefail
+          go test -overlay=.generated/overlay.json -count=1 -covermode=atomic \
+            -coverpkg=./services/identity,./services/identity/client/...,./services/identity/internal/app/... \
+            -coverprofile="$RUNNER_TEMP/identity-unit.cover" \
+            ./services/identity ./services/identity/client/... \
+            ./services/identity/internal/app/... \
+            ./services/identity/internal/resources/tests/unit-test/... \
+            2>&1 | tee "$RUNNER_TEMP/identity-unit-test.log"
+      - name: Report available measured coverage
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [[ -s "$RUNNER_TEMP/identity-unit.cover" ]]; then
+            go tool cover -func="$RUNNER_TEMP/identity-unit.cover" | tee "$RUNNER_TEMP/identity-unit-coverage.txt"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-test-baseline
+          path: |
+            ${{ runner.temp }}/identity-test-compile.log
+            ${{ runner.temp }}/identity-unit-test.log
+            ${{ runner.temp }}/identity-unit.cover
+            ${{ runner.temp }}/identity-unit-coverage.txt
+          if-no-files-found: warn
