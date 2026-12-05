@@ -5,6 +5,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/client/producer"
 	"grovehub/services/foundation/internal/app/constants/events"
+	eventhelpers "grovehub/services/foundation/internal/app/events/helpers"
 )
 
 func Policy() producer.Policy {
@@ -17,5 +18,5 @@ func validateActivity(data producer.Activity) bool {
 		data.AssetVersion >= 1 &&
 		utils.IsNotEmpty(data.ActorID) &&
 		utils.IsEqual(data.PersonID, data.AssetID) &&
-		events.ValidOperation(events.Operation(data.Operation))
+		eventhelpers.IsValidOperation(events.Operation(data.Operation))
 }

@@ -9,13 +9,3 @@ const (
 	Updated     Operation = "UPDATED"
 	Deactivated Operation = "DEACTIVATED"
 )
-
-// ValidOperation reports whether the lifecycle operation belongs to Foundation.
-func ValidOperation(operation Operation) bool {
-	switch operation {
-	case Created, Updated, Deactivated:
-		return true
-	default:
-		return false
-	}
-}
