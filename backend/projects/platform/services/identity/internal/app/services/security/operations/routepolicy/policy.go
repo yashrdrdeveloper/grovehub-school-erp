@@ -37,6 +37,12 @@ func NewWithExecution(authorizer authorization.Service, gate ExecutionGate, chec
 }
 
 func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
+	if utils.IsNull(ctx) {
+		return principal.ErrAuthenticationRequired
+	}
+	if utils.IsNull(policy) {
+		return authorization.ErrUnavailable
+	}
 	rule, known := Lookup(pattern)
 	if !known {
 		return authorization.ErrForbidden
@@ -49,7 +55,7 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 	// All other protected operations, including in-process account clients and
 	// Audit authorization, must use the original session generation.
 	switch pattern {
-	case "POST /identity/protected/auth/logout", "POST /identity/protected/auth/logout-all", "DELETE /identity/protected/auth/sessions/{sessionId}":
+	case AuthLogout, AuthLogoutAll, AuthRevokeSession:
 		return nil
 	}
 	ctx = platformsession.WithTenantCheck(ctx, policy.tenantCheck)
@@ -67,7 +73,7 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 			return authorization.ErrForbidden
 		}
 		switch pattern {
-		case "POST /identity/protected/approvals/{requestId}/execute":
+		case ApprovalExecute:
 			return policy.execution.Require(ctx)
 		case AccountCreate, AccountResend, AccountUpdate:
 			if err := policy.execution.Require(ctx); err != nil {
@@ -81,7 +87,7 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 		// The owning approval service enforces live request-specific authority.
 		return nil
 	}
-	if policy.authorizer == nil {
+	if utils.IsNull(policy.authorizer) {
 		return authorization.ErrUnavailable
 	}
 	return policy.authorizer.Require(ctx, rule.Permission)
