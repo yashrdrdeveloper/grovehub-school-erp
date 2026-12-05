@@ -52,3 +52,17 @@ func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, reque
 	}
 	return nil
 }
+
+// verifyDelegation checks the resulting effective permissions before commit.
+func (r *provisioner) verifyDelegation(ctx context.Context, request projectcatalog.ProvisionRequest, codes []permission.Code) error {
+	after, err := r.authorization.LoadSnapshot(ctx, request.TenantID, request.AccountID)
+	if err != nil {
+		return err
+	}
+	for _, code := range append(permission.AdministratorRecoveryCapabilities(), codes...) {
+		if !evaluate.AllowedFor(request.AccountID, request.TenantID, code, after) {
+			return scope.ErrDenied
+		}
+	}
+	return nil
+}
