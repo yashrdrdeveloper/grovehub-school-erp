@@ -1,7 +1,6 @@
 package helpers
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/google/uuid"
@@ -10,15 +9,14 @@ import (
 	coreutils "grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/searchfield"
 	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/validators/account/constants"
 	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 )
-
-var errInvalidSearch = errors.New("invalid account search")
 
 func normalizeUUID(_ coresearch.Operator, value string) (string, error) {
 	parsed, err := uuid.Parse(value)
 	if err != nil {
-		return "", errInvalidSearch
+		return "", constants.ErrInvalidSearch
 	}
 	return parsed.String(), nil
 }
@@ -26,7 +24,7 @@ func normalizeUUID(_ coresearch.Operator, value string) (string, error) {
 func normalizeText(_ coresearch.Operator, value string) (string, error) {
 	value = strings.ToLower(strings.TrimSpace(value))
 	if coreutils.IsEmpty(value) {
-		return "", errInvalidSearch
+		return "", constants.ErrInvalidSearch
 	}
 	return value, nil
 }
@@ -37,14 +35,14 @@ func normalizeStatus(_ coresearch.Operator, value string) (string, error) {
 	case entity.Active, entity.PendingSetup, entity.Suspended, entity.Deactivated:
 		return string(status), nil
 	default:
-		return "", errInvalidSearch
+		return "", constants.ErrInvalidSearch
 	}
 }
 
 func normalizeTime(_ coresearch.Operator, value string) (string, error) {
 	normalized, err := coreutils.NormalizeRFC3339UTC(value)
 	if err != nil {
-		return "", errInvalidSearch
+		return "", constants.ErrInvalidSearch
 	}
 	return normalized, nil
 }
@@ -82,18 +80,18 @@ func filterFields() map[string]coresearch.FieldSpec {
 func normalizeRoleID(_ coresearch.Operator, value string) (string, error) {
 	id, err := uuid.Parse(value)
 	if err != nil || coreutils.IsEqual(id, uuid.Nil) {
-		return "", errInvalidSearch
+		return "", constants.ErrInvalidSearch
 	}
 	return id.String(), nil
 }
 
 // NormalizeSearch validates all public search keys, values, sorts and cursors.
 func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], error) {
-	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, validationlimits.MaxSearchTextLength, validationlimits.MaxSearchTerms, errInvalidSearch)
+	terms, err := coresearch.NormalizeSearchTerms(request.SearchText, validationlimits.MaxSearchTextLength, validationlimits.MaxSearchTerms, constants.ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	page, rows, offset, err := coresearch.ResolvePage(request.PageInfo, errInvalidSearch)
+	page, rows, offset, err := coresearch.ResolvePage(request.PageInfo, constants.ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
@@ -101,22 +99,22 @@ func NormalizeSearch(request coresearch.Request) (coresearch.Query[string], erro
 	ordered, err := coresearch.NormalizeSorts(request.Sort, coresearch.QuerySort{
 		Field:     searchfield.CreatedAt,
 		Direction: coresearch.DirectionDescending,
-	}, sorts, validationlimits.MaxSortFields, errInvalidSearch)
+	}, sorts, validationlimits.MaxSortFields, constants.ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	filters, err := coresearch.NormalizeFilters(request.Filters, filterFields(), validationlimits.MaxFilters, validationlimits.MaxFilterValues, errInvalidSearch)
+	filters, err := coresearch.NormalizeFilters(request.Filters, filterFields(), validationlimits.MaxFilters, validationlimits.MaxFilterValues, constants.ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	cursor, err := coresearch.NormalizeMultiCursor(request.PageInfo.Cursor, ordered, sorts, coresearch.ValidateUUIDv7Cursor, errInvalidSearch)
+	cursor, err := coresearch.NormalizeMultiCursor(request.PageInfo.Cursor, ordered, sorts, coresearch.ValidateUUIDv7Cursor, constants.ErrInvalidSearch)
 	if err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	if err := coresearch.ValidatePageCursor(request.PageInfo, page, rows, errInvalidSearch); err != nil {
+	if err := coresearch.ValidatePageCursor(request.PageInfo, page, rows, constants.ErrInvalidSearch); err != nil {
 		return coresearch.Query[string]{}, err
 	}
-	if request.PageInfo.PageNumber == 0 {
+	if coreutils.IsEqual(request.PageInfo.PageNumber, 0) {
 		page = 0
 	}
 	return coresearch.Query[string]{
