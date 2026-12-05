@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"grovehub/services/identity/internal/app/constants/approval"
+	"grovehub/services/identity/internal/app/constants/lifecycle"
 	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
@@ -46,18 +47,18 @@ func LifecyclePermission(kind approval.RequestType, action string) (permission.C
 	switch kind {
 	case approval.AccountLifecycleChange:
 		switch action {
-		case "suspend":
+		case lifecycle.Suspend:
 			return permission.AccountSuspend, true
-		case "activate":
+		case lifecycle.Activate:
 			return permission.AccountActivate, true
-		case "deactivate":
+		case lifecycle.Deactivate:
 			return permission.AccountDeactivate, true
 		}
 	case approval.RoleLifecycleChange:
 		switch action {
-		case "activate":
+		case lifecycle.Activate:
 			return permission.RoleUpdate, true
-		case "deactivate":
+		case lifecycle.Deactivate:
 			return permission.RoleDeactivate, true
 		}
 	}
