@@ -8,7 +8,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/constants"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/helpers"
-	approvalhelpers "grovehub/services/identity/internal/app/services/approval/helpers"
+	policyvalidation "grovehub/services/identity/internal/app/validators/approval"
 )
 
 func requireRevision(db *gorm.DB, tenantID string, revision approvalpolicy.Activated) error {
@@ -24,7 +24,7 @@ func requireRevision(db *gorm.DB, tenantID string, revision approvalpolicy.Activ
 	if err := db.Raw(constants.ActiveSteps, tenantID, active.PolicyID).Scan(&policy.Steps).Error; err != nil {
 		return err
 	}
-	if err := approvalhelpers.ValidatePolicy(policy); err != nil {
+	if err := policyvalidation.ValidatePolicy(policy); err != nil {
 		return approvalpolicy.ErrNotReady
 	}
 	for _, step := range policy.Steps {
