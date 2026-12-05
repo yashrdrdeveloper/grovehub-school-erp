@@ -2,13 +2,13 @@ package impl
 
 import (
 	"context"
-	"errors"
 	"strings"
 
 	headercontext "grovehub/libs/core/headercontext"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	foundation "grovehub/services/foundation/client/person"
+	"grovehub/services/identity/internal/app/services/registration/operations/register"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/flows"
 )
 
@@ -32,9 +32,9 @@ func resolvePerson(ctx context.Context, client foundation.Client, flow *flows.Re
 		return err
 	}
 	if len(result.Items) > 1 {
-		return errors.New("ambiguous person")
+		return register.ErrAmbiguousPerson
 	}
-	if len(result.Items) == 1 {
+	if utils.IsEqual(len(result.Items), 1) {
 		found := false
 		for _, email := range result.Items[0].Contacts.Emails {
 			if strings.EqualFold(email.Value, request.Email) {
@@ -43,7 +43,7 @@ func resolvePerson(ctx context.Context, client foundation.Client, flow *flows.Re
 			}
 		}
 		if !found {
-			return errors.New("Foundation contact mismatch")
+			return register.ErrContactMismatch
 		}
 		flow.Person = result.Items[0]
 		return nil
