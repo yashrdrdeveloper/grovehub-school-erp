@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	coredb "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
 	repo "grovehub/services/identity/internal/app/repository/projectcatalog"
@@ -38,7 +39,7 @@ func (r *repository) Register(ctx context.Context, request projectcatalog.Reques
 	if err != nil {
 		return projectcatalog.Result{}, err
 	}
-	if r.db == nil {
+	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return projectcatalog.Result{}, coredb.ErrMissingDatabase
 	}
 	var result projectcatalog.Result
