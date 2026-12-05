@@ -1,4 +1,4 @@
-package constants
+package invitation
 
 const (
 	SetupTitle       = "Welcome to GrooveHub"
