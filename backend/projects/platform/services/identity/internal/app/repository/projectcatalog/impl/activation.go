@@ -9,7 +9,7 @@ import (
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
-	"grovehub/services/identity/internal/app/services/projectcatalog/operations/prepare"
+	prepare "grovehub/services/identity/internal/app/validators/projectcatalog"
 )
 
 // Activate never assigns a role or enables a tenant entitlement.
