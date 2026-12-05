@@ -21,6 +21,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 	credential "grovehub/services/identity/internal/app/services/credential"
 	principal "grovehub/services/identity/internal/app/services/security/principal"
+	accountvalidation "grovehub/services/identity/internal/app/validators/account/constants"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
 
@@ -56,6 +57,12 @@ func Map(err error) error {
 	case errors.Is(err, rolerepo.ErrConflict), errors.Is(err, rolerepo.ErrVersionConflict), errors.Is(err, approvalrepo.ErrConflict), errors.Is(err, accountrole.ErrVersionConflict), errors.Is(err, accountrole.ErrIneligible):
 		return coreerrors.NewError(definitions.RBACConflict)
 	case errors.Is(err, rolerepo.ErrInvalidDraft), errors.Is(err, rolevalidator.ErrInvalidDraft), errors.Is(err, rolevalidator.ErrInvalidID), errors.Is(err, rolevalidator.ErrInvalidVersion), errors.Is(err, rolevalidator.ErrInvalidSearch), errors.Is(err, approvalrepo.ErrInvalid), errors.Is(err, accountrole.ErrInvalidAssignment), errors.Is(err, delegation.ErrInvalidSet):
+		return coreerrors.NewError(definitions.InvalidRequest)
+	case errors.Is(err, accountvalidation.ErrInvalidUsername):
+		return coreerrors.NewErrorWithMetadata(definitions.InvalidRequest, map[string]any{"field": "username"})
+	case errors.Is(err, accountvalidation.ErrDuplicateSecondaryRole):
+		return coreerrors.NewError(definitions.InvalidToken)
+	case errors.Is(err, accountvalidation.ErrInvalidEmail), errors.Is(err, accountvalidation.ErrInvalidPhone), errors.Is(err, accountvalidation.ErrInvalidRegistration), errors.Is(err, accountvalidation.ErrInvalidSearch), errors.Is(err, accountvalidation.ErrInvalidPrimaryRole), errors.Is(err, accountvalidation.ErrInvalidSecondaryRoles), errors.Is(err, rolerepo.ErrScopeRequired), errors.Is(err, accountrole.ErrScopeRequired):
 		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, accountrepo.ErrNotFound):
 		return coreerrors.NewError(definitions.NotFound)
