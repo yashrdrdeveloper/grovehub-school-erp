@@ -9,6 +9,7 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/preview"
+	"grovehub/services/identity/internal/app/services/accountrole/operations/preview/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	validator "grovehub/services/identity/internal/app/validators/accountrole"
@@ -59,9 +60,9 @@ func (service *Operation) Execute(ctx context.Context, accountID string, request
 	if utils.IsNotEqual(current.Version, request.Version) {
 		return dto.Preview{}, repo.ErrVersionConflict
 	}
-	candidates, err := service.repository.Candidates(ctx, actor.TenantID, preview.RoleIDs(current, request))
+	candidates, err := service.repository.Candidates(ctx, actor.TenantID, helpers.RoleIDs(current, request))
 	if err != nil {
 		return dto.Preview{}, err
 	}
-	return preview.Evaluate(current, request, candidates, effective)
+	return helpers.Evaluate(current, request, candidates, effective)
 }
