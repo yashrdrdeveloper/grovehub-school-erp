@@ -33,3 +33,11 @@ func ParamsBodyConfig[Q, R any](service func(context.Context, Q) (corepipeline.R
 	config.InvalidParams = definitions.InvalidRequest
 	return config
 }
+
+// EmptyConfig configures an endpoint without request parameters or body.
+func EmptyConfig[Q, R any](service func(context.Context, Q) (corepipeline.Result[R], error)) corepipeline.StructConfig[Q, R] {
+	return corepipeline.StructConfig[Q, R]{
+		Fallback: definitions.Internal,
+		Service:  service,
+	}
+}
