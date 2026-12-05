@@ -15,12 +15,13 @@ import (
 type Operation struct {
 	repository repo.Repository
 	authorizer authorization.Service
+	validator  validator.Validator
 }
 
 var _ get.Operation = (*Operation)(nil)
 
-func New(repository repo.Repository, authorizer authorization.Service) get.Operation {
-	return &Operation{repository: repository, authorizer: authorizer}
+func New(repository repo.Repository, authorizer authorization.Service, validation validator.Validator) get.Operation {
+	return &Operation{repository: repository, authorizer: authorizer, validator: validation}
 }
 
 func (service *Operation) Execute(ctx context.Context, accountID string) (repo.Assignment, error) {
@@ -31,13 +32,13 @@ func (service *Operation) Execute(ctx context.Context, accountID string) (repo.A
 	if err != nil {
 		return repo.Assignment{}, err
 	}
-	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) {
+	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) || utils.IsNull(service.validator) {
 		return repo.Assignment{}, authorization.ErrUnavailable
 	}
 	if err := service.authorizer.Require(ctx, permission.AccountRoleView); err != nil {
 		return repo.Assignment{}, err
 	}
-	id, err := validator.NormalizeID(accountID)
+	id, err := service.validator.NormalizeID(accountID)
 	if err != nil {
 		return repo.Assignment{}, err
 	}
