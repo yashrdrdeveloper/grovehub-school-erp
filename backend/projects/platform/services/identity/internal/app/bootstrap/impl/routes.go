@@ -22,7 +22,7 @@ import (
 	accountrolemapper "grovehub/services/identity/internal/app/mappers/accountrole/impl"
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	"grovehub/services/identity/internal/app/routes"
-	"grovehub/services/identity/internal/app/services/account/operations/personprofile"
+	profileimpl "grovehub/services/identity/internal/app/services/account/operations/personprofile/impl"
 	cookieimpl "grovehub/services/identity/internal/app/transport/cookies/impl"
 )
 
@@ -44,7 +44,7 @@ func (b *builder) newControllers(services serviceGraph) controllerGraph {
 		publicAuth:            authpublicimpl.New(services.auth, manager),
 		protectedAuth:         authprotectedimpl.New(services.auth, manager),
 		publicActivation:      activationpublicimpl.New(services.account, manager),
-		protectedAccount:      accountprotectedimpl.New(services.account, services.catalog, personprofile.New(services.account, b.foundation, services.policy)),
+		protectedAccount:      accountprotectedimpl.New(services.account, services.catalog, profileimpl.New(services.account, b.foundation, services.policy)),
 		roleController:        roleprotectedimpl.New(services.roles),
 		accountroleController: accountroleprotectedimpl.New(services.accountRoles, accountrolemapper.New()),
 		approvalController:    approvalprotectedimpl.New(services.approvalReads, services.approvalMutations, services.approvalExecutor, approvalmapper.New()),
