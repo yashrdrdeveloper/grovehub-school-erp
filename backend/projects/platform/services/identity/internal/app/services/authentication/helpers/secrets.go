@@ -5,13 +5,15 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"errors"
+
+	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
+	auth "grovehub/services/identity/internal/app/services/authentication"
 )
 
 func NewSecret(size int) (string, error) {
 	if size <= 0 || size > authconstants.MaxSecretBytes {
-		return "", errors.New("invalid secret size")
+		return "", auth.ErrInvalidSecretSize
 	}
 	raw := make([]byte, size)
 	if _, err := rand.Read(raw); err != nil {
@@ -22,8 +24,8 @@ func NewSecret(size int) (string, error) {
 
 func Digest(secret string, expectedBytes int) (string, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(secret)
-	if err != nil || len(raw) != expectedBytes {
-		return "", errors.New("invalid credential")
+	if err != nil || utils.IsNotEqual(len(raw), expectedBytes) {
+		return "", auth.ErrInvalidCredentialEncoding
 	}
 	digest := sha256.Sum256(raw)
 	return hex.EncodeToString(digest[:]), nil
