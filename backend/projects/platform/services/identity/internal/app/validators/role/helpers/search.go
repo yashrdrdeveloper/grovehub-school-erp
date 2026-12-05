@@ -9,8 +9,10 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	coreutils "grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/persona"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -41,8 +43,8 @@ func normalizeStatus(_ coresearch.Operator, value string) (string, error) {
 }
 
 func normalizePersona(_ coresearch.Operator, value string) (string, error) {
-	code := persona.Code(strings.TrimSpace(value))
-	if !persona.Known(code) {
+	code := authconstants.PersonaCode(strings.TrimSpace(value))
+	if !authhelpers.IsKnownPersona(code) {
 		return "", ErrInvalidSearch
 	}
 	return string(code), nil

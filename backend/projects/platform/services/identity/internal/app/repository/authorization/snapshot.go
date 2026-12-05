@@ -1,8 +1,8 @@
 package authorization
 
 import (
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -10,13 +10,13 @@ type RoleGrant struct {
 	RoleID      string
 	TenantID    string
 	Active      bool
-	Permissions []permission.Code
+	Permissions []authconstants.PermissionCode
 }
 
 type PermissionState struct {
 	ProjectID string
 	Active    bool
-	Feature   feature.Code
+	Feature   authconstants.FeatureCode
 }
 
 type FeatureState struct {
@@ -32,6 +32,6 @@ type Snapshot struct {
 	TenantID    string
 	Status      entity.AccountStatus
 	Roles       []RoleGrant
-	Permissions map[permission.Code]PermissionState
-	Features    map[feature.Code]FeatureState
+	Permissions map[authconstants.PermissionCode]PermissionState
+	Features    map[authconstants.FeatureCode]FeatureState
 }

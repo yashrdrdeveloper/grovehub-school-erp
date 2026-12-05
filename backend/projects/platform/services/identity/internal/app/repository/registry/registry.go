@@ -4,8 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 var (
@@ -16,8 +15,8 @@ var (
 // Batch contains validated, code-owned definitions. No lifecycle or grant state
 // is supplied by the caller.
 type Batch struct {
-	Features    []feature.Definition
-	Permissions []permission.Definition
+	Features    []authconstants.FeatureDefinition
+	Permissions []authconstants.PermissionDefinition
 }
 
 type Result struct {

@@ -23,7 +23,7 @@ import (
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	"grovehub/services/identity/internal/app/config"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	assignmentdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
@@ -249,10 +249,10 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	// Provision resend capability only in this disposable fixture.
 	actor, err := principal.RequireTenant(requesterCtx)
 	Expect(err).NotTo(HaveOccurred())
-	_, err = registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []permission.Code{permission.AccountResendInvitation}})
+	_, err = registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountResendInvitation}})
 	Expect(err).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", permission.AccountResendInvitation).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ar.tenant_id, ar.role_id, p.permission_id FROM identity.account_roles ar CROSS JOIN identity.permissions p WHERE ar.tenant_id = ? AND ar.account_id = ? AND ar.assignment_type = 'PRIMARY' AND p.code = ? ON CONFLICT DO NOTHING", tenant, actor.AccountID, permission.AccountResendInvitation).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", authconstants.AccountResendInvitation).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ar.tenant_id, ar.role_id, p.permission_id FROM identity.account_roles ar CROSS JOIN identity.permissions p WHERE ar.tenant_id = ? AND ar.account_id = ? AND ar.assignment_type = 'PRIMARY' AND p.code = ? ON CONFLICT DO NOTHING", tenant, actor.AccountID, authconstants.AccountResendInvitation).Error).NotTo(HaveOccurred())
 	Expect(resend.Execute(requesterCtx, accountID)).To(MatchError(accountrepo.ErrConflict))
 	Expect(db.Exec("UPDATE identity.invitations SET created_at = ? WHERE id = ?", time.Now().UTC().Add(-time.Minute), mail.ID).Error).NotTo(HaveOccurred())
 
@@ -362,10 +362,10 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 
 	// Ineligible grants must block activation even after invitation approval.
-	Expect(db.Exec("UPDATE identity.permissions SET active = false WHERE code = ?", permission.AccountRoleAssign).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.permissions SET active = false WHERE code = ?", authconstants.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	_, err = setup.Execute(ctx, grant.Secret, accountdto.Setup{Password: "Test-setup-password-123"})
 	Expect(err).To(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", permission.AccountRoleAssign).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", authconstants.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	Expect(db.Raw("SELECT count(*) FROM identity.password_credentials WHERE account_id = ?", accountID).Scan(&count).Error).NotTo(HaveOccurred())
 	Expect(count).To(BeZero())
 	activated, err := onboarding.Setup(ctx, grant.Secret, accountdto.Setup{Password: "Test-setup-password-123"})

@@ -1,8 +1,8 @@
 package helpers
 
-import "grovehub/services/identity/internal/app/constants/persona"
+import authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
 // CopyPersonas preserves a non-nil empty response and isolates the source slice.
-func CopyPersonas(values []persona.Code) []persona.Code {
-	return append([]persona.Code{}, values...)
+func CopyPersonas(values []authconstants.PersonaCode) []authconstants.PersonaCode {
+	return append([]authconstants.PersonaCode{}, values...)
 }

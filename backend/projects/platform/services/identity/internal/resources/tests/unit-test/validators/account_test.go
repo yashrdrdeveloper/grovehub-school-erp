@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	searchconfig "grovehub/services/identity/internal/app/repository/account/helpers/search"

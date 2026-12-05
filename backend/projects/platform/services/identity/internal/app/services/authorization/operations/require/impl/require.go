@@ -4,7 +4,8 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
 	"grovehub/services/identity/internal/app/services/authorization/operations/require"
@@ -22,7 +23,7 @@ func New(loader snapshot.Loader) require.Operation {
 	return &Operation{loader: loader}
 }
 
-func (operation *Operation) Execute(ctx context.Context, requested permission.Code) error {
+func (operation *Operation) Execute(ctx context.Context, requested authconstants.PermissionCode) error {
 	if utils.IsNull(ctx) {
 		return principal.ErrAuthenticationRequired
 	}
@@ -30,7 +31,7 @@ func (operation *Operation) Execute(ctx context.Context, requested permission.Co
 	if _, err := principal.RequireTenant(ctx); err != nil {
 		return err
 	}
-	if !permission.IsDelegationCandidate(requested) {
+	if !authhelpers.IsDelegationCandidate(requested) {
 		return authorization.ErrForbidden
 	}
 	if utils.IsNull(operation) || utils.IsNull(operation.loader) {

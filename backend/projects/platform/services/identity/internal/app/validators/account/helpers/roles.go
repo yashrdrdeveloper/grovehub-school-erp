@@ -4,25 +4,26 @@ import (
 	"slices"
 	"strings"
 
-	"grovehub/services/identity/internal/app/constants/persona"
-	roles "grovehub/services/identity/internal/app/constants/role"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/validators/account/constants"
 )
 
 func NormalizeRoleAssignment(input accountdto.RoleAssignment) (accountdto.RoleAssignment, error) {
 	primary := strings.TrimSpace(input.PrimaryRoleID)
-	if !roles.IsAssignable(primary) {
+	if !authhelpers.IsAssignable(primary) {
 		return accountdto.RoleAssignment{}, constants.ErrInvalidPrimaryRole
 	}
-	if len(input.SecondaryRoleIDs) >= persona.MaxPerRole {
+	if len(input.SecondaryRoleIDs) >= authconstants.MaxPersonasPerRole {
 		return accountdto.RoleAssignment{}, constants.ErrInvalidSecondaryRoles
 	}
 	seen := map[string]bool{primary: true}
 	secondary := make([]string, 0, len(input.SecondaryRoleIDs))
 	for _, value := range input.SecondaryRoleIDs {
 		id := strings.TrimSpace(value)
-		if !roles.IsAssignable(id) || seen[id] {
+		if !authhelpers.IsAssignable(id) || seen[id] {
 			return accountdto.RoleAssignment{}, constants.ErrDuplicateSecondaryRole
 		}
 		seen[id] = true

@@ -7,7 +7,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
@@ -25,7 +25,7 @@ var _ = Describe("NormalizeLifecycle", func() {
 		request := dto.CreateLifecycle{Type: kind.AccountLifecycleChange, Intent: dto.LifecycleIntent{TargetID: target, Version: 1, Action: "suspend"}, Reason: " Review ", IdempotencyKey: "key"}
 		normalized, code, payload, digest, err := helpers.NormalizeLifecycle(request)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(code).To(Equal(permission.AccountSuspend))
+		Expect(code).To(Equal(authconstants.AccountSuspend))
 		Expect(normalized.Reason).To(Equal("Review"))
 		Expect(payload).To(MatchJSON(`{"targetId":"11111111-1111-4111-8111-111111111111","version":1,"action":"suspend"}`))
 		_, _, _, again, err := helpers.NormalizeLifecycle(normalized)
@@ -49,12 +49,12 @@ var _ = Describe("NormalizeLifecycle", func() {
 
 var _ = Describe("ValidatePolicy", func() {
 	It("requires contiguous school-delegable steps", func() {
-		policy := repo.Policy{PolicyID: target, Steps: []repo.Step{{Number: 1, Permission: permission.RoleDeactivate}}}
+		policy := repo.Policy{PolicyID: target, Steps: []repo.Step{{Number: 1, Permission: authconstants.RoleDeactivate}}}
 		Expect(helpers.ValidatePolicy(policy)).To(Succeed())
 		policy.Steps[0].Number = 2
 		Expect(helpers.ValidatePolicy(policy)).To(MatchError(repo.ErrPolicy))
 		policy.Steps[0].Number = 1
-		policy.Steps[0].Permission = permission.FeatureManage
+		policy.Steps[0].Permission = authconstants.FeatureManage
 		Expect(helpers.ValidatePolicy(policy)).To(MatchError(repo.ErrPolicy))
 	})
 })

@@ -6,8 +6,9 @@ import (
 	"time"
 
 	"grovehub/libs/core/utils"
-	constants "grovehub/services/identity/internal/app/constants/invitation"
-	"grovehub/services/identity/internal/app/constants/permission"
+	constants "grovehub/services/identity/internal/app/constants/authentication"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -51,7 +52,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string) erro
 		if err != nil {
 			return err
 		}
-		if !slices.Contains(effective, permission.AccountResendInvitation) {
+		if !slices.Contains(effective, authconstants.AccountResendInvitation) {
 			return authorization.ErrForbidden
 		}
 		if err := operation.readiness.Require(tx, actor.TenantID); err != nil {

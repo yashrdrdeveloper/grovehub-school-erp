@@ -1,13 +1,13 @@
 package helpers
 
 import (
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	repo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
 // Draft builds persistence metadata using the verified actor, never request scope.
-func Draft(actor principal.Principal, name string, description string, personas []persona.Code) repo.Draft {
+func Draft(actor principal.Principal, name string, description string, personas []authconstants.PersonaCode) repo.Draft {
 	return repo.Draft{
 		TenantID:    actor.TenantID,
 		ActorID:     actor.AccountID,

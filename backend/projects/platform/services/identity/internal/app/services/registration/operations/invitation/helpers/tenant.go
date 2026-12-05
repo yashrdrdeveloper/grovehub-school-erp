@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"grovehub/libs/platform/session"
-	constants "grovehub/services/identity/internal/app/constants/invitation"
+	constants "grovehub/services/identity/internal/app/constants/authentication"
 )
 
 // TenantDeliveryDecision evaluates delivery eligibility. An unavailable registry cannot establish permanent ineligibility. Retain

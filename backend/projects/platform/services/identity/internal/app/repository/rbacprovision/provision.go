@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 var ErrInvalid = errors.New("invalid initial tenant RBAC manifest")
@@ -18,7 +18,7 @@ type Administrator struct {
 type Manifest struct {
 	TenantID       string            `json:"tenantId"`
 	Administrators []Administrator   `json:"administrators"`
-	Permissions    []permission.Code `json:"permissions"`
+	Permissions    []authconstants.PermissionCode `json:"permissions"`
 }
 
 type Result struct {

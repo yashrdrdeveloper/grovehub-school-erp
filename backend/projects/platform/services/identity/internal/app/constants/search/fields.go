@@ -1,4 +1,4 @@
-package searchfield
+package search
 
 // Shared wire keys; each resource retains its own field/operator allowlist.
 const (

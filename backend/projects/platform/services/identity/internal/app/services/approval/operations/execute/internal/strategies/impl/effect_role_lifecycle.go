@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/lifecycle"
+	lifecycle "grovehub/services/identity/internal/app/constants/domain"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"

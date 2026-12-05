@@ -1,21 +1,20 @@
 package capability
 
 import (
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 type Discovery struct {
-	Permissions                       []permission.Code `json:"permissions"`
+	Permissions                       []authconstants.PermissionCode `json:"permissions"`
 	Actions                           map[string]bool   `json:"actions"`
 	ExecutionConfigured               bool              `json:"executionConfigured"`
 	ExecutionRequiresReauthentication bool              `json:"executionRequiresReauthentication"`
 }
 
 type Permission struct {
-	Code        permission.Code `json:"code"`
+	Code        authconstants.PermissionCode `json:"code"`
 	Name        string          `json:"name"`
-	Feature     feature.Code    `json:"feature"`
+	Feature     authconstants.FeatureCode    `json:"feature"`
 	CanDelegate bool            `json:"canDelegate"`
 }
 

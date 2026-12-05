@@ -6,8 +6,8 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	repo "grovehub/services/identity/internal/app/repository/capability"
 	"grovehub/services/identity/internal/app/services/capability/helpers"
 )
@@ -19,7 +19,7 @@ func TestCapabilityHelpers(t *testing.T) {
 
 var _ = Describe("Actions", func() {
 	It("does not advertise blocked or absent routes even for an actor holding their permissions", func() {
-		actions := helpers.Actions([]permission.Code{permission.AccountCreate, permission.RoleCreate, permission.RolePermissionManage})
+		actions := helpers.Actions([]authconstants.PermissionCode{authconstants.AccountCreate, authconstants.RoleCreate, authconstants.RolePermissionManage})
 		Expect(actions["accountCreate"]).To(BeFalse())
 		Expect(actions["roleCreate"]).To(BeTrue())
 		Expect(actions["roleUpdate"]).To(BeFalse())
@@ -31,16 +31,16 @@ var _ = Describe("Actions", func() {
 var _ = Describe("Catalog", func() {
 	It("excludes reserved, unknown and wrongly bound permissions and only marks held grants delegable", func() {
 		rows := []repo.Entry{
-			{Code: permission.RoleView, Feature: feature.RoleManagement},
-			{Code: permission.RoleCreate, Feature: feature.RoleManagement},
-			{Code: permission.RoleUpdate, Feature: feature.AccountManagement},
-			{Code: permission.FeatureManage},
+			{Code: authconstants.RoleView, Feature: authconstants.RoleManagement},
+			{Code: authconstants.RoleCreate, Feature: authconstants.RoleManagement},
+			{Code: authconstants.RoleUpdate, Feature: authconstants.AccountManagement},
+			{Code: authconstants.FeatureManage},
 			{Code: "UNKNOWN"},
 		}
-		result := helpers.Catalog(rows, []permission.Code{permission.RoleView, permission.RolePermissionManage})
+		result := helpers.Catalog(rows, []authconstants.PermissionCode{authconstants.RoleView, authconstants.RolePermissionManage})
 		Expect(result.Permissions).To(HaveLen(2))
 		Expect(result.Permissions[0].CanDelegate).To(BeTrue())
 		Expect(result.Permissions[1].CanDelegate).To(BeFalse())
-		Expect(helpers.Catalog(rows, []permission.Code{permission.RoleView}).Permissions[0].CanDelegate).To(BeFalse())
+		Expect(helpers.Catalog(rows, []authconstants.PermissionCode{authconstants.RoleView}).Permissions[0].CanDelegate).To(BeFalse())
 	})
 })

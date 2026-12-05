@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -29,7 +29,7 @@ func (service *Operation) Permissions(ctx context.Context, roleID string) (roled
 	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.validator) {
 		return roledto.PermissionSet{}, authorization.ErrUnavailable
 	}
-	actor, err := helpers.Authorize(ctx, service.authorizer, permission.RolePermissionView)
+	actor, err := helpers.Authorize(ctx, service.authorizer, authconstants.RolePermissionView)
 	if err != nil {
 		return roledto.PermissionSet{}, err
 	}
@@ -41,5 +41,5 @@ func (service *Operation) Permissions(ctx context.Context, roleID string) (roled
 	if err != nil {
 		return roledto.PermissionSet{}, err
 	}
-	return roledto.PermissionSet{RoleID: set.RoleID, Version: set.Version, Codes: append([]permission.Code{}, set.Codes...)}, nil
+	return roledto.PermissionSet{RoleID: set.RoleID, Version: set.Version, Codes: append([]authconstants.PermissionCode{}, set.Codes...)}, nil
 }

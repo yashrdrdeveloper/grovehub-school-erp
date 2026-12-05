@@ -9,8 +9,8 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	"grovehub/services/identity/internal/app/repository/authority"
@@ -22,7 +22,7 @@ func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, a
 	readiness := policyimpl.NewReadiness(db, authorityimpl.New(db), rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
 	Expect(readiness.Require(ctx, tenant)).To(MatchError(approvalpolicy.ErrNotReady))
 	provisioner := policyimpl.New(db, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
-	steps := []approvalpolicy.Step{{Permission: permission.AccountRoleAssign}}
+	steps := []approvalpolicy.Step{{Permission: authconstants.AccountRoleAssign}}
 	manifest := approvalpolicy.Manifest{TenantID: tenant, AuthorID: author, Policies: []approvalpolicy.Revision{
 		{Type: kind.AccountLifecycleChange, ExpectedVersion: 0, Steps: steps},
 		{Type: kind.RoleLifecycleChange, ExpectedVersion: 1, Steps: steps},
@@ -30,7 +30,7 @@ func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, a
 		{Type: kind.RoleAssignmentChange, ExpectedVersion: 2, Steps: steps},
 	}}
 	// Only one account carries this permission in the requester role.
-	manifest.Policies[3].Steps = []approvalpolicy.Step{{Permission: permission.RolePermissionManage}}
+	manifest.Policies[3].Steps = []approvalpolicy.Step{{Permission: authconstants.RolePermissionManage}}
 	_, err := provisioner.Apply(ctx, manifest, author, strings.Repeat("e", 64))
 	Expect(err).To(MatchError(approvalpolicy.ErrReviewers))
 	var count int64
@@ -72,9 +72,9 @@ func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, a
 		"UPDATE identity.permissions SET active = false WHERE code = ?",
 		"UPDATE identity.tenant_features SET enabled = false WHERE tenant_id = ? AND feature_id = (SELECT feature_id FROM identity.features WHERE code = 'IDENTITY_ROLE_MANAGEMENT')",
 	} {
-		var argument any = feature.RoleManagement
+		var argument any = authconstants.RoleManagement
 		if strings.Contains(statement, "identity.permissions") {
-			argument = permission.RolePermissionManage
+			argument = authconstants.RolePermissionManage
 		} else if strings.Contains(statement, "identity.tenant_features") {
 			argument = tenant
 		}

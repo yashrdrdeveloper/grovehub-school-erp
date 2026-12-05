@@ -4,7 +4,7 @@ import (
 	"time"
 
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
 	"grovehub/services/identity/internal/app/entity"
 )
 

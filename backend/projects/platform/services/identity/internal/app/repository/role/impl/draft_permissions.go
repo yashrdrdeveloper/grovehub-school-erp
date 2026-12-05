@@ -8,7 +8,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/role"
@@ -54,7 +54,7 @@ func (writer *DraftWriter) ReplaceDraftPermissions(ctx context.Context, update r
 		if err != nil {
 			return err
 		}
-		if _, valid := permission.DelegationSet(current.Codes); !valid {
+		if _, valid := authhelpers.DelegationSet(current.Codes); !valid {
 			return role.ErrInvalidPermissions
 		}
 		ids, err := helpers.ResolveTenantPermissionIDs(tx, db, update.TenantID, update.Codes)

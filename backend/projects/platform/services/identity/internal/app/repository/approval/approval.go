@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -19,7 +19,7 @@ var (
 
 type Step struct {
 	Number     int
-	Permission permission.Code
+	Permission authconstants.PermissionCode
 	RoleID     *string
 }
 

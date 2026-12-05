@@ -10,8 +10,8 @@ import (
 	coresearch "grovehub/libs/core/search"
 	schoolgateway "grovehub/libs/platform/session"
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
@@ -31,17 +31,17 @@ func TestRoleService(t *testing.T) {
 }
 
 type authorizer struct {
-	code   permission.Code
+	code   authconstants.PermissionCode
 	err    error
-	grants []permission.Code
+	grants []authconstants.PermissionCode
 }
 
-func (auth *authorizer) Require(ctx context.Context, code permission.Code) error {
+func (auth *authorizer) Require(ctx context.Context, code authconstants.PermissionCode) error {
 	auth.code = code
 	return auth.err
 }
 
-func (auth *authorizer) Effective(ctx context.Context) ([]permission.Code, error) {
+func (auth *authorizer) Effective(ctx context.Context) ([]authconstants.PermissionCode, error) {
 	return auth.grants, auth.err
 }
 
@@ -141,15 +141,15 @@ var _ = BeforeEach(func() {
 
 var _ = Describe("CreateDraft", func() {
 	It("requires role create and derives tenant and actor from principal", func() {
-		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: " Teacher ", Description: " Test ", Personas: []persona.Code{"TEACHER"}})
+		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: " Teacher ", Description: " Test ", Personas: []authconstants.PersonaCode{"TEACHER"}})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(auth.code).To(Equal(permission.RoleCreate))
-		Expect(repo.draft).To(Equal(rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Teacher", Description: "Test", Personas: []persona.Code{"TEACHER"}}))
+		Expect(auth.code).To(Equal(authconstants.RoleCreate))
+		Expect(repo.draft).To(Equal(rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Teacher", Description: "Test", Personas: []authconstants.PersonaCode{"TEACHER"}}))
 		Expect(result.Status).To(Equal("INACTIVE"))
 		Expect(result.Version).To(Equal(int64(1)))
 	})
 	It("rejects unauthenticated, denied and invalid requests without writes", func() {
-		request := roledto.CreateDraft{Name: "Teacher", Personas: []persona.Code{"TEACHER"}}
+		request := roledto.CreateDraft{Name: "Teacher", Personas: []authconstants.PersonaCode{"TEACHER"}}
 		_, err := service.CreateDraft(context.Background(), request)
 		Expect(err).To(MatchError(principal.ErrAuthenticationRequired))
 		auth.err = authorization.ErrForbidden
@@ -162,7 +162,7 @@ var _ = Describe("CreateDraft", func() {
 	})
 	It("does not return a result on a persistence failure", func() {
 		repo.err = rolerepo.ErrConflict
-		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: "Teacher", Personas: []persona.Code{"TEACHER"}})
+		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: "Teacher", Personas: []authconstants.PersonaCode{"TEACHER"}})
 		Expect(err).To(MatchError(rolerepo.ErrConflict))
 		Expect(result).To(Equal(roledto.Detail{}))
 	})
@@ -172,7 +172,7 @@ var _ = Describe("Get", func() {
 	It("requires role view and reads only the principal tenant", func() {
 		result, err := service.Get(ctx, roleID)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(auth.code).To(Equal(permission.RoleView))
+		Expect(auth.code).To(Equal(authconstants.RoleView))
 		Expect(repo.tenant).To(Equal("school-a"))
 		Expect(repo.id).To(Equal(roleID))
 		Expect(result.RoleID).To(Equal(roleID))
@@ -201,9 +201,9 @@ var _ = Describe("Get", func() {
 
 var _ = Describe("UpdateMetadata", func() {
 	It("requires role update and passes scoped metadata and expected version", func() {
-		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: " Teacher ", Personas: []persona.Code{"TEACHER"}, Version: 4})
+		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: " Teacher ", Personas: []authconstants.PersonaCode{"TEACHER"}, Version: 4})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(auth.code).To(Equal(permission.RoleUpdate))
+		Expect(auth.code).To(Equal(authconstants.RoleUpdate))
 		Expect(repo.update.TenantID).To(Equal("school-a"))
 		Expect(repo.update.ActorID).To(Equal(actorID))
 		Expect(repo.update.Name).To(Equal("Teacher"))
@@ -211,7 +211,7 @@ var _ = Describe("UpdateMetadata", func() {
 		Expect(result.Version).To(Equal(int64(5)))
 	})
 	It("rejects forbidden and invalid updates without persistence", func() {
-		request := roledto.UpdateMetadata{Name: "Teacher", Personas: []persona.Code{"TEACHER"}, Version: 1}
+		request := roledto.UpdateMetadata{Name: "Teacher", Personas: []authconstants.PersonaCode{"TEACHER"}, Version: 1}
 		auth.err = authorization.ErrForbidden
 		_, err := service.UpdateMetadata(ctx, roleID, request)
 		Expect(err).To(MatchError(authorization.ErrForbidden))
@@ -223,7 +223,7 @@ var _ = Describe("UpdateMetadata", func() {
 	})
 	It("returns no success response on a stale write", func() {
 		repo.err = rolerepo.ErrVersionConflict
-		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: "Teacher", Personas: []persona.Code{"TEACHER"}, Version: 1})
+		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: "Teacher", Personas: []authconstants.PersonaCode{"TEACHER"}, Version: 1})
 		Expect(err).To(MatchError(rolerepo.ErrVersionConflict))
 		Expect(result).To(Equal(roledto.Detail{}))
 	})
@@ -233,7 +233,7 @@ var _ = Describe("Search", func() {
 	It("uses verified tenant and role view permission", func() {
 		result, err := service.Search(ctx, coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1}})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(auth.code).To(Equal(permission.RoleView))
+		Expect(auth.code).To(Equal(authconstants.RoleView))
 		Expect(repo.tenant).To(Equal("school-a"))
 		Expect(repo.query.Limit).To(Equal(25))
 		Expect(result.Items).To(HaveLen(1))
@@ -255,7 +255,7 @@ var _ = Describe("Permissions", func() {
 		repo.permissions = rolerepo.PermissionSet{RoleID: roleID, Version: 3}
 		result, err := service.Permissions(ctx, roleID)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(auth.code).To(Equal(permission.RolePermissionView))
+		Expect(auth.code).To(Equal(authconstants.RolePermissionView))
 		Expect(repo.tenant).To(Equal("school-a"))
 		Expect(result.Codes).To(BeEmpty())
 		Expect(result.Version).To(Equal(int64(3)))
@@ -264,14 +264,14 @@ var _ = Describe("Permissions", func() {
 
 var _ = Describe("PreviewPermissions", func() {
 	It("denies a legacy admin without effective mapping management authority", func() {
-		_, err := service.PreviewPermissions(ctx, roleID, roledto.PreviewPermissions{Version: 1, Codes: []permission.Code{}})
+		_, err := service.PreviewPermissions(ctx, roleID, roledto.PreviewPermissions{Version: 1, Codes: []authconstants.PermissionCode{}})
 		Expect(err).To(MatchError(authorization.ErrForbidden))
 		Expect(repo.calls).To(BeZero())
 	})
 	It("validates the version and marks changes as requiring approval", func() {
-		auth.grants = []permission.Code{permission.RolePermissionManage, permission.AccountView}
+		auth.grants = []authconstants.PermissionCode{authconstants.RolePermissionManage, authconstants.AccountView}
 		repo.permissions = rolerepo.PermissionSet{RoleID: roleID, Version: 2}
-		request := roledto.PreviewPermissions{Version: 1, Codes: []permission.Code{permission.AccountView}}
+		request := roledto.PreviewPermissions{Version: 1, Codes: []authconstants.PermissionCode{authconstants.AccountView}}
 		_, err := service.PreviewPermissions(ctx, roleID, request)
 		Expect(err).To(MatchError(rolerepo.ErrVersionConflict))
 		request.Version = 2

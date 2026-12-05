@@ -5,14 +5,14 @@ import (
 	"time"
 
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 )
 
 type EligibleGrant struct {
 	RoleID     string          `json:"role_id"`
-	Permission permission.Code `json:"permission_code"`
+	Permission authconstants.PermissionCode `json:"permission_code"`
 }
 
 // Visibility is constructed exclusively from a verified principal and live

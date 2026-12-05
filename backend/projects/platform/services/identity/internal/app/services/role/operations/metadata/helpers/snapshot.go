@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	repo "grovehub/services/identity/internal/app/repository/role"
 )
@@ -23,5 +23,5 @@ func Snapshot(ctx context.Context, repository repo.Repository, tenantID string, 
 	if utils.IsNotEqual(detail.Role.TenantID, tenantID) || utils.IsNotEqual(detail.Role.RoleID, roleID) || utils.IsNotEqual(grants.RoleID, roleID) || utils.IsNotEqual(detail.Role.Version, grants.Version) {
 		return changed.Snapshot{}, repo.ErrVersionConflict
 	}
-	return changed.Snapshot{ID: roleID, Version: detail.Role.Version, Role: &changed.Role{Name: detail.Role.Name, Description: detail.Role.Description, Status: detail.Role.Status, Personas: append([]persona.Code{}, detail.Personas...), Permissions: append([]permission.Code{}, grants.Codes...)}}, nil
+	return changed.Snapshot{ID: roleID, Version: detail.Role.Version, Role: &changed.Role{Name: detail.Role.Name, Description: detail.Role.Description, Status: detail.Role.Status, Personas: append([]authconstants.PersonaCode{}, detail.Personas...), Permissions: append([]authconstants.PermissionCode{}, grants.Codes...)}}, nil
 }

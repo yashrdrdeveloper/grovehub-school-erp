@@ -13,7 +13,7 @@ import (
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	controller "grovehub/services/identity/internal/app/controller/capability/protected/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
@@ -26,10 +26,10 @@ import (
 )
 
 func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string) {
-	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []permission.Code{permission.PermissionView, permission.FeatureManage}})
+	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.PermissionView, authconstants.FeatureManage}})
 	Expect(err).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", []permission.Code{permission.PermissionView, permission.FeatureManage}).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, managementRole, permission.PermissionView).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", []authconstants.PermissionCode{authconstants.PermissionView, authconstants.FeatureManage}).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, managementRole, authconstants.PermissionView).Error).NotTo(HaveOccurred())
 	now := time.Now().UTC()
 	actor := schoolgateway.Principal{SessionGeneration: 1, TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now}
 	requesterCtx := scopedPrincipal(ctx, actor)
@@ -38,7 +38,7 @@ func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, 
 	service := capabilityimpl.New(capabilityrepo.New(db), authorityimpl.New(db), authorizer, cutover.New(testTenantLookup(tenant)))
 	discovery, err := service.Discover(requesterCtx)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(discovery.Permissions).To(ContainElement(permission.RolePermissionManage))
+	Expect(discovery.Permissions).To(ContainElement(authconstants.RolePermissionManage))
 	Expect(discovery.Actions["rolePermissionsSubmit"]).To(BeTrue())
 	Expect(discovery.Actions["accountCreate"]).To(BeFalse())
 	Expect(discovery.Actions["roleCreate"]).To(BeFalse())
@@ -54,8 +54,8 @@ func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, 
 	Expect(err).NotTo(HaveOccurred())
 	found := false
 	for _, item := range catalog.Permissions {
-		Expect(item.Code).NotTo(Equal(permission.FeatureManage))
-		if item.Code == permission.RoleDeactivate {
+		Expect(item.Code).NotTo(Equal(authconstants.FeatureManage))
+		if item.Code == authconstants.RoleDeactivate {
 			found = true
 			Expect(item.CanDelegate).To(BeTrue())
 		}

@@ -8,7 +8,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/helpers"
 )
@@ -22,7 +22,7 @@ var _ = Describe("Validate", func() {
 	It("requires all four supported types with explicit ordered steps and versions", func() {
 		const author = "11111111-1111-4111-8111-111111111111"
 		digest := strings.Repeat("a", 64)
-		steps := []approvalpolicy.Step{{Permission: permission.AccountRoleAssign}}
+		steps := []approvalpolicy.Step{{Permission: authconstants.AccountRoleAssign}}
 		manifest := approvalpolicy.Manifest{TenantID: "school", AuthorID: author, Policies: []approvalpolicy.Revision{
 			{Type: kind.AccountLifecycleChange, Steps: steps},
 			{Type: kind.RoleLifecycleChange, Steps: steps},
@@ -36,7 +36,7 @@ var _ = Describe("Validate", func() {
 		manifest.Policies[3].ExpectedVersion = -1
 		Expect(helpers.Validate(manifest, author, digest)).To(MatchError(approvalpolicy.ErrInvalid))
 		manifest.Policies[3].ExpectedVersion = 0
-		manifest.Policies[3].Steps = []approvalpolicy.Step{{Permission: permission.FeatureManage}}
+		manifest.Policies[3].Steps = []approvalpolicy.Step{{Permission: authconstants.FeatureManage}}
 		Expect(helpers.Validate(manifest, author, digest)).To(MatchError(approvalpolicy.ErrInvalid))
 	})
 })

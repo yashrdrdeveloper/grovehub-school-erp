@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -29,7 +29,7 @@ func (service *Operation) PreviewPermissions(ctx context.Context, roleID string,
 	if err != nil {
 		return roledto.PermissionPreview{}, err
 	}
-	if !slices.Contains(effective, permission.RolePermissionManage) {
+	if !slices.Contains(effective, authconstants.RolePermissionManage) {
 		return roledto.PermissionPreview{}, authorization.ErrForbidden
 	}
 	roleID, err = service.validator.NormalizeID(roleID)

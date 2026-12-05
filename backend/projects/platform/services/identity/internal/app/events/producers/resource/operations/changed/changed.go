@@ -2,8 +2,8 @@ package changed
 
 import (
 	"grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -11,8 +11,8 @@ type Role struct {
 	Name        string            `json:"name"`
 	Description string            `json:"description"`
 	Status      entity.RoleStatus `json:"status"`
-	Personas    []persona.Code    `json:"personas"`
-	Permissions []permission.Code `json:"permissionCodes"`
+	Personas    []authconstants.PersonaCode    `json:"personas"`
+	Permissions []authconstants.PermissionCode `json:"permissionCodes"`
 }
 
 type Account struct {

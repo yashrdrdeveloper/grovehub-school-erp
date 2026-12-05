@@ -12,22 +12,22 @@ import (
 
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	routepolicyimpl "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 )
 
 type authorizer struct {
-	code permission.Code
+	code authconstants.PermissionCode
 	err  error
 }
 
-func (auth *authorizer) Require(ctx context.Context, code permission.Code) error {
+func (auth *authorizer) Require(ctx context.Context, code authconstants.PermissionCode) error {
 	auth.code = code
 	return auth.err
 }
 
-func (auth *authorizer) Effective(ctx context.Context) ([]permission.Code, error) {
+func (auth *authorizer) Effective(ctx context.Context) ([]authconstants.PermissionCode, error) {
 	return nil, auth.err
 }
 
@@ -42,10 +42,10 @@ var _ = Describe("Authorize", func() {
 		auth := &authorizer{err: authorization.ErrForbidden}
 		policy := routepolicyimpl.New(auth)
 		Expect(policy.Authorize(ctx, "GET /identity/protected/accounts/{accountId}")).To(MatchError(authorization.ErrForbidden))
-		Expect(auth.code).To(Equal(permission.AccountView))
+		Expect(auth.code).To(Equal(authconstants.AccountView))
 		auth.err = nil
 		Expect(policy.Authorize(ctx, "POST /identity/protected/accounts/search")).To(Succeed())
-		Expect(auth.code).To(Equal(permission.AccountSearch))
+		Expect(auth.code).To(Equal(authconstants.AccountSearch))
 		Expect(policy.Authorize(ctx, "PATCH /identity/protected/accounts/{accountId}/suspend")).To(MatchError(authorization.ErrForbidden))
 		Expect(policy.Authorize(ctx, "GET /identity/protected/unknown")).To(MatchError(authorization.ErrForbidden))
 		Expect(policy.Authorize(ctx, "GET /identity/protected/auth/me")).To(Succeed())
@@ -66,23 +66,23 @@ var _ = Describe("RBAC read routes", func() {
 		ctx := schoolgateway.WithPrincipal(context.Background(), schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", Admin: true})
 		auth := &authorizer{}
 		policy := routepolicyimpl.New(auth)
-		for pattern, code := range map[string]permission.Code{
-			"AUDIT tenant search":                                         permission.AuditView,
-			"POST /identity/protected/roles/search":                       permission.RoleView,
-			"GET /identity/protected/roles/{roleId}":                      permission.RoleView,
-			"GET /identity/protected/roles/{roleId}/permissions":          permission.RolePermissionView,
-			"POST /identity/protected/roles/{roleId}/permissions/preview": permission.RolePermissionManage,
-			"GET /identity/protected/account-roles/{accountId}":           permission.AccountRoleView,
-			"POST /identity/protected/account-roles/{accountId}/preview":  permission.AccountRoleAssign,
+		for pattern, code := range map[string]authconstants.PermissionCode{
+			"AUDIT tenant search":                                         authconstants.AuditView,
+			"POST /identity/protected/roles/search":                       authconstants.RoleView,
+			"GET /identity/protected/roles/{roleId}":                      authconstants.RoleView,
+			"GET /identity/protected/roles/{roleId}/permissions":          authconstants.RolePermissionView,
+			"POST /identity/protected/roles/{roleId}/permissions/preview": authconstants.RolePermissionManage,
+			"GET /identity/protected/account-roles/{accountId}":           authconstants.AccountRoleView,
+			"POST /identity/protected/account-roles/{accountId}/preview":  authconstants.AccountRoleAssign,
 		} {
 			Expect(policy.Authorize(ctx, pattern)).To(Succeed())
 			Expect(auth.code).To(Equal(code))
 
 		}
 		Expect(policy.Authorize(ctx, "POST /identity/protected/roles")).To(Succeed())
-		Expect(auth.code).To(Equal(permission.RoleCreate))
+		Expect(auth.code).To(Equal(authconstants.RoleCreate))
 		Expect(policy.Authorize(ctx, "PATCH /identity/protected/roles/{roleId}")).To(Succeed())
-		Expect(auth.code).To(Equal(permission.RoleUpdate))
+		Expect(auth.code).To(Equal(authconstants.RoleUpdate))
 
 		Expect(policy.Authorize(ctx, "DELETE /identity/protected/roles/{roleId}")).To(MatchError(authorization.ErrForbidden))
 	})
@@ -115,9 +115,9 @@ var _ = Describe("Approval mutation routes", func() {
 
 		}
 		Expect(policy.Authorize(ctx, "POST /identity/protected/approvals/permissions")).To(Succeed())
-		Expect(auth.code).To(Equal(permission.RolePermissionManage))
+		Expect(auth.code).To(Equal(authconstants.RolePermissionManage))
 		Expect(policy.Authorize(ctx, "POST /identity/protected/approvals/assignments")).To(Succeed())
-		Expect(auth.code).To(Equal(permission.AccountRoleAssign))
+		Expect(auth.code).To(Equal(authconstants.AccountRoleAssign))
 		Expect(policy.Authorize(ctx, "POST /identity/protected/approvals/{requestId}/execute")).To(MatchError(authorization.ErrForbidden))
 
 	})
@@ -144,10 +144,10 @@ var _ = Describe("Onboarding cutover", func() {
 		actor := schoolgateway.Principal{AccountID: "actor", TenantID: "school", SessionID: "session", AuthenticatedAt: time.Now().UTC()}
 		ctx := verifiedActor(actor)
 		auth := &authorizer{}
-		for pattern, code := range map[string]permission.Code{
-			"POST /identity/protected/accounts":                               permission.AccountCreate,
-			"POST /identity/protected/accounts/{accountId}/resend-invitation": permission.AccountResendInvitation,
-			"PATCH /identity/protected/accounts/{accountId}":                  permission.AccountUpdate,
+		for pattern, code := range map[string]authconstants.PermissionCode{
+			"POST /identity/protected/accounts":                               authconstants.AccountCreate,
+			"POST /identity/protected/accounts/{accountId}/resend-invitation": authconstants.AccountResendInvitation,
+			"PATCH /identity/protected/accounts/{accountId}":                  authconstants.AccountUpdate,
 		} {
 			Expect(routepolicyimpl.NewWithExecution(auth, cutoverimpl.New(testTenantLookup("school")), nil).Authorize(ctx, pattern)).To(Succeed())
 			Expect(auth.code).To(Equal(code))

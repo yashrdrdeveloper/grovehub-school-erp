@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/effective"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
@@ -23,7 +23,7 @@ func New(loader snapshot.Loader) effective.Operation {
 	return &Operation{loader: loader}
 }
 
-func (operation *Operation) Execute(ctx context.Context) ([]permission.Code, error) {
+func (operation *Operation) Execute(ctx context.Context) ([]authconstants.PermissionCode, error) {
 	if utils.IsNull(ctx) {
 		return nil, principal.ErrAuthenticationRequired
 	}
@@ -35,7 +35,7 @@ func (operation *Operation) Execute(ctx context.Context) ([]permission.Code, err
 	if err != nil {
 		return nil, err
 	}
-	result := make([]permission.Code, 0)
+	result := make([]authconstants.PermissionCode, 0)
 	for code := range snapshot.Permissions {
 		if evaluate.Allowed(ctx, code, snapshot) {
 			result = append(result, code)

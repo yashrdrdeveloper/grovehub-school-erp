@@ -5,8 +5,9 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/lifecycle"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	lifecycle "grovehub/services/identity/internal/app/constants/domain"
+
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -14,7 +15,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 )
 
-func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, current entity.Account, next entity.AccountStatus, effective []permission.Code) error {
+func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, current entity.Account, next entity.AccountStatus, effective []authconstants.PermissionCode) error {
 	assignment, err := operation.assignments.Find(ctx, tenantID, current.AccountID)
 	if err != nil {
 		return err
@@ -53,14 +54,14 @@ func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, cu
 	return nil
 }
 
-func transitionPermission(action string) (permission.Code, bool) {
+func transitionPermission(action string) (authconstants.PermissionCode, bool) {
 	switch action {
 	case lifecycle.Suspend:
-		return permission.AccountSuspend, true
+		return authconstants.AccountSuspend, true
 	case lifecycle.Activate:
-		return permission.AccountActivate, true
+		return authconstants.AccountActivate, true
 	case lifecycle.Deactivate:
-		return permission.AccountDeactivate, true
+		return authconstants.AccountDeactivate, true
 	default:
 		return "", false
 	}

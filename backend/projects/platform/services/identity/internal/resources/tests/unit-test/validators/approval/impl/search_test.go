@@ -6,7 +6,7 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
 	"grovehub/services/identity/internal/app/validators/approval/impl"
 )
 

@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -48,7 +48,7 @@ func (reader *Reader) Read(ctx context.Context, request entity.ApprovalRequest) 
 		if utils.IsNotEqual(detail.Role.RoleID, id) || utils.IsNotEqual(detail.Role.TenantID, request.TenantID) || utils.IsNotEqual(grants.RoleID, id) || utils.IsNotEqual(grants.Version, detail.Role.Version) {
 			return changed.Snapshot{}, repo.ErrConflict
 		}
-		return changed.Snapshot{ID: id, Version: detail.Role.Version, Role: &changed.Role{Name: detail.Role.Name, Description: detail.Role.Description, Status: detail.Role.Status, Personas: append([]persona.Code{}, detail.Personas...), Permissions: append([]permission.Code{}, grants.Codes...)}}, nil
+		return changed.Snapshot{ID: id, Version: detail.Role.Version, Role: &changed.Role{Name: detail.Role.Name, Description: detail.Role.Description, Status: detail.Role.Status, Personas: append([]authconstants.PersonaCode{}, detail.Personas...), Permissions: append([]authconstants.PermissionCode{}, grants.Codes...)}}, nil
 	}
 	if utils.IsNull(reader.assignments) {
 		return changed.Snapshot{}, authorization.ErrUnavailable

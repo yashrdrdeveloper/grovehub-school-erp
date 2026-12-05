@@ -9,7 +9,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 )
 
@@ -38,7 +38,7 @@ func Validate(manifest approvalpolicy.Manifest, operatorID string, digest string
 		}
 		seen[revision.Type] = true
 		for _, step := range revision.Steps {
-			if !permission.CanDelegateToTenant(step.Permission) || (utils.IsNotNull(step.RoleID) && !canonicalID(*step.RoleID)) {
+			if !authhelpers.CanDelegateToTenant(step.Permission) || (utils.IsNotNull(step.RoleID) && !canonicalID(*step.RoleID)) {
 				return approvalpolicy.ErrInvalid
 			}
 		}

@@ -23,9 +23,9 @@ import (
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
+
 	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/protected/impl"
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
@@ -70,14 +70,14 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	const requiredRole = "10000000-0000-4000-8000-000000000009"
 
 	catalog := registryimpl.New(registryrepo.New(db))
-	_, err := catalog.Register(ctx, registry.Request{Features: []feature.Code{feature.RoleManagement}, Permissions: []permission.Code{permission.RoleDeactivate, permission.AccountRoleAssign}})
+	_, err := catalog.Register(ctx, registry.Request{Features: []authconstants.FeatureCode{authconstants.RoleManagement}, Permissions: []authconstants.PermissionCode{authconstants.RoleDeactivate, authconstants.AccountRoleAssign}})
 	Expect(err).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", feature.RoleManagement).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", []permission.Code{permission.RoleDeactivate, permission.AccountRoleAssign}).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.tenant_features(tenant_id, feature_id, enabled) SELECT ?, feature_id, true FROM identity.features WHERE code = ?", tenant, feature.RoleManagement).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", authconstants.RoleManagement).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", []authconstants.PermissionCode{authconstants.RoleDeactivate, authconstants.AccountRoleAssign}).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.tenant_features(tenant_id, feature_id, enabled) SELECT ?, feature_id, true FROM identity.features WHERE code = ?", tenant, authconstants.RoleManagement).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.roles(role_id, tenant_id, name, normalized_name, status) VALUES (?, ?, 'Requester authority', 'requester authority', 'ACTIVE'), (?, ?, 'Target', 'target', 'ACTIVE'), (?, ?, 'Reviewer authority', 'reviewer authority', 'ACTIVE')", managementRole, tenant, targetRole, tenant, requiredRole, tenant).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, managementRole, permission.RoleDeactivate).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, requiredRole, permission.AccountRoleAssign).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, managementRole, authconstants.RoleDeactivate).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, requiredRole, authconstants.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.account_roles(tenant_id, account_id, role_id, assignment_type) VALUES (?, ?, ?, 'PRIMARY'), (?, ?, ?, 'PRIMARY')", tenant, requester, managementRole, tenant, reviewer, requiredRole).Error).NotTo(HaveOccurred())
 	snapshots := authrepo.New(db)
 	store := infrastructure.NewEventStore(db)
@@ -112,7 +112,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	_, err = service.CreateLifecycle(requesterCtx, intent)
 	Expect(err).To(MatchError(repo.ErrPolicy))
 	Expect(db.Exec("INSERT INTO identity.approval_policies(policy_id, tenant_id, request_type, version, active, created_by) VALUES (?, ?, 'ROLE_LIFECYCLE_CHANGE', 1, true, ?)", policyID, tenant, requester).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.approval_policy_steps(tenant_id, policy_id, step_number, required_permission_code, required_role_id) VALUES (?, ?, 1, ?, ?), (?, ?, 2, ?, ?)", tenant, policyID, permission.AccountRoleAssign, requiredRole, tenant, policyID, permission.AccountRoleAssign, requiredRole).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.approval_policy_steps(tenant_id, policy_id, step_number, required_permission_code, required_role_id) VALUES (?, ?, 1, ?, ?), (?, ?, 2, ?, ?)", tenant, policyID, authconstants.AccountRoleAssign, requiredRole, tenant, policyID, authconstants.AccountRoleAssign, requiredRole).Error).NotTo(HaveOccurred())
 	created, err := service.CreateLifecycle(requesterCtx, intent)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(created.Status).To(Equal(kind.Pending))
@@ -172,7 +172,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	_, err = service.CreateLifecycle(requesterCtx, conflicting)
 	Expect(err).To(MatchError(repo.ErrConflict))
 	// Later policy changes cannot rewrite the snapshotted eligibility criteria.
-	Expect(db.Exec("UPDATE identity.approval_policy_steps SET required_permission_code = ? WHERE tenant_id = ? AND policy_id = ?", permission.RoleDeactivate, tenant, policyID).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.approval_policy_steps SET required_permission_code = ? WHERE tenant_id = ? AND policy_id = ?", authconstants.RoleDeactivate, tenant, policyID).Error).NotTo(HaveOccurred())
 	review := dto.Review{RequestID: created.RequestID, Version: 1, Decision: kind.Approve}
 	_, err = service.Decide(requesterCtx, review)
 	Expect(err).To(MatchError(state.ErrForbidden))
@@ -217,7 +217,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(unchanged.Role.Status).To(Equal(entity.RoleActive))
 	Expect(unchanged.Role.Version).To(Equal(int64(1)))
 	// Restore the active policy after verifying that existing snapshots did not change.
-	Expect(db.Exec("UPDATE identity.approval_policy_steps SET required_permission_code = ? WHERE tenant_id = ? AND policy_id = ?", permission.AccountRoleAssign, tenant, policyID).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.approval_policy_steps SET required_permission_code = ? WHERE tenant_id = ? AND policy_id = ?", authconstants.AccountRoleAssign, tenant, policyID).Error).NotTo(HaveOccurred())
 	intent.IdempotencyKey = "cancel-workflow"
 	cancelRequest, err := service.CreateLifecycle(requesterCtx, intent)
 	Expect(err).NotTo(HaveOccurred())
@@ -276,11 +276,11 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	const permissionPolicy = "10000000-0000-4000-8000-000000000011"
 	const assignmentPolicy = "10000000-0000-4000-8000-000000000012"
 	Expect(db.Exec("INSERT INTO identity.roles(role_id, tenant_id, name, normalized_name, status) VALUES (?, ?, 'Draft', 'draft', 'INACTIVE')", draftID, tenant).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", permission.RolePermissionManage).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code IN ?", tenant, managementRole, []permission.Code{permission.RolePermissionManage, permission.AccountRoleAssign}).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", authconstants.RolePermissionManage).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code IN ?", tenant, managementRole, []authconstants.PermissionCode{authconstants.RolePermissionManage, authconstants.AccountRoleAssign}).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.approval_policies(policy_id, tenant_id, request_type, version, active, created_by) VALUES (?, ?, 'ROLE_PERMISSION_CHANGE', 1, true, ?), (?, ?, 'ROLE_ASSIGNMENT_CHANGE', 2, true, ?)", permissionPolicy, tenant, requester, assignmentPolicy, tenant, requester).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.approval_policy_steps(tenant_id, policy_id, step_number, required_permission_code, required_role_id) VALUES (?, ?, 1, ?, ?), (?, ?, 1, ?, ?)", tenant, permissionPolicy, permission.AccountRoleAssign, requiredRole, tenant, assignmentPolicy, permission.AccountRoleAssign, requiredRole).Error).NotTo(HaveOccurred())
-	permissionRequest := dto.CreatePermissions{Intent: dto.PermissionIntent{RoleID: draftID, Version: 1, Codes: []permission.Code{permission.RoleDeactivate}}, Reason: "Draft capability", IdempotencyKey: "permission-change"}
+	Expect(db.Exec("INSERT INTO identity.approval_policy_steps(tenant_id, policy_id, step_number, required_permission_code, required_role_id) VALUES (?, ?, 1, ?, ?), (?, ?, 1, ?, ?)", tenant, permissionPolicy, authconstants.AccountRoleAssign, requiredRole, tenant, assignmentPolicy, authconstants.AccountRoleAssign, requiredRole).Error).NotTo(HaveOccurred())
+	permissionRequest := dto.CreatePermissions{Intent: dto.PermissionIntent{RoleID: draftID, Version: 1, Codes: []authconstants.PermissionCode{authconstants.RoleDeactivate}}, Reason: "Draft capability", IdempotencyKey: "permission-change"}
 	pendingPermission, err := service.CreatePermissions(requesterCtx, permissionRequest)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(pendingPermission.RequestType).To(Equal(kind.RolePermissionChange))
@@ -395,8 +395,8 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	grantSet, err = roleimpl.New(db).Permissions(ctx, tenant, draftID)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(grantSet.Version).To(Equal(int64(2)))
-	Expect(grantSet.Codes).To(Equal([]permission.Code{permission.RoleDeactivate}))
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE a.tenant_id = ? AND a.request_id = ? AND a.resource_id = ? AND a.resource_version = 2 AND a.event_payload->>'eventType' = 'identity.role.changed.v1' AND a.event_payload->>'causationId' = a.request_id::text AND a.event_payload->>'correlationId' = 'approval-audit-test' AND a.event_payload#>'{data,old,role,permissionCodes}' = '[]'::jsonb AND a.event_payload#>'{data,new,role,permissionCodes}' = jsonb_build_array(CAST(? AS text))", tenant, approvedPermission.RequestID, draftID, permission.RoleDeactivate).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	Expect(grantSet.Codes).To(Equal([]authconstants.PermissionCode{authconstants.RoleDeactivate}))
+	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE a.tenant_id = ? AND a.request_id = ? AND a.resource_id = ? AND a.resource_version = 2 AND a.event_payload->>'eventType' = 'identity.role.changed.v1' AND a.event_payload->>'causationId' = a.request_id::text AND a.event_payload->>'correlationId' = 'approval-audit-test' AND a.event_payload#>'{data,old,role,permissionCodes}' = '[]'::jsonb AND a.event_payload#>'{data,new,role,permissionCodes}' = jsonb_build_array(CAST(? AS text))", tenant, approvedPermission.RequestID, draftID, authconstants.RoleDeactivate).Scan(&auditCount).Error).NotTo(HaveOccurred())
 	Expect(auditCount).To(Equal(int64(1)))
 	staleResult, err := executor.Execute(requesterCtx, approvedStale.RequestID, approvedStale.Version)
 	Expect(err).NotTo(HaveOccurred())

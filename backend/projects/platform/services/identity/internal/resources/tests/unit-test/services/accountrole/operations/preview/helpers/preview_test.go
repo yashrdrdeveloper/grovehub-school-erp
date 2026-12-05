@@ -6,7 +6,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
@@ -29,16 +29,16 @@ var _ = Describe("Evaluate", func() {
 	var current repo.Assignment
 	var request dto.Replace
 	var candidates []repo.Candidate
-	var effective []permission.Code
+	var effective []authconstants.PermissionCode
 
 	BeforeEach(func() {
 		current = repo.Assignment{AccountID: "account", Status: entity.Active, Version: 2, PrimaryRoleID: "old"}
 		request = dto.Replace{Version: 2, PrimaryRoleID: "new", SecondaryRoleIDs: []string{}}
 		candidates = []repo.Candidate{
-			{RoleID: "old", Status: entity.RoleActive, Version: 1, Codes: []permission.Code{permission.AccountSearch}},
-			{RoleID: "new", Status: entity.RoleActive, Version: 3, Codes: []permission.Code{permission.AccountView}},
+			{RoleID: "old", Status: entity.RoleActive, Version: 1, Codes: []authconstants.PermissionCode{authconstants.AccountSearch}},
+			{RoleID: "new", Status: entity.RoleActive, Version: 3, Codes: []authconstants.PermissionCode{authconstants.AccountView}},
 		}
-		effective = []permission.Code{permission.AccountRoleAssign, permission.AccountSearch, permission.AccountView}
+		effective = []authconstants.PermissionCode{authconstants.AccountRoleAssign, authconstants.AccountSearch, authconstants.AccountView}
 	})
 	It("returns version-bound approval intent for eligible roles", func() {
 		result, err := helpers.Evaluate(current, request, candidates, effective)
@@ -49,7 +49,7 @@ var _ = Describe("Evaluate", func() {
 	It("rejects missing authority over current or proposed grants", func() {
 		_, err := helpers.Evaluate(current, request, candidates, effective[:2])
 		Expect(err).To(MatchError(authorization.ErrForbidden))
-		_, err = helpers.Evaluate(current, request, candidates, []permission.Code{permission.AccountRoleAssign, permission.AccountView})
+		_, err = helpers.Evaluate(current, request, candidates, []authconstants.PermissionCode{authconstants.AccountRoleAssign, authconstants.AccountView})
 		Expect(err).To(MatchError(authorization.ErrForbidden))
 	})
 	It("rejects inactive targets, stale versions, and suspended accounts", func() {

@@ -9,7 +9,7 @@ import (
 
 	"grovehub/libs/core/utils"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/repository/rbacprovision"
 )
 
@@ -22,7 +22,7 @@ func validate(m rbacprovision.Manifest, operator, digest string) error {
 	_, err := hex.DecodeString(digest)
 	if err != nil || utils.IsNotEqual(len(digest), 64) || utils.IsNotEqual(digest, strings.ToLower(digest)) ||
 		!canonical(operator) || !canonical(m.TenantID) || len(m.Administrators) < 1 || len(m.Administrators) > 3 ||
-		len(m.Permissions) < 1 || len(m.Permissions) > len(permission.Catalog()) {
+		len(m.Permissions) < 1 || len(m.Permissions) > len(authhelpers.PermissionCatalog()) {
 		return rbacprovision.ErrInvalid
 	}
 	accounts := make(map[string]bool)
@@ -32,16 +32,16 @@ func validate(m rbacprovision.Manifest, operator, digest string) error {
 		}
 		accounts[a.AccountID] = true
 	}
-	codes, valid := permission.DelegationSet(m.Permissions)
+	codes, valid := authhelpers.DelegationSet(m.Permissions)
 	if !valid {
 		return rbacprovision.ErrInvalid
 	}
 	for _, code := range m.Permissions {
-		if !permission.CanDelegateToTenant(code) {
+		if !authhelpers.CanDelegateToTenant(code) {
 			return rbacprovision.ErrInvalid
 		}
 	}
-	for _, code := range permission.AdministratorRecoveryCapabilities() {
+	for _, code := range authhelpers.AdministratorRecoveryCapabilities() {
 		if !codes[code] {
 			return rbacprovision.ErrInvalid
 		}

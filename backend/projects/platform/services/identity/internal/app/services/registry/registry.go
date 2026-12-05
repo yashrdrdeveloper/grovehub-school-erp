@@ -4,16 +4,16 @@ import (
 	"context"
 	"errors"
 
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 )
 
 var ErrInvalidBatch = errors.New("invalid capability registration batch")
 
 type Request struct {
-	Features    []feature.Code
-	Permissions []permission.Code
+	Features    []authconstants.FeatureCode
+	Permissions []authconstants.PermissionCode
 }
 
 // Service is an internal operation. A future restricted workload adapter must

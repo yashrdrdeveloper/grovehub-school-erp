@@ -2,12 +2,12 @@ package evaluate
 
 import (
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 )
 
 // heldByActiveRole checks tenant ownership and active role membership.
-func heldByActiveRole(tenantID string, requested permission.Code, snapshot authorizationrepo.Snapshot) bool {
+func heldByActiveRole(tenantID string, requested authconstants.PermissionCode, snapshot authorizationrepo.Snapshot) bool {
 	for _, role := range snapshot.Roles {
 		if !role.Active || utils.IsEmpty(role.RoleID) || utils.IsNotEqual(role.TenantID, tenantID) {
 			continue

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 var (
@@ -15,8 +15,8 @@ var (
 // Service reads current authority for the verified actor. It does not trust a
 // caller-supplied account, tenant, role or cached browser grant.
 type Service interface {
-	Require(ctx context.Context, requested permission.Code) error
+	Require(ctx context.Context, requested authconstants.PermissionCode) error
 	// Effective returns only live, registered tenant-delegable grants held by
 	// the verified actor, including project ownership and feature entitlement.
-	Effective(ctx context.Context) ([]permission.Code, error)
+	Effective(ctx context.Context) ([]authconstants.PermissionCode, error)
 }

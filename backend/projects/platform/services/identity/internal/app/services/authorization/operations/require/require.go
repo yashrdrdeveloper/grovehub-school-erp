@@ -3,9 +3,9 @@ package require
 import (
 	"context"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 type Operation interface {
-	Execute(ctx context.Context, requested permission.Code) error
+	Execute(ctx context.Context, requested authconstants.PermissionCode) error
 }

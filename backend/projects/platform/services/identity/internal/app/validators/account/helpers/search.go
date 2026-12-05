@@ -7,7 +7,7 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	coreutils "grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/validators/account/constants"
 	validationlimits "grovehub/services/identity/internal/app/validators/constants"

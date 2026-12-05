@@ -5,8 +5,8 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	capabilityconstants "grovehub/services/identity/internal/app/constants/capability"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	dto "grovehub/services/identity/internal/app/dto/capability"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -44,13 +44,13 @@ func (operation *Operation) Execute(ctx context.Context) (dto.Discovery, error) 
 		if err != nil {
 			return err
 		}
-		result.Permissions = append([]permission.Code{}, effective...)
+		result.Permissions = append([]authconstants.PermissionCode{}, effective...)
 		result.Actions = helpers.Actions(effective)
 		result.ExecutionConfigured = utils.IsNotNull(operation.gate) && operation.gate.Configured(tx)
 		result.ExecutionRequiresReauthentication = result.ExecutionConfigured && operation.gate.Require(tx) != nil
-		result.Actions[capabilityconstants.AccountCreate] = result.ExecutionConfigured && slices.Contains(effective, permission.AccountCreate)
-		result.Actions[capabilityconstants.AccountUpdate] = result.ExecutionConfigured && slices.Contains(effective, permission.AccountUpdate)
-		result.Actions[capabilityconstants.AccountResendInvitation] = result.ExecutionConfigured && slices.Contains(effective, permission.AccountResendInvitation)
+		result.Actions[authconstants.ActionAccountCreate] = result.ExecutionConfigured && slices.Contains(effective, authconstants.AccountCreate)
+		result.Actions[authconstants.ActionAccountUpdate] = result.ExecutionConfigured && slices.Contains(effective, authconstants.AccountUpdate)
+		result.Actions[authconstants.ActionAccountResendInvitation] = result.ExecutionConfigured && slices.Contains(effective, authconstants.AccountResendInvitation)
 		return nil
 	})
 	if err != nil {

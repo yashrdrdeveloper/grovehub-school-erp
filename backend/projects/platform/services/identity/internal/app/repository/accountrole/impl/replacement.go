@@ -8,7 +8,8 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/accountrole/constants"
 	"grovehub/services/identity/internal/app/repository/accountrole/helpers"
@@ -75,12 +76,12 @@ func (writer *Writer) Replace(ctx context.Context, request accountrole.Replaceme
 			if !helpers.ProposedRole(request, candidate.RoleID) {
 				continue
 			}
-			if _, valid := permission.DelegationSet(candidate.Codes); !valid {
+			if _, valid := authhelpers.DelegationSet(candidate.Codes); !valid {
 				return accountrole.ErrInvalidAssignment
 			}
-			dynamic := make([]permission.Code, 0)
+			dynamic := make([]authconstants.PermissionCode, 0)
 			for _, code := range candidate.Codes {
-				if !permission.CanDelegateToTenant(code) {
+				if !authhelpers.CanDelegateToTenant(code) {
 					dynamic = append(dynamic, code)
 				}
 			}

@@ -5,7 +5,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 )
 
@@ -18,7 +18,7 @@ func ValidatePolicy(policy repo.Policy) error {
 		if utils.IsNotEqual(step.Number, index+1) {
 			return repo.ErrPolicy
 		}
-		if _, known := permission.Find(step.Permission); !known || !permission.CanDelegateToTenant(step.Permission) {
+		if _, known := authhelpers.FindPermission(step.Permission); !known || !authhelpers.CanDelegateToTenant(step.Permission) {
 			return repo.ErrPolicy
 		}
 		if utils.IsNotNull(step.RoleID) {

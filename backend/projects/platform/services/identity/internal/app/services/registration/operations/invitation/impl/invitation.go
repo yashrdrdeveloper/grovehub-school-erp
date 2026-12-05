@@ -11,7 +11,7 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/config"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
-	constants "grovehub/services/identity/internal/app/constants/invitation"
+
 	dto "grovehub/services/identity/internal/app/dto/invitation"
 	"grovehub/services/identity/internal/app/entity"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
@@ -41,7 +41,7 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.codec) || utils.IsNull(service.tokens) || utils.IsNull(service.mail) {
 		return invitationcontract.ErrDependenciesUnavailable
 	}
-	if utils.IsNotEqual(len(service.config.EncryptionKey), constants.EncryptionKeyBytes) {
+	if utils.IsNotEqual(len(service.config.EncryptionKey), authconstants.EncryptionKeyBytes) {
 		return invitationcontract.ErrEncryptionUnavailable
 	}
 	if utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) || utils.IsEmpty(account.AccountID) {
@@ -62,10 +62,10 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	}
 
 	target := service.config.SetupURL
-	minutes := constants.SetupMinutes
+	minutes := authconstants.SetupMinutes
 	if utils.IsEqual(purpose, entity.PasswordReset) {
 		target = service.config.ResetURL
-		minutes = constants.ResetMinutes
+		minutes = authconstants.ResetMinutes
 	}
 
 	link, err := url.Parse(target)
@@ -109,19 +109,19 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	}
 
 	// A fragment avoids sending the secret in the initial HTTP GET URL.
-	link.Fragment = constants.ProofFragment + "=" + url.QueryEscape(token)
+	link.Fragment = authconstants.ProofFragment + "=" + url.QueryEscape(token)
 	mail := dto.Content{
-		Title:       constants.SetupTitle,
+		Title:       authconstants.SetupTitle,
 		Name:        name,
-		Description: constants.SetupDescription,
-		Button:      constants.SetupButton,
+		Description: authconstants.SetupDescription,
+		Button:      authconstants.SetupButton,
 		URL:         link.String(),
 		Minutes:     minutes,
 	}
 	if utils.IsEqual(purpose, entity.PasswordReset) {
-		mail.Title = constants.ResetTitle
-		mail.Description = constants.ResetDescription
-		mail.Button = constants.ResetButton
+		mail.Title = authconstants.ResetTitle
+		mail.Description = authconstants.ResetDescription
+		mail.Button = authconstants.ResetButton
 	}
 
 	nonce, ciphertext, err := service.codec.Encrypt(account.AccountID, mail)

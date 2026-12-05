@@ -8,7 +8,7 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	mapper "grovehub/services/identity/internal/app/mappers/account"

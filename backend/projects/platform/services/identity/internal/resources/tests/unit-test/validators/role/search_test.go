@@ -5,7 +5,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
 

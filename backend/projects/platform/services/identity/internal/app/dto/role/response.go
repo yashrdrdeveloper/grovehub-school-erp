@@ -3,7 +3,7 @@ package role
 import (
 	"time"
 
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 type Detail struct {
@@ -11,7 +11,7 @@ type Detail struct {
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
 	Status      string         `json:"status"`
-	Personas    []persona.Code `json:"personas"`
+	Personas    []authconstants.PersonaCode `json:"personas"`
 	Version     int64          `json:"version"`
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`

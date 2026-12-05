@@ -5,8 +5,8 @@ import (
 
 	coreid "grovehub/libs/core/id"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/repository/registry"
 	"grovehub/services/identity/internal/app/repository/registry/constants"
 )
@@ -17,7 +17,7 @@ type registeredDefinition struct {
 	FeatureID *string
 }
 
-func RegisterFeature(db *gorm.DB, definition feature.Definition) (int, error) {
+func RegisterFeature(db *gorm.DB, definition authconstants.FeatureDefinition) (int, error) {
 	identifier, err := coreid.NewUUIDv7()
 	if err != nil {
 		return 0, err
@@ -32,7 +32,7 @@ func RegisterFeature(db *gorm.DB, definition feature.Definition) (int, error) {
 	return int(result.RowsAffected), nil
 }
 
-func findFeature(db *gorm.DB, code feature.Code, module string) (string, error) {
+func findFeature(db *gorm.DB, code authconstants.FeatureCode, module string) (string, error) {
 	var stored registeredDefinition
 	result := db.Raw(constants.FindFeature, code).Scan(&stored)
 	if result.Error != nil {
@@ -47,7 +47,7 @@ func findFeature(db *gorm.DB, code feature.Code, module string) (string, error) 
 	return stored.ID, nil
 }
 
-func RegisterPermission(db *gorm.DB, definition permission.Definition) (int, error) {
+func RegisterPermission(db *gorm.DB, definition authconstants.PermissionDefinition) (int, error) {
 	var featureID *string
 	if utils.IsNotEmpty(definition.Feature) {
 		identifier, err := findFeature(db, definition.Feature, definition.Module)

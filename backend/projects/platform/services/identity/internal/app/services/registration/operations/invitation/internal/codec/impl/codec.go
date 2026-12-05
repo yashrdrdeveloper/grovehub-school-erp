@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	constants "grovehub/services/identity/internal/app/constants/invitation"
+	constants "grovehub/services/identity/internal/app/constants/authentication"
 	dto "grovehub/services/identity/internal/app/dto/invitation"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation/internal/codec"

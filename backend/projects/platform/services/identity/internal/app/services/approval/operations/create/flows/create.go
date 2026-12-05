@@ -4,7 +4,7 @@ import (
 	"context"
 
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -12,7 +12,7 @@ import (
 type Create struct {
 	Actor          principal.Principal
 	RequestType    kind.RequestType
-	Permission     permission.Code
+	Permission     authconstants.PermissionCode
 	Reason         string
 	IdempotencyKey string
 	Payload        []byte

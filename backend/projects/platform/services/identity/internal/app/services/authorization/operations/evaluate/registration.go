@@ -2,17 +2,18 @@ package evaluate
 
 import (
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 )
 
 // registeredAndEntitled requires a live project-owned registration and feature entitlement.
-func registeredAndEntitled(requested permission.Code, snapshot authorizationrepo.Snapshot) bool {
+func registeredAndEntitled(requested authconstants.PermissionCode, snapshot authorizationrepo.Snapshot) bool {
 	state, registered := snapshot.Permissions[requested]
 	if !registered || !state.Active {
 		return false
 	}
-	if !permission.MatchesTenantRegistration(requested, state.Feature, state.ProjectID, snapshot.ProjectID) {
+	if !authhelpers.MatchesTenantRegistration(requested, state.Feature, state.ProjectID, snapshot.ProjectID) {
 		return false
 	}
 	if utils.IsNotEmpty(state.Feature) {

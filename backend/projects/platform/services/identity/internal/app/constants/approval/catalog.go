@@ -13,15 +13,6 @@ const (
 	AccountLifecycleChange RequestType = "ACCOUNT_LIFECYCLE_CHANGE"
 )
 
-func Known(value RequestType) bool {
-	switch value {
-	case RoleAccess, PermissionAccess, RoleAssignmentChange, RolePermissionChange, FeatureFlagChange, PolicyChange, RoleLifecycleChange, AccountLifecycleChange:
-		return true
-	default:
-		return false
-	}
-}
-
 type Status string
 
 const (

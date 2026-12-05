@@ -7,9 +7,9 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
@@ -39,35 +39,35 @@ func NormalizeTransition(request role.Transition) (role.Transition, error) {
 }
 
 // CheckActivation supports the offline platform-catalog bootstrap only.
-func CheckActivation(db *gorm.DB, detail role.Detail, codes []permission.Code) error {
+func CheckActivation(db *gorm.DB, detail role.Detail, codes []authconstants.PermissionCode) error {
 	return checkActivation(db, detail, codes, func() error {
 		_, err := ResolvePermissionIDs(db, codes)
 		return err
 	})
 }
 
-func CheckTenantActivation(ctx context.Context, db *gorm.DB, detail role.Detail, codes []permission.Code) error {
+func CheckTenantActivation(ctx context.Context, db *gorm.DB, detail role.Detail, codes []authconstants.PermissionCode) error {
 	return checkActivation(db, detail, codes, func() error {
 		_, err := ResolveTenantPermissionIDs(ctx, db, detail.Role.TenantID, codes)
 		return err
 	})
 }
 
-func checkActivation(db *gorm.DB, detail role.Detail, codes []permission.Code, resolve func() error) error {
+func checkActivation(db *gorm.DB, detail role.Detail, codes []authconstants.PermissionCode, resolve func() error) error {
 	if len(detail.Personas) == 0 || len(codes) == 0 {
 		return role.ErrNotReady
 	}
 	for _, code := range detail.Personas {
-		if !persona.Known(code) {
+		if !authhelpers.IsKnownPersona(code) {
 			return role.ErrNotReady
 		}
 	}
 	if err := resolve(); err != nil {
 		return err
 	}
-	required := make(map[feature.Code]bool)
+	required := make(map[authconstants.FeatureCode]bool)
 	for _, code := range codes {
-		definition, known := permission.Find(code)
+		definition, known := authhelpers.FindPermission(code)
 		// Dynamic feature activation and entitlement are checked atomically
 		// by the scoped permission resolver.
 		if known && definition.Feature != "" {

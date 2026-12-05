@@ -16,10 +16,9 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	authorizationimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registryservice "grovehub/services/identity/internal/app/bootstrap/registry"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
+
 	"grovehub/services/identity/internal/app/entity"
 	rolemapperimpl "grovehub/services/identity/internal/app/mappers/role/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
@@ -71,13 +70,13 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		verifyTenantSessionReconciliation(ctx, db)
 
 		roles := roleimpl.New(db)
-		draft := rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "  Senior Teacher  ", Personas: []persona.Code{"TEACHER", "COORDINATOR"}}
+		draft := rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "  Senior Teacher  ", Personas: []authconstants.PersonaCode{"TEACHER", "COORDINATOR"}}
 		createdRole, err := roles.CreateDraft(ctx, draft)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(createdRole.Role.Name).To(Equal("Senior Teacher"))
 		Expect(createdRole.Role.Status).To(Equal(entity.RoleInactive))
 		Expect(createdRole.Role.Version).To(Equal(int64(1)))
-		Expect(createdRole.Personas).To(Equal([]persona.Code{"COORDINATOR", "TEACHER"}))
+		Expect(createdRole.Personas).To(Equal([]authconstants.PersonaCode{"COORDINATOR", "TEACHER"}))
 		_, err = roles.FindByID(ctx, "school-b", createdRole.Role.RoleID)
 		Expect(err).To(MatchError(rolerepo.ErrNotFound))
 		draft.Name = "senior teacher"
@@ -87,7 +86,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		_, err = roles.CreateDraft(ctx, draft)
 		Expect(err).NotTo(HaveOccurred())
 		draft.Name = "Invalid role"
-		draft.Personas = []persona.Code{"TEACHER", "TEACHER"}
+		draft.Personas = []authconstants.PersonaCode{"TEACHER", "TEACHER"}
 		_, err = roles.CreateDraft(ctx, draft)
 		Expect(err).To(MatchError(rolerepo.ErrInvalidDraft))
 		var draftCount int64
@@ -97,14 +96,14 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(draftCount).To(BeZero())
 
 		update := rolerepo.MetadataUpdate{
-			Draft:  rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Lead Teacher", Personas: []persona.Code{"TEACHER"}},
+			Draft:  rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Lead Teacher", Personas: []authconstants.PersonaCode{"TEACHER"}},
 			RoleID: createdRole.Role.RoleID, Version: 1,
 		}
 		updatedRole, err := roles.UpdateMetadata(ctx, update)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(updatedRole.Role.Version).To(Equal(int64(2)))
 		Expect(updatedRole.Role.Status).To(Equal(entity.RoleInactive))
-		Expect(updatedRole.Personas).To(Equal([]persona.Code{"TEACHER"}))
+		Expect(updatedRole.Personas).To(Equal([]authconstants.PersonaCode{"TEACHER"}))
 		_, err = roles.UpdateMetadata(ctx, update)
 		Expect(err).To(MatchError(rolerepo.ErrVersionConflict))
 		update.TenantID = "school-b"
@@ -135,7 +134,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(updatedRole.Role.Version).To(Equal(int64(3)))
 
-		_, err = roles.CreateDraft(ctx, rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Zulu Teacher", Personas: []persona.Code{"TEACHER"}})
+		_, err = roles.CreateDraft(ctx, rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Zulu Teacher", Personas: []authconstants.PersonaCode{"TEACHER"}})
 		Expect(err).NotTo(HaveOccurred())
 		requestSearch := coresearch.Request{
 			PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 1},
@@ -149,7 +148,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(*pageRows.TotalRecords).To(Equal(int64(2)))
 		Expect(pageRows.Items).To(HaveLen(1))
 		Expect(pageRows.Items[0].Role.Name).To(Equal("Concurrent edit"))
-		Expect(pageRows.Items[0].Personas).To(Equal([]persona.Code{"TEACHER"}))
+		Expect(pageRows.Items[0].Personas).To(Equal([]authconstants.PersonaCode{"TEACHER"}))
 		page, err := readhelpers.Hydrate(query, pageRows, rolemapperimpl.New())
 		Expect(err).NotTo(HaveOccurred())
 		Expect(page.PageInfo.NextCursor).NotTo(BeEmpty())
@@ -174,8 +173,8 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		catalog := registryservice.New(registryimpl.New(db))
 		authorizer := authorizationimpl.New(authorizationrepo.New(db))
 		request := registry.Request{
-			Features:    []feature.Code{feature.AccountManagement},
-			Permissions: []permission.Code{permission.AccountSearch, permission.AccountSelfView},
+			Features:    []authconstants.FeatureCode{authconstants.AccountManagement},
+			Permissions: []authconstants.PermissionCode{authconstants.AccountSearch, authconstants.AccountSelfView},
 		}
 		result, err := catalog.Register(ctx, request)
 		Expect(err).NotTo(HaveOccurred())
@@ -192,10 +191,10 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 
 		// The featureless permission sorts before RoleView; a missing
 		// associated feature must roll back the preceding insert as well.
-		_, err = catalog.Register(ctx, registry.Request{Permissions: []permission.Code{permission.FeatureView, permission.RoleView}})
+		_, err = catalog.Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.FeatureView, authconstants.RoleView}})
 		Expect(err).To(MatchError(registryrepo.ErrFeatureMissing))
 		var count int64
-		Expect(db.Raw("SELECT count(*) FROM identity.permissions WHERE code = ?", permission.FeatureView).Scan(&count).Error).NotTo(HaveOccurred())
+		Expect(db.Raw("SELECT count(*) FROM identity.permissions WHERE code = ?", authconstants.FeatureView).Scan(&count).Error).NotTo(HaveOccurred())
 		Expect(count).To(BeZero())
 
 		Expect(db.Exec("INSERT INTO identity.accounts(account_id, person_gid, tenant_id, email, status) VALUES (?, ?, ?, ?, 'ACTIVE')", actorID, "44444444-4444-4444-8444-444444444444", "school-a", "actor@example.test").Error).NotTo(HaveOccurred())
@@ -207,7 +206,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		mapping, err := roles.Permissions(ctx, "school-a", roleID)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(mapping.Version).To(Equal(int64(1)))
-		Expect(mapping.Codes).To(Equal([]permission.Code{permission.AccountSearch, permission.AccountSelfView}))
+		Expect(mapping.Codes).To(Equal([]authconstants.PermissionCode{authconstants.AccountSearch, authconstants.AccountSelfView}))
 		_, err = roles.Permissions(ctx, "school-b", roleID)
 		Expect(err).To(MatchError(rolerepo.ErrNotFound))
 		emptyMapping, err := roles.Permissions(ctx, "school-a", createdRole.Role.RoleID)
@@ -215,34 +214,34 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(emptyMapping.Codes).To(BeEmpty())
 
 		actor := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: actorID, TenantID: "school-a", SessionID: "session", Admin: true})
-		Expect(authorizer.Require(actor, permission.AccountSearch)).To(MatchError(authorization.ErrForbidden))
+		Expect(authorizer.Require(actor, authconstants.AccountSearch)).To(MatchError(authorization.ErrForbidden))
 		Expect(db.Exec("UPDATE identity.permissions SET active = true").Error).NotTo(HaveOccurred())
 		Expect(db.Exec("UPDATE identity.features SET active = true").Error).NotTo(HaveOccurred())
-		Expect(authorizer.Require(actor, permission.AccountSelfView)).To(Succeed())
-		Expect(authorizer.Require(actor, permission.AccountSearch)).To(MatchError(authorization.ErrForbidden))
-		Expect(db.Exec("INSERT INTO identity.tenant_features(tenant_id, feature_id, enabled) SELECT 'school-a', feature_id, true FROM identity.features WHERE code = ?", feature.AccountManagement).Error).NotTo(HaveOccurred())
-		Expect(authorizer.Require(actor, permission.AccountSearch)).To(Succeed())
+		Expect(authorizer.Require(actor, authconstants.AccountSelfView)).To(Succeed())
+		Expect(authorizer.Require(actor, authconstants.AccountSearch)).To(MatchError(authorization.ErrForbidden))
+		Expect(db.Exec("INSERT INTO identity.tenant_features(tenant_id, feature_id, enabled) SELECT 'school-a', feature_id, true FROM identity.features WHERE code = ?", authconstants.AccountManagement).Error).NotTo(HaveOccurred())
+		Expect(authorizer.Require(actor, authconstants.AccountSearch)).To(Succeed())
 
 		// Draft mapping writes are deliberately not wired to a service or route.
 		writer := roleimpl.NewDraftWriter(db, authorityimpl.New(db), roles)
 		grantUpdate := rolerepo.DraftPermissionUpdate{
 			TenantID: "school-a", ActorID: actorID, RoleID: createdRole.Role.RoleID,
-			Version: 3, Codes: []permission.Code{permission.AccountSelfView, permission.AccountSearch},
+			Version: 3, Codes: []authconstants.PermissionCode{authconstants.AccountSelfView, authconstants.AccountSearch},
 		}
 		draftMapping, err := writer.ReplaceDraftPermissions(ctx, grantUpdate)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(draftMapping.Version).To(Equal(int64(4)))
-		Expect(draftMapping.Codes).To(Equal([]permission.Code{permission.AccountSearch, permission.AccountSelfView}))
+		Expect(draftMapping.Codes).To(Equal([]authconstants.PermissionCode{authconstants.AccountSearch, authconstants.AccountSelfView}))
 		_, err = writer.ReplaceDraftPermissions(ctx, grantUpdate)
 		Expect(err).To(MatchError(rolerepo.ErrVersionConflict))
 		grantUpdate.Version = 4
 		sameMapping, err := writer.ReplaceDraftPermissions(ctx, grantUpdate)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(sameMapping.Version).To(Equal(int64(4)))
-		grantUpdate.Codes = []permission.Code{permission.AccountView}
+		grantUpdate.Codes = []authconstants.PermissionCode{authconstants.AccountView}
 		_, err = writer.ReplaceDraftPermissions(ctx, grantUpdate)
 		Expect(err).To(MatchError(rolerepo.ErrInvalidPermissions))
-		grantUpdate.Codes = []permission.Code{}
+		grantUpdate.Codes = []authconstants.PermissionCode{}
 		rollback := errors.New("force rollback")
 		Expect(coredatabase.RunTransaction(ctx, db, func(tx context.Context) error {
 			cleared, err := writer.ReplaceDraftPermissions(tx, grantUpdate)
@@ -274,20 +273,20 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		result, err = catalog.Register(ctx, request)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result).To(Equal(registryrepo.Result{}))
-		Expect(authorizer.Require(actor, permission.AccountSearch)).To(Succeed())
+		Expect(authorizer.Require(actor, authconstants.AccountSearch)).To(Succeed())
 		grants, err := authorizer.Effective(actor)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(grants).To(Equal([]permission.Code{permission.AccountSearch, permission.AccountSelfView}))
+		Expect(grants).To(Equal([]authconstants.PermissionCode{authconstants.AccountSearch, authconstants.AccountSelfView}))
 
 		Expect(db.Exec("UPDATE identity.tenant_features SET enabled = false WHERE tenant_id = 'school-a'").Error).NotTo(HaveOccurred())
-		Expect(authorizer.Require(actor, permission.AccountSearch)).To(MatchError(authorization.ErrForbidden))
+		Expect(authorizer.Require(actor, authconstants.AccountSearch)).To(MatchError(authorization.ErrForbidden))
 		Expect(db.Exec("UPDATE identity.roles SET status = 'INACTIVE' WHERE role_id = ?", roleID).Error).NotTo(HaveOccurred())
-		Expect(authorizer.Require(actor, permission.AccountSelfView)).To(MatchError(authorization.ErrForbidden))
+		Expect(authorizer.Require(actor, authconstants.AccountSelfView)).To(MatchError(authorization.ErrForbidden))
 
 		// A persisted binding conflict must fail closed instead of being
 		// silently repaired or rebound to a different feature.
-		Expect(db.Exec("UPDATE identity.permissions SET feature_id = NULL WHERE code = ?", permission.AccountSearch).Error).NotTo(HaveOccurred())
-		_, err = catalog.Register(ctx, registry.Request{Permissions: []permission.Code{permission.AccountSearch}})
+		Expect(db.Exec("UPDATE identity.permissions SET feature_id = NULL WHERE code = ?", authconstants.AccountSearch).Error).NotTo(HaveOccurred())
+		_, err = catalog.Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountSearch}})
 		Expect(err).To(MatchError(registryrepo.ErrConflict))
 		verifyAdministratorGuard(ctx, db)
 		verifyApprovalSchema(db)

@@ -1,18 +1,18 @@
 package role
 
-import "grovehub/services/identity/internal/app/constants/persona"
+import authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
 // CreateDraft intentionally excludes tenant, actor, status and permission grants.
 type CreateDraft struct {
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
-	Personas    []persona.Code `json:"personas"`
+	Personas    []authconstants.PersonaCode `json:"personas"`
 }
 
 // UpdateMetadata replaces the complete metadata set at the expected version.
 type UpdateMetadata struct {
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
-	Personas    []persona.Code `json:"personas"`
+	Personas    []authconstants.PersonaCode `json:"personas"`
 	Version     int64          `json:"version"`
 }

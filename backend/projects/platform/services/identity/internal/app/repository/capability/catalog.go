@@ -3,15 +3,14 @@ package capability
 import (
 	"context"
 
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 type Entry struct {
 	Name      string
 	ProjectID string
-	Code      permission.Code
-	Feature   feature.Code
+	Code      authconstants.PermissionCode
+	Feature   authconstants.FeatureCode
 }
 
 type Reader interface {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -28,7 +28,7 @@ type Candidate struct {
 	RoleID  string
 	Status  entity.RoleStatus
 	Version int64
-	Codes   []permission.Code
+	Codes   []authconstants.PermissionCode
 }
 
 type Repository interface {

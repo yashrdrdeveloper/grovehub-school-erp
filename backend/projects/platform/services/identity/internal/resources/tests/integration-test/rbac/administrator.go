@@ -10,10 +10,10 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coresearch "grovehub/libs/core/search"
 	registryservice "grovehub/services/identity/internal/app/bootstrap/registry"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -41,15 +41,15 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	const grants = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
 	const assignments = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
 	catalog := registryservice.New(registryimpl.New(db))
-	_, err := catalog.Register(ctx, registry.Request{Features: []feature.Code{feature.RoleManagement}, Permissions: permission.AdministratorRecoveryCapabilities()})
+	_, err := catalog.Register(ctx, registry.Request{Features: []authconstants.FeatureCode{authconstants.RoleManagement}, Permissions: authhelpers.AdministratorRecoveryCapabilities()})
 	Expect(err).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", feature.RoleManagement).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", permission.AdministratorRecoveryCapabilities()).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.tenant_features(tenant_id, feature_id, enabled) SELECT ?, feature_id, true FROM identity.features WHERE code = ?", tenant, feature.RoleManagement).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", authconstants.RoleManagement).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", authhelpers.AdministratorRecoveryCapabilities()).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.tenant_features(tenant_id, feature_id, enabled) SELECT ?, feature_id, true FROM identity.features WHERE code = ?", tenant, authconstants.RoleManagement).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.accounts(account_id, person_gid, tenant_id, email, status) VALUES (?, ?, ?, 'first@guard.test', 'ACTIVE'), (?, ?, ?, 'second@guard.test', 'ACTIVE')", first, first, tenant, second, second, tenant).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.roles(role_id, tenant_id, name, normalized_name, status) VALUES (?, ?, 'Grants', 'grants', 'ACTIVE'), (?, ?, 'Assignments', 'assignments', 'ACTIVE')", grants, tenant, assignments, tenant).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, grants, permission.RolePermissionManage).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, assignments, permission.AccountRoleAssign).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, grants, authconstants.RolePermissionManage).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, assignments, authconstants.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.account_roles(tenant_id, account_id, role_id, assignment_type) VALUES (?, ?, ?, 'PRIMARY'), (?, ?, ?, 'PRIMARY')", tenant, first, grants, tenant, second, assignments).Error).NotTo(HaveOccurred())
 	reader := authorityimpl.NewAdministratorReader(db)
 	locker := authorityimpl.New(db)
@@ -90,13 +90,13 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(count).To(Equal(int64(1)))
 	roles := roleimpl.New(db)
-	draft, err := roles.CreateDraft(ctx, rolerepo.Draft{TenantID: tenant, ActorID: first, Name: "Lifecycle fixture", Personas: []persona.Code{"TEACHER"}})
+	draft, err := roles.CreateDraft(ctx, rolerepo.Draft{TenantID: tenant, ActorID: first, Name: "Lifecycle fixture", Personas: []authconstants.PersonaCode{"TEACHER"}})
 	Expect(err).NotTo(HaveOccurred())
 	operation := lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roles))
 	transition := rolerepo.Transition{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Status: entity.RoleActive}
 	_, err = operation.Execute(ctx, transition)
 	Expect(err).To(MatchError(rolerepo.ErrNotReady))
-	_, err = roleimpl.NewDraftWriter(db, locker, roles).ReplaceDraftPermissions(ctx, rolerepo.DraftPermissionUpdate{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Codes: []permission.Code{permission.RolePermissionManage}})
+	_, err = roleimpl.NewDraftWriter(db, locker, roles).ReplaceDraftPermissions(ctx, rolerepo.DraftPermissionUpdate{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Codes: []authconstants.PermissionCode{authconstants.RolePermissionManage}})
 	Expect(err).NotTo(HaveOccurred())
 	transition.Version = 2
 	active, err := operation.Execute(ctx, transition)
@@ -175,7 +175,7 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	manifest := rbacprovision.Manifest{
 		TenantID:       legacyTenant,
 		Administrators: []rbacprovision.Administrator{{AccountID: legacyAccount, Version: 2}},
-		Permissions:    permission.AdministratorRecoveryCapabilities(),
+		Permissions:    authhelpers.AdministratorRecoveryCapabilities(),
 	}
 	const digest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	_, err = provisioner.Apply(ctx, manifest, first, digest)

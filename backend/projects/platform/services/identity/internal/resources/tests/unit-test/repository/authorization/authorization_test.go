@@ -12,8 +12,8 @@ import (
 
 	mockdatabase "grovehub/libs/core/tests/mocks/database"
 	schoolgateway "grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/authorization/constants"
@@ -50,28 +50,28 @@ var _ = Describe("LoadSnapshot", func() {
 
 	It("loads grants and feature states from one tenant-scoped statement", func() {
 		rows := snapshotRows().
-			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSearch), nil, true, string(feature.AccountManagement), true, true).
-			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSelfView), nil, true, nil, nil, nil).
-			AddRow(accountID, tenantID, string(entity.Active), "role-2", tenantID, "INACTIVE", string(permission.AccountSearch), nil, true, string(feature.AccountManagement), true, true)
+			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, true).
+			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSelfView), nil, true, nil, nil, nil).
+			AddRow(accountID, tenantID, string(entity.Active), "role-2", tenantID, "INACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, true)
 		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(snapshot.Roles).To(HaveLen(2))
-		Expect(snapshot.Roles[0].Permissions).To(ConsistOf(permission.AccountSearch, permission.AccountSelfView))
+		Expect(snapshot.Roles[0].Permissions).To(ConsistOf(authconstants.AccountSearch, authconstants.AccountSelfView))
 		Expect(snapshot.Roles[1].Active).To(BeFalse())
-		Expect(evaluate.Allowed(ctx, permission.AccountSearch, snapshot)).To(BeTrue())
-		Expect(evaluate.Allowed(ctx, permission.AccountSelfView, snapshot)).To(BeTrue())
-		Expect(evaluate.Allowed(ctx, permission.AccountDeactivate, snapshot)).To(BeFalse())
+		Expect(evaluate.Allowed(ctx, authconstants.AccountSearch, snapshot)).To(BeTrue())
+		Expect(evaluate.Allowed(ctx, authconstants.AccountSelfView, snapshot)).To(BeTrue())
+		Expect(evaluate.Allowed(ctx, authconstants.AccountDeactivate, snapshot)).To(BeFalse())
 	})
 
 	It("denies a permission if the tenant entitlement is absent", func() {
-		rows := snapshotRows().AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(permission.AccountSearch), nil, true, string(feature.AccountManagement), true, nil)
+		rows := snapshotRows().AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, nil)
 		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(evaluate.Allowed(ctx, permission.AccountSearch, snapshot)).To(BeFalse())
+		Expect(evaluate.Allowed(ctx, authconstants.AccountSearch, snapshot)).To(BeFalse())
 	})
 
 	It("loads an account without grants without synthesizing a role", func() {
@@ -81,7 +81,7 @@ var _ = Describe("LoadSnapshot", func() {
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(snapshot.Roles).To(BeEmpty())
-		Expect(evaluate.Allowed(ctx, permission.AccountSearch, snapshot)).To(BeFalse())
+		Expect(evaluate.Allowed(ctx, authconstants.AccountSearch, snapshot)).To(BeFalse())
 	})
 
 	It("rejects missing scope before querying", func() {

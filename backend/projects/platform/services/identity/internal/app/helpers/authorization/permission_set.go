@@ -1,17 +1,21 @@
-package permission
+package authorization
 
-import "slices"
+import (
+	"slices"
+
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+)
 
 // DelegationSet validates a bounded, duplicate-free set of delegation candidates.
 // It does not resolve registration, ownership, entitlements or actor authority.
 // A nil slice is an empty set here; request boundaries must reject omission
 // when an explicit permission list is required.
-func DelegationSet(codes []Code) (map[Code]bool, bool) {
-	if len(codes) > MaxRolePermissions {
+func DelegationSet(codes []authconstants.PermissionCode) (map[authconstants.PermissionCode]bool, bool) {
+	if len(codes) > authconstants.MaxRolePermissions {
 		return nil, false
 	}
 
-	set := make(map[Code]bool, len(codes))
+	set := make(map[authconstants.PermissionCode]bool, len(codes))
 	for _, code := range codes {
 		if !IsDelegationCandidate(code) || set[code] {
 			return nil, false
@@ -24,12 +28,12 @@ func DelegationSet(codes []Code) (map[Code]bool, bool) {
 
 // NormalizeDelegationSet returns an independent, sorted, non-nil slice suitable
 // for deterministic persistence and approval payload hashing.
-func NormalizeDelegationSet(codes []Code) ([]Code, bool) {
+func NormalizeDelegationSet(codes []authconstants.PermissionCode) ([]authconstants.PermissionCode, bool) {
 	if _, valid := DelegationSet(codes); !valid {
 		return nil, false
 	}
 
-	normalized := append([]Code{}, codes...)
+	normalized := append([]authconstants.PermissionCode{}, codes...)
 	slices.Sort(normalized)
 	return normalized, true
 }

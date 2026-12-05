@@ -5,7 +5,8 @@ import (
 	"unicode/utf8"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 )
 
@@ -18,12 +19,12 @@ func NormalizeCreateDraft(request roledto.CreateDraft) (roledto.CreateDraft, err
 	if utf8.RuneCountInString(request.Name) > MaxNameLength || utf8.RuneCountInString(request.Description) > MaxDescriptionLength {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
-	if utils.IsEmpty(request.Personas) || len(request.Personas) > persona.MaxPerRole {
+	if utils.IsEmpty(request.Personas) || len(request.Personas) > authconstants.MaxPersonasPerRole {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
-	seen := make(map[persona.Code]bool, len(request.Personas))
+	seen := make(map[authconstants.PersonaCode]bool, len(request.Personas))
 	for _, code := range request.Personas {
-		if !persona.Known(code) || seen[code] {
+		if !authhelpers.IsKnownPersona(code) || seen[code] {
 			return roledto.CreateDraft{}, ErrInvalidDraft
 		}
 		seen[code] = true

@@ -9,8 +9,9 @@ import (
 	. "github.com/onsi/gomega"
 
 	registrybootstrap "grovehub/services/identity/internal/app/bootstrap/registry"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 	"grovehub/services/identity/internal/app/services/registry"
 	"grovehub/services/identity/internal/app/services/registry/helpers"
@@ -39,28 +40,28 @@ func (repo *recorder) Register(ctx context.Context, batch registryrepo.Batch) (r
 var _ = Describe("PrepareBatch", func() {
 	It("resolves canonical metadata and deterministic order without modifying input", func() {
 		request := registry.Request{
-			Features:    []feature.Code{feature.RoleManagement, feature.AccountManagement},
-			Permissions: []permission.Code{permission.RoleView, permission.AccountSearch, permission.AccountSelfView},
+			Features:    []authconstants.FeatureCode{authconstants.RoleManagement, authconstants.AccountManagement},
+			Permissions: []authconstants.PermissionCode{authconstants.RoleView, authconstants.AccountSearch, authconstants.AccountSelfView},
 		}
 		batch, err := helpers.PrepareBatch(request)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(batch.Features[0].Code).To(Equal(feature.AccountManagement))
-		Expect(batch.Permissions[0].Code).To(Equal(permission.AccountSearch))
-		Expect(batch.Permissions[0].Feature).To(Equal(feature.AccountManagement))
+		Expect(batch.Features[0].Code).To(Equal(authconstants.AccountManagement))
+		Expect(batch.Permissions[0].Code).To(Equal(authconstants.AccountSearch))
+		Expect(batch.Permissions[0].Feature).To(Equal(authconstants.AccountManagement))
 		Expect(batch.Permissions[1].Feature).To(BeEmpty())
 		Expect(batch.Permissions[1].Name).To(Equal("View own account"))
-		Expect(request.Features[0]).To(Equal(feature.RoleManagement))
-		Expect(request.Permissions[0]).To(Equal(permission.RoleView))
+		Expect(request.Features[0]).To(Equal(authconstants.RoleManagement))
+		Expect(request.Permissions[0]).To(Equal(authconstants.RoleView))
 	})
 
 	It("rejects empty, oversized, unknown and duplicate input", func() {
 		cases := []registry.Request{
 			{},
-			{Features: make([]feature.Code, 101)},
-			{Features: []feature.Code{"UNKNOWN"}},
-			{Permissions: []permission.Code{"UNKNOWN"}},
-			{Features: []feature.Code{feature.RoleManagement, feature.RoleManagement}},
-			{Permissions: []permission.Code{permission.AccountSearch, permission.AccountSearch}},
+			{Features: make([]authconstants.FeatureCode, 101)},
+			{Features: []authconstants.FeatureCode{"UNKNOWN"}},
+			{Permissions: []authconstants.PermissionCode{"UNKNOWN"}},
+			{Features: []authconstants.FeatureCode{authconstants.RoleManagement, authconstants.RoleManagement}},
+			{Permissions: []authconstants.PermissionCode{authconstants.AccountSearch, authconstants.AccountSearch}},
 		}
 		for _, request := range cases {
 			batch, err := helpers.PrepareBatch(request)
@@ -70,13 +71,13 @@ var _ = Describe("PrepareBatch", func() {
 	})
 
 	It("keeps every known permission binding within the code-owned feature vocabulary", func() {
-		seen := make(map[permission.Code]bool)
-		for _, definition := range permission.Catalog() {
+		seen := make(map[authconstants.PermissionCode]bool)
+		for _, definition := range authhelpers.PermissionCatalog() {
 			Expect(seen[definition.Code]).To(BeFalse())
 			seen[definition.Code] = true
 			Expect(definition.Name).NotTo(BeEmpty())
 			if definition.Feature != "" {
-				Expect(feature.Known(definition.Feature)).To(BeTrue())
+				Expect(authhelpers.IsKnownFeature(definition.Feature)).To(BeTrue())
 			}
 		}
 		Expect(seen).To(HaveLen(23))
@@ -87,16 +88,16 @@ var _ = Describe("Register", func() {
 	It("rejects invalid input before persistence and forwards only canonical definitions", func() {
 		repo := &recorder{}
 		service := registrybootstrap.New(repo)
-		_, err := service.Register(context.Background(), registry.Request{Permissions: []permission.Code{"UNKNOWN"}})
+		_, err := service.Register(context.Background(), registry.Request{Permissions: []authconstants.PermissionCode{"UNKNOWN"}})
 		Expect(err).To(MatchError(registry.ErrInvalidBatch))
 		Expect(repo.calls).To(BeZero())
-		result, err := service.Register(context.Background(), registry.Request{Features: []feature.Code{feature.RoleManagement}, Permissions: []permission.Code{permission.RoleView}})
+		result, err := service.Register(context.Background(), registry.Request{Features: []authconstants.FeatureCode{authconstants.RoleManagement}, Permissions: []authconstants.PermissionCode{authconstants.RoleView}})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result).To(Equal(registryrepo.Result{FeaturesCreated: 1, PermissionsCreated: 1}))
 		Expect(repo.calls).To(Equal(1))
-		Expect(repo.batch.Permissions[0].Feature).To(Equal(feature.RoleManagement))
+		Expect(repo.batch.Permissions[0].Feature).To(Equal(authconstants.RoleManagement))
 		repo.err = errors.New("transaction failed")
-		result, err = service.Register(context.Background(), registry.Request{Permissions: []permission.Code{permission.RoleView}})
+		result, err = service.Register(context.Background(), registry.Request{Permissions: []authconstants.PermissionCode{authconstants.RoleView}})
 		Expect(err).To(MatchError(repo.err))
 		Expect(result).To(Equal(registryrepo.Result{}))
 	})

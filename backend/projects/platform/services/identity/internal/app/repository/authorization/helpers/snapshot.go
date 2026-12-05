@@ -2,8 +2,8 @@ package helpers
 
 import (
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 )
@@ -16,10 +16,10 @@ type SnapshotRow struct {
 	RoleID              *string
 	RoleTenantID        *string
 	RoleStatus          *string
-	PermissionCode      *permission.Code
+	PermissionCode      *authconstants.PermissionCode
 	PermissionActive    *bool
 	PermissionProjectID *string
-	FeatureCode         *feature.Code
+	FeatureCode         *authconstants.FeatureCode
 	FeatureActive       *bool
 	FeatureEnabled      *bool
 }
@@ -33,8 +33,8 @@ func HydrateSnapshot(rows []SnapshotRow) (authorizationrepo.Snapshot, error) {
 		AccountID:   first.AccountID,
 		TenantID:    first.TenantID,
 		Status:      first.AccountStatus,
-		Permissions: make(map[permission.Code]authorizationrepo.PermissionState),
-		Features:    make(map[feature.Code]authorizationrepo.FeatureState),
+		Permissions: make(map[authconstants.PermissionCode]authorizationrepo.PermissionState),
+		Features:    make(map[authconstants.FeatureCode]authorizationrepo.FeatureState),
 	}
 	roleIndexes := make(map[string]int)
 	for _, row := range rows {

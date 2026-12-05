@@ -4,7 +4,7 @@ import (
 	. "github.com/onsi/gomega"
 	"gorm.io/gorm"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 func verifyApprovalSchema(db *gorm.DB) {
@@ -16,9 +16,9 @@ func verifyApprovalSchema(db *gorm.DB) {
 	const request = "10000000-0000-4000-8000-000000000005"
 	Expect(db.Exec("INSERT INTO identity.accounts(account_id, person_gid, tenant_id, email, status) VALUES (?, ?, ?, 'requester@approval.test', 'ACTIVE'), (?, ?, ?, 'reviewer@approval.test', 'ACTIVE'), (?, ?, 'foreign-approval-school', 'foreign@approval.test', 'ACTIVE')", requester, requester, tenant, reviewer, reviewer, tenant, foreign, foreign).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.approval_policies(policy_id, tenant_id, request_type, version, created_by) VALUES (?, ?, 'ROLE_ASSIGNMENT_CHANGE', 1, ?)", policy, tenant, requester).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.approval_policy_steps(tenant_id, policy_id, step_number, required_permission_code) VALUES (?, ?, 1, ?)", tenant, policy, permission.AccountRoleAssign).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.approval_policy_steps(tenant_id, policy_id, step_number, required_permission_code) VALUES (?, ?, 1, ?)", tenant, policy, authconstants.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.approval_requests(request_id, tenant_id, policy_id, requester_id, request_type, payload, payload_sha256, reason, idempotency_key, step_count, expires_at) VALUES (?, ?, ?, ?, 'ROLE_ASSIGNMENT_CHANGE', '{}'::jsonb, repeat('a',64), 'Review change', 'key', 1, now()+interval '1 hour')", request, tenant, policy, requester).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.approval_request_steps(tenant_id, request_id, step_number, required_permission_code) VALUES (?, ?, 1, ?)", tenant, request, permission.AccountRoleAssign).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.approval_request_steps(tenant_id, request_id, step_number, required_permission_code) VALUES (?, ?, 1, ?)", tenant, request, authconstants.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	insert := "INSERT INTO identity.approval_decisions(tenant_id, request_id, requester_id, step_number, reviewer_id, decision, comment) VALUES (?, ?, ?, 1, ?, ?, ?)"
 	Expect(db.Exec(insert, tenant, request, requester, requester, "APPROVE", "").Error).To(HaveOccurred())
 	Expect(db.Exec(insert, tenant, request, requester, foreign, "APPROVE", "").Error).To(HaveOccurred())

@@ -8,7 +8,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
-	constants "grovehub/services/identity/internal/app/constants/invitation"
+
 	dto "grovehub/services/identity/internal/app/dto/invitation"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -23,39 +23,39 @@ import (
 func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invitation entity.Invitation, data dto.Content) (string, error) {
 	account, err := worker.accounts.FindByID(ctx, invitation.AccountID)
 	if errors.Is(err, accountrepo.ErrNotFound) {
-		return constants.AccountIneligible, nil
+		return authconstants.AccountIneligible, nil
 	}
 	if err != nil {
 		return "", err
 	}
 	if utils.IsNull(account.TenantID) || utils.IsNotEqual(*account.TenantID, tenant) || utils.IsNotEqual(account.Email, invitation.Email) {
-		return constants.AccountIneligible, nil
+		return authconstants.AccountIneligible, nil
 	}
 	purpose := entity.TokenPurpose(invitation.Purpose)
 	if utils.IsNotEqual(purpose, entity.AccountSetup) && utils.IsNotEqual(purpose, entity.PasswordReset) {
-		return constants.InvalidProof, nil
+		return authconstants.InvalidProof, nil
 	}
 	link, err := url.Parse(data.URL)
 	if err != nil {
-		return constants.InvalidProof, nil
+		return authconstants.InvalidProof, nil
 	}
 	query, err := url.ParseQuery(link.Fragment)
 	if err != nil {
-		return constants.InvalidProof, nil
+		return authconstants.InvalidProof, nil
 	}
-	hash, err := secrets.Digest(query.Get(constants.ProofFragment), authconstants.ProofSecretBytes)
+	hash, err := secrets.Digest(query.Get(authconstants.ProofFragment), authconstants.ProofSecretBytes)
 	if err != nil {
-		return constants.InvalidProof, nil
+		return authconstants.InvalidProof, nil
 	}
 	proof, err := worker.tokens.Inspect(ctx, hash, purpose, time.Now().UTC())
 	if errors.Is(err, tokenrepo.ErrInvalidToken) {
-		return constants.InvalidProof, nil
+		return authconstants.InvalidProof, nil
 	}
 	if err != nil {
 		return "", err
 	}
 	if utils.IsNotEqual(proof.AccountID, account.AccountID) {
-		return constants.InvalidProof, nil
+		return authconstants.InvalidProof, nil
 	}
 	if utils.IsNull(worker.tenantState) {
 		return "", invitationcontract.ErrTenantStateUnavailable
@@ -70,16 +70,16 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	}
 	if utils.IsEqual(purpose, entity.PasswordReset) {
 		if utils.IsNotEqual(account.Status, entity.Active) || utils.IsNull(proof.AccountVersion) || utils.IsNotEqual(*proof.AccountVersion, account.Version) {
-			return constants.AccountIneligible, nil
+			return authconstants.AccountIneligible, nil
 		}
 		return "", nil
 	}
 	if utils.IsNotEqual(account.Status, entity.PendingSetup) || utils.IsNull(proof.AccountVersion) || utils.IsNotEqual(*proof.AccountVersion, account.Version) {
-		return constants.AccountIneligible, nil
+		return authconstants.AccountIneligible, nil
 	}
 	if err := eligibility.Require(ctx, account, worker.assignments, worker.snapshots); err != nil {
 		if errors.Is(err, accountrole.ErrIneligible) {
-			return constants.AccountIneligible, nil
+			return authconstants.AccountIneligible, nil
 		}
 		return "", err
 	}

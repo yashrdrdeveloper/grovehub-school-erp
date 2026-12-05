@@ -17,8 +17,8 @@ import (
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
@@ -49,12 +49,12 @@ import (
 )
 
 func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string, target string, service approval.Service, store messaging.EventStore, recorder approvalproducer.Recorder) {
-	codes := []permission.Code{permission.AccountSuspend, permission.AccountActivate, permission.AccountDeactivate}
-	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Features: []feature.Code{feature.AccountManagement}, Permissions: codes})
+	codes := []authconstants.PermissionCode{authconstants.AccountSuspend, authconstants.AccountActivate, authconstants.AccountDeactivate}
+	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Features: []authconstants.FeatureCode{authconstants.AccountManagement}, Permissions: codes})
 	Expect(err).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", feature.AccountManagement).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", authconstants.AccountManagement).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", codes).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.tenant_features(tenant_id, feature_id, enabled) SELECT ?, feature_id, true FROM identity.features WHERE code = ?", tenant, feature.AccountManagement).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.tenant_features(tenant_id, feature_id, enabled) SELECT ?, feature_id, true FROM identity.features WHERE code = ?", tenant, authconstants.AccountManagement).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code IN ?", tenant, managementRole, codes).Error).NotTo(HaveOccurred())
 
 	now := time.Now().UTC()

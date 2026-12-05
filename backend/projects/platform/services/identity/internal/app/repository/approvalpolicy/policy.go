@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 var (
@@ -15,7 +15,7 @@ var (
 )
 
 type Step struct {
-	Permission permission.Code `json:"permissionCode"`
+	Permission authconstants.PermissionCode `json:"permissionCode"`
 	RoleID     *string         `json:"roleId,omitempty"`
 }
 

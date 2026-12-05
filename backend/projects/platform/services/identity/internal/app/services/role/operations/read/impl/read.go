@@ -5,7 +5,7 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	rolemapper "grovehub/services/identity/internal/app/mappers/role"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
@@ -30,7 +30,7 @@ func New(repository rolerepo.Repository, authorizer authorization.Service, mappe
 	return &Operation{repository: repository, authorizer: authorizer, mapper: mapper, validator: validator}
 }
 
-func (service *Operation) authorize(ctx context.Context, code permission.Code) (principal.Principal, error) {
+func (service *Operation) authorize(ctx context.Context, code authconstants.PermissionCode) (principal.Principal, error) {
 	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.mapper) || utils.IsNull(service.validator) {
 		return principal.Principal{}, authorization.ErrUnavailable
 	}
@@ -38,7 +38,7 @@ func (service *Operation) authorize(ctx context.Context, code permission.Code) (
 }
 
 func (service *Operation) Get(ctx context.Context, roleID string) (roledto.Detail, error) {
-	actor, err := service.authorize(ctx, permission.RoleView)
+	actor, err := service.authorize(ctx, authconstants.RoleView)
 	if err != nil {
 		return roledto.Detail{}, err
 	}
@@ -54,7 +54,7 @@ func (service *Operation) Get(ctx context.Context, roleID string) (roledto.Detai
 }
 
 func (service *Operation) Search(ctx context.Context, request coresearch.Request) (coresearch.Result[roledto.Detail], error) {
-	actor, err := service.authorize(ctx, permission.RoleView)
+	actor, err := service.authorize(ctx, authconstants.RoleView)
 	if err != nil {
 		return coresearch.Result[roledto.Detail]{}, err
 	}

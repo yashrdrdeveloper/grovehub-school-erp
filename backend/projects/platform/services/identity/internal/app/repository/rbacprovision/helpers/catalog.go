@@ -6,8 +6,9 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+
 	"grovehub/services/identity/internal/app/repository/rbacprovision"
 	"grovehub/services/identity/internal/app/repository/rbacprovision/constants"
 	registryhelpers "grovehub/services/identity/internal/app/repository/registry/helpers"
@@ -17,13 +18,13 @@ import (
 func RegisterCatalog(db *gorm.DB, m rbacprovision.Manifest) error {
 	// Derive initial entitlements from the reviewed platform permission manifest.
 	// Project permissions require their separate Registry-backed lifecycle.
-	requiredFeatures := make(map[feature.Code]bool)
-	for _, definition := range permission.Catalog() {
+	requiredFeatures := make(map[authconstants.FeatureCode]bool)
+	for _, definition := range authhelpers.PermissionCatalog() {
 		if slices.Contains(m.Permissions, definition.Code) && utils.IsNotEmpty(definition.Feature) {
 			requiredFeatures[definition.Feature] = true
 		}
 	}
-	for _, definition := range feature.Catalog() {
+	for _, definition := range authhelpers.FeatureCatalog() {
 		if !requiredFeatures[definition.Code] {
 			continue
 		}
@@ -41,7 +42,7 @@ func RegisterCatalog(db *gorm.DB, m rbacprovision.Manifest) error {
 	if utils.IsNotEmpty(requiredFeatures) {
 		return rbacprovision.ErrInvalid
 	}
-	for _, definition := range permission.Catalog() {
+	for _, definition := range authhelpers.PermissionCatalog() {
 		if !slices.Contains(m.Permissions, definition.Code) {
 			continue
 		}

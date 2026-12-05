@@ -7,7 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/repository/role"
 )
 
@@ -21,12 +22,12 @@ func NormalizeDraft(draft role.Draft) (role.Draft, error) {
 	}
 	draft.Name = strings.TrimSpace(draft.Name)
 	draft.Description = strings.TrimSpace(draft.Description)
-	if draft.Name == "" || len(draft.Personas) == 0 || len(draft.Personas) > persona.MaxPerRole {
+	if draft.Name == "" || len(draft.Personas) == 0 || len(draft.Personas) > authconstants.MaxPersonasPerRole {
 		return role.Draft{}, role.ErrInvalidDraft
 	}
-	seen := make(map[persona.Code]bool, len(draft.Personas))
+	seen := make(map[authconstants.PersonaCode]bool, len(draft.Personas))
 	for _, code := range draft.Personas {
-		if !persona.Known(code) || seen[code] {
+		if !authhelpers.IsKnownPersona(code) || seen[code] {
 			return role.Draft{}, role.ErrInvalidDraft
 		}
 		seen[code] = true

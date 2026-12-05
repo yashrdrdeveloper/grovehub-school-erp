@@ -15,7 +15,7 @@ import (
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registrationbootstrap "grovehub/services/identity/internal/app/bootstrap/registration"
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/registration/impl"
@@ -46,10 +46,10 @@ func (client *registrationFoundation) SearchPersons(ctx context.Context, request
 }
 
 func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string, requiredRole string, store messaging.EventStore) {
-	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []permission.Code{permission.AccountCreate}})
+	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountCreate}})
 	Expect(err).NotTo(HaveOccurred())
-	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", permission.AccountCreate).Error).NotTo(HaveOccurred())
-	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ? ON CONFLICT DO NOTHING", tenant, managementRole, permission.AccountCreate).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", authconstants.AccountCreate).Error).NotTo(HaveOccurred())
+	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ? ON CONFLICT DO NOTHING", tenant, managementRole, authconstants.AccountCreate).Error).NotTo(HaveOccurred())
 	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session"})
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
 	const email = "normalized-registration@approval.test"

@@ -5,7 +5,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	constants "grovehub/services/identity/internal/app/constants/invitation"
+	constants "grovehub/services/identity/internal/app/constants/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"

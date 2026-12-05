@@ -5,7 +5,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
@@ -42,7 +42,7 @@ func (operation *Operation) CreateAssignment(ctx context.Context, request dto.Cr
 	return operation.chain.Run(ctx, flows.Create{
 		Actor:          actor,
 		RequestType:    kind.RoleAssignmentChange,
-		Permission:     permission.AccountRoleAssign,
+		Permission:     authconstants.AccountRoleAssign,
 		Reason:         reason,
 		IdempotencyKey: request.IdempotencyKey,
 		Payload:        payload,

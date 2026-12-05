@@ -7,8 +7,9 @@ import (
 	"github.com/google/uuid"
 
 	"grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/lifecycle"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	lifecycle "grovehub/services/identity/internal/app/constants/domain"
+
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	policyvalidation "grovehub/services/identity/internal/app/validators/approval"
@@ -22,7 +23,7 @@ func NormalizeID(value string) (string, error) {
 	return id.String(), nil
 }
 
-func NormalizeLifecycle(request dto.CreateLifecycle) (dto.CreateLifecycle, permission.Code, []byte, string, error) {
+func NormalizeLifecycle(request dto.CreateLifecycle) (dto.CreateLifecycle, authconstants.PermissionCode, []byte, string, error) {
 	target, err := NormalizeID(request.Intent.TargetID)
 	if err != nil || request.Intent.Version < 1 {
 		return dto.CreateLifecycle{}, "", nil, "", repo.ErrInvalid
@@ -43,23 +44,23 @@ func NormalizeLifecycle(request dto.CreateLifecycle) (dto.CreateLifecycle, permi
 	return request, code, payload, digest, nil
 }
 
-func LifecyclePermission(kind approval.RequestType, action string) (permission.Code, bool) {
+func LifecyclePermission(kind approval.RequestType, action string) (authconstants.PermissionCode, bool) {
 	switch kind {
 	case approval.AccountLifecycleChange:
 		switch action {
 		case lifecycle.Suspend:
-			return permission.AccountSuspend, true
+			return authconstants.AccountSuspend, true
 		case lifecycle.Activate:
-			return permission.AccountActivate, true
+			return authconstants.AccountActivate, true
 		case lifecycle.Deactivate:
-			return permission.AccountDeactivate, true
+			return authconstants.AccountDeactivate, true
 		}
 	case approval.RoleLifecycleChange:
 		switch action {
 		case lifecycle.Activate:
-			return permission.RoleUpdate, true
+			return authconstants.RoleUpdate, true
 		case lifecycle.Deactivate:
-			return permission.RoleDeactivate, true
+			return authconstants.RoleDeactivate, true
 		}
 	}
 	return "", false

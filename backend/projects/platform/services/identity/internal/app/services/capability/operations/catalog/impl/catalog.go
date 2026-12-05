@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/capability"
 	"grovehub/services/identity/internal/app/repository/authority"
 	repo "grovehub/services/identity/internal/app/repository/capability"
@@ -44,7 +44,7 @@ func (operation *Operation) Execute(ctx context.Context) (dto.Catalog, error) {
 		if err != nil {
 			return err
 		}
-		if !slices.Contains(effective, permission.PermissionView) {
+		if !slices.Contains(effective, authconstants.PermissionView) {
 			return authorization.ErrForbidden
 		}
 		rows, err := operation.reader.Available(tx, actor.TenantID)

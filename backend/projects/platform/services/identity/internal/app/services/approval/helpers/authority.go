@@ -9,7 +9,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	approvalconstants "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
@@ -21,7 +21,7 @@ func NormalizePermissions(intent dto.PermissionIntent) (dto.PermissionIntent, er
 	if err != nil || intent.Version < 1 || utils.IsNull(intent.Codes) {
 		return dto.PermissionIntent{}, repo.ErrInvalid
 	}
-	codes, valid := permission.NormalizeDelegationSet(intent.Codes)
+	codes, valid := authhelpers.NormalizeDelegationSet(intent.Codes)
 	if !valid {
 		return dto.PermissionIntent{}, repo.ErrInvalid
 	}

@@ -1,7 +1,7 @@
 package impl
 
 import (
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	rolemapper "grovehub/services/identity/internal/app/mappers/role"
 	"grovehub/services/identity/internal/app/mappers/role/helpers"
 )
@@ -14,6 +14,6 @@ func New() rolemapper.Mapper {
 	return &Mapper{}
 }
 
-func copyPersonas(values []persona.Code) []persona.Code {
+func copyPersonas(values []authconstants.PersonaCode) []authconstants.PersonaCode {
 	return helpers.CopyPersonas(values)
 }

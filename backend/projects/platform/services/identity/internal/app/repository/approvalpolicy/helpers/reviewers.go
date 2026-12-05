@@ -4,14 +4,15 @@ import (
 	"gorm.io/gorm"
 
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/constants"
 )
 
 // ReviewerEligibility reports whether the permission is registered and has
 // enough eligible reviewers. It does not guarantee per-request liveness.
-func ReviewerEligibility(db *gorm.DB, tenantID string, code permission.Code, roleID *string) (known bool, sufficient bool, err error) {
-	definition, known := permission.Find(code)
+func ReviewerEligibility(db *gorm.DB, tenantID string, code authconstants.PermissionCode, roleID *string) (known bool, sufficient bool, err error) {
+	definition, known := authhelpers.FindPermission(code)
 	if !known {
 		return false, false, nil
 	}

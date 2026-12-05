@@ -7,7 +7,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
@@ -19,7 +19,7 @@ func TestRoleValidator(t *testing.T) {
 
 var _ = Describe("NormalizeCreateDraft", func() {
 	It("normalizes whitespace while preserving input", func() {
-		input := roledto.CreateDraft{Name: " Teacher ", Description: " Example ", Personas: []persona.Code{"TEACHER"}}
+		input := roledto.CreateDraft{Name: " Teacher ", Description: " Example ", Personas: []authconstants.PersonaCode{"TEACHER"}}
 		actual, err := rolevalidator.NormalizeCreateDraft(input)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(actual.Name).To(Equal("Teacher"))
@@ -30,12 +30,12 @@ var _ = Describe("NormalizeCreateDraft", func() {
 		for _, input := range []roledto.CreateDraft{
 			{},
 			{Name: "Teacher"},
-			{Name: strings.Repeat("a", 121), Personas: []persona.Code{"TEACHER"}},
-			{Name: "Teacher", Description: strings.Repeat("a", 1001), Personas: []persona.Code{"TEACHER"}},
-			{Name: "Teacher", Personas: []persona.Code{"invalid-persona"}},
-			{Name: "Teacher", Personas: []persona.Code{"TEACHER", "TEACHER"}},
-			{Name: "Teacher", Description: "\x00", Personas: []persona.Code{"TEACHER"}},
-			{Name: string([]byte{0xff}), Personas: []persona.Code{"TEACHER"}},
+			{Name: strings.Repeat("a", 121), Personas: []authconstants.PersonaCode{"TEACHER"}},
+			{Name: "Teacher", Description: strings.Repeat("a", 1001), Personas: []authconstants.PersonaCode{"TEACHER"}},
+			{Name: "Teacher", Personas: []authconstants.PersonaCode{"invalid-persona"}},
+			{Name: "Teacher", Personas: []authconstants.PersonaCode{"TEACHER", "TEACHER"}},
+			{Name: "Teacher", Description: "\x00", Personas: []authconstants.PersonaCode{"TEACHER"}},
+			{Name: string([]byte{0xff}), Personas: []authconstants.PersonaCode{"TEACHER"}},
 		} {
 			_, err := rolevalidator.NormalizeCreateDraft(input)
 			Expect(err).To(MatchError(rolevalidator.ErrInvalidDraft))
@@ -57,7 +57,7 @@ var _ = Describe("NormalizeID", func() {
 
 var _ = Describe("NormalizeUpdateMetadata", func() {
 	It("normalizes complete metadata and preserves the expected version", func() {
-		result, err := rolevalidator.NormalizeUpdateMetadata(roledto.UpdateMetadata{Name: " Teacher ", Personas: []persona.Code{"TEACHER"}, Version: 2})
+		result, err := rolevalidator.NormalizeUpdateMetadata(roledto.UpdateMetadata{Name: " Teacher ", Personas: []authconstants.PersonaCode{"TEACHER"}, Version: 2})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Name).To(Equal("Teacher"))
 		Expect(result.Version).To(Equal(int64(2)))

@@ -3,8 +3,9 @@ package helpers
 import (
 	"sort"
 
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+
 	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 	"grovehub/services/identity/internal/app/services/registry"
 )
@@ -17,18 +18,18 @@ func PrepareBatch(request registry.Request) (registryrepo.Batch, error) {
 		return registryrepo.Batch{}, registry.ErrInvalidBatch
 	}
 	batch := registryrepo.Batch{}
-	features := make(map[feature.Code]bool)
+	features := make(map[authconstants.FeatureCode]bool)
 	for _, code := range request.Features {
-		definition, known := feature.Find(code)
+		definition, known := authhelpers.FindFeature(code)
 		if !known || features[code] {
 			return registryrepo.Batch{}, registry.ErrInvalidBatch
 		}
 		features[code] = true
 		batch.Features = append(batch.Features, definition)
 	}
-	permissions := make(map[permission.Code]bool)
+	permissions := make(map[authconstants.PermissionCode]bool)
 	for _, code := range request.Permissions {
-		definition, known := permission.Find(code)
+		definition, known := authhelpers.FindPermission(code)
 		if !known || permissions[code] {
 			return registryrepo.Batch{}, registry.ErrInvalidBatch
 		}

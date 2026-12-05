@@ -6,6 +6,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
+	approvalhelpers "grovehub/services/identity/internal/app/helpers/approval"
 	"grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approval/constants"
 )
@@ -21,7 +22,7 @@ func (repository *Repository) Now(ctx context.Context) (time.Time, error) {
 }
 
 func (repository *Repository) ActivePolicy(ctx context.Context, tenantID string, requestType kind.RequestType) (approval.Policy, error) {
-	if !repository.available(ctx) || utils.IsEmpty(tenantID) || !kind.Known(requestType) {
+	if !repository.available(ctx) || utils.IsEmpty(tenantID) || !approvalhelpers.IsKnownRequestType(requestType) {
 		return approval.Policy{}, approval.ErrInvalid
 	}
 

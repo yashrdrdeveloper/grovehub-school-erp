@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata"
 	rolemapper "grovehub/services/identity/internal/app/mappers/role"
@@ -42,7 +42,7 @@ func New(repository repo.Repository, authorizer authorization.Service, locker au
 	}
 }
 
-func (service *Operation) write(ctx context.Context, code permission.Code, operation func(context.Context, principal.Principal) error) error {
+func (service *Operation) write(ctx context.Context, code authconstants.PermissionCode, operation func(context.Context, principal.Principal) error) error {
 	if utils.IsNull(ctx) {
 		return principal.ErrAuthenticationRequired
 	}
@@ -63,7 +63,7 @@ func (service *Operation) write(ctx context.Context, code permission.Code, opera
 
 func (service *Operation) CreateDraft(ctx context.Context, request dto.CreateDraft) (dto.Detail, error) {
 	var result dto.Detail
-	err := service.write(ctx, permission.RoleCreate, func(tx context.Context, actor principal.Principal) error {
+	err := service.write(ctx, authconstants.RoleCreate, func(tx context.Context, actor principal.Principal) error {
 		normalized, err := service.validator.NormalizeCreateDraft(request)
 		if err != nil {
 			return err
@@ -87,7 +87,7 @@ func (service *Operation) CreateDraft(ctx context.Context, request dto.CreateDra
 
 func (service *Operation) UpdateMetadata(ctx context.Context, roleID string, request dto.UpdateMetadata) (dto.Detail, error) {
 	var result dto.Detail
-	err := service.write(ctx, permission.RoleUpdate, func(tx context.Context, actor principal.Principal) error {
+	err := service.write(ctx, authconstants.RoleUpdate, func(tx context.Context, actor principal.Principal) error {
 		id, err := service.validator.NormalizeID(roleID)
 		if err != nil {
 			return err

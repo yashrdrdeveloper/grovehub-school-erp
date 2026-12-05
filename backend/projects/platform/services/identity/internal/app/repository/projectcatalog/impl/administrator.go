@@ -9,7 +9,8 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/identity/client/projectcatalog"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
@@ -35,7 +36,7 @@ func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, reque
 	if err != nil {
 		return err
 	}
-	for _, code := range permission.AdministratorRecoveryCapabilities() {
+	for _, code := range authhelpers.AdministratorRecoveryCapabilities() {
 		if !evaluate.AllowedFor(request.AccountID, request.TenantID, code, snapshot) {
 			return scope.ErrDenied
 		}
@@ -54,12 +55,12 @@ func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, reque
 }
 
 // verifyDelegation checks the resulting effective permissions before commit.
-func (r *provisioner) verifyDelegation(ctx context.Context, request projectcatalog.ProvisionRequest, codes []permission.Code) error {
+func (r *provisioner) verifyDelegation(ctx context.Context, request projectcatalog.ProvisionRequest, codes []authconstants.PermissionCode) error {
 	after, err := r.authorization.LoadSnapshot(ctx, request.TenantID, request.AccountID)
 	if err != nil {
 		return err
 	}
-	for _, code := range append(permission.AdministratorRecoveryCapabilities(), codes...) {
+	for _, code := range append(authhelpers.AdministratorRecoveryCapabilities(), codes...) {
 		if !evaluate.AllowedFor(request.AccountID, request.TenantID, code, after) {
 			return scope.ErrDenied
 		}

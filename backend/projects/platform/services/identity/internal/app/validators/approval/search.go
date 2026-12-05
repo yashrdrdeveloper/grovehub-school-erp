@@ -8,7 +8,9 @@ import (
 	coresearch "grovehub/libs/core/search"
 	coreutils "grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
+	approvalhelpers "grovehub/services/identity/internal/app/helpers/approval"
+
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 )
@@ -22,7 +24,7 @@ func normalizeID(_ coresearch.Operator, value string) (string, error) {
 }
 
 func normalizeKind(_ coresearch.Operator, value string) (string, error) {
-	if !kind.Known(kind.RequestType(value)) {
+	if !approvalhelpers.IsKnownRequestType(kind.RequestType(value)) {
 		return "", repo.ErrInvalid
 	}
 	return value, nil

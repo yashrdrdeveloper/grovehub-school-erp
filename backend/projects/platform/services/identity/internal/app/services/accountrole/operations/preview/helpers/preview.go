@@ -4,7 +4,8 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
 	repohelpers "grovehub/services/identity/internal/app/repository/accountrole/helpers"
@@ -24,8 +25,8 @@ func replacement(request dto.Replace) repo.Replacement {
 	}
 }
 
-func Evaluate(current repo.Assignment, request dto.Replace, candidates []repo.Candidate, effective []permission.Code) (dto.Preview, error) {
-	if !slices.Contains(effective, permission.AccountRoleAssign) {
+func Evaluate(current repo.Assignment, request dto.Replace, candidates []repo.Candidate, effective []authconstants.PermissionCode) (dto.Preview, error) {
+	if !slices.Contains(effective, authconstants.AccountRoleAssign) {
 		return dto.Preview{}, authorization.ErrForbidden
 	}
 	proposed := replacement(request)
@@ -41,7 +42,7 @@ func Evaluate(current repo.Assignment, request dto.Replace, candidates []repo.Ca
 		if err := repohelpers.ValidateEligibility(proposed, candidate); err != nil {
 			return dto.Preview{}, err
 		}
-		if _, valid := permission.DelegationSet(candidate.Codes); !valid {
+		if _, valid := authhelpers.DelegationSet(candidate.Codes); !valid {
 			return dto.Preview{}, authorization.ErrForbidden
 		}
 		for _, code := range candidate.Codes {

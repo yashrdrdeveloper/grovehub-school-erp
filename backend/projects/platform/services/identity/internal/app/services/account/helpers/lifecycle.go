@@ -2,7 +2,7 @@ package helpers
 
 import (
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/lifecycle"
+	lifecycle "grovehub/services/identity/internal/app/constants/domain"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/account"
 )

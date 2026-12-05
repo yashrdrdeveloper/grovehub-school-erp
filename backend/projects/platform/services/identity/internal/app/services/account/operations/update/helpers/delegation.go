@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -14,7 +14,7 @@ import (
 )
 
 // RequireDelegation verifies authority over every existing role inside the tenant lock.
-func RequireDelegation(ctx context.Context, assignments accountrole.Repository, tenantID string, current entity.Account, effective []permission.Code) error {
+func RequireDelegation(ctx context.Context, assignments accountrole.Repository, tenantID string, current entity.Account, effective []authconstants.PermissionCode) error {
 	assignment, err := assignments.Find(ctx, tenantID, current.AccountID)
 	if err != nil {
 		return err

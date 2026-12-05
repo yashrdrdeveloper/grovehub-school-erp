@@ -15,8 +15,8 @@ import (
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	controller "grovehub/services/identity/internal/app/controller/role/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
@@ -34,7 +34,7 @@ import (
 )
 
 func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string, store messaging.EventStore) {
-	codes := []permission.Code{permission.RoleCreate, permission.RoleUpdate}
+	codes := []authconstants.PermissionCode{authconstants.RoleCreate, authconstants.RoleUpdate}
 	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: codes})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", codes).Error).NotTo(HaveOccurred())
@@ -58,7 +58,7 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 		Inspector:  roleimpl.NewDraftInspector(db),
 		Recorder:   producer.New(audit.NewProducer(failingOutbox{}, auditpolicy.Policy())),
 	})
-	draft := dto.CreateDraft{Name: "Audited role draft", Description: "Initial metadata", Personas: []persona.Code{"TEACHER"}}
+	draft := dto.CreateDraft{Name: "Audited role draft", Description: "Initial metadata", Personas: []authconstants.PersonaCode{"TEACHER"}}
 	_, err = service.CreateDraft(reviewerCtx, draft)
 	Expect(err).To(MatchError(authorization.ErrForbidden))
 	_, err = failing.CreateDraft(requesterCtx, draft)
@@ -76,7 +76,7 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	draft.Name = " AUDITED ROLE DRAFT "
 	_, err = service.CreateDraft(requesterCtx, draft)
 	Expect(err).To(MatchError(repo.ErrConflict))
-	update := dto.UpdateMetadata{Name: "Audited draft renamed", Description: "Updated metadata", Personas: []persona.Code{"COORDINATOR"}, Version: 1}
+	update := dto.UpdateMetadata{Name: "Audited draft renamed", Description: "Updated metadata", Personas: []authconstants.PersonaCode{"COORDINATOR"}, Version: 1}
 	_, err = service.UpdateMetadata(requesterCtx, managementRole, update)
 	Expect(err).To(MatchError(repo.ErrLiveRole))
 	_, err = failing.UpdateMetadata(requesterCtx, created.RoleID, update)
@@ -85,7 +85,7 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	Expect(err).NotTo(HaveOccurred())
 	Expect(preserved.Role.Name).To(Equal(created.Name))
 	Expect(preserved.Role.Version).To(Equal(int64(1)))
-	Expect(preserved.Personas).To(Equal([]persona.Code{"TEACHER"}))
+	Expect(preserved.Personas).To(Equal([]authconstants.PersonaCode{"TEACHER"}))
 
 	api := controller.New(service)
 	request := httptest.NewRequest(http.MethodPatch, "/identity/protected/roles/"+created.RoleID, strings.NewReader(`{"name":"Audited draft renamed","description":"Updated metadata","personas":["COORDINATOR"],"version":1}`)).WithContext(requesterCtx)

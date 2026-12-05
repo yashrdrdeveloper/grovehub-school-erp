@@ -2,7 +2,7 @@ package search
 
 import (
 	coresearch "grovehub/libs/core/search"
-	"grovehub/services/identity/internal/app/constants/searchfield"
+	searchfield "grovehub/services/identity/internal/app/constants/search"
 )
 
 // AccountConfig is the resource-owned allowlist of trusted SQL expressions.

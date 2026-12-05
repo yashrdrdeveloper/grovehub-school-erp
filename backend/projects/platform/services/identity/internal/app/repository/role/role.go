@@ -6,8 +6,8 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 
-	"grovehub/services/identity/internal/app/constants/permission"
-	"grovehub/services/identity/internal/app/constants/persona"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -25,7 +25,7 @@ type Draft struct {
 	ActorID     string
 	Name        string
 	Description string
-	Personas    []persona.Code
+	Personas    []authconstants.PersonaCode
 }
 
 // MetadataUpdate replaces metadata only; grants and lifecycle are untouched.
@@ -38,12 +38,12 @@ type MetadataUpdate struct {
 type PermissionSet struct {
 	RoleID  string
 	Version int64
-	Codes   []permission.Code
+	Codes   []authconstants.PermissionCode
 }
 
 type Detail struct {
 	Role     entity.Role
-	Personas []persona.Code
+	Personas []authconstants.PersonaCode
 }
 
 // Repository is internal persistence, not an authorization boundary.

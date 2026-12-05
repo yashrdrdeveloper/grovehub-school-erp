@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	roles "grovehub/services/identity/internal/app/services/account/operations/roles/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -16,14 +16,14 @@ type catalogPermission struct {
 	allowed bool
 }
 
-func (p catalogPermission) Require(_ context.Context, code permission.Code) error {
-	if !p.allowed || code != permission.RoleView {
+func (p catalogPermission) Require(_ context.Context, code authconstants.PermissionCode) error {
+	if !p.allowed || code != authconstants.RoleView {
 		return authorization.ErrForbidden
 	}
 	return nil
 }
 
-func (p catalogPermission) Effective(context.Context) ([]permission.Code, error) {
+func (p catalogPermission) Effective(context.Context) ([]authconstants.PermissionCode, error) {
 	return nil, nil
 }
 

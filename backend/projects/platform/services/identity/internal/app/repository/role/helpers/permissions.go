@@ -8,8 +8,9 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/feature"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+
 	"grovehub/services/identity/internal/app/repository/ownership"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
@@ -33,7 +34,7 @@ func NormalizePermissionUpdate(update role.DraftPermissionUpdate) (role.DraftPer
 	if utils.IsNull(update.Codes) {
 		return role.DraftPermissionUpdate{}, role.ErrInvalidPermissions
 	}
-	codes, valid := permission.NormalizeDelegationSet(update.Codes)
+	codes, valid := authhelpers.NormalizeDelegationSet(update.Codes)
 	if !valid {
 		return role.DraftPermissionUpdate{}, role.ErrInvalidPermissions
 	}
@@ -52,11 +53,11 @@ type registeredPermission struct {
 
 // ResolvePermissionIDs is the offline platform-catalog resolver. Dynamic grants
 // must instead use ResolveTenantPermissionIDs with live Registry ownership.
-func ResolvePermissionIDs(db *gorm.DB, codes []permission.Code) ([]string, error) {
+func ResolvePermissionIDs(db *gorm.DB, codes []authconstants.PermissionCode) ([]string, error) {
 	return resolvePermissionIDs(db, "", "", codes)
 }
 
-func ResolveTenantPermissionIDs(ctx context.Context, db *gorm.DB, tenantID string, codes []permission.Code) ([]string, error) {
+func ResolveTenantPermissionIDs(ctx context.Context, db *gorm.DB, tenantID string, codes []authconstants.PermissionCode) ([]string, error) {
 	projectID, err := ownership.Project(ctx, tenantID)
 	if err != nil {
 		return nil, err
@@ -64,16 +65,16 @@ func ResolveTenantPermissionIDs(ctx context.Context, db *gorm.DB, tenantID strin
 	return resolvePermissionIDs(db, tenantID, projectID, codes)
 }
 
-func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []permission.Code) ([]string, error) {
+func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []authconstants.PermissionCode) ([]string, error) {
 	if utils.IsNull(db) {
 		return nil, role.ErrInvalidPermissions
 	}
-	if _, valid := permission.DelegationSet(codes); !valid {
+	if _, valid := authhelpers.DelegationSet(codes); !valid {
 		return nil, role.ErrInvalidPermissions
 	}
 	ids := make([]string, 0, len(codes))
 	for _, code := range codes {
-		definition, known := permission.Find(code)
+		definition, known := authhelpers.FindPermission(code)
 		if !known && utils.IsEmpty(tenantID) {
 			return nil, role.ErrInvalidPermissions
 		}
@@ -85,7 +86,7 @@ func resolvePermissionIDs(db *gorm.DB, tenantID, projectID string, codes []permi
 		if utils.IsNotEqual(result.RowsAffected, 1) || utils.IsEmpty(stored.ID) {
 			return nil, role.ErrInvalidPermissions
 		}
-		if !permission.MatchesTenantRegistration(code, feature.Code(stored.FeatureCode), stored.ProjectID, projectID) {
+		if !authhelpers.MatchesTenantRegistration(code, authconstants.FeatureCode(stored.FeatureCode), stored.ProjectID, projectID) {
 			return nil, role.ErrInvalidPermissions
 		}
 		if known && utils.IsNotEqual(stored.Module, definition.Module) {

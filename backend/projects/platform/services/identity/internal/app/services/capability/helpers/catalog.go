@@ -4,21 +4,22 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	dto "grovehub/services/identity/internal/app/dto/capability"
 	repo "grovehub/services/identity/internal/app/repository/capability"
 )
 
-func Catalog(rows []repo.Entry, effective []permission.Code) dto.Catalog {
+func Catalog(rows []repo.Entry, effective []authconstants.PermissionCode) dto.Catalog {
 	result := dto.Catalog{Permissions: make([]dto.Permission, 0, len(rows))}
-	canManage := slices.Contains(effective, permission.RolePermissionManage)
+	canManage := slices.Contains(effective, authconstants.RolePermissionManage)
 	for _, row := range rows {
 		// Available has already scoped registered rows to the tenant's live project.
-		if !permission.MatchesTenantRegistration(row.Code, row.Feature, row.ProjectID, row.ProjectID) {
+		if !authhelpers.MatchesTenantRegistration(row.Code, row.Feature, row.ProjectID, row.ProjectID) {
 			continue
 		}
 		name := row.Name
-		if definition, known := permission.Find(row.Code); known {
+		if definition, known := authhelpers.FindPermission(row.Code); known {
 			name = definition.Name
 		}
 		if utils.IsEmpty(name) {

@@ -6,38 +6,39 @@ import (
 	"errors"
 	"slices"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
 
 var ErrInvalidSet = errors.New("invalid permission set")
 
 type Change struct {
-	Added   []permission.Code
-	Removed []permission.Code
+	Added   []authconstants.PermissionCode
+	Removed []authconstants.PermissionCode
 }
 
 // Preview requires authority over the entire old and proposed set, including
 // removals. It uses one effective actor snapshot supplied by the owning service.
-func Preview(effective []permission.Code, current []permission.Code, requested []permission.Code) (Change, error) {
-	held := make(map[permission.Code]bool, len(effective))
+func Preview(effective []authconstants.PermissionCode, current []authconstants.PermissionCode, requested []authconstants.PermissionCode) (Change, error) {
+	held := make(map[authconstants.PermissionCode]bool, len(effective))
 	for _, code := range effective {
-		if permission.IsDelegationCandidate(code) {
+		if authhelpers.IsDelegationCandidate(code) {
 			held[code] = true
 		}
 	}
-	if !held[permission.RolePermissionManage] {
+	if !held[authconstants.RolePermissionManage] {
 		return Change{}, authorization.ErrForbidden
 	}
-	old, valid := permission.DelegationSet(current)
+	old, valid := authhelpers.DelegationSet(current)
 	if !valid {
 		return Change{}, ErrInvalidSet
 	}
-	next, valid := permission.DelegationSet(requested)
+	next, valid := authhelpers.DelegationSet(requested)
 	if !valid {
 		return Change{}, ErrInvalidSet
 	}
-	change := Change{Added: []permission.Code{}, Removed: []permission.Code{}}
+	change := Change{Added: []authconstants.PermissionCode{}, Removed: []authconstants.PermissionCode{}}
 	for code := range old {
 		if !held[code] {
 			return Change{}, authorization.ErrForbidden
@@ -63,6 +64,6 @@ func Preview(effective []permission.Code, current []permission.Code, requested [
 // Effective snapshot. The snapshot must come from authorization.Service.Effective
 // in the current authority transaction, never from request data or cached grants.
 // A project namespace by itself does not authorize delegation.
-func HoldsEffective(effective []permission.Code, code permission.Code) bool {
-	return permission.IsDelegationCandidate(code) && slices.Contains(effective, code)
+func HoldsEffective(effective []authconstants.PermissionCode, code authconstants.PermissionCode) bool {
+	return authhelpers.IsDelegationCandidate(code) && slices.Contains(effective, code)
 }

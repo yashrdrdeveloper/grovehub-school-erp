@@ -6,18 +6,19 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/identity/client/projectcatalog"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 )
 
 // ProjectPermissionCodes rejects permission codes owned by another project.
-func ProjectPermissionCodes(projectID string, request projectcatalog.ProvisionRequest) ([]permission.Code, error) {
-	codes := make([]permission.Code, 0, len(request.Permissions))
+func ProjectPermissionCodes(projectID string, request projectcatalog.ProvisionRequest) ([]authconstants.PermissionCode, error) {
+	codes := make([]authconstants.PermissionCode, 0, len(request.Permissions))
 	for _, code := range request.Permissions {
-		if utils.IsNotEqual(permission.ProjectCodeOwner(code), projectID) {
+		if utils.IsNotEqual(authhelpers.ProjectCodeOwner(code), projectID) {
 			return nil, scope.ErrDenied
 		}
-		codes = append(codes, permission.Code(code))
+		codes = append(codes, authconstants.PermissionCode(code))
 	}
 	return codes, nil
 }

@@ -1,4 +1,4 @@
-package invitation
+package authentication
 
 const (
 	SetupTitle       = "Welcome to GrooveHub"

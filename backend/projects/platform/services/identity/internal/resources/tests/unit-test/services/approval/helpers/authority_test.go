@@ -7,7 +7,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	kind "grovehub/services/identity/internal/app/constants/approval"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
@@ -17,21 +17,21 @@ import (
 
 var _ = Describe("NormalizePermissions", func() {
 	It("sorts codes, preserves explicit empty sets and rejects duplicates or reserved grants", func() {
-		intent := dto.PermissionIntent{RoleID: target, Version: 1, Codes: []permission.Code{permission.RoleView, permission.RoleCreate}}
+		intent := dto.PermissionIntent{RoleID: target, Version: 1, Codes: []authconstants.PermissionCode{authconstants.RoleView, authconstants.RoleCreate}}
 		normalized, err := helpers.NormalizePermissions(intent)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(normalized.Codes).To(Equal([]permission.Code{permission.RoleCreate, permission.RoleView}))
-		intent.Codes = []permission.Code{}
+		Expect(normalized.Codes).To(Equal([]authconstants.PermissionCode{authconstants.RoleCreate, authconstants.RoleView}))
+		intent.Codes = []authconstants.PermissionCode{}
 		normalized, err = helpers.NormalizePermissions(intent)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(normalized.Codes).NotTo(BeNil())
 		intent.Codes = nil
 		_, err = helpers.NormalizePermissions(intent)
 		Expect(err).To(MatchError(repo.ErrInvalid))
-		intent.Codes = []permission.Code{permission.RoleView, permission.RoleView}
+		intent.Codes = []authconstants.PermissionCode{authconstants.RoleView, authconstants.RoleView}
 		_, err = helpers.NormalizePermissions(intent)
 		Expect(err).To(MatchError(repo.ErrInvalid))
-		intent.Codes = []permission.Code{permission.FeatureManage}
+		intent.Codes = []authconstants.PermissionCode{authconstants.FeatureManage}
 		_, err = helpers.NormalizePermissions(intent)
 		Expect(err).To(MatchError(repo.ErrInvalid))
 	})
@@ -52,7 +52,7 @@ var _ = Describe("NormalizeAssignment", func() {
 
 var _ = Describe("VerifyIntent", func() {
 	It("accepts JSONB key reordering but rejects changed versions and unknown fields", func() {
-		intent := dto.PermissionIntent{RoleID: target, Version: 1, Codes: []permission.Code{permission.RoleView}}
+		intent := dto.PermissionIntent{RoleID: target, Version: 1, Codes: []authconstants.PermissionCode{authconstants.RoleView}}
 		_, digest, err := helpers.EncodeIntent(intent)
 		Expect(err).NotTo(HaveOccurred())
 		request := entity.ApprovalRequest{RequestType: kind.RolePermissionChange, PayloadSHA256: digest, Payload: json.RawMessage(`{"version":1,"permissionCodes":["IDENTITY_ROLE_VIEW"],"roleId":"11111111-1111-4111-8111-111111111111"}`)}

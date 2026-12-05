@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/get"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -35,7 +35,7 @@ func (service *Operation) Execute(ctx context.Context, accountID string) (repo.A
 	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) || utils.IsNull(service.validator) {
 		return repo.Assignment{}, authorization.ErrUnavailable
 	}
-	if err := service.authorizer.Require(ctx, permission.AccountRoleView); err != nil {
+	if err := service.authorizer.Require(ctx, authconstants.AccountRoleView); err != nil {
 		return repo.Assignment{}, err
 	}
 	id, err := service.validator.NormalizeID(accountID)

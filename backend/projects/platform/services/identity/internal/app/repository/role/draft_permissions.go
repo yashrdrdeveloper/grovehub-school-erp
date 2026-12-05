@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 var (
@@ -17,7 +17,7 @@ type DraftPermissionUpdate struct {
 	ActorID  string
 	RoleID   string
 	Version  int64
-	Codes    []permission.Code
+	Codes    []authconstants.PermissionCode
 }
 
 // DraftPermissionWriter is intentionally separate from Repository and the role

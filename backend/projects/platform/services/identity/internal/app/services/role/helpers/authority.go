@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-func Authorize(ctx context.Context, authorizer authorization.Service, code permission.Code) (principal.Principal, error) {
+func Authorize(ctx context.Context, authorizer authorization.Service, code authconstants.PermissionCode) (principal.Principal, error) {
 	if utils.IsNull(ctx) {
 		return principal.Principal{}, principal.ErrAuthenticationRequired
 	}

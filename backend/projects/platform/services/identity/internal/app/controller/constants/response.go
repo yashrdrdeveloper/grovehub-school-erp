@@ -1,6 +1,6 @@
 package constants
 
-import "grovehub/services/identity/internal/app/constants/lifecycle"
+import lifecycle "grovehub/services/identity/internal/app/constants/domain"
 
 const InvitationQueued = "QUEUED"
 

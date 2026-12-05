@@ -1,4 +1,4 @@
-package lifecycle
+package domain
 
 const (
 	Suspend        = "suspend"

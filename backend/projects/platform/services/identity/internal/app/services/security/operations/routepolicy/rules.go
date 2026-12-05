@@ -1,11 +1,11 @@
 package routepolicy
 
 import (
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
 
 type Rule struct {
-	Permission          permission.Code
+	Permission          authconstants.PermissionCode
 	SelfService         bool
 	BlockedUntilCutover bool
 	ScopedRead          bool
@@ -14,39 +14,39 @@ type Rule struct {
 
 var rules = map[string]Rule{
 	"POST /audit/protected/search": {ScopedRead: true},
-	AuditTenantSearch:              {Permission: permission.AuditView},
-	RoleCreate:                     {Permission: permission.RoleCreate},
-	RoleUpdate:                     {Permission: permission.RoleUpdate},
+	AuditTenantSearch:              {Permission: authconstants.AuditView},
+	RoleCreate:                     {Permission: authconstants.RoleCreate},
+	RoleUpdate:                     {Permission: authconstants.RoleUpdate},
 	"GET /identity/protected/capabilities/me":                     {ScopedRead: true},
-	CapabilityPermissions:                                         {Permission: permission.PermissionView},
+	CapabilityPermissions:                                         {Permission: authconstants.PermissionView},
 	"POST /identity/protected/approvals/lifecycle":                {ScopedMutation: true},
-	ApprovalPermissions:                                           {Permission: permission.RolePermissionManage},
-	ApprovalAssignments:                                           {Permission: permission.AccountRoleAssign},
+	ApprovalPermissions:                                           {Permission: authconstants.RolePermissionManage},
+	ApprovalAssignments:                                           {Permission: authconstants.AccountRoleAssign},
 	"POST /identity/protected/approvals/{requestId}/approve":      {ScopedMutation: true},
 	"POST /identity/protected/approvals/{requestId}/reject":       {ScopedMutation: true},
 	"POST /identity/protected/approvals/{requestId}/cancel":       {ScopedMutation: true},
 	ApprovalExecute:                                               {BlockedUntilCutover: true},
-	RoleSearch:                                                    {Permission: permission.RoleView},
-	RoleGet:                                                       {Permission: permission.RoleView},
-	RolePermissions:                                               {Permission: permission.RolePermissionView},
-	"POST /identity/protected/roles/{roleId}/permissions/preview": {Permission: permission.RolePermissionManage},
-	AccountRoleGet:                                                {Permission: permission.AccountRoleView},
-	"POST /identity/protected/account-roles/{accountId}/preview":  {Permission: permission.AccountRoleAssign},
+	RoleSearch:                                                    {Permission: authconstants.RoleView},
+	RoleGet:                                                       {Permission: authconstants.RoleView},
+	RolePermissions:                                               {Permission: authconstants.RolePermissionView},
+	"POST /identity/protected/roles/{roleId}/permissions/preview": {Permission: authconstants.RolePermissionManage},
+	AccountRoleGet:                                                {Permission: authconstants.AccountRoleView},
+	"POST /identity/protected/account-roles/{accountId}/preview":  {Permission: authconstants.AccountRoleAssign},
 	"POST /identity/protected/approvals/history/search":           {ScopedRead: true},
 	"POST /identity/protected/approvals/inbox/search":             {ScopedRead: true},
 	"GET /identity/protected/approvals/inbox/count":               {ScopedRead: true},
 	"GET /identity/protected/approvals/{requestId}":               {ScopedRead: true},
 
-	AccountCreate:     {Permission: permission.AccountCreate, BlockedUntilCutover: true},
-	AccountSearch:     {Permission: permission.AccountSearch},
-	AccountRoles:      {Permission: permission.RoleView},
-	AccountGet:        {Permission: permission.AccountView},
-	AccountPerson:     {Permission: permission.AccountView},
-	AccountUpdate:     {Permission: permission.AccountUpdate, BlockedUntilCutover: true},
-	AccountSuspend:    {Permission: permission.AccountSuspend, BlockedUntilCutover: true},
-	AccountActivate:   {Permission: permission.AccountActivate, BlockedUntilCutover: true},
-	AccountDeactivate: {Permission: permission.AccountDeactivate, BlockedUntilCutover: true},
-	AccountResend:     {Permission: permission.AccountResendInvitation, BlockedUntilCutover: true},
+	AccountCreate:     {Permission: authconstants.AccountCreate, BlockedUntilCutover: true},
+	AccountSearch:     {Permission: authconstants.AccountSearch},
+	AccountRoles:      {Permission: authconstants.RoleView},
+	AccountGet:        {Permission: authconstants.AccountView},
+	AccountPerson:     {Permission: authconstants.AccountView},
+	AccountUpdate:     {Permission: authconstants.AccountUpdate, BlockedUntilCutover: true},
+	AccountSuspend:    {Permission: authconstants.AccountSuspend, BlockedUntilCutover: true},
+	AccountActivate:   {Permission: authconstants.AccountActivate, BlockedUntilCutover: true},
+	AccountDeactivate: {Permission: authconstants.AccountDeactivate, BlockedUntilCutover: true},
+	AccountResend:     {Permission: authconstants.AccountResendInvitation, BlockedUntilCutover: true},
 
 	AuthLogout:    {SelfService: true},
 	AuthLogoutAll: {SelfService: true},

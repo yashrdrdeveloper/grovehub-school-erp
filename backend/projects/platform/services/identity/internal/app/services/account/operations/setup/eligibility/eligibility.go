@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -44,7 +44,7 @@ func Require(ctx context.Context, account entity.Account, assignments accountrol
 		scoped := snapshot
 		scoped.Roles = []authrepo.RoleGrant{role}
 		for _, code := range role.Permissions {
-			if !permission.IsDelegationCandidate(code) || !evaluate.AllowedFor(account.AccountID, tenant, code, scoped) {
+			if !authhelpers.IsDelegationCandidate(code) || !evaluate.AllowedFor(account.AccountID, tenant, code, scoped) {
 				return accountrole.ErrIneligible
 			}
 		}

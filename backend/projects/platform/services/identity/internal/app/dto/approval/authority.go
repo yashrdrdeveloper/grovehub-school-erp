@@ -1,14 +1,14 @@
 package approval
 
 import (
-	"grovehub/services/identity/internal/app/constants/permission"
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	accountrole "grovehub/services/identity/internal/app/dto/accountrole"
 )
 
 type PermissionIntent struct {
 	RoleID  string            `json:"roleId"`
 	Version int64             `json:"version"`
-	Codes   []permission.Code `json:"permissionCodes"`
+	Codes   []authconstants.PermissionCode `json:"permissionCodes"`
 }
 
 type AssignmentIntent struct {
