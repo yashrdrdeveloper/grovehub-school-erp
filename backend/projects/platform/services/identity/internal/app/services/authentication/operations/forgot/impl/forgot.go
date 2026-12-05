@@ -27,7 +27,7 @@ func New(accounts accountrepo.Repository, locker authority.Locker, invitations r
 }
 
 func (operation *Service) Execute(ctx context.Context, email string) error {
-	if utils.IsNull(operation.accounts) || utils.IsNull(operation.locker) || utils.IsNull(operation.invitations) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.accounts) || utils.IsNull(operation.locker) || utils.IsNull(operation.invitations) {
 		return nil
 	}
 
@@ -36,13 +36,13 @@ func (operation *Service) Execute(ctx context.Context, email string) error {
 		return nil
 	}
 	account, err := operation.accounts.FindByEmail(ctx, email)
-	if err != nil || account.Status != entity.Active || account.TenantID == nil || *account.TenantID == "" || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
+	if err != nil || utils.IsNotEqual(account.Status, entity.Active) || utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
 		return nil
 	}
 	tenant := *account.TenantID
 	return operation.locker.Run(ctx, tenant, func(tx context.Context) error {
 		current, err := operation.accounts.FindByID(tx, account.AccountID)
-		if err != nil || !secrets.IsEligibleRecoveryAccount(current, tenant) || current.Email != email {
+		if err != nil || !secrets.IsEligibleRecoveryAccount(current, tenant) || utils.IsNotEqual(current.Email, email) {
 			return nil
 		}
 		if platformsession.CheckTenant(tx, tenant) != nil {
