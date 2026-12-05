@@ -6,10 +6,10 @@ const (
 	HeaderAuthorization = "Authorization"
 	ProofSeparator      = " "
 	HeaderCacheControl  = "Cache-Control"
-	DirectiveNoStore   = "no-store"
-	GrantMaxAge        = authconstants.GrantMaxAge
-	SessionPath        = "/"
-	RefreshPath        = "/identity/public/auth/refresh"
-	ResetGrantPath     = "/identity/public/auth/reset-password"
-	SetupGrantPath     = "/identity/public/accounts/setup"
+	DirectiveNoStore    = "no-store"
+	GrantMaxAge         = authconstants.GrantMaxAge
+	SessionPath         = "/"
+	RefreshPath         = "/identity/public/auth/refresh"
+	ResetGrantPath      = "/identity/public/auth/reset-password"
+	SetupGrantPath      = "/identity/public/accounts/setup"
 )
