@@ -2,34 +2,34 @@ package impl
 
 import (
 	"context"
-	"errors"
 
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/entity"
+	security "grovehub/services/identity/internal/app/services/security"
 )
 
 func (verifier *Verifier) principalForSession(ctx context.Context, session entity.Session) (platformsession.Principal, error) {
 	account, err := verifier.accounts.FindByID(ctx, session.AccountID)
 	if err != nil || utils.IsNotEqual(account.AccountID, session.AccountID) || utils.IsNotEqual(account.Status, entity.Active) {
-		return platformsession.Principal{}, errors.New("account is not active")
+		return platformsession.Principal{}, security.ErrInactiveAccount
 	}
 
 	tenantID := ""
-	if account.TenantID != nil {
+	if utils.IsNotNull(account.TenantID) {
 		tenantID = *account.TenantID
 	}
 
 	projectID := ""
 	if utils.IsNotEmpty(tenantID) {
 		state, err := platformsession.ResolveTenantState(ctx, tenantID)
-		if err != nil || !state.Active || state.Generation != session.SessionGeneration {
+		if err != nil || !state.Active || utils.IsNotEqual(state.Generation, session.SessionGeneration) {
 			return platformsession.Principal{}, platformsession.ErrTenantDenied
 		}
 		projectID = state.ProjectID
 	}
 	authenticatedAt := session.CreatedAt
-	if session.ReauthenticatedAt != nil {
+	if utils.IsNotNull(session.ReauthenticatedAt) {
 		authenticatedAt = *session.ReauthenticatedAt
 	}
 
