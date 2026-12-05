@@ -2,88 +2,50 @@ package impl
 
 import (
 	"context"
-	"slices"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/constants/permission"
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/services/accountrole"
+	"grovehub/services/identity/internal/app/services/accountrole/operations/get"
+	getimpl "grovehub/services/identity/internal/app/services/accountrole/operations/get/impl"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/preview"
+	previewimpl "grovehub/services/identity/internal/app/services/accountrole/operations/preview/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
-	validator "grovehub/services/identity/internal/app/validators/accountrole"
 )
 
 // @Service
 type Service struct {
-	repository repo.Repository
-	authorizer authorization.Service
+	get     get.Operation
+	preview preview.Operation
 }
 
 var _ accountrole.Service = (*Service)(nil)
 
 func New(repository repo.Repository, authorizer authorization.Service) accountrole.Service {
-	return &Service{repository: repository, authorizer: authorizer}
+	return &Service{
+		get:     getimpl.New(repository, authorizer),
+		preview: previewimpl.New(repository, authorizer),
+	}
 }
 
 func (service *Service) Get(ctx context.Context, accountID string) (repo.Assignment, error) {
 	if utils.IsNull(ctx) {
 		return repo.Assignment{}, principal.ErrAuthenticationRequired
 	}
-	actor, err := principal.RequireTenant(ctx)
-	if err != nil {
-		return repo.Assignment{}, err
-	}
-	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) {
+	if utils.IsNull(service) || utils.IsNull(service.get) {
 		return repo.Assignment{}, authorization.ErrUnavailable
 	}
-	if err := service.authorizer.Require(ctx, permission.AccountRoleView); err != nil {
-		return repo.Assignment{}, err
-	}
-	id, err := validator.NormalizeID(accountID)
-	if err != nil {
-		return repo.Assignment{}, err
-	}
-	return service.repository.Find(ctx, actor.TenantID, id)
+	return service.get.Execute(ctx, accountID)
 }
 
 func (service *Service) Preview(ctx context.Context, accountID string, request dto.Replace) (dto.Preview, error) {
 	if utils.IsNull(ctx) {
 		return dto.Preview{}, principal.ErrAuthenticationRequired
 	}
-	actor, err := principal.RequireTenant(ctx)
-	if err != nil {
-		return dto.Preview{}, err
-	}
-	if utils.IsNull(service) || utils.IsNull(service.repository) || utils.IsNull(service.authorizer) {
+	if utils.IsNull(service) || utils.IsNull(service.preview) {
 		return dto.Preview{}, authorization.ErrUnavailable
 	}
-	effective, err := service.authorizer.Effective(ctx)
-	if err != nil {
-		return dto.Preview{}, err
-	}
-	if !slices.Contains(effective, permission.AccountRoleAssign) {
-		return dto.Preview{}, authorization.ErrForbidden
-	}
-	id, err := validator.NormalizeID(accountID)
-	if err != nil {
-		return dto.Preview{}, err
-	}
-	request, err = validator.NormalizeReplace(request)
-	if err != nil {
-		return dto.Preview{}, err
-	}
-	current, err := service.repository.Find(ctx, actor.TenantID, id)
-	if err != nil {
-		return dto.Preview{}, err
-	}
-	if utils.IsNotEqual(current.Version, request.Version) {
-		return dto.Preview{}, repo.ErrVersionConflict
-	}
-	candidates, err := service.repository.Candidates(ctx, actor.TenantID, preview.RoleIDs(current, request))
-	if err != nil {
-		return dto.Preview{}, err
-	}
-	return preview.Evaluate(current, request, candidates, effective)
+	return service.preview.Execute(ctx, accountID, request)
 }
