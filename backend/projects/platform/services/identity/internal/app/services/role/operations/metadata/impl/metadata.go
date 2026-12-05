@@ -102,7 +102,7 @@ func (service *Operation) UpdateMetadata(ctx context.Context, roleID string, req
 			return err
 		}
 		detail, err := service.repository.UpdateMetadata(tx, repo.MetadataUpdate{
-			Draft: helpers.Draft(actor, normalized.Name, normalized.Description, normalized.Personas),
+			Draft:   helpers.Draft(actor, normalized.Name, normalized.Description, normalized.Personas),
 			RoleID:  id,
 			Version: normalized.Version,
 		})
