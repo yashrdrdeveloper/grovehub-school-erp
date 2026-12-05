@@ -9,6 +9,7 @@ import (
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	authorizationbootstrap "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
+	registrybootstrap "grovehub/services/identity/internal/app/bootstrap/registry"
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/config"
 	accountprotected "grovehub/services/identity/internal/app/controller/account/protected"
@@ -30,7 +31,6 @@ import (
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	invitation "grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	registry "grovehub/services/identity/internal/app/services/registry"
-	registryimpl "grovehub/services/identity/internal/app/services/registry/impl"
 	role "grovehub/services/identity/internal/app/services/role"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
@@ -176,7 +176,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		policy:            policy,
 		catalog:           catalog.New(repositories.catalog, policy),
 		authorization:     authorizer,
-		registry:          registryimpl.New(repositories.registry),
+		registry:          registrybootstrap.New(repositories.registry),
 		roles: rolebootstrap.New(rolebootstrap.Dependencies{
 			Repository: repositories.roles,
 			Authorizer: authorizer,
