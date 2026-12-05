@@ -25,7 +25,7 @@ func registerFeatures(db *gorm.DB, projectID string, entries []projectcatalog.Fe
 		if found.Error != nil {
 			return 0, found.Error
 		}
-		if found.RowsAffected != 1 || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, entry.Module) || utils.IsNotEqual(stored.Name, entry.Name) {
+		if utils.IsNotEqual(found.RowsAffected, 1) || utils.IsEmpty(stored.ID) || utils.IsNotEqual(stored.Module, entry.Module) || utils.IsNotEqual(stored.Name, entry.Name) {
 			return 0, projectcatalog.ErrConflict
 		}
 		created += int(insert.RowsAffected)
