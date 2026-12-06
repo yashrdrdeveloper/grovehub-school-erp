@@ -20,7 +20,7 @@ func TestMailClient(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	request := mail.SearchRequest{TenantID: "tenant", After: "cursor", Limit: 10}
-	expected := mail.Report{TenantID: "tenant", Rows: []mail.Row{{DeliveryID: "delivery"}}}
+	expected := mail.Report{TenantID: "tenant", Receipts: []mail.Receipt{{DeliveryID: "delivery"}}}
 	for _, failure := range []error{nil, errors.New("read failed")} {
 		client := clientimpl.NewMailClient(searcher(func(got context.Context, input mail.SearchRequest) (mail.Report, error) {
 			if got != ctx || input != request {

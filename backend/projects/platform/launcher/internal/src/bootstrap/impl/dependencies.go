@@ -7,8 +7,7 @@ import (
 
 func DefaultDependencies() bootstrap.Dependencies {
 	return bootstrap.Dependencies{
-		OpenDatabase:      NewPostgresDB,
-		OpenAuditDatabase: NewAuditPostgresDB,
-		NewServer:         serverimpl.New,
+		OpenServiceDatabase: NewServicePostgresDB,
+		NewServer:           serverimpl.New,
 	}
 }

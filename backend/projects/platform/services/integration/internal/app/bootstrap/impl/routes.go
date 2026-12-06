@@ -6,8 +6,8 @@ import (
 	connectionprotectedimpl "grovehub/services/integration/internal/app/controller/connection/protected/impl"
 	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
 	connectionpublicimpl "grovehub/services/integration/internal/app/controller/connection/public/impl"
-	providerpublic "grovehub/services/integration/internal/app/controller/provider/public"
-	providerpublicimpl "grovehub/services/integration/internal/app/controller/provider/public/impl"
+	providerrestricted "grovehub/services/integration/internal/app/controller/provider/restricted"
+	providerrestrictedimpl "grovehub/services/integration/internal/app/controller/provider/restricted/impl"
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
 	webhookrestrictedimpl "grovehub/services/integration/internal/app/controller/webhook/restricted/impl"
 	connectionservice "grovehub/services/integration/internal/app/services/connection"
@@ -16,9 +16,9 @@ import (
 
 // Each access tier owns its controller implementation. No cross-tier shared
 // controller implementation or redundant forwarding wrapper is required.
-func (b *builder) newRoutes(connections connectionservice.ConnectionService, providers providerservice.ProviderService, push integrationconfig.GmailPush) (connectionpublic.ConnectionController, connectionprotected.ConnectionController, providerpublic.ProviderController, webhookrestricted.WebhookController) {
+func (b *builder) newRoutes(connections connectionservice.ConnectionService, providers providerservice.ProviderService, push integrationconfig.GmailPush) (connectionpublic.ConnectionController, connectionprotected.ConnectionController, providerrestricted.ProviderController, webhookrestricted.WebhookController) {
 	return connectionpublicimpl.New(connections),
 		connectionprotectedimpl.New(connections),
-		providerpublicimpl.NewProviderController(providers),
+		providerrestrictedimpl.NewProviderController(providers),
 		webhookrestrictedimpl.New(connections, push)
 }

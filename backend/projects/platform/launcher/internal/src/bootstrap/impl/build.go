@@ -65,19 +65,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		}
 	}()
 
-	databaseCtx, cancelDatabase := context.WithTimeout(ctx, 5*time.Second)
-	db, err := b.dependencies.OpenDatabase(databaseCtx)
-	cancelDatabase()
-	if err != nil {
-		return nil, fmt.Errorf("bootstrap PostgreSQL: %w", err)
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf("access PostgreSQL connection: %w", err)
-	}
-	cleanup.Add(func() { _ = sqlDB.Close() })
-
-	modules, runtimes, err := b.buildServices(ctx, db, cleanup)
+	modules, runtimes, err := b.buildServices(ctx, cleanup)
 	if err != nil {
 		return nil, err
 	}
@@ -110,10 +98,6 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		return nil, fmt.Errorf("build Gateway: %w", err)
 	}
 
-	auditSQL, err := modules.auditDB.DB()
-	if err != nil {
-		return nil, fmt.Errorf("access Audit database connection: %w", err)
-	}
 	draining := &atomic.Bool{}
 	healthMux := http.NewServeMux()
 	routes.RegisterHTTP(healthMux, impl.New(func() bool {
@@ -122,7 +106,13 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		}
 		probe, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		if sqlDB.PingContext(probe) != nil || auditSQL.PingContext(probe) != nil || platformbootstrap.ReadyAll(probe, runtimes) != nil {
+		for _, db := range modules.databases {
+			sqlDB, err := db.DB()
+			if err != nil || sqlDB.PingContext(probe) != nil {
+				return false
+			}
+		}
+		if platformbootstrap.ReadyAll(probe, runtimes) != nil {
 			return false
 		}
 		return !draining.Load()

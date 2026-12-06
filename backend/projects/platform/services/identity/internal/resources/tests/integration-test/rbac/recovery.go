@@ -60,9 +60,9 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	Expect(err).NotTo(HaveOccurred())
 	Expect(account.TenantID).NotTo(BeNil())
 	Expect(*account.TenantID).To(Equal(tenant))
-	disabled := schoolgateway.WithTenantCheck(ctx, func(_ context.Context, id string) (int64, error) {
+	disabled := schoolgateway.WithTenantStateLookup(ctx, func(_ context.Context, id string) (schoolgateway.TenantState, error) {
 		Expect(id).To(Equal(tenant))
-		return 0, schoolgateway.ErrTenantDenied
+		return schoolgateway.TenantState{ProjectID: testProjectID, Generation: 1, Active: false}, nil
 	})
 	Expect(service.Forgot(disabled, account.Email)).To(Succeed())
 	var suppressedCount int64
@@ -168,22 +168,19 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	Expect(err).NotTo(HaveOccurred())
 	Expect(validPassword).To(BeTrue())
 	var count int64
-	Expect(db.Raw("SELECT count(*) FROM infrastructure.messaging WHERE topic = 'audit_activity_occurred' AND convert_from(payload,'UTF8')::jsonb#>>'{data,assetId}' = ?", accountID).Scan(&count).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM infrastructure.messaging WHERE topic = 'audit_activity' AND convert_from(payload,'UTF8')::jsonb#>>'{data,source}' = 'identity' AND convert_from(payload,'UTF8')::jsonb#>>'{data,assetId}' = ? AND convert_from(payload,'UTF8')::jsonb#>>'{data,operation}' IN ('LOGIN_SUCCEEDED', 'LOGIN_FAILED', 'PASSWORD_RESET', 'PASSWORD_CHANGED')", accountID).Scan(&count).Error).NotTo(HaveOccurred())
 	Expect(count).To(Equal(int64(5)))
 	var failed int64
-	Expect(db.Raw("SELECT count(*) FROM infrastructure.messaging WHERE topic = 'audit_activity_occurred' AND convert_from(payload,'UTF8')::jsonb#>>'{data,assetId}' = ? AND convert_from(payload,'UTF8')::jsonb#>>'{data,operation}' = 'LOGIN_FAILED' AND convert_from(payload,'UTF8')::jsonb#>>'{data,actorId}' IS NULL", accountID).Scan(&failed).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM infrastructure.messaging WHERE topic = 'audit_activity' AND convert_from(payload,'UTF8')::jsonb#>>'{data,source}' = 'identity' AND convert_from(payload,'UTF8')::jsonb#>>'{data,assetId}' = ? AND convert_from(payload,'UTF8')::jsonb#>>'{data,operation}' = 'LOGIN_FAILED' AND convert_from(payload,'UTF8')::jsonb#>>'{data,actorId}' IS NULL", accountID).Scan(&failed).Error).NotTo(HaveOccurred())
 	Expect(failed).To(Equal(int64(1)))
 
 	// Both an unexchanged proof and an exchanged grant must stay invalid
 	// after a disable/reactivate cycle. A new request can recover normally.
 	generation := int64(1)
 	active := true
-	policy := schoolgateway.WithTenantCheck(ctx, func(_ context.Context, id string) (int64, error) {
+	policy := schoolgateway.WithTenantStateLookup(ctx, func(_ context.Context, id string) (schoolgateway.TenantState, error) {
 		Expect(id).To(Equal(tenant))
-		if !active {
-			return 0, schoolgateway.ErrTenantDenied
-		}
-		return generation, nil
+		return schoolgateway.TenantState{ProjectID: testProjectID, Generation: generation, Active: active}, nil
 	})
 	newProof := func() string {
 		Expect(service.Forgot(policy, account.Email)).To(Succeed())

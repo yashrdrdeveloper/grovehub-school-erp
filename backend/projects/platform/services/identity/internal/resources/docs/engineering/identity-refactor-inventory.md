@@ -44,7 +44,7 @@ Baseline: `3756fee76859c72eca2dee676a870f4a3e5cf386` — 464 tracked files; exac
 | `client/auditpolicy/snapshot.go` | P8 | MOVE / HIDE | Internalize redacted typed snapshot projection; verify scope, operation, actor, subject and permitted fields. |
 | `client/authentication/authentication.go` | P2 | REVIEW | Keep necessary AccessVerifier contract; remove redundant Verifier alias only after caller migration. |
 | `client/invitation/invitation.go` | P2 | REVIEW | Replace Proxy only if real HTTP contract; retain typed local delivery reader as needed. |
-| `client/invitation/reconciliation.go` | P2 | REVIEW | Trace Integration mail.JobReader adapter; move wiring to owning composition if appropriate; no extra public policy. |
+| `client/invitation/reconciliation.go` | Removed | Identity now merges its invitation projection with receipt-only Integration client results through its local accessor. |
 | `client/projectcatalog/projectcatalog.go` | P2 | SPLIT / REVIEW | Separate public catalog, lifecycle and provision DTO/contracts by actual ownership; preserve scoped capability and errors. |
 
 ## internal/app/bootstrap (18)

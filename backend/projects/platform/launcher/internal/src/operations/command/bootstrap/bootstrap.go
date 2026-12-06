@@ -31,9 +31,9 @@ func New(run func(*slog.Logger) error) (registry.Registry, error) {
 		foundationbootstrap.Operator(),
 		infrastructurebootstrap.Operator(),
 		integrationbootstrap.Operator(),
-		identitybootstrap.OperatorWithFoundationClientFactory(func(db *gorm.DB) (foundationperson.Client, error) {
+		identitybootstrap.OperatorWithClients(func(db *gorm.DB) (foundationperson.Client, error) {
 			return foundationbootstrap.NewOperatorPersonClient(db, infrastructurepublic.NewEventStore(db))
-		}),
+		}, integrationbootstrap.NewOperatorMailClient),
 		auditbootstrap.OperatorWithReplaySourceFactory(infrastructurepublic.NewReplaySource),
 	})
 }

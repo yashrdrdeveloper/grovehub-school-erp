@@ -44,6 +44,10 @@ func (client *registrationFoundation) SearchPersons(ctx context.Context, request
 	return coresearch.Result[foundation.Person]{Items: []foundation.Person{client.person}}, nil
 }
 
+func (client *registrationFoundation) ResolvePerson(context.Context, foundation.ResolvePersonRequest) (foundation.Person, error) {
+	return client.person, nil
+}
+
 func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string, requiredRole string, store messaging.EventStore) {
 	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountCreate}})
 	Expect(err).NotTo(HaveOccurred())
@@ -104,13 +108,13 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 	Expect(assignment.PrimaryRoleID).To(BeEmpty())
 	Expect(assignment.SecondaryRoleIDs).To(BeEmpty())
 	Expect(assignment.Version).To(Equal(int64(1)))
-	Expect(db.Raw("SELECT count(*) FROM identity.accounts WHERE account_id = ? AND primary_role_id IS NULL AND secondary_role_ids = '[]'::jsonb AND registration_idempotency_key IS NULL", result.AccountID).Scan(&count).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM identity.accounts WHERE account_id = ? AND registration_idempotency_key IS NULL AND registration_request_hash IS NULL", result.AccountID).Scan(&count).Error).NotTo(HaveOccurred())
 	Expect(count).To(Equal(int64(1)))
 	Expect(db.Raw("SELECT count(*) FROM identity.password_tokens WHERE account_id = ?", result.AccountID).Scan(&count).Error).NotTo(HaveOccurred())
 	Expect(count).To(BeZero())
 	Expect(db.Raw("SELECT count(*) FROM identity.invitations WHERE account_id = ?", result.AccountID).Scan(&count).Error).NotTo(HaveOccurred())
 	Expect(count).To(BeZero())
-	Expect(db.Raw("SELECT count(*) FROM identity.registration_receipts r JOIN infrastructure.messaging m ON m.event_id = r.event_id::text WHERE r.tenant_id = ? AND r.account_id = ? AND convert_from(m.payload,'UTF8')::jsonb->>'eventType' = 'identity.account.registration.changed.v1'", tenant, result.AccountID).Scan(&count).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM identity.registration_receipts r JOIN infrastructure.messaging m ON convert_from(m.payload,'UTF8')::jsonb->>'correlationId' = r.event_id::text WHERE r.tenant_id = ? AND r.account_id = ? AND convert_from(m.payload,'UTF8')::jsonb->>'eventType' = 'audit.activity.occurred.v1' AND convert_from(m.payload,'UTF8')::jsonb#>>'{data,source}' = 'identity' AND convert_from(m.payload,'UTF8')::jsonb#>>'{data,assetType}' = 'ACCOUNT' AND convert_from(m.payload,'UTF8')::jsonb#>>'{data,assetId}' = r.account_id::text", tenant, result.AccountID).Scan(&count).Error).NotTo(HaveOccurred())
 	Expect(count).To(Equal(int64(1)))
 	Expect(db.Exec("DELETE FROM identity.registration_receipts WHERE tenant_id = ? AND account_id = ?", tenant, result.AccountID).Error).To(HaveOccurred())
 	verifyApprovedSetup(ctx, db, tenant, requesterCtx, reviewerCtx, requiredRole, result.AccountID, store)

@@ -16,6 +16,7 @@ type Runtime interface {
 	session.ProtectedRouteAuthorizer
 	AccountClient() accountclient.Client
 	PermissionsClient() permissionclient.Client
+	PermissionsRegistrar() permissionclient.Registrar
 }
 
 type Builder interface {

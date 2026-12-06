@@ -52,18 +52,18 @@ func TestMailReconcile(t *testing.T) {
 				}
 			}
 
-			strategy := mailreconcile.NewWithSearch(f.Mock, func(_ context.Context, db *gorm.DB, input mail.SearchRequest) (mail.Report, error) {
+			strategy := mailreconcile.NewWithSearch(f.Mock, func(_ context.Context, db *gorm.DB, input mail.SearchRequest) (mailreconcile.OperatorReport, error) {
 				if db != f.BusinessDB || input.TenantID != "school" || input.Limit != 100 || input.After != "" {
 					t.Fatal("incorrect query scope")
 				}
 				if tc.stage == "search" {
-					return mail.Report{}, fixture.Failure
+					return mailreconcile.OperatorReport{}, fixture.Failure
 				}
 
-				return mail.Report{TenantID: input.TenantID, Rows: []mail.Row{}}, nil
+				return mailreconcile.OperatorReport{TenantID: input.TenantID, Rows: []mailreconcile.OperatorRow{}}, nil
 			})
 			if tc.stage == "default" {
-				strategy = mailreconcile.New(f.Mock)
+				strategy = mailreconcile.New(f.Mock, nil)
 			}
 			var output io.Writer = &f.Output
 			if tc.stage == "output" {

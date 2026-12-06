@@ -1,17 +1,21 @@
-package public
+package restricted
 
 import "net/http"
 
 // @Routes /providers
-// @Access PUBLIC
-// @Exposure EXTERNAL
+// @Access RESTRICTED
+// @Exposure INTERNAL
 type ProviderController interface {
 	// @Capability internal.integration.catalog.read
 	// @TargetScope PLATFORM
+	// @RequireActor false
+	// @RequireWorkload true
 	// @GET /
 	Providers(http.ResponseWriter, *http.Request)
-	// @Capability internal.integration.catalog.read
-	// @TargetScope PLATFORM
+	// @Capability integration.provider
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
 	// @GET /{provider}
 	Provider(http.ResponseWriter, *http.Request)
 }

@@ -15,7 +15,7 @@ import (
 	protectedconnections "grovehub/services/integration/internal/app/controller/connection/protected/impl"
 	publicconnections "grovehub/services/integration/internal/app/controller/connection/public/impl"
 	mailcontroller "grovehub/services/integration/internal/app/controller/mail/restricted/impl"
-	providerscontroller "grovehub/services/integration/internal/app/controller/provider/public/impl"
+	providerscontroller "grovehub/services/integration/internal/app/controller/provider/restricted/impl"
 	restrictedwebhooks "grovehub/services/integration/internal/app/controller/webhook/restricted/impl"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	providerresponse "grovehub/services/integration/internal/app/dto/provider"
@@ -157,8 +157,8 @@ var _ = Describe("Integration access-tier controllers", func() {
 			mailcontroller.New(nil),
 		)
 		want := map[string]string{
-			"GET /integrations/public/providers":                             "PUBLIC/EXTERNAL",
-			"GET /integrations/public/providers/{provider}":                  "PUBLIC/EXTERNAL",
+			"GET /integrations/restricted/providers":                         "RESTRICTED/INTERNAL",
+			"GET /integrations/restricted/providers/{provider}":              "RESTRICTED/INTERNAL",
 			"GET /integrations/public/connections/oauth/{provider}/callback": "PUBLIC/EXTERNAL",
 			"POST /integrations/protected/connections":                       "PROTECTED/EXTERNAL",
 			"POST /integrations/restricted/webhooks/gmail":                   "RESTRICTED/INTERNAL",
@@ -174,9 +174,16 @@ var _ = Describe("Integration access-tier controllers", func() {
 				Expect(actual).To(Equal(expected), key)
 				delete(want, key)
 			}
-			if strings.HasPrefix(route.Pattern, "/integrations/restricted/connections") ||
-				strings.HasPrefix(route.Pattern, "/integrations/restricted/providers") {
-				Fail("stale centralized route shape remains: " + key)
+			if strings.HasSuffix(route.Pattern, "/providers") {
+				Expect(route.Policy.RequireWorkload).To(BeTrue(), key)
+				Expect(route.Policy.RequireActor).To(BeFalse(), key)
+			}
+			if strings.HasSuffix(route.Pattern, "/providers/{provider}") {
+				Expect(route.Policy.RequireWorkload).To(BeTrue(), key)
+				Expect(route.Policy.RequireActor).To(BeTrue(), key)
+			}
+			if strings.HasSuffix(route.Pattern, "/callback") {
+				Expect(route.Policy.RequireWorkload).To(BeTrue(), key)
 			}
 		}
 		Expect(want).To(BeEmpty(), "missing owner route descriptors")

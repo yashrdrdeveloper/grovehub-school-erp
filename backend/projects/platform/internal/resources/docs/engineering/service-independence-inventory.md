@@ -1,37 +1,66 @@
 # Platform service independence status
 
-Updated on 2026-12-06 for the `refactor-next` worktree at `3f418d91f`.
+Updated on 2026-12-07 for the `refactor-next` worktree at `efb957e9b` plus the uncommitted implementation changes below. No branch or history operations were performed.
 
-This inventory distinguishes completed source changes from the remaining acceptance gaps. No history or branch operations were performed.
+## Completed in this implementation
 
-## Completed in this follow-up
+- Corrected the shared-module dependency gate: Core can use only Core, Platform can use Platform and Core, and neither shared module may import a service or project. The checker also rejects service policy maps in Launcher/shared gateway code and Audit permission definitions in Identity.
+- Removed the service-specific policy tables and workload strategies from shared Platform Gateway. Each service now supplies generated route metadata and its own verifier through the generic Gateway contracts; Launcher collects routes and capabilities, injects dependencies and manages lifecycle only.
+- Restored the previous service route security behavior against the `8155063` Gateway baseline. Foundation's six person operations remain internal PLATFORM workloads. Identity keeps PROJECT-scoped pre-session routes, TENANT-scoped delegated actor routes, proof adapters and restricted compatibility paths. Integration owns tenant delegation and principal adaptation, the internal PLATFORM catalog, project-bound OAuth callbacks, provider-verified Gmail pushes and PLATFORM reconciliation. Audit owns tenant-delegated search, permission checks and its restricted compatibility route; project activity and receipt routes remain internal and scoped. Service descriptors retain actor, CSRF, capability, target-scope, workload, proof, exposure and rate-limit metadata.
+- Restored School's `/audit/restricted/search` and Integration's `/integrations/restricted/...` contracts as service-owned aliases. Audit verifies Identity proofs and current tenant sessions through its Identity accessor. Integration rejects malformed callback, actor, catalog, reconciliation and webhook requests before invoking handlers. Provider discovery is internal; provider details require delegated actor authorization.
+- Added generic Gateway coverage for protected actor, CSRF, authorization, restricted workload admission and internal-route exposure, plus live School requests through the actual Platform Gateway.
+- Added generic Identity permission registration through a typed Identity accessor consumed by Audit. Audit now owns `AUDIT_ACTIVITY_MANAGEMENT` and `AUDIT_ACTIVITY_VIEW`; Identity stores generic module definitions inactive and does not grant them. An Identity migration renames legacy rows in place so role links and tenant entitlements retain their IDs.
+- Moved invitation reconciliation merge/classification and operator report decisions into Identity. Integration now returns only its own delivery receipts; Identity consumes the typed Integration mail client through `accessor/integration`. The direct Integration implementation import and temporary architecture exception are removed.
+- Kept generic Launcher composition with one least-privilege pool per service. Each URL is service-specific, each login must match `grovehub_<service>_runtime`, and Launcher rejects pools that do not identify the same PostgreSQL database/server so outbox writes stay transaction-bound. Integration's Identity verifier is a deferred typed accessor to resolve the composition cycle without moving service logic into Launcher.
+- Added schema/table owner roles, runtime DML grants, migration-user default privileges, and INSERT-only Infrastructure outbox grants for Foundation, Identity and Integration. Added a checker for owner separation, role attributes, schema/table access and foreign-table privileges. CI provisions the logins, migrates with the migration login, and runs both SQL scripts.
+- Registry's capability catalog remains generic; service-owned route descriptors provide capability definitions at composition time. Registry migrations no longer define foreign service capabilities. Foreign SQL access, direct foreign implementation imports and service-specific shared-library policy imports are blocked by the architecture checks.
+- Preserved existing transactional outbox producers/consumers; verified that a producer role's rollback removes its pending record and a committed record is visible to Infrastructure delivery.
 
-- Removed the service-owned route policy maps and service-named workload strategies from `libs/platform/gateway`. Services now bind verifier and identity-proof callbacks to their own route descriptors. Launcher collects and validates route metadata generically.
-- Removed Launcher’s route-policy/workload registry construction. Launcher only composes service bootstraps, injects typed dependencies, registers route descriptors, and controls lifecycle.
-- Added generic capability collection from route metadata and trusted Registry bootstrap provisioning. Registry’s migration history no longer seeds capabilities owned by other services; registration does not grant workloads access.
-- Added Identity annotations for protected authorization requirements and removed the generator’s Identity-specific protected-route branch.
-- Added Integration and Identity Registry accessors for authorization and authoritative tenant state.
-- Removed Integration’s runtime requirement for Identity invitation job repositories. Integration’s own runtime can report receipt state without loading Identity. Identity’s reconciliation adapter is now in its Integration accessor.
-- Replaced Identity bootstrap-admin SQL against `foundation.*` with Foundation-owned Person resolution through the Foundation client. Identity preflights and rechecks Identity state around that recoverable external operation and writes only Identity tables.
-- Injected Infrastructure’s replay-source factory through operator composition; Audit replay command code consumes Audit’s Infrastructure accessor contract and no longer imports Infrastructure’s service root.
-- Added SQL ownership scanning for service Go SQL literals and service migrations, shared-library module graph checks, a relocated-policy negative fixture, and a foreign-schema SQL negative fixture.
-- Audit uses an independently opened database pool. If `AUDIT_DATABASE_URL` is absent it opens a separate pool using `DATABASE_URL`; it no longer borrows the business GORM pool.
-- Removed Launcher tests for deleted Launcher-owned gateway APIs and migrated the generic route-composition fixture to an unknown service runtime.
+## Modified files
 
-## Remaining acceptance gaps
+- `.github/workflows/backend-annotations.yml`
+- `backend/libs/platform/gateway/internal/resources/tests/unit-test/gateway_test.go`
+- `backend/projects/platform/services/integration/internal/app/accessor/identity/...`
+- `backend/projects/platform/services/integration/internal/app/bootstrap/impl/bootstrap.go`
+- `backend/projects/platform/services/integration/internal/app/controller/{connection,provider}/...`
+- `backend/projects/platform/services/integration/internal/app/routes/http.go`
+- `backend/projects/platform/services/audit/internal/app/{accessor/identity,bootstrap/impl}/...`
+- `backend/projects/platform/services/identity/internal/resources/tests/integration-test/lifecycle/lifecycle_test.go`
+- `backend/projects/platform/launcher/internal/resources/tests/unit-test/bootstrap/impl/database_test.go`
+- `backend/projects/platform/launcher/internal/resources/tests/unit-test/launcher_test.go`
+- `backend/projects/platform/launcher/internal/src/bootstrap/{dependencies.go,impl/build.go,impl/database.go,impl/dependencies.go,impl/services.go}`
+- `backend/projects/platform/launcher/internal/src/operations/command/bootstrap/bootstrap.go`
+- `backend/projects/platform/services/audit/internal/app/{accessor/identity,bootstrap,constants/authorization}/...`
+- `backend/projects/platform/services/audit/internal/resources/tests/{integration-test/activity,unit-test/services/activity/impl}/...`
+- `backend/projects/platform/services/identity/bootstrap/bootstrap.go`
+- `backend/projects/platform/services/identity/client/permissions/permissions.go`
+- `backend/projects/platform/services/identity/internal/app/{accessor/integration,bootstrap,client/permissions/impl,constants/authorization,helpers/authorization,services/registry}/...`
+- `backend/projects/platform/services/identity/internal/resources/migrations/202612060001_audit_permission_ownership.sql`
+- Identity permission, Registry, mail reconciliation and bootstrap tests/docs
+- Integration mail client, DTO, bootstrap, receipt reconciliation, tests/docs and `main.go`
+- School workload transport and allowlist for current Identity route tiers and browser Origin
+- `scripts/backend/check-platform-architecture.go`
+- `scripts/backend/grant-platform-runtime-roles.sql`
+- `scripts/backend/check-platform-runtime-roles.sql`
 
-- Identity’s mail reconciliation operator still composes `integration.NewMailReconciliationClient` and retains one narrow architecture-check exception. Integration’s runtime no longer depends on Identity, but the reconciliation decision and output have not yet moved fully into Identity over a typed Integration receipt client.
-- Identity’s permission catalog still defines the existing Audit permission and feature alongside Identity-owned entries. Audit owns the route requirement and identifier constant, but generic permission-definition registration from Audit into Identity is not implemented.
-- Database schema roles and `GRANT`/default-privilege setup are not implemented or tested. The separate Audit pool can still use the same database credentials when `AUDIT_DATABASE_URL` is omitted. No schema-level isolation claim is made.
-- PostgreSQL-backed owner-boundary checks require disposable database URLs. They were not run in this worktree.
-- The old cross-project live lifecycle scenario was replaced with a generic unknown-owner route-composition test because its Launcher API assumptions were removed. School and Internal Tool build/test compatibility checks pass, but their live cross-project lifecycle was not exercised here.
-- The architecture checker rejects a relocated `identityPolicies()` map, but a complete route-by-route policy parity inventory/test against the pre-refactor gateway behavior has not been captured. The negative fixture proves rejection of the centralized-map regression; it does not alone prove every route retained its former security metadata.
+## Verification results
 
-## Verification
-
-- `make backend-build` — passed.
-- `make backend-test` — passed after updating stale Launcher and bootstrap fixtures.
-- `make backend-lint` — passed, including Platform and Identity architecture checks.
-- `make school-backend-build`, `make school-backend-test`, `make internal-backend-build`, and `make internal-backend-test` — passed.
-- `bash scripts/backend/check-platform-architecture.sh` — passed with the single documented Identity mail-reconciliation exception.
+- `make backend-build` — passed with regenerated annotations and platform executable compilation.
+- `make backend-lint` — passed.
+- `make backend-test` — passed, including maintained Platform unit/integration packages and Gateway security tests.
+- `bash scripts/backend/check-platform-architecture.sh` — passed.
 - `bash scripts/backend/check-identity-architecture.sh` — passed.
+- `make school-backend-build`, `make school-backend-test`, `make internal-backend-build`, and `make internal-backend-test` — passed.
+- `make school-backend-build`, `make school-backend-test`, `make internal-backend-build`, and `make internal-backend-test` — passed.
+- `TestCrossProjectSchoolLifecycle` — passed against fresh disposable Platform, School and Internal Tool PostgreSQL databases and separately built School/Internal Tool executables. It exercises login, Identity proof forwarding, Audit permission search, Integration actor delegation, cross-tenant denial, coordinated tenant disable, session-generation invalidation, receipt retry and replay.
+- Identity PostgreSQL RBAC integration suite — passed against a fresh disposable database.
+- All six Platform migrations applied on a fresh disposable database; `grant-platform-runtime-roles.sql` and `check-platform-runtime-roles.sql` both passed. Transactional outbox rollback/commit visibility was verified with the least-privilege roles.
+
+## Deferred coverage
+
+- The separate 100% operator coverage gate remains deferred as allowed by the plan. Compilation, architecture enforcement, behavior and the requested test suites pass.
+- Audit permission registration uses the trusted in-process Identity registrar supplied by Launcher composition. Identity constrains registrations to the caller module's namespace, stores new definitions inactive, and grants no permissions. The live lifecycle verifies Audit's user authorization through the registered permission and does not require a separate network registration endpoint.
+
+## Readiness
+
+Ready to close the service-independence phase. No helpers refactoring was started; that remains a separate task.

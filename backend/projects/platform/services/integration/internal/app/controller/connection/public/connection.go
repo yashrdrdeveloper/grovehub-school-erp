@@ -9,6 +9,7 @@ import "net/http"
 type ConnectionController interface {
 	// @Capability integration.oauth.callback
 	// @TargetScope PROJECT
+	// @RequireWorkload true
 	// @GET /oauth/{provider}/callback
 	FinishOAuth(http.ResponseWriter, *http.Request)
 }

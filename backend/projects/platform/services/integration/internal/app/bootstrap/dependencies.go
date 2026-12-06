@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/services/infrastructure/client/messaging"
+	"grovehub/services/integration/internal/app/accessor/identity"
 	"grovehub/services/integration/internal/app/accessor/registry"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 )
@@ -19,6 +20,7 @@ type Dependencies struct {
 	EventStore messaging.EventStore
 	DevAuth    integrationconfig.DevAuth
 	Registry   registry.Accessor
+	Identity   identity.Accessor
 }
 
 type DevAuth = integrationconfig.DevAuth

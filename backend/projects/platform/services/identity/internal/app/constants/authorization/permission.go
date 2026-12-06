@@ -20,7 +20,6 @@ const (
 	RolePermissionManage    PermissionCode = "IDENTITY_ROLE_PERMISSION_MANAGE"
 	AccountRoleView         PermissionCode = "IDENTITY_ACCOUNT_ROLE_VIEW"
 	AccountRoleAssign       PermissionCode = "IDENTITY_ACCOUNT_ROLE_ASSIGN"
-	AuditView               PermissionCode = "IDENTITY_AUDIT_VIEW"
 	PermissionView          PermissionCode = "IDENTITY_PERMISSION_VIEW"
 	PermissionRegister      PermissionCode = "IDENTITY_PERMISSION_REGISTER"
 	FeatureView             PermissionCode = "IDENTITY_FEATURE_VIEW"

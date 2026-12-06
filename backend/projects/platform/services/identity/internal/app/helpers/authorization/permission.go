@@ -21,7 +21,6 @@ func PermissionCatalog() []authconstants.PermissionDefinition {
 		{Code: authconstants.RolePermissionManage, Name: "Manage role permissions", Feature: authconstants.RoleManagement, Module: authconstants.IdentityModule, Delegation: authconstants.TenantDelegable},
 		{Code: authconstants.AccountRoleView, Name: "View account roles", Feature: authconstants.RoleManagement, Module: authconstants.IdentityModule, Delegation: authconstants.TenantDelegable},
 		{Code: authconstants.AccountRoleAssign, Name: "Assign account roles", Feature: authconstants.RoleManagement, Module: authconstants.IdentityModule, Delegation: authconstants.TenantDelegable},
-		{Code: authconstants.AuditView, Name: "View tenant RBAC audit history", Feature: authconstants.AuditManagement, Module: authconstants.IdentityModule, Delegation: authconstants.TenantDelegable},
 		{Code: authconstants.PermissionView, Name: "View permissions", Feature: authconstants.RoleManagement, Module: authconstants.IdentityModule, Delegation: authconstants.TenantDelegable},
 		{Code: authconstants.PermissionRegister, Name: "Register permissions", Module: authconstants.IdentityModule, Delegation: authconstants.PlatformOnly},
 		{Code: authconstants.FeatureView, Name: "View features", Module: authconstants.IdentityModule, Delegation: authconstants.TenantDelegable},

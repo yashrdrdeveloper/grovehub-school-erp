@@ -17,6 +17,7 @@ import (
 // target; Platform independently verifies the proof and Registry grant.
 type IdentityRegistryConfig struct {
 	Origin        *url.URL
+	BrowserOrigin string
 	ProjectID     string
 	Audience      string
 	Issuer        string
@@ -42,7 +43,7 @@ func NewRegistryIdentityClient(config IdentityRegistryConfig) (*http.Client, err
 		Subject: config.Subject, KeyID: config.KeyID, PrivateKey: config.PrivateKey,
 		Policy: registryIdentityPolicy(config),
 		Base: platformhttp.ProofTransport{Base: identityTargetTransport{
-			projectID: config.ProjectID, base: config.Base,
+			projectID: config.ProjectID, origin: config.BrowserOrigin, base: config.Base,
 		}},
 	})
 	return client, err
@@ -102,6 +103,7 @@ func registryIdentityPolicy(config IdentityRegistryConfig) workloadPolicy {
 // configured selector for pre-session calls only, never a browser header.
 type identityTargetTransport struct {
 	projectID string
+	origin    string
 	base      http.RoundTripper
 }
 
@@ -111,6 +113,9 @@ func (t identityTargetTransport) RoundTrip(r *http.Request) (*http.Response, err
 		return nil, core.ErrWorkloadDenied
 	}
 	clone := r.Clone(r.Context())
+	if t.origin != "" {
+		clone.Header.Set("Origin", t.origin)
+	}
 	clone.Header.Del("X-GH-Project-ID")
 	if projectIdentityCapability(claims.Scopes[0]) {
 		clone.Header.Set("X-GH-Project-ID", t.projectID)

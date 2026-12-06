@@ -20,6 +20,7 @@ func main() {
 	root := "backend/projects/platform/services"
 	violations := sharedLibraryViolations()
 	violations = append(violations, policyOwnershipViolations()...)
+	violations = append(violations, permissionOwnershipViolations()...)
 	violations = append(violations, registryCapabilityViolations()...)
 	if !negativePolicyFixtureRejected() {
 		violations = append(violations, "architecture checker self-test did not reject the relocated identityPolicies fixture")
@@ -71,7 +72,7 @@ func main() {
 				continue
 			}
 			if suffix == "" {
-				if documentedCompositionException(path, importPath) || temporaryMailReconciliationException(path, importPath) {
+				if documentedCompositionException(path, importPath) {
 					continue
 				}
 				violations = append(violations, fmt.Sprintf("%s imports foreign service root %s", path, importPath))
@@ -82,8 +83,8 @@ func main() {
 					strings.Contains(path, "/internal/app/bootstrap/") ||
 					(filepath.ToSlash(path) == "backend/projects/platform/services/foundation/bootstrap/bootstrap.go" && provider == "infrastructure") ||
 					(filepath.ToSlash(path) == "backend/projects/platform/services/identity/bootstrap/bootstrap.go" && provider == "foundation") ||
-					(filepath.ToSlash(path) == "backend/projects/platform/launcher/internal/src/bootstrap/impl/services.go") ||
-					temporaryMailReconciliationException(path, importPath)) {
+					(filepath.ToSlash(path) == "backend/projects/platform/services/identity/bootstrap/bootstrap.go" && provider == "integration") ||
+					(filepath.ToSlash(path) == "backend/projects/platform/launcher/internal/src/bootstrap/impl/services.go")) {
 				continue
 			}
 			violations = append(violations, fmt.Sprintf("%s imports foreign public client %s outside accessor/composition", path, importPath))
@@ -103,6 +104,26 @@ func main() {
 	fmt.Println("[INFO] Platform service import boundaries passed")
 }
 
+func permissionOwnershipViolations() []string {
+	root := "backend/projects/platform/services/identity/internal/app"
+	foreignAuditDefinition := regexp.MustCompile(`\b(AuditManagement|AuditView)\b|IDENTITY_AUDIT_(MANAGEMENT|VIEW)`)
+	var violations []string
+	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return walkErr
+		}
+		contents, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if match := foreignAuditDefinition.Find(contents); match != nil {
+			violations = append(violations, fmt.Sprintf("Identity contains an Audit-owned permission or feature definition in %s: %s", path, match))
+		}
+		return nil
+	})
+	return violations
+}
+
 func negativeForeignSQLFixtureRejected() bool {
 	violations := foreignSchemasInText("identity-fixture.go", "identity", `SELECT p.gid FROM foundation.persons p`)
 	return len(violations) == 1 && strings.Contains(violations[0], "foundation")
@@ -110,7 +131,8 @@ func negativeForeignSQLFixtureRejected() bool {
 
 func sharedLibraryViolations() []string {
 	var violations []string
-	for _, module := range []string{"backend/libs/core", "backend/libs/platform"} {
+	for _, library := range []string{"core", "platform"} {
+		module := filepath.Join("backend/libs", library)
 		command := exec.Command("go", "list", "-deps", "./...")
 		command.Dir = module
 		command.Env = append(os.Environ(), "GOWORK=off", "GO111MODULE=on")
@@ -120,16 +142,50 @@ func sharedLibraryViolations() []string {
 			continue
 		}
 		for _, imported := range strings.Split(string(output), "\n") {
-			if strings.HasPrefix(imported, importPrefix) {
-				violations = append(violations, fmt.Sprintf("shared library %s depends on platform service package %s", module, imported))
+			if forbiddenSharedDependency(library, imported) {
+				violations = append(violations, fmt.Sprintf("shared library %s has forbidden dependency on %s", library, imported))
 			}
 		}
+	}
+	if !forbiddenSharedDependency("core", "grovehub/libs/platform/bootstrap") ||
+		forbiddenSharedDependency("platform", "grovehub/libs/core/events") ||
+		forbiddenSharedDependency("platform", "grovehub/libs/platform/bootstrap") {
+		violations = append(violations, "shared library dependency checker self-test failed")
 	}
 	return violations
 }
 
+func forbiddenSharedDependency(library, imported string) bool {
+	switch library {
+	case "core":
+		return strings.HasPrefix(imported, "grovehub/libs/platform/") ||
+			strings.HasPrefix(imported, importPrefix) ||
+			strings.Contains(imported, "/backend/projects/")
+	case "platform":
+		return strings.HasPrefix(imported, importPrefix) ||
+			strings.Contains(imported, "/backend/projects/")
+	default:
+		return true
+	}
+}
+
 func policyOwnershipViolations() []string {
 	var violations []string
+	for _, root := range []string{"backend/libs/core", "backend/libs/platform"} {
+		_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return walkErr
+			}
+			file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+			if err != nil {
+				return err
+			}
+			if launcherPolicyMap(file) {
+				violations = append(violations, fmt.Sprintf("shared library contains a service-owned route/capability policy map in %s", path))
+			}
+			return nil
+		})
+	}
 	for _, root := range []string{"backend/libs/platform/gateway", "backend/projects/platform/launcher"} {
 		_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 			if walkErr != nil || entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
@@ -280,27 +336,7 @@ func serviceName(path string) string {
 	return name
 }
 
-func temporaryMailReconciliationException(path, importPath string) bool {
-	// This isolated operator command remains until the Communication service
-	// client replaces Integration reconciliation. Keep the exception tied to
-	// the exact command and its explicit TODO marker.
-	normalized := filepath.ToSlash(path)
-	command := normalized == "backend/projects/platform/services/identity/internal/app/strategies/command/mailreconcile/mailreconcile.go"
-	if !command {
-		return false
-	}
-	if importPath != "grovehub/services/integration" && !strings.HasPrefix(importPath, "grovehub/services/integration/client/") {
-		return false
-	}
-	return fileContains(path, "TODO(communication-service)")
-}
-
 func documentedCompositionException(path, importPath string) bool {
 	return filepath.ToSlash(path) == "backend/projects/platform/launcher/internal/src/operations/command/bootstrap/bootstrap.go" &&
 		importPath == "grovehub/services/infrastructure"
-}
-
-func fileContains(path, marker string) bool {
-	contents, err := os.ReadFile(path)
-	return err == nil && strings.Contains(string(contents), marker)
 }

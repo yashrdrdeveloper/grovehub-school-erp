@@ -29,11 +29,17 @@ func (a *authorizer) Check(_ context.Context, request identity.CheckRequest) (id
 	if len(request.Permissions) != 1 {
 		return identity.CheckResponse{}, errors.New("unexpected permission request")
 	}
-	if request.Permissions[0] != "IDENTITY_AUDIT_VIEW" {
+	if request.Permissions[0] != "AUDIT_ACTIVITY_VIEW" {
 		return identity.CheckResponse{}, errors.New("unexpected permission code")
 	}
 	return identity.CheckResponse{Permissions: []identity.Decision{{Code: request.Permissions[0], Allowed: !a.deny}}}, nil
 }
+
+func (a *authorizer) Register(context.Context, identity.Registration) (identity.RegistrationResult, error) {
+	return identity.RegistrationResult{}, nil
+}
+
+func (*authorizer) AccessVerifier() session.AccessVerifier { return nil }
 
 type repository struct {
 	rows                  coresearch.QueryResult[entity.Activity]

@@ -12,8 +12,11 @@ import (
 var ErrInvalidBatch = errors.New("invalid capability registration batch")
 
 type Request struct {
-	Features    []authconstants.FeatureCode
-	Permissions []authconstants.PermissionCode
+	Features              []authconstants.FeatureCode
+	Permissions           []authconstants.PermissionCode
+	Module                string
+	FeatureDefinitions    []authconstants.FeatureDefinition
+	PermissionDefinitions []authconstants.PermissionDefinition
 }
 
 // Service is an internal operation. A future restricted workload adapter must

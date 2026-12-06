@@ -57,8 +57,27 @@ import (
 	infrastructure "grovehub/services/infrastructure"
 )
 
+func countIdentityAuditActivities(db *gorm.DB, tenantID, requestID, assetType, assetID, operation string) int64 {
+	var count int64
+	err := db.Raw(`SELECT count(*)
+		FROM (SELECT convert_from(payload, 'UTF8')::jsonb AS p FROM infrastructure.messaging) events
+		WHERE p->>'eventType' = 'audit.activity.occurred.v1'
+		  AND p#>>'{data,source}' = 'identity'
+		  AND p#>>'{data,tenantId}' = ?
+		  AND p#>>'{data,data,requestId}' = ?
+		  AND (? = '' OR p#>>'{data,assetType}' = ?)
+		  AND (? = '' OR p#>>'{data,assetId}' = ?)
+		  AND (? = '' OR p#>>'{data,operation}' = ?)`,
+		tenantID, requestID, assetType, assetType, assetID, assetID, operation, operation).Scan(&count).Error
+	if err != nil {
+		return -1
+	}
+	return count
+}
+
 func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	const tenant = "approval-school"
+	const projectID = "10000000-0000-4000-8000-000000000010"
 	const requester = "10000000-0000-4000-8000-000000000001"
 	const reviewer = "10000000-0000-4000-8000-000000000002"
 	const foreign = "10000000-0000-4000-8000-000000000003"
@@ -66,9 +85,17 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	const managementRole = "10000000-0000-4000-8000-000000000007"
 	const targetRole = "10000000-0000-4000-8000-000000000008"
 	const requiredRole = "10000000-0000-4000-8000-000000000009"
+	tenantState, err := schoolgateway.BindProjectTenantState(projectID, func(_ context.Context, project, tenantID string) (schoolgateway.TenantState, error) {
+		if project != projectID || (tenantID != tenant && tenantID != "foreign-approval-school") {
+			return schoolgateway.TenantState{}, scope.ErrDenied
+		}
+		return schoolgateway.TenantState{ProjectID: projectID, Generation: 1, Active: true}, nil
+	})
+	Expect(err).NotTo(HaveOccurred())
+	ctx = schoolgateway.WithTenantStateLookup(ctx, tenantState)
 
 	catalog := registryimpl.New(registryrepo.New(db))
-	_, err := catalog.Register(ctx, registry.Request{Features: []authconstants.FeatureCode{authconstants.RoleManagement}, Permissions: []authconstants.PermissionCode{authconstants.RoleDeactivate, authconstants.AccountRoleAssign}})
+	_, err = catalog.Register(ctx, registry.Request{Features: []authconstants.FeatureCode{authconstants.RoleManagement}, Permissions: []authconstants.PermissionCode{authconstants.RoleDeactivate, authconstants.AccountRoleAssign}})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", authconstants.RoleManagement).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", []authconstants.PermissionCode{authconstants.RoleDeactivate, authconstants.AccountRoleAssign}).Error).NotTo(HaveOccurred())
@@ -90,10 +117,9 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 		Assignments: assignmentimpl.New(db),
 	})
 	Expect(err).NotTo(HaveOccurred())
-	requesterCtx := schoolgateway.WithPrincipal(coreevents.WithCorrelationID(ctx, "approval-audit-test"), schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session"})
-	reviewerCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
-	foreignCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: "foreign-approval-school", AccountID: foreign, SessionID: "foreign-session"})
-	const projectID = "10000000-0000-4000-8000-000000000010"
+	requesterCtx := schoolgateway.WithPrincipal(coreevents.WithCorrelationID(ctx, "approval-audit-test"), schoolgateway.Principal{ProjectID: projectID, TenantID: tenant, AccountID: requester, SessionID: "requester-session"})
+	reviewerCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{ProjectID: projectID, TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
+	foreignCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{ProjectID: projectID, TenantID: "foreign-approval-school", AccountID: foreign, SessionID: "foreign-session"})
 	bind := func(ctx context.Context, tenantID, accountID, sessionID string) context.Context {
 		verified, err := scope.WithVerifiedExecution(ctx, scope.Execution{
 			Target:     scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID},
@@ -161,9 +187,9 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(replayed.RequestID).To(Equal(created.RequestID))
 	Expect(replayed.PayloadSHA256).To(Equal(created.PayloadSHA256))
 	var auditCount int64
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' = 'identity.approval.changed.v1') a WHERE tenant_id = ? AND request_id = ?", tenant, created.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	auditCount = countIdentityAuditActivities(db, tenant, created.RequestID, "APPROVAL", created.RequestID, "CREATED")
 	Expect(auditCount).To(Equal(int64(1)))
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' = 'identity.approval.changed.v1') a WHERE a.tenant_id = ? AND a.request_id = ? AND a.event_payload->>'correlationId' = 'approval-audit-test' AND a.event_payload->>'causationId' = a.request_id::text", tenant, created.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,source}' = 'identity' AND p#>>'{data,assetType}' = 'APPROVAL' AND p#>>'{data,assetId}' = ? AND p->>'correlationId' = 'approval-audit-test' AND p->>'causationId' = ?", tenant, created.RequestID, created.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
 	Expect(auditCount).To(Equal(int64(1)))
 	conflicting := intent
 	conflicting.Reason = "Different reason"
@@ -363,12 +389,12 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(grantSet.Version).To(Equal(int64(1)))
 	Expect(grantSet.Codes).To(BeEmpty())
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' = 'identity.approval.changed.v1') a WHERE tenant_id = ? AND request_id = ? AND operation = 'APPLIED'", tenant, approvedPermission.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	auditCount = countIdentityAuditActivities(db, tenant, approvedPermission.RequestID, "APPROVAL", approvedPermission.RequestID, "APPLIED")
 	Expect(auditCount).To(BeZero())
 	Expect(db.Raw("SELECT * FROM identity.approval_requests WHERE tenant_id = ? AND request_id = ?", tenant, approvedPermission.RequestID).Scan(&persisted).Error).NotTo(HaveOccurred())
 	Expect(persisted.Status).To(Equal(kind.Approved))
 
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE tenant_id = ? AND request_id = ?", tenant, approvedPermission.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	auditCount = countIdentityAuditActivities(db, tenant, approvedPermission.RequestID, "ROLE", draftID, "")
 	Expect(auditCount).To(BeZero())
 	fault = effects
 	fault.Audit = resourceproducer.New(identityevents.New(failingOutbox{}))
@@ -378,7 +404,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(grantSet.Version).To(Equal(int64(1)))
 	Expect(grantSet.Codes).To(BeEmpty())
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE tenant_id = ? AND request_id = ?", tenant, approvedPermission.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	auditCount = countIdentityAuditActivities(db, tenant, approvedPermission.RequestID, "ROLE", draftID, "")
 	Expect(auditCount).To(BeZero())
 
 	applied, err := executor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
@@ -388,13 +414,13 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	replay, err := executor.Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(replay.Version).To(Equal(applied.Version))
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' = 'identity.approval.changed.v1') a WHERE a.tenant_id = ? AND a.request_id = ? AND a.operation = 'APPLIED'", tenant, approvedPermission.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	auditCount = countIdentityAuditActivities(db, tenant, approvedPermission.RequestID, "APPROVAL", approvedPermission.RequestID, "APPLIED")
 	Expect(auditCount).To(Equal(int64(1)))
 	grantSet, err = roleimpl.New(db).Permissions(ctx, tenant, draftID)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(grantSet.Version).To(Equal(int64(2)))
 	Expect(grantSet.Codes).To(Equal([]authconstants.PermissionCode{authconstants.RoleDeactivate}))
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE a.tenant_id = ? AND a.request_id = ? AND a.resource_id = ? AND a.resource_version = 2 AND a.event_payload->>'eventType' = 'identity.role.changed.v1' AND a.event_payload->>'causationId' = a.request_id::text AND a.event_payload->>'correlationId' = 'approval-audit-test' AND a.event_payload#>'{data,old,role,permissionCodes}' = '[]'::jsonb AND a.event_payload#>'{data,new,role,permissionCodes}' = jsonb_build_array(CAST(? AS text))", tenant, approvedPermission.RequestID, draftID, authconstants.RoleDeactivate).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,source}' = 'identity' AND p#>>'{data,assetType}' = 'ROLE' AND p#>>'{data,assetId}' = ? AND p#>>'{data,assetVersion}' = '2' AND p#>>'{data,data,requestId}' = ? AND p->>'causationId' = ? AND p->>'correlationId' = 'approval-audit-test' AND p#>'{data,data,old,role,permissionCodes}' = '[]'::jsonb AND p#>'{data,data,new,role,permissionCodes}' = jsonb_build_array(CAST(? AS text))", tenant, draftID, approvedPermission.RequestID, approvedPermission.RequestID, authconstants.RoleDeactivate).Scan(&auditCount).Error).NotTo(HaveOccurred())
 	Expect(auditCount).To(Equal(int64(1)))
 	staleResult, err := executor.Execute(requesterCtx, approvedStale.RequestID, approvedStale.Version)
 	Expect(err).NotTo(HaveOccurred())
@@ -412,9 +438,9 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	roleAfter, err := roleimpl.New(db).FindByID(ctx, tenant, targetRole)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(roleAfter.Role.Status).To(Equal(entity.RoleInactive))
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE tenant_id = ? AND request_id = ? AND event_payload#>>'{data,old,role,status}' = 'ACTIVE' AND event_payload#>>'{data,new,role,status}' = 'INACTIVE'", tenant, approved.RequestID).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,data,requestId}' = ? AND p#>>'{data,assetType}' = 'ROLE' AND p#>>'{data,assetId}' = ? AND p#>>'{data,data,old,role,status}' = 'ACTIVE' AND p#>>'{data,data,new,role,status}' = 'INACTIVE'", tenant, approved.RequestID, targetRole).Scan(&auditCount).Error).NotTo(HaveOccurred())
 	Expect(auditCount).To(Equal(int64(1)))
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE tenant_id = ? AND request_id IN ?", tenant, []string{approvedAssignment.RequestID, approvedStale.RequestID}).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,data,requestId}' IN ? AND p#>>'{data,assetType}' IN ('ROLE','ACCOUNT')", tenant, []string{approvedAssignment.RequestID, approvedStale.RequestID}).Scan(&auditCount).Error).NotTo(HaveOccurred())
 	Expect(auditCount).To(BeZero())
 
 	const targetAccount = "10000000-0000-4000-8000-000000000015"
@@ -430,7 +456,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	appliedTarget, err := executor.Execute(requesterCtx, approvedTarget.RequestID, approvedTarget.Version)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(appliedTarget.Status).To(Equal(kind.Applied))
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE a.tenant_id = ? AND a.request_id = ? AND a.resource_id = ? AND a.event_payload->>'eventType' = 'identity.account.authority.changed.v1' AND a.event_payload#>>'{data,old,account,primaryRoleId}' = '' AND a.event_payload#>>'{data,new,account,primaryRoleId}' = ?", tenant, approvedTarget.RequestID, targetAccount, requiredRole).Scan(&auditCount).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,data,requestId}' = ? AND p#>>'{data,assetType}' = 'ACCOUNT' AND p#>>'{data,assetId}' = ? AND p#>>'{data,data,old,account,primaryRoleId}' = '' AND p#>>'{data,data,new,account,primaryRoleId}' = ?", tenant, approvedTarget.RequestID, targetAccount, requiredRole).Scan(&auditCount).Error).NotTo(HaveOccurred())
 	Expect(auditCount).To(Equal(int64(1)))
 	verifyPolicyProvisioning(ctx, db, tenant, requester, requiredRole, approved.RequestID, policyID)
 	verifyAccountLifecycleCutover(ctx, db, tenant, requester, reviewer, managementRole, targetAccount, service, store, recorder)

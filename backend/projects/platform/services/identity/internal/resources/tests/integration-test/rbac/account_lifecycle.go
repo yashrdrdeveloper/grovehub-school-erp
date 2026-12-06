@@ -121,7 +121,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	secondSession.RefreshHash = strings.Repeat("d", 64)
 	Expect(sessions.Create(ctx, secondSession)).To(MatchError(sessionrepo.ErrInvalidSession))
 	var count int64
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p#>>'{data,requestId}')::uuid AS request_id, (p->>'aggregateId')::uuid AS resource_id, (p#>>'{data,new,version}')::bigint AS resource_version, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' IN ('identity.role.changed.v1','identity.account.authority.changed.v1')) a WHERE tenant_id = ? AND request_id = ? AND event_payload#>>'{data,old,account,status}' = 'ACTIVE' AND event_payload#>>'{data,new,account,status}' = 'SUSPENDED'", tenant, suspended.RequestID).Scan(&count).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,source}' = 'identity' AND p#>>'{data,assetType}' = 'ACCOUNT' AND p#>>'{data,assetId}' = ? AND p#>>'{data,data,requestId}' = ? AND p#>>'{data,data,old,account,status}' = 'ACTIVE' AND p#>>'{data,data,new,account,status}' = 'SUSPENDED'", tenant, target, suspended.RequestID).Scan(&count).Error).NotTo(HaveOccurred())
 	Expect(count).To(Equal(int64(1)))
 	activated := submit("activate", after.Version)
 	applied, err := executor.Execute(requesterCtx, activated.RequestID, activated.Version)

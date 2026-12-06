@@ -410,3 +410,24 @@ jobs:
           AUDIT_TEST_DSN: "host=127.0.0.1 port=5432 user=rbac_test password=rbac_test dbname=groovehub_rbac_test sslmode=disable"
           AUDIT_SPLIT_TEST_DSN: "host=127.0.0.1 port=5432 user=rbac_test password=rbac_test dbname=groovehub_audit_test sslmode=disable"
         run: go test -vet=off -overlay=.generated/overlay.json -count=1 -v ./services/audit/internal/resources/tests/integration-test/...
+
+      - name: Create least-privilege Platform runtime logins
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U rbac_test -d groovehub_rbac_test <<'SQL'
+          CREATE ROLE grovehub_audit_runtime LOGIN PASSWORD 'runtime_test' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE ROLE grovehub_foundation_runtime LOGIN PASSWORD 'runtime_test' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE ROLE grovehub_identity_runtime LOGIN PASSWORD 'runtime_test' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE ROLE grovehub_infrastructure_runtime LOGIN PASSWORD 'runtime_test' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE ROLE grovehub_integration_runtime LOGIN PASSWORD 'runtime_test' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          CREATE ROLE grovehub_registry_runtime LOGIN PASSWORD 'runtime_test' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+          SQL
+
+      - name: Apply all service migrations with the migration role
+        env:
+          DATABASE_URL: "postgres://rbac_test:rbac_test@127.0.0.1:5432/groovehub_rbac_test?sslmode=disable"
+        run: .runtime/bin/groovehub-platform migrate all
+
+      - name: Grant and verify schema ownership boundaries and transactional outbox access
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U rbac_test -d groovehub_rbac_test < scripts/backend/grant-platform-runtime-roles.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U rbac_test -d groovehub_rbac_test < scripts/backend/check-platform-runtime-roles.sql

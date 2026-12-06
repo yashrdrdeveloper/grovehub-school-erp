@@ -18,6 +18,8 @@ import (
 const databaseURLEnv = "DATABASE_URL"
 
 var ErrDatabaseURLRequired = errors.New("DATABASE_URL is required")
+var ErrServiceDatabaseURLRequired = errors.New("service database URL is required")
+var ErrUnexpectedServiceDatabaseRole = errors.New("service database URL does not use the required service runtime role")
 
 // PostgresPools owns business and Audit pool setup. The opener supplies the
 // GORM transport, while limits, health checks and ownership remain here.
@@ -31,6 +33,59 @@ func NewPostgresPools(open func(string) (*gorm.DB, error)) PostgresPools {
 
 func NewPostgresDB(ctx context.Context) (*gorm.DB, error) {
 	return NewPostgresPools(coredatabase.NewDB).Business(ctx)
+}
+
+// NewServicePostgresDB opens a pool authenticated as the named service's
+// least-privilege runtime role. DATABASE_URL is reserved for migrations and
+// operator administration; it is never used as a runtime fallback.
+func NewServicePostgresDB(ctx context.Context, service string) (*gorm.DB, error) {
+	service = strings.ToLower(strings.TrimSpace(service))
+	variable := strings.ToUpper(service) + "_DATABASE_URL"
+	dsn := strings.TrimSpace(os.Getenv(variable))
+	if dsn == "" {
+		return nil, fmt.Errorf("%w: %s", ErrServiceDatabaseURLRequired, variable)
+	}
+	db, _, err := NewPostgresPools(coredatabase.NewDB).Service(ctx, service, dsn)
+	if err != nil {
+		return nil, err
+	}
+	return db, nil
+}
+
+// Service opens one service pool and enforces its dedicated runtime login.
+func (p PostgresPools) Service(ctx context.Context, service, dsn string) (*gorm.DB, *sql.DB, error) {
+	service = strings.ToLower(strings.TrimSpace(service))
+	if !allowedPlatformService(service) {
+		return nil, nil, errors.New("unknown platform service database")
+	}
+	open, idle, err := helpers.PoolLimits(strings.ToUpper(service)+"_DB", 10, 3)
+	if err != nil {
+		return nil, nil, err
+	}
+	db, raw, err := p.openPostgresWithLimits(ctx, dsn, open, idle)
+	if err != nil {
+		return nil, nil, err
+	}
+	var currentRole string
+	if err := db.Raw("SELECT current_user").Scan(&currentRole).Error; err != nil {
+		_ = raw.Close()
+		return nil, nil, errors.New("could not verify service database role")
+	}
+	expected := "grovehub_" + service + "_runtime"
+	if currentRole != expected {
+		_ = raw.Close()
+		return nil, nil, fmt.Errorf("%w: %s", ErrUnexpectedServiceDatabaseRole, expected)
+	}
+	return db, raw, nil
+}
+
+func allowedPlatformService(service string) bool {
+	switch service {
+	case "audit", "foundation", "identity", "infrastructure", "integration", "registry":
+		return true
+	default:
+		return false
+	}
 }
 
 func (p PostgresPools) Business(ctx context.Context) (*gorm.DB, error) {
@@ -52,7 +107,10 @@ func (p PostgresPools) openPostgres(ctx context.Context, databaseURL, prefix str
 	if err != nil {
 		return nil, nil, err
 	}
+	return p.openPostgresWithLimits(ctx, databaseURL, open, idle)
+}
 
+func (p PostgresPools) openPostgresWithLimits(ctx context.Context, databaseURL string, open, idle int) (*gorm.DB, *sql.DB, error) {
 	db, err := p.open(databaseURL)
 	if err != nil {
 		return nil, nil, fmt.Errorf("create postgres gorm db: %w", err)

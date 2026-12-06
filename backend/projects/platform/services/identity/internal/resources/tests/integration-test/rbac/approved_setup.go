@@ -216,9 +216,9 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	Expect(status.Verified).To(BeTrue())
 	// A stale setup grant cannot cross a Registry generation change.
-	registryCtx := schoolgateway.WithTenantCheck(ctx, func(_ context.Context, id string) (int64, error) {
+	registryCtx := schoolgateway.WithTenantStateLookup(ctx, func(_ context.Context, id string) (schoolgateway.TenantState, error) {
 		Expect(id).To(Equal(tenant))
-		return 2, nil
+		return schoolgateway.TenantState{ProjectID: testProjectID, Generation: 2, Active: true}, nil
 	})
 	_, err = onboarding.SetupStatus(registryCtx, grant.Secret)
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
@@ -392,12 +392,12 @@ type invitationTransport struct {
 	fail  atomic.Bool
 }
 
-func (transport *invitationTransport) ExecuteSystemMail(ctx context.Context, tenantID string, input json.RawMessage) (any, error) {
+func (transport *invitationTransport) SendSystemMail(context.Context, string, integrationclient.SystemMailRequest) (integrationclient.SystemMailReceipt, error) {
 	transport.calls.Add(1)
 	if transport.fail.Load() {
-		return nil, errInvitationTransport
+		return integrationclient.SystemMailReceipt{}, errInvitationTransport
 	}
-	return nil, nil
+	return integrationclient.SystemMailReceipt{}, nil
 }
 
 func invitationProof(mail entity.Invitation, key []byte) string {
@@ -425,7 +425,7 @@ func verifyInvitationDeliveryAudit(db *gorm.DB, tenant string, accountID string,
 	}
 	read := func(id string) []auditRow {
 		var rows []auditRow
-		Expect(db.Raw("SELECT event_type, attempt, reason, next_attempt_at FROM (SELECT event_id, (p#>>'{data,tenantId}') AS tenant_id, (p#>>'{data,accountId}')::uuid AS account_id, (p->>'aggregateId')::uuid AS invitation_id, p#>>'{data,operation}' AS event_type, (p#>>'{data,attempt}')::int AS attempt, p#>>'{data,reason}' AS reason, (p#>>'{data,nextAttemptAt}')::timestamptz AS next_attempt_at, (p->>'occurredAt')::timestamptz AS occurred_at FROM (SELECT event_id,convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) m WHERE p->>'eventType' = 'identity.invitation.delivery.changed.v1') a WHERE tenant_id = ? AND account_id = ? AND invitation_id = ? ORDER BY occurred_at,event_id", tenant, accountID, id).Scan(&rows).Error).NotTo(HaveOccurred())
+		Expect(db.Raw("SELECT p#>>'{data,operation}' AS event_type, (p#>>'{data,data,attempt}')::int AS attempt, p#>>'{data,data,reason}' AS reason, (p#>>'{data,data,nextAttemptAt}')::timestamptz AS next_attempt_at FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,source}' = 'identity' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,subjectAccountId}' = ? AND p#>>'{data,assetType}' = 'INVITATION' AND p#>>'{data,assetId}' = ? ORDER BY (p->>'occurredAt')::timestamptz, event_id", tenant, accountID, id).Scan(&rows).Error).NotTo(HaveOccurred())
 		return rows
 	}
 	invalid := "INVALID_PROOF"

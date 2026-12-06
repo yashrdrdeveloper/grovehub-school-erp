@@ -1,6 +1,10 @@
 package bootstrap
 
-import platformbootstrap "grovehub/libs/platform/bootstrap"
+import (
+	"context"
+
+	platformbootstrap "grovehub/libs/platform/bootstrap"
+)
 
 type Runtime interface {
 	platformbootstrap.Runtime
@@ -8,5 +12,5 @@ type Runtime interface {
 
 // Bootstrap constructs a runtime from its supplied dependencies.
 type Builder interface {
-	Build() (Runtime, error)
+	Build(context.Context) (Runtime, error)
 }

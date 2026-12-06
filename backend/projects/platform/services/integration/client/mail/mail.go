@@ -18,7 +18,7 @@ var ErrInvalidScope = constants.ErrInvalidScope
 
 type (
 	SearchRequest = dto.SearchRequest
-	Row           = dto.Row
+	Receipt       = dto.Receipt
 	Report        = dto.Report
 )
 

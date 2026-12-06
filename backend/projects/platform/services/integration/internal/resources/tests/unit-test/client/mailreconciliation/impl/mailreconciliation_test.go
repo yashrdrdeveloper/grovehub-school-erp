@@ -29,7 +29,7 @@ func TestGeneratedReconciliationClient(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		_ = corehttp.WriteSuccess(w, http.StatusOK, mail.Report{TenantID: body.TenantID, Rows: []mail.Row{}})
+		_ = corehttp.WriteSuccess(w, http.StatusOK, mail.Report{TenantID: body.TenantID, Receipts: []mail.Receipt{}})
 	})
 	report, err := integration.NewMailReconciliationHTTPClient(handler).Search(context.Background(), input)
 	if !called || err != nil || report.TenantID != "school" {

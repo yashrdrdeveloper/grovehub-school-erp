@@ -80,7 +80,33 @@ var _ = Describe("PrepareBatch", func() {
 				Expect(authhelpers.IsKnownFeature(definition.Feature)).To(BeTrue())
 			}
 		}
-		Expect(seen).To(HaveLen(23))
+		Expect(seen).To(HaveLen(22))
+	})
+
+	It("accepts service-owned definitions only in their module namespace", func() {
+		request := registry.Request{
+			Module: "AUDIT",
+			FeatureDefinitions: []authconstants.FeatureDefinition{{
+				Module: "AUDIT", Code: "AUDIT_ACTIVITY_MANAGEMENT", Name: "Audit activity",
+			}},
+			PermissionDefinitions: []authconstants.PermissionDefinition{{
+				Module: "AUDIT", Code: "AUDIT_ACTIVITY_VIEW", Name: "View tenant audit activity",
+				Feature: "AUDIT_ACTIVITY_MANAGEMENT", Delegation: authconstants.TenantDelegable,
+			}},
+		}
+		batch, err := helpers.PrepareBatch(request)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(batch.Features).To(HaveLen(1))
+		Expect(batch.Permissions).To(HaveLen(1))
+		Expect(batch.Permissions[0].Module).To(Equal("AUDIT"))
+		Expect(batch.Permissions[0].Feature).To(Equal(authconstants.FeatureCode("AUDIT_ACTIVITY_MANAGEMENT")))
+
+		request.PermissionDefinitions[0].Code = "IDENTITY_AUDIT_VIEW"
+		_, err = helpers.PrepareBatch(request)
+		Expect(err).To(MatchError(registry.ErrInvalidBatch))
+		request.Module = "IDENTITY"
+		_, err = helpers.PrepareBatch(request)
+		Expect(err).To(MatchError(registry.ErrInvalidBatch))
 	})
 })
 

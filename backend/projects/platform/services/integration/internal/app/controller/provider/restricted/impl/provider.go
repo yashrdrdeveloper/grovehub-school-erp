@@ -5,7 +5,7 @@ import (
 
 	corehttp "grovehub/libs/core/http"
 	controllerhelpers "grovehub/services/integration/internal/app/controller/helpers"
-	providerpublic "grovehub/services/integration/internal/app/controller/provider/public"
+	providerrestricted "grovehub/services/integration/internal/app/controller/provider/restricted"
 	providerservice "grovehub/services/integration/internal/app/services/provider"
 )
 
@@ -14,9 +14,9 @@ type ProviderController struct {
 	service providerservice.ProviderService
 }
 
-var _ providerpublic.ProviderController = (*ProviderController)(nil)
+var _ providerrestricted.ProviderController = (*ProviderController)(nil)
 
-func NewProviderController(service providerservice.ProviderService) providerpublic.ProviderController {
+func NewProviderController(service providerservice.ProviderService) providerrestricted.ProviderController {
 	return &ProviderController{service: service}
 }
 

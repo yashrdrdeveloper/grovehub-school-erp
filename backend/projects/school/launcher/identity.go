@@ -31,11 +31,11 @@ func registerIdentity(mux *http.ServeMux) error {
 		return fmt.Errorf("invalid Registry Identity workload key")
 	}
 	identityHTTP, err := NewRegistryIdentityClient(IdentityRegistryConfig{
-		Origin: origin, ProjectID: os.Getenv("SCHOOL_PLATFORM_PROJECT_ID"),
-		Audience: os.Getenv("SCHOOL_IDENTITY_WORKLOAD_AUDIENCE"),
-		Issuer: os.Getenv("SCHOOL_IDENTITY_WORKLOAD_ISSUER"),
-		Subject: os.Getenv("SCHOOL_IDENTITY_WORKLOAD_SUBJECT"),
-		KeyID: os.Getenv("SCHOOL_IDENTITY_WORKLOAD_KEY_ID"),
+		Origin: origin, BrowserOrigin: browserOrigin, ProjectID: os.Getenv("SCHOOL_PLATFORM_PROJECT_ID"),
+		Audience:   os.Getenv("SCHOOL_IDENTITY_WORKLOAD_AUDIENCE"),
+		Issuer:     os.Getenv("SCHOOL_IDENTITY_WORKLOAD_ISSUER"),
+		Subject:    os.Getenv("SCHOOL_IDENTITY_WORKLOAD_SUBJECT"),
+		KeyID:      os.Getenv("SCHOOL_IDENTITY_WORKLOAD_KEY_ID"),
 		PrivateKey: ed25519.PrivateKey(identityKey),
 	})
 	if err != nil {

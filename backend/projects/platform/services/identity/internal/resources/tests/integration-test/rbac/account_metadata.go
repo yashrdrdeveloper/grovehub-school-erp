@@ -106,7 +106,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	Expect(err).NotTo(HaveOccurred())
 	Expect(replayed.Version).To(Equal(updated.Version))
 	var count int64
-	Expect(db.Raw("SELECT count(*) FROM (SELECT event_id::uuid AS event_id, p#>>'{data,tenantId}' AS tenant_id, (p->>'aggregateId')::uuid AS account_id, p#>>'{data,operation}' AS operation, p AS event_payload FROM (SELECT event_id, convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) x WHERE p->>'eventType' = 'identity.account.metadata.changed.v1') a WHERE a.tenant_id = ? AND a.account_id = ? AND a.event_payload#>>'{data,new,username}' = 'updated.account'", tenant, target).Scan(&count).Error).NotTo(HaveOccurred())
+	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,source}' = 'identity' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,assetType}' = 'ACCOUNT' AND p#>>'{data,assetId}' = ? AND p#>>'{data,data,new,username}' = 'updated.account'", tenant, target).Scan(&count).Error).NotTo(HaveOccurred())
 	Expect(count).To(Equal(int64(1)))
 
 	pending := uuid.NewString()

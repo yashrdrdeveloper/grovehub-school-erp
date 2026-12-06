@@ -21,7 +21,7 @@ services/integration/
     │   ├── controller/
     │   │   ├── connection/{public,protected}/
     │   │   │   └── impl/                  # tier-specific adapters
-    │   │   ├── provider/public/impl/     # public catalog
+    │   │   ├── provider/restricted/impl/ # workload-only catalog and actor detail
     │   │   ├── webhook/restricted/impl/  # verified Gmail push
     │   │   └── helpers/errors.go
     │   ├── dto/{connection,provider}/
@@ -45,7 +45,7 @@ Only real folders are included; a public `config/` is not permitted. Public cons
 
 **Connection**: owner identity, provider, lifecycle status, encrypted credential reference, OAuth state; repository maps SQL; service operations enforce authorized creation, access, disconnect, action/test/watch transitions.
 
-**Provider discovery**: read-only catalog from the generic provider registry, available actions and OAuth readiness; no credential persistence inside discovery.
+**Provider discovery**: read-only catalog from the generic provider registry, available actions and OAuth readiness. The catalog is internal and Platform-workload protected; provider details require an actor-bound tenant grant. Discovery does not persist credentials.
 
 **Controller**: provider discovery, protected connection operations, public OAuth callbacks, and restricted Gmail push each own a tier-specific implementation. There is no shared `controller/connection/impl` package. `controller/helpers/errors.go` normalizes errors for HTTP, not business policy.
 

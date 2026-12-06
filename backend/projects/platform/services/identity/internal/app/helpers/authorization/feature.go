@@ -10,7 +10,6 @@ func FeatureCatalog() []authconstants.FeatureDefinition {
 	return []authconstants.FeatureDefinition{
 		{Code: authconstants.AccountManagement, Name: "Account management", Module: authconstants.IdentityModule},
 		{Code: authconstants.RoleManagement, Name: "Role management", Module: authconstants.IdentityModule},
-		{Code: authconstants.AuditManagement, Name: "Audit management", Module: authconstants.IdentityModule},
 	}
 }
 

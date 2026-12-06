@@ -3,8 +3,6 @@ package maildelivery_test
 import (
 	"context"
 	"errors"
-	"grovehub/services/integration"
-	"grovehub/services/integration/client/mail"
 	"os"
 	"sync/atomic"
 	"testing"
@@ -16,8 +14,11 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	client "grovehub/services/integration/client/connection"
+	"grovehub/services/integration/client/mail"
+	mailclientimpl "grovehub/services/integration/internal/app/client/mail/impl"
 	repository "grovehub/services/integration/internal/app/repository/maildelivery/impl"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/delivery"
+	mailservice "grovehub/services/integration/internal/app/services/mail/impl"
 	"grovehub/services/integration/internal/resources/migrations"
 )
 
@@ -84,22 +85,21 @@ func TestDurableDispatch(t *testing.T) {
 		t.Fatal("uncertain delivery was repeated")
 	}
 
-	// Integration returns only its own receipt status; Identity owns the job
-	// comparison and reconciliation decision.
-	reader := integration.NewMailReconciliationClient(db, nil)
+	// Integration returns only its own receipts; Identity owns reconciliation.
+	reader := mailclientimpl.NewMailClient(mailservice.New(db))
 	report, err := reader.Search(ctx, mail.SearchRequest{TenantID: tenant, Limit: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Rows) != 1 || report.Rows[0].IdentityState != "NOT_CHECKED" || report.Rows[0].AccountID != nil || report.NextCursor == "" {
+	if len(report.Receipts) != 1 || report.Receipts[0].State != "ACCEPTED" || report.NextCursor == "" {
 		t.Fatal("unexpected first reconciliation page")
 	}
 	next, err := reader.Search(ctx, mail.SearchRequest{TenantID: tenant, After: report.NextCursor, Limit: 1})
-	if err != nil || len(next.Rows) != 1 || next.Rows[0].DeliveryID == report.Rows[0].DeliveryID || next.NextCursor != "" {
+	if err != nil || len(next.Receipts) != 1 || next.Receipts[0].DeliveryID == report.Receipts[0].DeliveryID || next.NextCursor != "" {
 		t.Fatalf("invalid continuation page: %v", err)
 	}
 	foreign, err := reader.Search(ctx, mail.SearchRequest{TenantID: uuid.NewString(), Limit: 100})
-	if err != nil || len(foreign.Rows) != 0 {
+	if err != nil || len(foreign.Receipts) != 0 {
 		t.Fatalf("tenant scope leaked: %v", err)
 	}
 

@@ -55,6 +55,12 @@ func (auth access) Check(_ context.Context, request identity.CheckRequest) (iden
 	return identity.CheckResponse{Permissions: []identity.Decision{{Code: request.Permissions[0], Allowed: !auth.tenantDeny}}}, nil
 }
 
+func (access) Register(context.Context, identity.Registration) (identity.RegistrationResult, error) {
+	return identity.RegistrationResult{}, nil
+}
+
+func (access) AccessVerifier() session.AccessVerifier { return nil }
+
 func TestAuditProjectionAndPersistence(t *testing.T) {
 	dsn := os.Getenv("AUDIT_TEST_DSN")
 	if dsn == "" {

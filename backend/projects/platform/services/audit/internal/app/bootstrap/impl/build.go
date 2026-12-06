@@ -1,7 +1,9 @@
 package impl
 
 import (
+	"context"
 	"log/slog"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -12,6 +14,7 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
+	authorizationconstants "grovehub/services/audit/internal/app/constants/authorization"
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/routes"
 	monitoringimpl "grovehub/services/audit/internal/app/services/monitoring/impl"
@@ -32,8 +35,8 @@ func New(logger *slog.Logger, db *gorm.DB, client messaging.MessagingClient, ide
 	return &builder{logger: logger, db: db, messaging: client, identity: identity, authorization: verifier}
 }
 
-func (b *builder) Build() (bootstrap.Runtime, error) {
-	if !helpers.ValidDatabase(b.db) || utils.IsNull(b.messaging) || utils.IsNull(b.identity) || utils.IsNull(b.authorization) {
+func (b *builder) Build(ctx context.Context) (bootstrap.Runtime, error) {
+	if ctx == nil || !helpers.ValidDatabase(b.db) || utils.IsNull(b.messaging) || utils.IsNull(b.identity) || utils.IsNull(b.identity.AccessVerifier()) || utils.IsNull(b.authorization) {
 		return nil, coreerrors.NewError(constants.DependenciesRequired)
 	}
 
@@ -46,6 +49,18 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if err := repositories.checkSchema(); err != nil {
 		return nil, err
 	}
+	registrationCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if _, err := b.identity.Register(registrationCtx, identity.Registration{
+		Module:   authorizationconstants.Module,
+		Features: []identity.FeatureDefinition{{Code: authorizationconstants.ActivityManagement, Name: "Audit activity"}},
+		Permissions: []identity.PermissionDefinition{{
+			Code: authorizationconstants.ActivityView, Name: "View tenant audit activity",
+			Feature: authorizationconstants.ActivityManagement, Delegation: "TENANT_DELEGABLE",
+		}},
+	}); err != nil {
+		return nil, coreerrors.Wrap(constants.DependenciesRequired, err)
+	}
 
 	services := newServices(repositories, b.identity)
 	controller := newActivityController(services.activity)
@@ -57,7 +72,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 
 	module := &runtime{
 		controllers: routes.Controllers{Activity: controller, ProjectActivity: restrictedControllers.ProjectActivity, Receipt: restrictedControllers.Receipt},
-		monitor:     monitor,
+		monitor:     monitor, identity: b.identity, authorization: b.authorization,
 		workers: []worker{
 			newProbeWorker(b.db, b.messaging, monitor),
 			newConsumerWorker(logger, b.messaging, services.consumer, monitor),

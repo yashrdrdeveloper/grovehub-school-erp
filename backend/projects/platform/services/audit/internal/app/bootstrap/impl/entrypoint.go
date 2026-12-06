@@ -21,8 +21,8 @@ import (
 // NewBootstrap implements the shared typed service construction contract.
 func NewBootstrap() bootstrap.Bootstrap {
 	return platformbootstrap.BootstrapRegistration[bootstrap.Dependencies, bootstrap.Runtime]{
-		BuildRuntime: func(_ context.Context, input bootstrap.Dependencies) (bootstrap.Runtime, error) {
-			return New(input.Logger, input.DB, input.Events, identityimpl.New(input.Identity), input.Authorization).Build()
+		BuildRuntime: func(ctx context.Context, input bootstrap.Dependencies) (bootstrap.Runtime, error) {
+			return New(input.Logger, input.DB, input.Events, identityimpl.New(input.Identity, input.PermissionRegistrar, input.IdentityVerifier), input.Authorization).Build(ctx)
 		},
 	}
 }

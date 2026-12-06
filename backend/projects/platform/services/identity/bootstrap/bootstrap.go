@@ -2,6 +2,8 @@
 package bootstrap
 
 import (
+	"context"
+
 	"gorm.io/gorm"
 	"grovehub/libs/platform/authorization"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
@@ -11,6 +13,7 @@ import (
 	registryaccessorimpl "grovehub/services/identity/internal/app/accessor/registry/impl"
 	internalbootstrap "grovehub/services/identity/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/identity/internal/app/bootstrap/impl"
+	integrationmail "grovehub/services/integration/client/mail"
 )
 
 type Dependencies = internalbootstrap.Dependencies
@@ -31,4 +34,13 @@ func Operator() platformbootstrap.Service[*gorm.DB] { return bootstrapimpl.NewOp
 // into the trusted administrator CLI at the composition boundary.
 func OperatorWithFoundationClientFactory(factory func(*gorm.DB) (foundationperson.Client, error)) platformbootstrap.Service[*gorm.DB] {
 	return bootstrapimpl.NewOperatorBootstrapWithFoundation(factory)
+}
+
+// OperatorWithClients supplies owner clients to Identity's trusted operator
+// workflows through public contracts at the composition boundary.
+func OperatorWithClients(
+	foundationFactory func(*gorm.DB) (foundationperson.Client, error),
+	mailFactory func(context.Context) (integrationmail.Client, func(), error),
+) platformbootstrap.Service[*gorm.DB] {
+	return bootstrapimpl.NewOperatorBootstrapWithClients(foundationFactory, mailFactory)
 }

@@ -2,6 +2,8 @@
 
 Audit owns event ingestion, activity persistence, storage diagnostics and replay. Its bootstrap registers the audit-storage and audit-replay commands and the Audit database migration. Storage inspection reads PostgreSQL statistics in a read-only transaction and requires the exact database name. Estimates are not exact row counts. Replay reads retained published events from Infrastructure and supports dry-run and apply with tenant and event identity checks.
 
+The protected tenant search route keeps the browser session and Audit permission checks. Its `/audit/restricted/search` compatibility route is registered by Audit and requires a live delegated Registry grant plus an independently verified Identity session. Audit obtains session verification and permission registration/evaluation through its Identity accessor; Launcher supplies only those typed dependencies.
+
 ## Publication ownership
 
 Trusted composition binds each producer to its service policy and Infrastructure event source. The owning service controls its operation allowlist, asset rules, actor requirements, version requirements and safe fields. Occurrences require ValidateActivity; typed events require ProjectEvent. A missing policy callback denies publication.

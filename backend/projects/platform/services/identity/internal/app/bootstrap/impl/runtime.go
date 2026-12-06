@@ -34,6 +34,7 @@ type runtime struct {
 	projectCatalog   projectcatalog.ProjectCatalogController
 	client           accountclient.Client
 	permissions      permissionclient.Client
+	registrar        permissionclient.Registrar
 	verifier         security.AccessVerifier
 	policy           routepolicy.Authorizer
 	worker           workers.Handle
@@ -68,7 +69,30 @@ func (module *runtime) Routes() platformbootstrap.Routes {
 			registered[index].IdentityProofAdapter = module.adaptIdentityProof
 		}
 	}
-	return registered
+	// The public contract document and generated project SDKs still address
+	// Identity endpoints under /identity/restricted. Keep those service-owned
+	// paths as aliases while the canonical descriptors distinguish public and
+	// protected ingress tiers. Every alias carries the exact same owner policy,
+	// route limiter, proof adapter, and workload verifier.
+	aliases := make(platformbootstrap.Routes, 0, len(registered))
+	for _, route := range registered {
+		legacy := route
+		switch {
+		case strings.HasPrefix(route.Pattern, "/identity/public/"):
+			legacy.Pattern = strings.Replace(route.Pattern, "/identity/public/", "/identity/restricted/", 1)
+		case strings.HasPrefix(route.Pattern, "/identity/protected/"):
+			legacy.Pattern = strings.Replace(route.Pattern, "/identity/protected/", "/identity/restricted/", 1)
+		default:
+			continue
+		}
+		legacy.Access = platformbootstrap.Restricted
+		legacy.Exposure = platformbootstrap.Internal
+		legacy.Policy.RequireWorkload = true
+		legacy.Policy.RequireAuthorization = false
+		legacy.WorkloadVerifier = module.verifyRouteWorkload
+		aliases = append(aliases, legacy)
+	}
+	return append(registered, aliases...)
 }
 
 func (module *runtime) verifyRouteWorkload(ctx context.Context, request *http.Request, policy platformbootstrap.RoutePolicy) (context.Context, error) {
@@ -166,6 +190,10 @@ func (module *runtime) AccountClient() accountclient.Client {
 
 func (module *runtime) PermissionsClient() permissionclient.Client {
 	return module.permissions
+}
+
+func (module *runtime) PermissionsRegistrar() permissionclient.Registrar {
+	return module.registrar
 }
 
 func (module *runtime) Start(ctx context.Context) error {

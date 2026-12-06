@@ -17,5 +17,4 @@ type Operation interface {
 	mail.Client
 }
 
-type JobReader = mail.JobReader
 type ReceiptReader = maildelivery.ReceiptReader

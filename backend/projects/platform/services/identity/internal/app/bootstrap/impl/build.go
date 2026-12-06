@@ -85,12 +85,14 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		return nil, err
 	}
 	controllers := b.newControllers(services)
+	permissionClient := permissionimpl.New(services.authorization, services.registry)
 	module := &runtime{
 		logger:           b.logger,
 		routes:           controllers,
 		projectCatalog:   b.newProjectControllers(repositories),
 		client:           b.newClient(controllers.protectedAccount),
-		permissions:      permissionimpl.New(services.authorization),
+		permissions:      permissionClient,
+		registrar:        permissionClient,
 		verifier:         securityimpl.New(repositories.accounts, repositories.sessionAccess, settings.AdminIDs),
 		policy:           services.policy,
 		db:               b.db,
