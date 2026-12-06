@@ -14,7 +14,7 @@ import (
 )
 
 type Controller struct {
-	service tenant.TenantService
+	service  tenant.TenantService
 	verifier authorization.Verifier
 }
 

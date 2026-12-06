@@ -21,11 +21,11 @@ import (
 type chainOAuthStore struct {
 	repository.ConnectionRepository
 	connection entity.Connection
-	state entity.OAuthState
+	state      entity.OAuthState
 	consumeErr error
 	credential []byte
-	activated []byte
-	updated []byte
+	activated  []byte
+	updated    []byte
 }
 
 func (s *chainOAuthStore) Get(_ context.Context, _, _ string) (entity.Connection, error) {
@@ -69,7 +69,7 @@ func (s *chainOAuthStore) UpdateCredential(_ context.Context, _ string, encrypte
 
 type chainOAuthProvider struct {
 	contracts.OAuthStrategy
-	token maildto.OAuthToken
+	token     maildto.OAuthToken
 	exchanges int
 	refreshes int
 }

@@ -8,4 +8,5 @@ import (
 
 type Repository interface {
 	Register(context.Context, []entity.Capability) (int, error)
+	RegisterBootstrap(context.Context, []entity.Capability) (int, error)
 }

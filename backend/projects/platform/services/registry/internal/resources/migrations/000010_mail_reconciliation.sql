@@ -1,7 +1,6 @@
 -- +goose Up
-INSERT INTO registry.capabilities(code, scope)
-VALUES ('integration.mail.reconciliation.read', 'PLATFORM');
+-- Provider capabilities are provisioned from service-owned route metadata at runtime.
+SELECT 1;
 
 -- +goose Down
-DELETE FROM registry.capabilities
-WHERE code = 'integration.mail.reconciliation.read' AND scope = 'PLATFORM';
+SELECT 1;

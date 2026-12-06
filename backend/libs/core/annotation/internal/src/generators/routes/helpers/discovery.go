@@ -154,6 +154,7 @@ func discoverWithTier(dir, servicePath string, configured, restrictedOnly, launc
 						item.targetProjectSource = methodPolicy.targetProjectSource
 						item.targetTenantSource = methodPolicy.targetTenantSource
 						item.requireActor = methodPolicy.requireActor
+						item.requireAuthorization = methodPolicy.requireAuthorization
 						item.requireWorkload = methodPolicy.requireWorkload
 						item.requireIdentityProof = methodPolicy.requireIdentityProof
 						item.identityProofTarget = methodPolicy.identityProofTarget

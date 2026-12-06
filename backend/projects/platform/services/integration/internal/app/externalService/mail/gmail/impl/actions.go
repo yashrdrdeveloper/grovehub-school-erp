@@ -1,15 +1,15 @@
 package impl
 
 import (
-    providerdto "grovehub/services/integration/internal/app/providers/dto"
-    providercontracts "grovehub/services/integration/internal/app/providers/contracts"
-    mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	"context"
- 	"encoding/json"
+	"encoding/json"
+	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	"strings"
 
- maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
 type ActionHandler struct {
@@ -47,9 +47,11 @@ func (h *ActionHandler) Execute(ctx context.Context, session providerdto.Session
 		if len(request.PageToken) > 2048 {
 			return nil, providerhelpers.ErrInvalidActionInput
 		}
-		page,err:=h.client.Messages(ctx,token,request.PageToken)
-  if err!=nil{return nil,err}
-  return normalizeGmailPage(page),nil
+		page, err := h.client.Messages(ctx, token, request.PageToken)
+		if err != nil {
+			return nil, err
+		}
+		return normalizeGmailPage(page), nil
 	case mailconstants.MailGet:
 		var request struct {
 			MessageID string `json:"messageId"`
@@ -60,9 +62,11 @@ func (h *ActionHandler) Execute(ctx context.Context, session providerdto.Session
 		if len(request.MessageID) == 0 || len(request.MessageID) > 512 {
 			return nil, providerhelpers.ErrInvalidActionInput
 		}
-		message,err:=h.client.MessageMetadata(ctx,token,request.MessageID)
-  if err!=nil{return nil,err}
-  return normalizeGmailMessage(message),nil
+		message, err := h.client.MessageMetadata(ctx, token, request.MessageID)
+		if err != nil {
+			return nil, err
+		}
+		return normalizeGmailMessage(message), nil
 	case mailconstants.MailAttachment:
 		var request struct {
 			MessageID    string `json:"messageId"`

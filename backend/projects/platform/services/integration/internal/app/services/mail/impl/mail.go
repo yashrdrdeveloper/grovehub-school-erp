@@ -13,7 +13,11 @@ import (
 	reconciliation "grovehub/services/integration/internal/app/services/mail/operations/reconciliation/impl"
 )
 
-func New(db *gorm.DB, jobs mailclient.JobReader) mail.Service {
+func New(db *gorm.DB, jobReaders ...mailclient.JobReader) mail.Service {
+	var jobs mailclient.JobReader
+	if len(jobReaders) > 0 {
+		jobs = jobReaders[0]
+	}
 	return reconciliation.New(jobs, receipt.NewReceiptReader(db), func(ctx context.Context, read func(context.Context, time.Time) error) error {
 		if db == nil {
 			return errors.New("reconciliation database unavailable")

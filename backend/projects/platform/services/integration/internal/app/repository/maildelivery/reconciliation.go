@@ -7,7 +7,7 @@ import (
 
 type Receipt struct {
 	DeliveryID string
-	State string
+	State      string
 	ReservedAt *time.Time
 	AcceptedAt *time.Time
 }

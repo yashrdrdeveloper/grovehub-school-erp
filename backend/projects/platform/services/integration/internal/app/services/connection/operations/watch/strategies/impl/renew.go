@@ -14,7 +14,7 @@ import (
 
 const (
 	renewalBatchSize = 100
-	renewalWindow = 24 * time.Hour
+	renewalWindow    = 24 * time.Hour
 )
 
 // @ChainOfResponsibility

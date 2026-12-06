@@ -1,16 +1,16 @@
 package impl
 
 import (
-    mailhelpers "grovehub/services/integration/internal/app/providers/mailprovider/helpers"
-    providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
- maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	mailhelpers "grovehub/services/integration/internal/app/providers/mailprovider/helpers"
 	"net/http"
 	"net/url"
- "strings"
+	"strings"
 )
 
 type MailProfile struct {
@@ -30,7 +30,7 @@ type Message struct {
 	LabelIDs     []string        `json:"labelIds"`
 	Snippet      string          `json:"snippet,omitempty"`
 	SizeEstimate int64           `json:"sizeEstimate,omitempty"`
- InternalDate string `json:"internalDate,omitempty"`
+	InternalDate string          `json:"internalDate,omitempty"`
 	Payload      json.RawMessage `json:"payload,omitempty"`
 }
 
@@ -118,11 +118,15 @@ func (c *Client) History(ctx context.Context, t Token, startID, page string) (Hi
 // Send builds RFC 5322/MIME on the server and translates it to Gmail's
 // base64url request format. The authenticated mailbox is the sender.
 func (c *Client) Send(ctx context.Context, t Token, request maildto.Send) (SentMessage, error) {
- profile, err := c.Profile(ctx, t)
- if err != nil { return SentMessage{}, err }
- raw, err := mailhelpers.BuildMIME(profile.EmailAddress, request)
- if err != nil { return SentMessage{}, providerhelpers.ErrInvalidActionInput }
- return c.SendRaw(ctx, t, base64.RawURLEncoding.EncodeToString(raw))
+	profile, err := c.Profile(ctx, t)
+	if err != nil {
+		return SentMessage{}, err
+	}
+	raw, err := mailhelpers.BuildMIME(profile.EmailAddress, request)
+	if err != nil {
+		return SentMessage{}, providerhelpers.ErrInvalidActionInput
+	}
+	return c.SendRaw(ctx, t, base64.RawURLEncoding.EncodeToString(raw))
 }
 
 // SendRaw submits an RFC 5322 message encoded as base64url.
@@ -156,11 +160,13 @@ func (c *Client) Attachment(ctx context.Context, t Token, messageID, attachmentI
 		nil, &result)
 	if err != nil {
 		return maildto.AttachmentData{}, err
- }
- data,err:=base64.RawURLEncoding.DecodeString(strings.TrimRight(result.Data,"="))
- if err!=nil{return maildto.AttachmentData{},providerhelpers.ErrProviderUnavailable}
- return maildto.AttachmentData{
-  AttachmentID:attachmentID,Size:int64(len(data)),
-  ContentBase64:base64.StdEncoding.EncodeToString(data),
- },nil
+	}
+	data, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(result.Data, "="))
+	if err != nil {
+		return maildto.AttachmentData{}, providerhelpers.ErrProviderUnavailable
+	}
+	return maildto.AttachmentData{
+		AttachmentID: attachmentID, Size: int64(len(data)),
+		ContentBase64: base64.StdEncoding.EncodeToString(data),
+	}, nil
 }

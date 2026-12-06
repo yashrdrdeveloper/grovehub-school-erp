@@ -8,11 +8,11 @@ import (
 )
 
 type platformPolicy struct {
-	access, exposure                                                 string
-	capability, targetScope                                          string
-	targetProjectSource, targetTenantSource                          string
-	identityProofTarget                                              string
-	requireActor, requireWorkload, requireIdentityProof, requireCSRF bool
+	access, exposure                                                                       string
+	capability, targetScope                                                                string
+	targetProjectSource, targetTenantSource                                                string
+	identityProofTarget                                                                    string
+	requireActor, requireAuthorization, requireWorkload, requireIdentityProof, requireCSRF bool
 }
 
 func platformRoutePolicy(doc *ast.CommentGroup, interfaceTarget bool) (platformPolicy, bool, error) {
@@ -30,7 +30,7 @@ func platformRoutePolicy(doc *ast.CommentGroup, interfaceTarget bool) (platformP
 		}
 		value = strings.TrimSpace(value)
 		switch name {
-		case "@Access", "@Exposure", "@Capability", "@TargetScope", "@TargetProject", "@TargetTenant", "@RequireActor", "@RequireWorkload", "@IdentityProof", "@CSRF":
+		case "@Access", "@Exposure", "@Capability", "@TargetScope", "@TargetProject", "@TargetTenant", "@RequireActor", "@RequireAuthorization", "@RequireWorkload", "@IdentityProof", "@CSRF":
 			found = true
 			if seen[name] {
 				return result, true, fmt.Errorf("duplicate %s directive", name)
@@ -73,7 +73,7 @@ func platformRoutePolicy(doc *ast.CommentGroup, interfaceTarget bool) (platformP
 				}
 				result.identityProofTarget = value
 				result.requireIdentityProof = true
-			case "@RequireActor", "@RequireWorkload", "@CSRF":
+			case "@RequireActor", "@RequireAuthorization", "@RequireWorkload", "@CSRF":
 				parsed, err := strconv.ParseBool(value)
 				if err != nil {
 					return result, true, fmt.Errorf("%s requires true or false", name)
@@ -81,6 +81,8 @@ func platformRoutePolicy(doc *ast.CommentGroup, interfaceTarget bool) (platformP
 				switch name {
 				case "@RequireActor":
 					result.requireActor = parsed
+				case "@RequireAuthorization":
+					result.requireAuthorization = parsed
 				case "@RequireWorkload":
 					result.requireWorkload = parsed
 				case "@CSRF":

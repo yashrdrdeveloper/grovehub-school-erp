@@ -40,7 +40,7 @@ func (a *discoveryActions) Actions(id string) []dto.Action {
 type discoveryOAuth struct {
 	mailcontracts.OAuthRegistry
 	err error
-	id string
+	id  string
 }
 
 func (o *discoveryOAuth) Find(id string) (mailcontracts.OAuthStrategy, error) {
@@ -51,8 +51,8 @@ func (o *discoveryOAuth) Find(id string) (mailcontracts.OAuthStrategy, error) {
 func TestProviderDetailsChain(t *testing.T) {
 	injected := errors.New("not available")
 	for _, tc := range []struct {
-		name string
-		findErr error
+		name     string
+		findErr  error
 		oauthErr error
 	}{
 		{"unknown provider", injected, nil},

@@ -16,7 +16,9 @@ import (
 	"grovehub/libs/platform/command"
 	auditbootstrap "grovehub/services/audit/bootstrap"
 	foundationbootstrap "grovehub/services/foundation/bootstrap"
+	foundationperson "grovehub/services/foundation/client/person"
 	identitybootstrap "grovehub/services/identity/bootstrap"
+	infrastructurepublic "grovehub/services/infrastructure"
 	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	integrationbootstrap "grovehub/services/integration/bootstrap"
 	registrybootstrap "grovehub/services/registry/bootstrap"
@@ -29,8 +31,10 @@ func New(run func(*slog.Logger) error) (registry.Registry, error) {
 		foundationbootstrap.Operator(),
 		infrastructurebootstrap.Operator(),
 		integrationbootstrap.Operator(),
-		identitybootstrap.Operator(),
-		auditbootstrap.Operator(),
+		identitybootstrap.OperatorWithFoundationClientFactory(func(db *gorm.DB) (foundationperson.Client, error) {
+			return foundationbootstrap.NewOperatorPersonClient(db, infrastructurepublic.NewEventStore(db))
+		}),
+		auditbootstrap.OperatorWithReplaySourceFactory(infrastructurepublic.NewReplaySource),
 	})
 }
 

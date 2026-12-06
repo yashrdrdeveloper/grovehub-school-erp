@@ -20,13 +20,13 @@ import (
 )
 
 type fixture struct {
-	calls []string
+	calls   []string
 	failure string
-	err error
-	ctx context.Context
-	tenant string
-	input dto.CreateConnection
-	stored entity.Connection
+	err     error
+	ctx     context.Context
+	tenant  string
+	input   dto.CreateConnection
+	stored  entity.Connection
 }
 
 func (f *fixture) step(name string) error {
@@ -84,7 +84,7 @@ func TestConnectionCreationChain(t *testing.T) {
 	input := dto.CreateConnection{Provider: "requested-provider", OwnerGID: "owner"}
 	for _, tc := range []struct {
 		failure string
-		calls []string
+		calls   []string
 	}{
 		{"validate", []string{"validate"}},
 		{"provider", []string{"validate", "provider"}},
@@ -93,7 +93,7 @@ func TestConnectionCreationChain(t *testing.T) {
 	} {
 		t.Run(tc.failure, func(t *testing.T) {
 			f := &fixture{failure: tc.failure, err: errors.New("injected failure")}
-			operation := impl.New(store{f:f}, registry{f:f}, validation{f:f}, mapper.NewConnectionMapper())
+			operation := impl.New(store{f: f}, registry{f: f}, validation{f: f}, mapper.NewConnectionMapper())
 			out, err := operation.Execute(ctx, "tenant", input)
 			if !reflect.DeepEqual(f.calls, tc.calls) || f.tenant != "tenant" || f.input != input {
 				t.Fatalf("unexpected execution: %+v", f)

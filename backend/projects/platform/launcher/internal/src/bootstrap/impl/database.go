@@ -84,27 +84,21 @@ func databaseURL() (string, error) {
 	return databaseURL, nil
 }
 
-// NewAuditPostgresDB borrows the business pool by default, or owns a separately
-// configured pool. Its cleanup never closes borrowed connections.
+// NewAuditPostgresDB owns a pool separate from the business pool. The Audit URL
+// may target the same PostgreSQL database, but transactions never share a pool.
 func NewAuditPostgresDB(ctx context.Context, shared *gorm.DB) (*gorm.DB, func(), error) {
 	return NewPostgresPools(coredatabase.NewDB).Audit(ctx, shared)
 }
 
 func (p PostgresPools) Audit(ctx context.Context, shared *gorm.DB) (*gorm.DB, func(), error) {
 	dsn := strings.TrimSpace(os.Getenv("AUDIT_DATABASE_URL"))
-	if dsn == "" && shared != nil {
-		return shared, func() {}, nil
-	}
-
-	var db *gorm.DB
-	var raw *sql.DB
-	var err error
 	if dsn == "" {
-		db, raw, err = p.openBusiness(ctx)
-	} else {
-		db, raw, err = p.openPostgres(ctx, dsn, "AUDIT_DB", 5, 2)
+		dsn = strings.TrimSpace(os.Getenv(databaseURLEnv))
 	}
-
+	if dsn == "" {
+		return nil, nil, ErrDatabaseURLRequired
+	}
+	db, raw, err := p.openPostgres(ctx, dsn, "AUDIT_DB", 5, 2)
 	if err != nil {
 		return nil, nil, errors.New("could not open Audit PostgreSQL database")
 	}

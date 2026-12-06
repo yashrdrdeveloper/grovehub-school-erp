@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"gorm.io/gorm"
+	infrastructure "grovehub/services/audit/internal/app/accessor/infrastructure"
 
 	dto "grovehub/services/audit/internal/app/dto/replay"
 )
@@ -17,3 +18,5 @@ type Options struct {
 
 // ReplayOperation is the injected execution boundary for the replay command.
 type ReplayOperation func(context.Context, *gorm.DB, *gorm.DB, dto.Request) (dto.Result, error)
+
+type ReplaySourceFactory func(*gorm.DB) infrastructure.ReplaySource

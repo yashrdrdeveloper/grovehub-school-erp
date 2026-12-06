@@ -3,13 +3,13 @@ package impl
 import (
 	"context"
 	"errors"
-	"time"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/integration/internal/app/entity"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/repository/connection/constants"
+	"time"
 )
 
 func (r *ConnectionRepository) Create(ctx context.Context, c entity.Connection) error {

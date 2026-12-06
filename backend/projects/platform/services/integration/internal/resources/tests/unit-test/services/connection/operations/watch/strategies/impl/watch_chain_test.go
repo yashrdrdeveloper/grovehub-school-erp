@@ -20,7 +20,7 @@ import (
 type watchChainConnectionStore struct {
 	connectionrepo.ConnectionRepository
 	value entity.Connection
-	err error
+	err   error
 	calls int
 }
 
@@ -34,8 +34,8 @@ func (s *watchChainConnectionStore) Get(_ context.Context, tenantID, id string) 
 
 type watchChainStore struct {
 	watchrepo.WatchRepository
-	rows []entity.Connection
-	err error
+	rows  []entity.Connection
+	err   error
 	calls int
 }
 
@@ -61,11 +61,11 @@ func TestWatchChainAuthorizationAndConfiguration(t *testing.T) {
 func TestWatchChainRejectsInvalidConnections(t *testing.T) {
 	injected := errors.New("repository failure")
 	for _, tc := range []struct {
-		name string
+		name     string
 		provider string
-		status string
-		err error
-		want error
+		status   string
+		err      error
+		want     error
 	}{
 		{"repository failure", providers.Gmail, entity.StatusActive, injected, injected},
 		{"unsupported provider", providers.Outlook, entity.StatusActive, nil, helpers.ErrConnectionInactive},

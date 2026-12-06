@@ -1,14 +1,14 @@
 package providers_test
 
 import (
-    providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-    mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 
-	mailfactory "grovehub/services/integration/internal/app/providers/mailprovider/operations/build"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	"grovehub/services/integration/internal/app/externalService/mail/outlook"
+	mailfactory "grovehub/services/integration/internal/app/providers/mailprovider/operations/build"
 )
 
 var _ = Describe("Mail provider factory", func() {

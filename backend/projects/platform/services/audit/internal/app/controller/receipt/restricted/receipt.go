@@ -6,12 +6,24 @@ import "net/http"
 // @Access RESTRICTED
 // @Exposure INTERNAL
 type ReceiptController interface {
+	// @Capability audit.receipt.write
+	// @TargetScope TENANT
+	// @TargetProject projectId
+	// @TargetTenant tenantId
 	// @POST /
 	Write(writer http.ResponseWriter, request *http.Request)
 
+	// @Capability audit.receipt.read
+	// @TargetScope TENANT
+	// @TargetProject projectId
+	// @TargetTenant tenantId
 	// @GET /{executionId}
 	Get(writer http.ResponseWriter, request *http.Request)
 
+	// @Capability audit.receipt.read
+	// @TargetScope TENANT
+	// @TargetProject projectId
+	// @TargetTenant tenantId
 	// @POST /search
 	Search(writer http.ResponseWriter, request *http.Request)
 }

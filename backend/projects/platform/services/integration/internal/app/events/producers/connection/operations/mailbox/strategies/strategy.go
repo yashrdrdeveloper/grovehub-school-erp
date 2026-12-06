@@ -1,12 +1,12 @@
 package strategies
 
 import (
-    "context"
+	"context"
 
-    flows "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/flows"
+	flows "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/flows"
 )
 
 // @Strategy
 type ChangedStrategy interface {
-    Build(ctx context.Context, payload flows.Payload) (string, []byte, map[string]string, error)
+	Build(ctx context.Context, payload flows.Payload) (string, []byte, map[string]string, error)
 }

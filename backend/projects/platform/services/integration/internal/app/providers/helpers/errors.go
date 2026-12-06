@@ -1,8 +1,8 @@
 package helpers
 
 import (
-    errorcode "grovehub/services/integration/internal/app/constants/error"
 	"errors"
+	errorcode "grovehub/services/integration/internal/app/constants/error"
 	"net/http"
 )
 
@@ -47,9 +47,9 @@ func HTTPStatus(err error) int {
 }
 
 var (
-    ErrUnsupportedAction = errorcode.ErrUnsupportedAction
-    ErrInvalidActionInput = errorcode.ErrInvalidActionInput
-    ErrProviderUnavailable = errorcode.ErrProviderUnavailable
-    ErrUnknownProvider = errorcode.ErrUnknownProvider
-    ErrDuplicateProvider = errorcode.ErrDuplicateProvider
+	ErrUnsupportedAction   = errorcode.ErrUnsupportedAction
+	ErrInvalidActionInput  = errorcode.ErrInvalidActionInput
+	ErrProviderUnavailable = errorcode.ErrProviderUnavailable
+	ErrUnknownProvider     = errorcode.ErrUnknownProvider
+	ErrDuplicateProvider   = errorcode.ErrDuplicateProvider
 )

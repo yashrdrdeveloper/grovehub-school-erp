@@ -1,6 +1,6 @@
 -- +goose Up
--- Explicit grant required; catalog registration and activation do not confer this capability.
-INSERT INTO registry.capabilities(code, scope) VALUES ('identity.capabilities.provision', 'PROJECT');
+-- Provider capabilities are provisioned from service-owned route metadata at runtime.
+SELECT 1;
 
 -- +goose Down
-DELETE FROM registry.capabilities WHERE code = 'identity.capabilities.provision' AND scope = 'PROJECT';
+SELECT 1;

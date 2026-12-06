@@ -3,13 +3,13 @@ package impl
 import (
 	"context"
 	"errors"
-	"time"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/integration/internal/app/entity"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/repository/connection/constants"
+	"time"
 )
 
 func (r *ConnectionRepository) SaveOAuthState(ctx context.Context, state entity.OAuthState) error {

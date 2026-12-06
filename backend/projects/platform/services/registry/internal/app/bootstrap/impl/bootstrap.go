@@ -26,6 +26,7 @@ import (
 	workloadrepo "grovehub/services/registry/internal/app/repository/workload/impl"
 	"grovehub/services/registry/internal/app/routes"
 	authorizationservice "grovehub/services/registry/internal/app/services/authorization/impl"
+	capabilitycontract "grovehub/services/registry/internal/app/services/capability"
 	capabilityservice "grovehub/services/registry/internal/app/services/capability/impl"
 	projectservice "grovehub/services/registry/internal/app/services/project/impl"
 	tenantservice "grovehub/services/registry/internal/app/services/tenant/impl"
@@ -33,12 +34,13 @@ import (
 )
 
 type runtime struct {
-	authorization authorization.Client
-	tenantState   session.TenantStateLookup
-	projects      projectcontroller.ProjectController
-	tenants       tenantcontroller.TenantController
-	workloads     workloadcontroller.WorkloadController
-	capabilities  capabilitycontroller.CapabilityController
+	authorization         authorization.Client
+	tenantState           session.TenantStateLookup
+	capabilityProvisioner capabilitycontract.Service
+	projects              projectcontroller.ProjectController
+	tenants               tenantcontroller.TenantController
+	workloads             workloadcontroller.WorkloadController
+	capabilities          capabilitycontroller.CapabilityController
 }
 
 func (r *runtime) Authorization() authorization.Client {
@@ -46,6 +48,13 @@ func (r *runtime) Authorization() authorization.Client {
 }
 
 func (r *runtime) TenantStateLookup() session.TenantStateLookup { return r.tenantState }
+
+func (r *runtime) RegisterCapabilities(ctx context.Context, definitions []platformbootstrap.CapabilityDefinition) error {
+	if r == nil || r.capabilityProvisioner == nil {
+		return errors.New("registry capability provisioning unavailable")
+	}
+	return r.capabilityProvisioner.ProvisionBootstrap(ctx, definitions)
+}
 
 func (r *runtime) Routes() platformbootstrap.Routes {
 	return routes.PlatformRoutes(r.projects, r.tenants, r.workloads, r.capabilities)
@@ -74,11 +83,12 @@ func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 	capabilities := capabilityservice.New(capabilityrepo.New(input.DB))
 
 	return &runtime{
-		authorization: verifier,
-		tenantState:   NewTenantStateLookup(input.DB),
-		projects:      projectcontrollerimpl.New(projects, verifier),
-		tenants:       tenantcontrollerimpl.New(tenants, verifier),
-		workloads:     workloadcontrollerimpl.New(workloads, verifier),
-		capabilities:  capabilitycontrollerimpl.New(capabilities, verifier),
+		authorization:         verifier,
+		tenantState:           NewTenantStateLookup(input.DB),
+		projects:              projectcontrollerimpl.New(projects, verifier),
+		tenants:               tenantcontrollerimpl.New(tenants, verifier),
+		workloads:             workloadcontrollerimpl.New(workloads, verifier),
+		capabilities:          capabilitycontrollerimpl.New(capabilities, verifier),
+		capabilityProvisioner: capabilities,
 	}, nil
 }

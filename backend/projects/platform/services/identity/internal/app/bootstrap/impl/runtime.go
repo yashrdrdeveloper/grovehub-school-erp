@@ -3,12 +3,18 @@ package impl
 import (
 	"context"
 	"log/slog"
+	"net/http"
+	"strings"
 	"sync"
 
 	"gorm.io/gorm"
 
+	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/authorization"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
+	"grovehub/libs/platform/gateway/workload/delegation"
+	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	accountclient "grovehub/services/identity/client/account"
 	permissionclient "grovehub/services/identity/client/permissions"
@@ -34,6 +40,7 @@ type runtime struct {
 	invitationWorker invitation.WorkerRunner
 	db               *gorm.DB
 	tenantState      session.TenantStateLookup
+	registry         authorization.Verifier
 	startOnce        sync.Once
 	reconcileStop    func()
 }
@@ -41,7 +48,7 @@ type runtime struct {
 var _ bootstrap.Runtime = (*runtime)(nil)
 
 func (module *runtime) Routes() platformbootstrap.Routes {
-	return identityroutes.PlatformRoutes(
+	registered := identityroutes.PlatformRoutes(
 		module.routes.publicAuth,
 		module.routes.protectedAuth,
 		module.routes.publicActivation,
@@ -53,6 +60,100 @@ func (module *runtime) Routes() platformbootstrap.Routes {
 		module.projectCatalog,
 		sessioncontroller.New(module.verifier),
 	)
+	for index := range registered {
+		if registered[index].Policy.RequireWorkload {
+			registered[index].WorkloadVerifier = module.verifyRouteWorkload
+		}
+		if registered[index].Policy.RequireIdentityProof {
+			registered[index].IdentityProofAdapter = module.adaptIdentityProof
+		}
+	}
+	return registered
+}
+
+func (module *runtime) verifyRouteWorkload(ctx context.Context, request *http.Request, policy platformbootstrap.RoutePolicy) (context.Context, error) {
+	if module.registry == nil || request == nil || request.URL == nil || policy.Capability == "" {
+		return nil, coregateway.ErrWorkloadDenied
+	}
+	if policy.RequireActor {
+		return delegation.Verify(ctx, request, module.registry, module.verifier, policy.Capability,
+			func(verified context.Context, _ session.Principal, pattern string) error {
+				return module.policy.Authorize(verified, strings.Replace(pattern, "/restricted/", "/protected/", 1))
+			})
+	}
+	var target scope.Target
+	switch policy.TargetScope {
+	case string(scope.Platform):
+		target.Level = scope.Platform
+	case string(scope.Project):
+		project := request.Header.Values("X-GH-Project-ID")
+		if len(project) != 1 || project[0] == "" {
+			return nil, coregateway.ErrWorkloadDenied
+		}
+		target = scope.Target{Level: scope.Project, ProjectID: project[0]}
+	default:
+		return nil, coregateway.ErrWorkloadDenied
+	}
+	authorizationRequest := request
+	if policy.RequireIdentityProof || len(request.Header.Values("X-GH-Identity-Proof")) > 0 {
+		authorizationRequest = request.Clone(ctx)
+		proof := authorizationRequest.Header.Values("X-GH-Identity-Proof")
+		if len(proof) != 1 || proof[0] == "" || len(proof[0]) > 2048 || strings.ContainsAny(proof[0], " \t\r\n,;") {
+			return nil, coregateway.ErrWorkloadDenied
+		}
+		authorizationRequest.Header.Del("X-GH-Identity-Proof")
+	}
+	verified, err := authorization.AuthorizeHTTP(ctx, authorizationRequest, module.registry, authorization.HTTPPolicy{Target: target, Capability: policy.Capability})
+	if err != nil {
+		return nil, coregateway.ErrWorkloadDenied
+	}
+	request.Header.Del("X-GH-Project-ID")
+	return verified, nil
+}
+
+func (module *runtime) adaptIdentityProof(writer http.ResponseWriter, request *http.Request, policy platformbootstrap.RoutePolicy, ctx context.Context) bool {
+	if policy.IdentityProofTarget == "" || request == nil {
+		http.Error(writer, "identity proof target is not configured", http.StatusForbidden)
+		return false
+	}
+	execution, ok := scope.From(ctx)
+	if !ok || execution.Capability != policy.Capability || string(execution.Target.Level) != policy.TargetScope {
+		http.Error(writer, "identity proof scope rejected", http.StatusForbidden)
+		return false
+	}
+	values := request.Header.Values("X-GH-Identity-Proof")
+	if len(values) != 1 || values[0] == "" || len(values[0]) > 2048 || strings.ContainsAny(values[0], " \t\r\n,;") {
+		http.Error(writer, "identity proof rejected", http.StatusForbidden)
+		return false
+	}
+	kind, value, found := strings.Cut(policy.IdentityProofTarget, ":")
+	if !found || value == "" {
+		http.Error(writer, "identity proof target is invalid", http.StatusForbidden)
+		return false
+	}
+	proof := values[0]
+	request.Header.Del("X-GH-Identity-Proof")
+	request.Header.Del("Cookie")
+	request.Header.Del("Authorization")
+	switch kind {
+	case "COOKIE":
+		cookieName := map[string]string{"Refresh": session.RefreshCookie, "Reset": session.ResetCookie, "Setup": session.SetupCookie}[value]
+		if cookieName == "" {
+			http.Error(writer, "identity proof cookie is invalid", http.StatusForbidden)
+			return false
+		}
+		request.AddCookie(&http.Cookie{Name: cookieName, Value: proof})
+	case "BEARER":
+		if value != "Recovery" && value != "Invitation" {
+			http.Error(writer, "identity proof scheme is invalid", http.StatusForbidden)
+			return false
+		}
+		request.Header.Set("Authorization", value+" "+proof)
+	default:
+		http.Error(writer, "identity proof target is invalid", http.StatusForbidden)
+		return false
+	}
+	return true
 }
 
 func (module *runtime) VerifyAccess(ctx context.Context, secret string) (session.Principal, error) {

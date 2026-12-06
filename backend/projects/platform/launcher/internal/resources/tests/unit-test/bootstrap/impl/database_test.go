@@ -4,12 +4,23 @@ import (
 	"context"
 	"errors"
 
+	"github.com/DATA-DOG/go-sqlmock"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
 	"grovehub/launcher/internal/src/bootstrap/impl"
 )
+
+func mockPool() (*gorm.DB, sqlmock.Sqlmock) {
+	raw, expect, err := sqlmock.New(sqlmock.MonitorPingsOption(true))
+	Expect(err).NotTo(HaveOccurred())
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: raw}), &gorm.Config{DisableAutomaticPing: true})
+	Expect(err).NotTo(HaveOccurred())
+	DeferCleanup(func() { _ = raw.Close() })
+	return db, expect
+}
 
 // @Testing suite=LauncherBootstrapImplementation
 func DatabaseSpecs() {
@@ -71,7 +82,7 @@ func DatabaseSpecs() {
 			Expect(err).To(MatchError(ContainSubstring("ping postgres gorm db")))
 			Expect(failedExpect.ExpectationsWereMet()).To(Succeed())
 		})
-		It("borrows the business pool, or opens and closes a separately owned Audit pool", func() {
+		It("opens and closes an independently owned Audit pool", func() {
 			t := GinkgoT()
 			t.Setenv("DATABASE_URL", "business")
 			t.Setenv("AUDIT_DATABASE_URL", "")
@@ -80,15 +91,11 @@ func DatabaseSpecs() {
 			t.Setenv("AUDIT_DB_MAX_OPEN", "")
 			t.Setenv("AUDIT_DB_MAX_IDLE", "")
 			ctx := context.Background()
-			borrowed := &gorm.DB{Config: &gorm.Config{}}
-			pools := impl.NewPostgresPools(func(string) (*gorm.DB, error) {
-				Fail("borrowed pool must not open")
-				return nil, nil
-			})
-			got, closePool, err := pools.Audit(ctx, borrowed)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(got).To(BeIdenticalTo(borrowed))
-			closePool()
+			shared := &gorm.DB{Config: &gorm.Config{}}
+			pools := impl.NewPostgresPools(func(string) (*gorm.DB, error) { return nil, nil })
+			var got *gorm.DB
+			var closePool func()
+			var err error
 			for _, dsn := range []string{"", "audit"} {
 				t.Setenv("AUDIT_DATABASE_URL", dsn)
 				db, expect := mockPool()
@@ -103,16 +110,12 @@ func DatabaseSpecs() {
 					Expect(got).To(Equal(want))
 					return db, nil
 				})
-				got, closePool, err := pools.Audit(ctx, nil)
+				got, closePool, err = pools.Audit(ctx, shared)
 				Expect(err).NotTo(HaveOccurred())
 				Expect(got).To(BeIdenticalTo(db))
 				raw, err := got.DB()
 				Expect(err).NotTo(HaveOccurred())
-				if dsn == "" {
-					Expect(raw.Stats().MaxOpenConnections).To(Equal(20))
-				} else {
-					Expect(raw.Stats().MaxOpenConnections).To(Equal(5))
-				}
+				Expect(raw.Stats().MaxOpenConnections).To(Equal(5))
 
 				closePool()
 				Expect(expect.ExpectationsWereMet()).To(Succeed())

@@ -3,8 +3,12 @@ package bootstrap
 
 import (
 	"gorm.io/gorm"
+	"grovehub/libs/platform/authorization"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
-	"grovehub/services/identity/client/invitation"
+	"grovehub/libs/platform/session"
+	foundationperson "grovehub/services/foundation/client/person"
+	registryaccessor "grovehub/services/identity/internal/app/accessor/registry"
+	registryaccessorimpl "grovehub/services/identity/internal/app/accessor/registry/impl"
 	internalbootstrap "grovehub/services/identity/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/identity/internal/app/bootstrap/impl"
 )
@@ -15,10 +19,16 @@ type Bootstrap = platformbootstrap.Bootstrap[Dependencies, Runtime]
 
 func New() Bootstrap { return bootstrapimpl.NewBootstrap() }
 
-// InvitationDeliveryReader is the temporary Integration reconciliation port.
-// TODO(communication-service): remove when Integration consumes that client.
-func InvitationDeliveryReader(db *gorm.DB) invitation.DeliveryReader {
-	return bootstrapimpl.NewInvitationDeliveryReader(db)
+// NewRegistryAccessor binds Registry's generic public contracts to Identity's
+// local dependency boundary.
+func NewRegistryAccessor(verifier authorization.Verifier, tenantState session.TenantStateLookup) registryaccessor.Accessor {
+	return registryaccessorimpl.New(verifier, tenantState)
 }
 
 func Operator() platformbootstrap.Service[*gorm.DB] { return bootstrapimpl.NewOperatorBootstrap() }
+
+// OperatorWithFoundationClientFactory wires Foundation's owner implementation
+// into the trusted administrator CLI at the composition boundary.
+func OperatorWithFoundationClientFactory(factory func(*gorm.DB) (foundationperson.Client, error)) platformbootstrap.Service[*gorm.DB] {
+	return bootstrapimpl.NewOperatorBootstrapWithFoundation(factory)
+}

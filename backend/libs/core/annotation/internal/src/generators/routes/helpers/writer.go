@@ -84,7 +84,7 @@ func writeRoutes(modulePath, service string, groups []routeGroup, output string,
 				if item.requireCSRF || (group.tier == "protected" && item.verb != "GET" && item.verb != "HEAD") {
 					policy += "RequireCSRF: true, "
 				}
-				if group.tier == "protected" && service == "identity" {
+				if item.requireAuthorization {
 					policy += "RequireAuthorization: true, "
 				}
 				policy += "}"

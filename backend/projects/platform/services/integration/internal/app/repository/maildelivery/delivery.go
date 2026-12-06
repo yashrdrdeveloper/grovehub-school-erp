@@ -4,12 +4,12 @@ import "context"
 
 type Record struct {
 	RequestHash string
-	State string
+	State       string
 }
 
 const (
 	Dispatching = "DISPATCHING"
-	Accepted = "ACCEPTED"
+	Accepted    = "ACCEPTED"
 )
 
 type Repository interface {

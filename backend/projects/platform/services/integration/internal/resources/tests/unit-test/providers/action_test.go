@@ -1,13 +1,13 @@
 package providers_test
 
 import (
-    providerdto "grovehub/services/integration/internal/app/providers/dto"
-    providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-    mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
-    execute "grovehub/services/integration/internal/app/providers/operations/execute"
 	"context"
+	"encoding/base64"
 	"encoding/json"
- "encoding/base64"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
+	execute "grovehub/services/integration/internal/app/providers/operations/execute"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -51,16 +51,16 @@ var _ = Describe("Generic action strategy registry", func() {
 		Expect(err).To(MatchError(providerhelpers.ErrInvalidActionInput))
 	})
 	It("rejects obsolete raw Gmail send payloads without contacting Google", func() {
-  registry:=execute.NewActionRegistry()
-  client:=gmail.NewClient(integrationconfig.Gmail{})
-  Expect(gmail.RegisterActions(registry,client)).To(Succeed())
-  session:=providerdto.Session{ProviderID:"GMAIL",AccessToken:"dummy"}
-  for _,raw:=range []string{"base64url-encoded-RFC5322","%%%","",base64.RawURLEncoding.EncodeToString([]byte("hello"))}{
-   body,_:=json.Marshal(map[string]string{"raw":raw})
-   _,err:=registry.Execute(context.Background(),session,mailconstants.MailSend,body)
-   Expect(err).To(MatchError(providerhelpers.ErrInvalidActionInput))
-  }
- })
+		registry := execute.NewActionRegistry()
+		client := gmail.NewClient(integrationconfig.Gmail{})
+		Expect(gmail.RegisterActions(registry, client)).To(Succeed())
+		session := providerdto.Session{ProviderID: "GMAIL", AccessToken: "dummy"}
+		for _, raw := range []string{"base64url-encoded-RFC5322", "%%%", "", base64.RawURLEncoding.EncodeToString([]byte("hello"))} {
+			body, _ := json.Marshal(map[string]string{"raw": raw})
+			_, err := registry.Execute(context.Background(), session, mailconstants.MailSend, body)
+			Expect(err).To(MatchError(providerhelpers.ErrInvalidActionInput))
+		}
+	})
 	It("rejects malformed Gmail raw mail without remote requests", func() {
 		client := gmail.NewClient(integrationconfig.Gmail{})
 		_, err := client.SendRaw(context.Background(), gmail.Token{AccessToken: "dummy"}, "%%%")

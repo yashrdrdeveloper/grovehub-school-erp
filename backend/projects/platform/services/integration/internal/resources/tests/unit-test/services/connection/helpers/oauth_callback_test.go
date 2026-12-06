@@ -13,9 +13,9 @@ func TestOAuthCallbackProjectGeneration(t *testing.T) {
 	project := "project"
 	for _, tc := range []struct {
 		name, caller, owner, capability string
-		issued *string
-		generation int64
-		active, allow bool
+		issued                          *string
+		generation                      int64
+		active, allow                   bool
 	}{
 		{"valid", project, project, "integration.oauth.callback", &project, 7, true, true},
 		{"foreign caller", "foreign", project, "integration.oauth.callback", &project, 7, true, false},
@@ -30,7 +30,7 @@ func TestOAuthCallbackProjectGeneration(t *testing.T) {
 				return session.TenantState{ProjectID: tc.owner, Generation: 7, Active: tc.active}, nil
 			})
 			ctx, err := scope.WithVerifiedExecution(ctx, scope.Execution{
-				Target: scope.Target{Level: scope.Project, ProjectID: project},
+				Target:     scope.Target{Level: scope.Project, ProjectID: project},
 				Capability: tc.capability, CallerProjectID: tc.caller,
 				PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
 			})

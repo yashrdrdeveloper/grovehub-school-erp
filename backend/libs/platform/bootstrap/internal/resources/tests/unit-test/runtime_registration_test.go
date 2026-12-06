@@ -1,22 +1,25 @@
 package bootstrap_test
 
 import (
+	"context"
 	"testing"
 
 	"grovehub/libs/platform/bootstrap"
 )
 
 func TestRuntimeRegistrationBuild(t *testing.T) {
-	registration := bootstrap.RuntimeRegistration[int, int, int]{
-		Service:      bootstrap.Registration[int]{ServiceName: "test"},
-		BuildRuntime: func(input int) (int, error) { return input + 1, nil },
-	}
-	var service bootstrap.RuntimeService[int, int, int] = registration
-	if service.Name() != "test" {
-		t.Fatal("operator registration not retained")
-	}
-	result, err := service.Build(41)
-	if err != nil || result != 42 {
-		t.Fatalf("unexpected runtime: %v, %v", result, err)
+	service := bootstrap.NewBootstrap(func(_ context.Context, input int) (testRuntime, error) {
+		return testRuntime{value: input + 1}, nil
+	})
+	result, err := service.Build(context.Background(), 41)
+	if err != nil || result.value != 42 {
+		t.Fatalf("unexpected runtime: %+v, %v", result, err)
 	}
 }
+
+type testRuntime struct{ value int }
+
+func (testRuntime) Routes() bootstrap.Routes    { return nil }
+func (testRuntime) Start(context.Context) error { return nil }
+func (testRuntime) Ready(context.Context) error { return nil }
+func (testRuntime) Close(context.Context) error { return nil }

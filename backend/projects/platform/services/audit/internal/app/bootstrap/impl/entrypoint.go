@@ -14,6 +14,7 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
 	replay "grovehub/services/audit/internal/app/dto/replay"
+	replaycontract "grovehub/services/audit/internal/app/strategies/command/auditreplay"
 	"grovehub/services/audit/internal/resources/migrations"
 )
 
@@ -28,6 +29,10 @@ func NewBootstrap() bootstrap.Bootstrap {
 
 func NewOperatorBootstrap() platformbootstrap.Service[*gorm.DB] {
 	return NewOperatorRegistration(runMigration)
+}
+
+func NewOperatorBootstrapWithReplaySourceFactory(factory replaycontract.ReplaySourceFactory) platformbootstrap.Service[*gorm.DB] {
+	return NewOperatorRegistration(runMigration, factory)
 }
 
 func runMigration(ctx context.Context, db *gorm.DB) error {

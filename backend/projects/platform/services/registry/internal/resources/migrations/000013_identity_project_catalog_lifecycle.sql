@@ -1,8 +1,6 @@
 -- +goose Up
-INSERT INTO registry.capabilities(code, scope) VALUES
-    ('identity.capabilities.activate', 'PROJECT'),
-    ('identity.capabilities.entitlements', 'PROJECT');
+-- Provider capabilities are provisioned from service-owned route metadata at runtime.
+SELECT 1;
 
 -- +goose Down
-DELETE FROM registry.capabilities WHERE scope = 'PROJECT' AND code IN
-    ('identity.capabilities.activate', 'identity.capabilities.entitlements');
+SELECT 1;

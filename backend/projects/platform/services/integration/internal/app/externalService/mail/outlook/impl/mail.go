@@ -1,17 +1,17 @@
 package impl
 
 import (
-    mailhelpers "grovehub/services/integration/internal/app/providers/mailprovider/helpers"
-    providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	mailhelpers "grovehub/services/integration/internal/app/providers/mailprovider/helpers"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 
- maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
 type Message struct {
@@ -23,9 +23,9 @@ type Message struct {
 	SentDateTime      string          `json:"sentDateTime"`
 	From              json.RawMessage `json:"from,omitempty"`
 	ToRecipients      json.RawMessage `json:"toRecipients,omitempty"`
- CcRecipients json.RawMessage `json:"ccRecipients,omitempty"`
- BccRecipients json.RawMessage `json:"bccRecipients,omitempty"`
- ReplyTo json.RawMessage `json:"replyTo,omitempty"`
+	CcRecipients      json.RawMessage `json:"ccRecipients,omitempty"`
+	BccRecipients     json.RawMessage `json:"bccRecipients,omitempty"`
+	ReplyTo           json.RawMessage `json:"replyTo,omitempty"`
 	Body              json.RawMessage `json:"body,omitempty"`
 	IsRead            bool            `json:"isRead"`
 }
@@ -93,13 +93,19 @@ func (c *Client) Message(ctx context.Context, accessToken, id string) (Message, 
 
 // Send converts provider-neutral mail into the Graph MIME sendMail request.
 func (c *Client) Send(ctx context.Context, accessToken string, request maildto.Send) (SendResult, error) {
- identity, err := c.Profile(ctx, accessToken)
- if err != nil { return SendResult{}, err }
- me, ok := identity.(map[string]string)
- if !ok || me["emailAddress"] == "" { return SendResult{}, providerhelpers.ErrProviderUnavailable }
- raw, err := mailhelpers.BuildMIME(me["emailAddress"], request)
- if err != nil { return SendResult{}, providerhelpers.ErrInvalidActionInput }
- return c.SendRaw(ctx, accessToken, base64.RawURLEncoding.EncodeToString(raw))
+	identity, err := c.Profile(ctx, accessToken)
+	if err != nil {
+		return SendResult{}, err
+	}
+	me, ok := identity.(map[string]string)
+	if !ok || me["emailAddress"] == "" {
+		return SendResult{}, providerhelpers.ErrProviderUnavailable
+	}
+	raw, err := mailhelpers.BuildMIME(me["emailAddress"], request)
+	if err != nil {
+		return SendResult{}, providerhelpers.ErrInvalidActionInput
+	}
+	return c.SendRaw(ctx, accessToken, base64.RawURLEncoding.EncodeToString(raw))
 }
 
 func (c *Client) SendRaw(ctx context.Context, accessToken, raw string) (SendResult, error) {

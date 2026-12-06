@@ -4,12 +4,12 @@ import (
 	"strings"
 
 	"grovehub/services/integration/internal/app/providers"
-	register "grovehub/services/integration/internal/app/providers/operations/register"
-    execute "grovehub/services/integration/internal/app/providers/operations/execute"
-    oauth "grovehub/services/integration/internal/app/providers/mailprovider/operations/oauth"
-    dto "grovehub/services/integration/internal/app/providers/dto"
-    helpers "grovehub/services/integration/internal/app/providers/helpers"
+	dto "grovehub/services/integration/internal/app/providers/dto"
+	helpers "grovehub/services/integration/internal/app/providers/helpers"
 	"grovehub/services/integration/internal/app/providers/mailprovider"
+	oauth "grovehub/services/integration/internal/app/providers/mailprovider/operations/oauth"
+	execute "grovehub/services/integration/internal/app/providers/operations/execute"
+	register "grovehub/services/integration/internal/app/providers/operations/register"
 )
 
 type factory struct{}

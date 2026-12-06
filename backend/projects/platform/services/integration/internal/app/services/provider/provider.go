@@ -1,9 +1,9 @@
 package provider
 
 import (
-    providerdto "grovehub/services/integration/internal/app/providers/dto"
-    providerresponse "grovehub/services/integration/internal/app/dto/provider"
 	"context"
+	providerresponse "grovehub/services/integration/internal/app/dto/provider"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
 )
 
 type ProviderService interface {

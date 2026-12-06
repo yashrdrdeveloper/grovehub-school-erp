@@ -1,7 +1,6 @@
 -- +goose Up
-INSERT INTO registry.capabilities(code, scope)
-VALUES ('audit.search', 'TENANT');
+-- Provider capabilities are provisioned from service-owned route metadata at runtime.
+SELECT 1;
 
 -- +goose Down
-DELETE FROM registry.capabilities
-WHERE code = 'audit.search' AND scope = 'TENANT';
+SELECT 1;

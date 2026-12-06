@@ -16,9 +16,9 @@ import (
 
 type actionChainStore struct {
 	repository.ConnectionRepository
-	connection entity.Connection
-	err error
-	getCalls int
+	connection  entity.Connection
+	err         error
+	getCalls    int
 	senderCalls int
 }
 
@@ -38,8 +38,8 @@ func (s *actionChainStore) SystemMailSender(_ context.Context, tenantID string) 
 func TestActionChainStopsBeforeAuthentication(t *testing.T) {
 	injected := errors.New("repository failure")
 	for _, tc := range []struct {
-		name string
-		status string
+		name    string
+		status  string
 		repoErr error
 		wantErr error
 	}{

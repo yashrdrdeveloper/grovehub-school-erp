@@ -46,6 +46,18 @@ type Route struct {
 	Exposure  RouteExposure
 	Policy    RoutePolicy
 	RateLimit int
+	// WorkloadVerifier is supplied by the owning service when its route needs
+	// workload authentication. The shared gateway only invokes this generic port.
+	WorkloadVerifier func(context.Context, *http.Request, RoutePolicy) (context.Context, error)
+	// IdentityProofAdapter is owned by the service that interprets the proof.
+	IdentityProofAdapter func(http.ResponseWriter, *http.Request, RoutePolicy, context.Context) bool
+}
+
+// CapabilityDefinition is provider-owned metadata collected from route
+// descriptors for trusted Registry catalog provisioning. It never grants access.
+type CapabilityDefinition struct {
+	Code  string
+	Scope string
 }
 
 type Routes []Route

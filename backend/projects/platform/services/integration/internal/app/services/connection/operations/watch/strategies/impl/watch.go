@@ -13,26 +13,26 @@ import (
 
 // @Strategy
 type watchStrategy struct {
-	repository     connectionrepo.ConnectionRepository
+	repository      connectionrepo.ConnectionRepository
 	watchRepository watchrepo.WatchRepository
-	gmail          *gmail.Client
-	pushTopic      string
-	events         changedproducer.ChangedProducer
-	tokens         oauth.TokenProvider
-	renewalMu      sync.Mutex
-	renewalCursor  string
+	gmail           *gmail.Client
+	pushTopic       string
+	events          changedproducer.ChangedProducer
+	tokens          oauth.TokenProvider
+	renewalMu       sync.Mutex
+	renewalCursor   string
 }
 
 var _ watchstrategies.Strategy = (*watchStrategy)(nil)
 
 func New(repository connectionrepo.ConnectionRepository, watches watchrepo.WatchRepository, gmailClient *gmail.Client, topic string, events changedproducer.ChangedProducer, tokens oauth.TokenProvider) watchstrategies.Strategy {
 	return &watchStrategy{
-		repository: repository,
+		repository:      repository,
 		watchRepository: watches,
-		gmail: gmailClient,
-		pushTopic: topic,
-		events: events,
-		tokens: tokens,
+		gmail:           gmailClient,
+		pushTopic:       topic,
+		events:          events,
+		tokens:          tokens,
 	}
 }
 

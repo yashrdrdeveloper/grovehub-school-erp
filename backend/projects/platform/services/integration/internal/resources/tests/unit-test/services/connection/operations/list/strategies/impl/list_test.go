@@ -15,11 +15,11 @@ import (
 )
 
 type fixture struct {
-	calls []string
+	calls   []string
 	failure string
-	err error
-	ctx context.Context
-	values []entity.Connection
+	err     error
+	ctx     context.Context
+	values  []entity.Connection
 }
 
 type validation struct {
@@ -64,10 +64,10 @@ func TestListConnectionChain(t *testing.T) {
 	defer cancel()
 
 	for _, tc := range []struct {
-		name string
+		name    string
 		failure string
-		values []entity.Connection
-		calls []string
+		values  []entity.Connection
+		calls   []string
 	}{
 		{"validation failure", "validate", nil, []string{"validate:tenant:resource"}},
 		{"repository failure", "load", nil, []string{"validate:tenant:resource", "load:tenant:resource"}},
@@ -76,7 +76,7 @@ func TestListConnectionChain(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fixture{failure: tc.failure, err: errors.New("injected failure"), values: tc.values}
-			out, err := impl.New(store{f:f}, validation{f:f}, mapping{f:f}).Execute(ctx, "tenant", "resource")
+			out, err := impl.New(store{f: f}, validation{f: f}, mapping{f: f}).Execute(ctx, "tenant", "resource")
 			if !reflect.DeepEqual(f.calls, tc.calls) {
 				t.Fatalf("unexpected call order: %v", f.calls)
 			}

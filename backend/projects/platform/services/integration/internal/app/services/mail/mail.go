@@ -5,4 +5,4 @@ import (
 )
 
 // Service is the Integration-owned reconciliation contract.
-type Service interface { mail.Client }
+type Service interface{ mail.Client }

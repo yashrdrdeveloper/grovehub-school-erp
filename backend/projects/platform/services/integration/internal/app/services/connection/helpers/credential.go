@@ -1,13 +1,12 @@
 package helpers
 
 import (
-    maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
-
+	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
 type TokenCipher struct{ key []byte }

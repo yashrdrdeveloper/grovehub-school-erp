@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"errors"
 	"io"
 
 	"gorm.io/gorm"
@@ -21,7 +22,16 @@ type strategy struct {
 }
 
 func New(db command.Database[*gorm.DB]) command.Command {
-	return NewWithReplay(db, helpers.Replay)
+	return NewWithReplaySource(db, nil)
+}
+
+func NewWithReplaySource(db command.Database[*gorm.DB], factory auditreplay.ReplaySourceFactory) command.Command {
+	return NewWithReplay(db, func(ctx context.Context, auditDB, businessDB *gorm.DB, request dto.Request) (dto.Result, error) {
+		if factory == nil {
+			return dto.Result{}, errors.New("Infrastructure replay source is required")
+		}
+		return helpers.Replay(ctx, auditDB, factory(businessDB), request)
+	})
 }
 
 func NewWithReplay(db command.Database[*gorm.DB], operation auditreplay.ReplayOperation) command.Command {

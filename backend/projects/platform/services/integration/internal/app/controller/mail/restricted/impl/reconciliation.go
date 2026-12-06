@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"grovehub/libs/platform/scope"
 	corehttp "grovehub/libs/core/http"
+	"grovehub/libs/platform/scope"
 	"grovehub/services/integration/client/mail"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
 	"grovehub/services/integration/internal/app/controller/mail/restricted"

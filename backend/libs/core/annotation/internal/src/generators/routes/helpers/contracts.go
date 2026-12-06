@@ -10,6 +10,7 @@ type route struct {
 	targetProjectSource  string
 	targetTenantSource   string
 	requireActor         bool
+	requireAuthorization bool
 	requireWorkload      bool
 	requireIdentityProof bool
 	identityProofTarget  string

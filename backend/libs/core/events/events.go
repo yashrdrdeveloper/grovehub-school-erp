@@ -15,6 +15,20 @@ import (
 	"grovehub/libs/core/events/internal/src/operations/pipeline"
 )
 
+// Event is a transport-neutral immutable pending event shared by service
+// event stores and replay sources.
+type Event struct {
+	EventID  string
+	Topic    string
+	Payload  []byte
+	Metadata map[string]string
+}
+
+// ReplaySource is the generic read-only view needed by operator replay tools.
+type ReplaySource interface {
+	Published(context.Context, string, string, string) (Event, error)
+}
+
 const (
 	AuditActivityEventType = "audit.activity.occurred.v1"
 	AuditActivityTopic     = "audit_activity"

@@ -1,7 +1,6 @@
 -- +goose Up
-INSERT INTO registry.capabilities(code, scope)
-VALUES ('identity.auth.session.resolve', 'PROJECT');
+-- Provider capabilities are provisioned from service-owned route metadata at runtime.
+SELECT 1;
 
 -- +goose Down
-DELETE FROM registry.capabilities
-WHERE code = 'identity.auth.session.resolve' AND scope = 'PROJECT';
+SELECT 1;

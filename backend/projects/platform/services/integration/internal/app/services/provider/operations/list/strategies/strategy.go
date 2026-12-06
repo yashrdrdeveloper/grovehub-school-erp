@@ -1,11 +1,11 @@
 package strategies
 
 import (
-    providerdto "grovehub/services/integration/internal/app/providers/dto"
-    "context"
+	"context"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
 )
 
 // @Strategy
 type Strategy interface {
-    Execute(ctx context.Context) []providerdto.Descriptor
+	Execute(ctx context.Context) []providerdto.Descriptor
 }

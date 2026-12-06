@@ -62,7 +62,7 @@ func (s *oauthStrategy) issueState(ctx context.Context, state *flows.Begin) core
 		projectID = &project
 	}
 	err := s.repository.SaveOAuthState(ctx, entity.OAuthState{
-		ProjectID: projectID,
+		ProjectID:         projectID,
 		Hash:              hashState(raw),
 		ConnectionID:      state.ID,
 		SessionGeneration: state.Generation,

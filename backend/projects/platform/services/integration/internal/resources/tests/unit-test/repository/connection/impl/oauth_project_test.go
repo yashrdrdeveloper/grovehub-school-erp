@@ -29,7 +29,7 @@ func TestOAuthStateConsumptionRequiresProjectMatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
-		Target: scope.Target{Level: scope.Project, ProjectID: project},
+		Target:     scope.Target{Level: scope.Project, ProjectID: project},
 		Capability: "integration.oauth.callback", CallerProjectID: project,
 		PrincipalType: scope.Workload, PrincipalID: "workload", WorkloadID: "workload",
 	})

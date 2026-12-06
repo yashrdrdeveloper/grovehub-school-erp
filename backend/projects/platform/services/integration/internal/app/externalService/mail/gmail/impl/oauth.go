@@ -1,13 +1,13 @@
 package impl
 
 import (
-    providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-    maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	"io"
 	"net/http"
 	"net/url"

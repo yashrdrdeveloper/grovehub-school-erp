@@ -1,10 +1,11 @@
 package impl
 
 import (
-    providerdto "grovehub/services/integration/internal/app/providers/dto"
-    mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
-    "grovehub/services/integration/internal/app/providers"
+	"grovehub/services/integration/internal/app/providers"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 )
+
 // Gmail provider capabilities are implemented through the connected OAuth client.
 type Provider struct{}
 

@@ -8,13 +8,10 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 
-	coregateway "grovehub/libs/core/gateway"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
-	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 )
 
@@ -26,7 +23,6 @@ type Config struct {
 	Routes    platformbootstrap.Routes
 	Sessions  session.AccessVerifier
 	Authorize RouteAuthorizer
-	Workloads coregateway.WorkloadVerifier
 	Origin    string
 }
 
@@ -89,13 +85,13 @@ func serveRoute(w http.ResponseWriter, r *http.Request, route platformbootstrap.
 		ctx := r.Context()
 		if route.Policy.RequireWorkload {
 			var ok bool
-			ctx, ok = verifyWorkload(config.Workloads, ctx, r)
+			ctx, ok = verifyWorkload(route.WorkloadVerifier, route.Policy, ctx, r)
 			if !ok {
 				http.Error(w, "workload authentication failed", http.StatusForbidden)
 				return
 			}
 		}
-		if route.Policy.RequireIdentityProof && !adaptIdentityProof(w, r, route, ctx) {
+		if route.Policy.RequireIdentityProof && (route.IdentityProofAdapter == nil || !route.IdentityProofAdapter(w, r, route.Policy, ctx)) {
 			return
 		}
 		if route.Policy.RequireCSRF && !validCSRF(r) {
@@ -118,21 +114,21 @@ func serveRoute(w http.ResponseWriter, r *http.Request, route platformbootstrap.
 			http.Error(w, "authorization denied", http.StatusForbidden)
 			return
 		}
-		if route.Policy.RequireIdentityProof && !adaptIdentityProof(w, r, route, ctx) {
+		if route.Policy.RequireIdentityProof && (route.IdentityProofAdapter == nil || !route.IdentityProofAdapter(w, r, route.Policy, ctx)) {
 			return
 		}
 		route.Handler.ServeHTTP(w, r.WithContext(ctx))
 	case platformbootstrap.Restricted:
 		ctx := r.Context()
 		if route.Policy.RequireWorkload {
-			verified, ok := verifyWorkload(config.Workloads, ctx, r)
+			verified, ok := verifyWorkload(route.WorkloadVerifier, route.Policy, ctx, r)
 			if !ok {
 				http.Error(w, "workload authentication failed", http.StatusForbidden)
 				return
 			}
 			ctx = verified
 		}
-		if route.Policy.RequireIdentityProof && !adaptIdentityProof(w, r, route, ctx) {
+		if route.Policy.RequireIdentityProof && (route.IdentityProofAdapter == nil || !route.IdentityProofAdapter(w, r, route.Policy, ctx)) {
 			return
 		}
 		route.Handler.ServeHTTP(w, r.WithContext(ctx))
@@ -141,61 +137,12 @@ func serveRoute(w http.ResponseWriter, r *http.Request, route platformbootstrap.
 	}
 }
 
-func verifyWorkload(verifier coregateway.WorkloadVerifier, ctx context.Context, r *http.Request) (context.Context, bool) {
+func verifyWorkload(verifier func(context.Context, *http.Request, platformbootstrap.RoutePolicy) (context.Context, error), policy platformbootstrap.RoutePolicy, ctx context.Context, r *http.Request) (context.Context, bool) {
 	if verifier == nil {
 		return nil, false
 	}
-	verified, err := verifier.VerifyWorkload(ctx, r)
+	verified, err := verifier(ctx, r, policy)
 	return verified, err == nil && verified != nil
-}
-
-func adaptIdentityProof(w http.ResponseWriter, r *http.Request, route platformbootstrap.Route, ctx context.Context) bool {
-	if route.Policy.IdentityProofTarget == "" {
-		http.Error(w, "identity proof target is not configured", http.StatusForbidden)
-		return false
-	}
-	execution, ok := scope.From(ctx)
-	if !ok || (route.Policy.Capability != "" && execution.Capability != route.Policy.Capability) {
-		http.Error(w, "identity proof scope rejected", http.StatusForbidden)
-		return false
-	}
-	if route.Policy.TargetScope != "" && string(execution.Target.Level) != route.Policy.TargetScope {
-		http.Error(w, "identity proof target rejected", http.StatusForbidden)
-		return false
-	}
-	values := r.Header.Values("X-GH-Identity-Proof")
-	if len(values) != 1 || values[0] == "" || len(values[0]) > 2048 || strings.ContainsAny(values[0], " \t\r\n,;") {
-		http.Error(w, "identity proof rejected", http.StatusForbidden)
-		return false
-	}
-	kind, value, found := strings.Cut(route.Policy.IdentityProofTarget, ":")
-	if !found || value == "" {
-		http.Error(w, "identity proof target is invalid", http.StatusForbidden)
-		return false
-	}
-	proof := values[0]
-	r.Header.Del("X-GH-Identity-Proof")
-	r.Header.Del("Cookie")
-	r.Header.Del("Authorization")
-	switch kind {
-	case "COOKIE":
-		cookieName := map[string]string{"Refresh": session.RefreshCookie, "Reset": session.ResetCookie, "Setup": session.SetupCookie}[value]
-		if cookieName == "" {
-			http.Error(w, "identity proof cookie is invalid", http.StatusForbidden)
-			return false
-		}
-		r.AddCookie(&http.Cookie{Name: cookieName, Value: proof})
-	case "BEARER":
-		if value != "Recovery" && value != "Invitation" {
-			http.Error(w, "identity proof scheme is invalid", http.StatusForbidden)
-			return false
-		}
-		r.Header.Set("Authorization", value+" "+proof)
-	default:
-		http.Error(w, "identity proof target is invalid", http.StatusForbidden)
-		return false
-	}
-	return true
 }
 
 func authenticate(verifier session.AccessVerifier, r *http.Request) (session.Principal, bool) {

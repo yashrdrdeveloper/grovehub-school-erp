@@ -1,12 +1,12 @@
 package gmail
 
 import (
-    providercontracts "grovehub/services/integration/internal/app/providers/contracts"
+	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	"io"
 
 	integrationconfig "grovehub/services/integration/internal/app/config"
-	"grovehub/services/integration/internal/app/providers"
 	impl "grovehub/services/integration/internal/app/externalService/mail/gmail/impl"
+	"grovehub/services/integration/internal/app/providers"
 )
 
 // Public Gmail adapter contracts and factories. Concrete provider
@@ -37,7 +37,7 @@ type StatusError = impl.StatusError
 
 var ErrExpiredHistory = impl.ErrExpiredHistory
 
-func New() providers.Provider                       { return impl.New() }
+func New() providers.Provider { return impl.New() }
 
 func NewClient(cfg integrationconfig.Gmail) *Client { return impl.NewClient(cfg) }
 

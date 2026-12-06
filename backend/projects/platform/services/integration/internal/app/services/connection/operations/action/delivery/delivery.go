@@ -11,7 +11,7 @@ import (
 	"grovehub/services/integration/internal/app/repository/maildelivery"
 )
 
-type Dispatcher struct { repository maildelivery.Repository }
+type Dispatcher struct{ repository maildelivery.Repository }
 
 func New(repository maildelivery.Repository) *Dispatcher {
 	return &Dispatcher{repository: repository}
@@ -24,21 +24,35 @@ func digest(input []byte) string {
 
 func (dispatcher *Dispatcher) Replay(ctx context.Context, tenantID string, deliveryID string, input []byte) (bool, error) {
 	record, found, err := dispatcher.repository.Find(ctx, tenantID, deliveryID)
-	if err != nil || !found { return found, err }
-	if record.RequestHash != digest(input) { return true, client.ErrMailDeliveryConflict }
-	if record.State != maildelivery.Accepted { return true, client.ErrMailDeliveryUncertain }
+	if err != nil || !found {
+		return found, err
+	}
+	if record.RequestHash != digest(input) {
+		return true, client.ErrMailDeliveryConflict
+	}
+	if record.State != maildelivery.Accepted {
+		return true, client.ErrMailDeliveryUncertain
+	}
 	return true, nil
 }
 
 func (dispatcher *Dispatcher) Dispatch(ctx context.Context, tenantID string, deliveryID string, input []byte, send func() (any, error)) (any, error) {
-	if tenantID == "" || deliveryID == "" || send == nil { return nil, errors.New("invalid mail dispatch") }
+	if tenantID == "" || deliveryID == "" || send == nil {
+		return nil, errors.New("invalid mail dispatch")
+	}
 	hash := digest(input)
 	reserved, err := dispatcher.repository.Reserve(ctx, tenantID, deliveryID, hash)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	if !reserved {
 		found, err := dispatcher.Replay(ctx, tenantID, deliveryID, input)
-		if err != nil { return nil, err }
-		if !found { return nil, client.ErrMailDeliveryUncertain }
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			return nil, client.ErrMailDeliveryUncertain
+		}
 		return nil, nil
 	}
 	result, err := send()

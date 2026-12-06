@@ -2,13 +2,13 @@
 package connection
 
 import (
-    "context"
+	"context"
 
-    mailbox "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
+	mailbox "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
 )
 
 // ChangedProducer publishes a provider notification hint, not a durable outbox
 // event. Gmail Pub/Sub retries its request if broker publication fails.
 type ChangedProducer interface {
-    PublishChanged(ctx context.Context, payload mailbox.Payload) error
+	PublishChanged(ctx context.Context, payload mailbox.Payload) error
 }

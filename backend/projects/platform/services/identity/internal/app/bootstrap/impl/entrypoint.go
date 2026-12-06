@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	platformbootstrap "grovehub/libs/platform/bootstrap"
+	foundationperson "grovehub/services/foundation/client/person"
 	"grovehub/services/identity/internal/app/bootstrap"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
 	"grovehub/services/identity/internal/resources/migrations"
@@ -24,6 +25,10 @@ func NewBootstrap() bootstrap.Bootstrap {
 
 func NewOperatorBootstrap() platformbootstrap.Service[*gorm.DB] {
 	return NewOperatorRegistration(runMigration)
+}
+
+func NewOperatorBootstrapWithFoundation(factory func(*gorm.DB) (foundationperson.Client, error)) platformbootstrap.Service[*gorm.DB] {
+	return NewOperatorRegistration(runMigration, factory)
 }
 
 func runMigration(ctx context.Context, db *gorm.DB) error {

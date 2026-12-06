@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"gorm.io/gorm"
@@ -13,6 +14,7 @@ import (
 	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
 	integrationaccessor "grovehub/services/identity/internal/app/accessor/integration"
 	integrationaccessorimpl "grovehub/services/identity/internal/app/accessor/integration/impl"
+	registryaccessor "grovehub/services/identity/internal/app/accessor/registry"
 	"grovehub/services/identity/internal/app/bootstrap"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
 	"grovehub/services/identity/internal/app/bootstrap/helpers"
@@ -33,22 +35,31 @@ type builder struct {
 	events      infrastructure.EventStore
 	audit       identityaudit.Producer
 	tenantState session.TenantStateLookup
+	registry    registryaccessor.Accessor
 }
 
 var _ bootstrap.Builder = (*builder)(nil)
 
 func New(input bootstrap.Dependencies) bootstrap.Builder {
+	var tenantState session.TenantStateLookup
+	if input.Registry != nil {
+		tenantState = input.Registry.TenantState()
+	}
 	return &builder{
 		logger:      input.Logger,
 		db:          input.DB,
 		foundation:  foundationaccessorimpl.New(input.Foundation),
 		integration: integrationaccessorimpl.New(input.Integration),
 		events:      input.Events,
-		tenantState: input.TenantState,
+		tenantState: tenantState,
+		registry:    input.Registry,
 	}
 }
 
 func (b *builder) Build() (bootstrap.Runtime, error) {
+	if b.registry == nil || b.registry.Authorization() == nil || b.registry.TenantState() == nil {
+		return nil, errors.New("identity bootstrap requires Registry authorization and tenant state")
+	}
 	if err := helpers.ValidateDependencies(b.db, b.foundation, b.integration, b.events, b.tenantState); err != nil {
 		return nil, err
 	}
@@ -84,6 +95,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		policy:           services.policy,
 		db:               b.db,
 		tenantState:      b.tenantState,
+		registry:         b.registry.Authorization(),
 		invitationWorker: services.worker,
 	}
 	return module, nil

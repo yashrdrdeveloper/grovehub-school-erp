@@ -3,8 +3,6 @@ package maildelivery_test
 import (
 	"context"
 	"errors"
-	"grovehub/services/identity"
-	"grovehub/services/identity/client/invitation"
 	"grovehub/services/integration"
 	"grovehub/services/integration/client/mail"
 	"os"
@@ -86,13 +84,14 @@ func TestDurableDispatch(t *testing.T) {
 		t.Fatal("uncertain delivery was repeated")
 	}
 
-	// No matching Identity jobs exist for these synthetic Integration receipts.
-	reader := integration.NewMailReconciliationClient(db, invitation.AsMailJobReader(identity.NewInvitationDeliveryReader(db)))
+	// Integration returns only its own receipt status; Identity owns the job
+	// comparison and reconciliation decision.
+	reader := integration.NewMailReconciliationClient(db, nil)
 	report, err := reader.Search(ctx, mail.SearchRequest{TenantID: tenant, Limit: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(report.Rows) != 1 || report.Rows[0].Disposition != "RECEIPT_WITHOUT_JOB" || report.Rows[0].AccountID != nil || report.NextCursor == "" {
+	if len(report.Rows) != 1 || report.Rows[0].IdentityState != "NOT_CHECKED" || report.Rows[0].AccountID != nil || report.NextCursor == "" {
 		t.Fatal("unexpected first reconciliation page")
 	}
 	next, err := reader.Search(ctx, mail.SearchRequest{TenantID: tenant, After: report.NextCursor, Limit: 1})

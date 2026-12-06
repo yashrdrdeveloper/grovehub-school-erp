@@ -34,6 +34,6 @@ type OAuthCompletion struct {
 }
 
 type Watch struct {
-    ConnectionID string    `json:"connectionId"`
-    ExpiresAt    time.Time `json:"expiresAt"`
+	ConnectionID string    `json:"connectionId"`
+	ExpiresAt    time.Time `json:"expiresAt"`
 }

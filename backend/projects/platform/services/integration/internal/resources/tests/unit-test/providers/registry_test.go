@@ -1,12 +1,12 @@
 package providers_test
 
 import (
-    providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-    register "grovehub/services/integration/internal/app/providers/operations/register"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	"grovehub/services/integration/internal/app/externalService/mail/outlook"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	register "grovehub/services/integration/internal/app/providers/operations/register"
 )
 
 var _ = Describe("Provider registry", func() {

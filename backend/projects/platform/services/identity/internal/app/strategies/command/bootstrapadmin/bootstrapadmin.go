@@ -22,6 +22,12 @@ func New() command.Command {
 	return NewWithRunner(admin.RunArgs)
 }
 
+func NewWithFoundation(factory admin.FoundationClientFactory) command.Command {
+	return NewWithRunner(func(args []string, input io.Reader, output, diagnostics io.Writer) error {
+		return admin.RunArgsWithFoundation(args, input, output, diagnostics, factory)
+	})
+}
+
 func NewWithRunner(run Runner) command.Command {
 	return &strategy{run: run}
 }

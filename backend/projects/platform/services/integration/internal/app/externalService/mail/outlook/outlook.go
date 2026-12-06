@@ -1,10 +1,10 @@
 package outlook
 
 import (
-    providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	integrationconfig "grovehub/services/integration/internal/app/config"
-	"grovehub/services/integration/internal/app/providers"
 	impl "grovehub/services/integration/internal/app/externalService/mail/outlook/impl"
+	"grovehub/services/integration/internal/app/providers"
+	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 )
 
 // Public Outlook provider API. Concrete Graph and OAuth behavior is in impl.
@@ -22,7 +22,7 @@ type SendResult = impl.SendResult
 
 type StatusError = impl.StatusError
 
-func New() providers.Provider                         { return impl.New() }
+func New() providers.Provider { return impl.New() }
 
 func NewClient(cfg integrationconfig.Outlook) *Client { return impl.NewClient(cfg) }
 

@@ -5,6 +5,7 @@ package messaging
 import (
 	"context"
 
+	coreevents "grovehub/libs/core/events"
 	"grovehub/services/infrastructure/client/messaging/constants"
 	"grovehub/services/infrastructure/internal/app/client/messaging/helpers"
 	config "grovehub/services/infrastructure/internal/app/config/messaging"
@@ -12,11 +13,12 @@ import (
 )
 
 type (
-	Config = config.Messaging
-	Event = dto.Event
-	Message = dto.Message
-	Handler = dto.Handler
+	Config         = config.Messaging
+	Event          = coreevents.Event
+	Message        = dto.Message
+	Handler        = dto.Handler
 	MessageHandler = dto.MessageHandler
+	ReplaySource   = coreevents.ReplaySource
 	PublishOptions = dto.PublishOptions
 )
 
@@ -56,11 +58,6 @@ const ProducerSourceMetadata = constants.ProducerSource
 
 type Publisher interface {
 	Publish(ctx context.Context, topic string, payload []byte, metadata map[string]string) error
-}
-
-// ReplaySource is an operator-only, read-only view of retained published events.
-type ReplaySource interface {
-	Published(ctx context.Context, projectID, tenantID, eventID string) (Event, error)
 }
 
 func DefaultMessaging() Config {

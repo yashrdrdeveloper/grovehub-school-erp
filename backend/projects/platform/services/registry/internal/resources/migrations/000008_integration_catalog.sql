@@ -1,8 +1,6 @@
 -- +goose Up
--- Register the independent read-only catalog capability without granting it.
-INSERT INTO registry.capabilities(code, scope)
-VALUES ('internal.integration.catalog.read', 'PLATFORM');
+-- Provider capabilities are provisioned from service-owned route metadata at runtime.
+SELECT 1;
 
 -- +goose Down
-DELETE FROM registry.capabilities
-WHERE code = 'internal.integration.catalog.read' AND scope = 'PLATFORM';
+SELECT 1;

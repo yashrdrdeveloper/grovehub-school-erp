@@ -14,10 +14,10 @@ import (
 )
 
 type listTestsFixture struct {
-	calls []string
+	calls   []string
 	failure string
-	err error
-	rows []entity.ConnectionTest
+	err     error
+	rows    []entity.ConnectionTest
 }
 
 type listTestsStore struct {
@@ -53,10 +53,10 @@ func (m listTestsMapper) TestToResponse(value entity.ConnectionTest) dto.Connect
 
 func TestListTestsChain(t *testing.T) {
 	for _, tc := range []struct {
-		name string
+		name    string
 		failure string
-		rows []entity.ConnectionTest
-		calls []string
+		rows    []entity.ConnectionTest
+		calls   []string
 	}{
 		{"tenant authorization failure", "authorize", nil, []string{"authorize:tenant:connection"}},
 		{"repository failure", "load", nil, []string{"authorize:tenant:connection", "load:connection"}},

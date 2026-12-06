@@ -1,8 +1,8 @@
 package contracts
 
 import (
-    "context"
-    dto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	"context"
+	dto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
 type OAuthStrategy interface {

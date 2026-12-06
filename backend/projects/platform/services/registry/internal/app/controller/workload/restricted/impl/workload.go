@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"grovehub/libs/core/pipeline"
-	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/authorization"
+	"grovehub/libs/platform/scope"
 	capability "grovehub/services/registry/internal/app/constants/authorization"
 	"grovehub/services/registry/internal/app/controller/helpers"
 	"grovehub/services/registry/internal/app/controller/workload/restricted"
@@ -15,7 +15,7 @@ import (
 )
 
 type Controller struct {
-	service workload.WorkloadService
+	service  workload.WorkloadService
 	verifier authorization.Verifier
 }
 

@@ -6,16 +6,15 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/command"
+	infrastructure "grovehub/services/audit/internal/app/accessor/infrastructure"
 	bootstraphelpers "grovehub/services/audit/internal/app/bootstrap/helpers"
 	replay "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
-	"grovehub/services/infrastructure"
 )
 
-func Replay(ctx context.Context, auditDB, businessDB *gorm.DB, request replay.Request) (replay.Result, error) {
-	// This operator command composes the Infrastructure-owned replay source; it does not interpret foreign event schemas.
-	return bootstraphelpers.NewReplayService(auditDB, infrastructure.NewReplaySource(businessDB)).Replay(ctx, request)
+func Replay(ctx context.Context, auditDB *gorm.DB, source infrastructure.ReplaySource, request replay.Request) (replay.Result, error) {
+	return bootstraphelpers.NewReplayService(auditDB, source).Replay(ctx, request)
 }
 
 func Execute(ctx context.Context, database command.Database[*gorm.DB], operation auditreplay.ReplayOperation, options auditreplay.Options) (replay.Result, error) {

@@ -7,11 +7,11 @@ import (
 
 	"gorm.io/gorm"
 
+	coreevents "grovehub/libs/core/events"
 	servicebootstrap "grovehub/services/audit/bootstrap"
 	"grovehub/services/audit/client"
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
 	replay "grovehub/services/audit/internal/app/dto/replay"
-	"grovehub/services/infrastructure/client/messaging"
 )
 
 type Dependencies = servicebootstrap.Dependencies
@@ -22,7 +22,7 @@ func Bootstrap() servicebootstrap.Bootstrap { return servicebootstrap.New() }
 type ReplayRequest = replay.Request
 type ReplayResult = replay.Result
 
-func Replay(ctx context.Context, db *gorm.DB, source messaging.ReplaySource, input ReplayRequest) (ReplayResult, error) {
+func Replay(ctx context.Context, db *gorm.DB, source coreevents.ReplaySource, input ReplayRequest) (ReplayResult, error) {
 	return bootstrapimpl.Replay(ctx, db, source, input)
 }
 

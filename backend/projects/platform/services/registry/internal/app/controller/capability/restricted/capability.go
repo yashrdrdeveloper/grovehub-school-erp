@@ -6,6 +6,8 @@ import "net/http"
 // @Access RESTRICTED
 // @Exposure INTERNAL
 type CapabilityController interface {
+	// @Capability registry.capability.register
+	// @TargetScope PLATFORM
 	// @POST /
 	Register(writer http.ResponseWriter, request *http.Request)
 }

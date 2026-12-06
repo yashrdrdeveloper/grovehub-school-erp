@@ -11,15 +11,16 @@ import (
 	"gorm.io/gorm"
 
 	coregateway "grovehub/libs/core/gateway"
+	"grovehub/libs/platform/authorization"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
-	"grovehub/libs/platform/session"
+	"grovehub/libs/platform/scope"
 	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	infrastructureimpl "grovehub/services/integration/internal/app/accessor/infrastructure/impl"
+	registryaccessor "grovehub/services/integration/internal/app/accessor/registry"
 	gmail "grovehub/services/integration/internal/app/externalService/mail/gmail"
 
 	messaging "grovehub/services/infrastructure/client/messaging"
 	integrationclient "grovehub/services/integration/client/connection"
-	mailclient "grovehub/services/integration/client/mail"
 	bootstrap "grovehub/services/integration/internal/app/bootstrap"
 	mailclientimpl "grovehub/services/integration/internal/app/client/mail/impl"
 	integrationconfig "grovehub/services/integration/internal/app/config"
@@ -35,32 +36,26 @@ import (
 )
 
 type builder struct {
-	logger      *slog.Logger
-	db          *gorm.DB
-	messaging   messaging.MessagingClient
-	publisher   infrastructure.Publisher
-	eventStore  infrastructure.EventStore
-	lookupCount int
-	devAuth     integrationconfig.DevAuth
-	tenantState session.TenantStateLookup
-	mailJobs    mailclient.JobReader
+	logger     *slog.Logger
+	db         *gorm.DB
+	messaging  messaging.MessagingClient
+	publisher  infrastructure.Publisher
+	eventStore infrastructure.EventStore
+	devAuth    integrationconfig.DevAuth
+	registry   registryaccessor.Accessor
 }
 
 var _ bootstrap.Builder = (*builder)(nil)
 
 func New(input bootstrap.Dependencies) bootstrap.Builder {
 	b := &builder{
-		logger:      input.Logger,
-		db:          input.DB,
-		messaging:   input.Events,
-		publisher:   infrastructureimpl.NewPublisher(input.Events),
-		eventStore:  infrastructureimpl.NewEventStore(input.EventStore),
-		devAuth:     input.DevAuth,
-		mailJobs:    input.MailJobs,
-		lookupCount: len(input.TenantState),
-	}
-	if len(input.TenantState) == 1 {
-		b.tenantState = input.TenantState[0]
+		logger:     input.Logger,
+		db:         input.DB,
+		messaging:  input.Events,
+		publisher:  infrastructureimpl.NewPublisher(input.Events),
+		eventStore: infrastructureimpl.NewEventStore(input.EventStore),
+		devAuth:    input.DevAuth,
+		registry:   input.Registry,
 	}
 	return b
 }
@@ -75,6 +70,7 @@ type runtime struct {
 	client              integrationclient.Client
 	webhookVerifier     *gmail.PushVerifier
 	webhookEnabled      bool
+	registry            authorization.Verifier
 	connections         connectionservice.ConnectionService
 	renewalEnabled      bool
 	stop                context.CancelFunc
@@ -92,14 +88,11 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if b.messaging == nil {
 		return nil, errors.New("integration bootstrap requires Infrastructure messaging")
 	}
-	if b.mailJobs == nil {
-		return nil, errors.New("integration bootstrap requires the invitation delivery reader until Communication replaces reconciliation")
-	}
 	if b.eventStore == nil {
 		return nil, errors.New("integration bootstrap requires an Infrastructure event store")
 	}
-	if b.lookupCount > 1 || (b.lookupCount == 1 && b.tenantState == nil) {
-		return nil, errors.New("integration bootstrap received invalid tenant lookup configuration")
+	if b.registry == nil || b.registry.Authorization() == nil || b.registry.TenantState() == nil {
+		return nil, errors.New("integration bootstrap requires Registry authorization and tenant state")
 	}
 	if b.logger == nil {
 		b.logger = slog.Default()
@@ -118,13 +111,19 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	}
 	connectionsPublic, connectionsProtected, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, providers.push)
 	client := b.newClient(connections, providerService)
-	mailClient := mailclientimpl.NewMailClient(mailservice.New(b.db, b.mailJobs))
+	mailClient := mailclientimpl.NewMailClient(mailservice.New(b.db))
 	mailRoute := mailcontrollerimpl.New(mailClient)
-	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, webhookVerifier: gmail.NewPushVerifier(providers.push.Audience, providers.push.ServiceAccount), webhookEnabled: providers.push.Enabled(), connections: connections, renewalEnabled: providers.push.Enabled() && providers.gmail != nil}, nil
+	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, webhookVerifier: gmail.NewPushVerifier(providers.push.Audience, providers.push.ServiceAccount), webhookEnabled: providers.push.Enabled(), connections: connections, renewalEnabled: providers.push.Enabled() && providers.gmail != nil, registry: b.registry.Authorization()}, nil
 }
 
 func (module *runtime) Routes() platformbootstrap.Routes {
-	return routes.PlatformRoutes(module.connectionPublic, module.connectionProtected, module.providerPublic, module.webhookRestricted, module.mailRestricted)
+	registered := routes.PlatformRoutes(module.connectionPublic, module.connectionProtected, module.providerPublic, module.webhookRestricted, module.mailRestricted)
+	for index := range registered {
+		if registered[index].Policy.RequireWorkload {
+			registered[index].WorkloadVerifier = module.verifyRouteWorkload
+		}
+	}
+	return registered
 }
 
 func (module *runtime) Client() integrationclient.Client { return module.client }
@@ -156,4 +155,21 @@ func (module *runtime) VerifyWorkload(ctx context.Context, request *http.Request
 		return nil, err
 	}
 	return ctx, nil
+}
+
+func (module *runtime) verifyRouteWorkload(ctx context.Context, request *http.Request, policy platformbootstrap.RoutePolicy) (context.Context, error) {
+	if policy.Capability == "" {
+		return module.VerifyWorkload(ctx, request)
+	}
+	if policy.TargetScope != string(scope.Platform) || request == nil ||
+		len(request.Header.Values("X-GH-Project-ID")) != 0 || len(request.Header.Values("X-GH-Identity-Proof")) != 0 {
+		return nil, coregateway.ErrWorkloadDenied
+	}
+	verified, err := authorization.AuthorizeHTTP(ctx, request, module.registry, authorization.HTTPPolicy{
+		Target: scope.Target{Level: scope.Platform}, Capability: policy.Capability,
+	})
+	if err != nil {
+		return nil, coregateway.ErrWorkloadDenied
+	}
+	return verified, nil
 }

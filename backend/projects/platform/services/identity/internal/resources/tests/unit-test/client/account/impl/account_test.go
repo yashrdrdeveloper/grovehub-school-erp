@@ -17,14 +17,14 @@ func TestAccountClient(t *testing.T) {
 	client := clientimpl.NewAccountClient(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			if !strings.HasSuffix(r.URL.Path, "/restricted/accounts/"+id) {
+			if !strings.HasSuffix(r.URL.Path, "/protected/accounts/"+id) {
 				t.Fatalf("unexpected path: %s", r.URL.Path)
 			}
 			if err := corehttp.WriteSuccess(w, http.StatusOK, account.Account{AccountID: id}); err != nil {
 				t.Fatal(err)
 			}
 		case http.MethodPost:
-			if !strings.HasSuffix(r.URL.Path, "/restricted/accounts/search") {
+			if !strings.HasSuffix(r.URL.Path, "/protected/accounts/search") {
 				t.Fatalf("unexpected path: %s", r.URL.Path)
 			}
 			if err := corehttp.WriteSuccess(w, http.StatusOK, coresearch.Result[account.Account]{}); err != nil {

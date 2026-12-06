@@ -7,8 +7,8 @@ import (
 	corehttp "grovehub/libs/core/http"
 	"grovehub/libs/core/pipeline"
 	"grovehub/libs/core/request"
-	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/authorization"
+	"grovehub/libs/platform/scope"
 	definitions "grovehub/services/registry/internal/app/constants/error"
 	"grovehub/services/registry/internal/app/controller/constants"
 )

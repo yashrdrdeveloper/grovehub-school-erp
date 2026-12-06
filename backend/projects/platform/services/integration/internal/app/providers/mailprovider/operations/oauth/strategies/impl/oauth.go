@@ -1,8 +1,8 @@
 package impl
 
 import (
+	helpers "grovehub/services/integration/internal/app/providers/helpers"
 	contracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
-    helpers "grovehub/services/integration/internal/app/providers/helpers"
 	"strings"
 )
 

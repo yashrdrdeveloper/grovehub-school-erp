@@ -6,8 +6,8 @@ import (
 	"gorm.io/gorm"
 
 	platformbootstrap "grovehub/libs/platform/bootstrap"
-	"grovehub/libs/platform/session"
 	person "grovehub/services/foundation/client/person"
+	"grovehub/services/identity/internal/app/accessor/registry"
 	"grovehub/services/infrastructure/client/messaging"
 	connection "grovehub/services/integration/client/connection"
 )
@@ -19,7 +19,7 @@ type Dependencies struct {
 	Foundation  person.Client
 	Integration connection.Client
 	Events      messaging.EventStore
-	TenantState session.TenantStateLookup
+	Registry    registry.Accessor
 }
 
 type Bootstrap = platformbootstrap.Bootstrap[Dependencies, Runtime]

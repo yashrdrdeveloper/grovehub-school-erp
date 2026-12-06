@@ -55,7 +55,6 @@ import (
 	"grovehub/services/identity/internal/app/services/registry"
 	lifecycle "grovehub/services/identity/internal/app/services/role/operations/lifecycle/impl"
 	infrastructure "grovehub/services/infrastructure"
-	messaging "grovehub/services/infrastructure/client/messaging"
 )
 
 func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
@@ -451,12 +450,4 @@ func (writer failingDraftWriter) ReplaceDraftPermissions(ctx context.Context, re
 		return rolerepo.PermissionSet{}, err
 	}
 	return rolerepo.PermissionSet{}, errInjectedEffect
-}
-
-var errInjectedOutbox = errors.New("injected approval outbox failure")
-
-type failingOutbox struct{}
-
-func (failingOutbox) Enqueue(ctx context.Context, event messaging.Event) error {
-	return errInjectedOutbox
 }

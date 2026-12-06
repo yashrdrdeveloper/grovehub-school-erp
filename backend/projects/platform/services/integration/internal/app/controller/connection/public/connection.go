@@ -7,6 +7,8 @@ import "net/http"
 // @Access PUBLIC
 // @Exposure EXTERNAL
 type ConnectionController interface {
+	// @Capability integration.oauth.callback
+	// @TargetScope PROJECT
 	// @GET /oauth/{provider}/callback
 	FinishOAuth(http.ResponseWriter, *http.Request)
 }

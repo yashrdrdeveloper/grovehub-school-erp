@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/scope"
 	registrycapability "grovehub/services/registry/internal/app/constants/authorization"
 	dto "grovehub/services/registry/internal/app/dto/capability"
@@ -57,6 +58,33 @@ func (s *Service) Register(ctx context.Context, input dto.RegisterInput) (int, e
 		})
 	}
 	return s.repository.Register(ctx, values)
+}
+
+func (s *Service) ProvisionBootstrap(ctx context.Context, definitions []platformbootstrap.CapabilityDefinition) error {
+	if s == nil || s.repository == nil || ctx == nil || ctx.Err() != nil {
+		return ErrInvalidRegistration
+	}
+	values := make([]entity.Capability, 0, len(definitions))
+	seen := make(map[string]struct{}, len(definitions))
+	for _, definition := range definitions {
+		if strings.HasPrefix(definition.Code, "registry.") {
+			continue
+		}
+		level := scope.Level(definition.Scope)
+		if !validCode.MatchString(definition.Code) || level != scope.Platform && level != scope.Project && level != scope.Tenant {
+			return ErrInvalidRegistration
+		}
+		if _, exists := seen[definition.Code]; exists {
+			return ErrInvalidRegistration
+		}
+		seen[definition.Code] = struct{}{}
+		values = append(values, entity.Capability{Code: definition.Code, Scope: level})
+	}
+	if len(values) == 0 {
+		return nil
+	}
+	_, err := s.repository.RegisterBootstrap(ctx, values)
+	return err
 }
 
 func validUUID(value string) bool {

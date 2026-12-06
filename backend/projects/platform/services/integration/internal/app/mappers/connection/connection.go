@@ -1,8 +1,8 @@
 package connection
 
 import (
-    dto "grovehub/services/integration/internal/app/dto/connection"
-    "grovehub/services/integration/internal/app/entity"
+	dto "grovehub/services/integration/internal/app/dto/connection"
+	"grovehub/services/integration/internal/app/entity"
 )
 
 // @Mapper connectionMapper

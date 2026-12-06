@@ -25,5 +25,5 @@ func (b *builder) newServices(providers providerDependencies, producer eventprod
 		return nil, nil, err
 	}
 	providerService := providerimpl.NewProviderService(providers.registry, providers.actions, providers.oauth)
-	return connectionimpl.WithTenantState(service, b.tenantState), providerService, nil
+	return connectionimpl.WithTenantState(service, b.registry.TenantState()), providerService, nil
 }

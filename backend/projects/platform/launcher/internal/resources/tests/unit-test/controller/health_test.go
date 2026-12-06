@@ -20,7 +20,6 @@ func HealthSpecs() {
 			routes.RegisterHTTP(mux, impl.New(func() bool {
 				return ready
 			}))
-			Expect(routes.RouteLimits()).To(BeEmpty())
 			run := func(path string) *httptest.ResponseRecorder {
 				w := httptest.NewRecorder()
 				mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))

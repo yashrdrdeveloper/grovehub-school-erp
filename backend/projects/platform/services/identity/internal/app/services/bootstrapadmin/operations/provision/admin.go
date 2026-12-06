@@ -19,6 +19,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreid "grovehub/libs/core/id"
+	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
 	authorityconstants "grovehub/services/identity/internal/app/repository/authority/constants"
 	passwords "grovehub/services/identity/internal/app/services/credential/helpers"
 )
@@ -29,6 +30,12 @@ func Run() error {
 }
 
 func RunArgs(args []string, input io.Reader, output, diagnostics io.Writer) error {
+	return RunArgsWithFoundation(args, input, output, diagnostics, nil)
+}
+
+type FoundationClientFactory func(*gorm.DB) (foundationaccessor.Accessor, error)
+
+func RunArgsWithFoundation(args []string, input io.Reader, output, diagnostics io.Writer, foundationFactory FoundationClientFactory) error {
 	flags := flag.NewFlagSet("identity-bootstrap-admin", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	var email, first, last, tenant, personGID string
@@ -98,76 +105,27 @@ func RunArgs(args []string, input io.Reader, output, diagnostics io.Writer) erro
 	defer sqlDB.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+	if err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error { return validateInitialTenant(tx, tenant) }); err != nil {
+		return fmt.Errorf("bootstrap preflight refused: %w", err)
+	}
+	if foundationFactory == nil {
+		return errors.New("Foundation Person accessor is required for administrator provisioning")
+	}
+	foundation, err := foundationFactory(db)
+	if err != nil || foundation == nil {
+		return errors.New("could not initialize Foundation Person accessor")
+	}
+	personGID, err = resolveFoundationPerson(ctx, foundation, email, first, last, personGID)
+	if err != nil {
+		return err
+	}
 	accountID, err := coreid.NewUUIDv7()
 	if err != nil {
 		return err
 	}
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(authorityconstants.LockGlobalExclusive).Error; err != nil {
+		if err := validateInitialTenant(tx, tenant); err != nil {
 			return err
-		}
-		// Serializes concurrent bootstrap commands on the same PostgreSQL DB.
-		if err := tx.Exec("SELECT pg_advisory_xact_lock(743029, 119033)").Error; err != nil {
-			return err
-		}
-		var count int64
-		if err := tx.Raw("SELECT COUNT(*) FROM identity.accounts WHERE tenant_id = ?", tenant).Scan(&count).Error; err != nil {
-			return err
-		}
-		var initialized bool
-		if err := tx.Raw("SELECT EXISTS (SELECT 1 FROM identity.tenant_rbac_provision_receipts WHERE tenant_id = ?)", tenant).Scan(&initialized).Error; err != nil {
-			return err
-		}
-		if initialized || count >= 3 {
-			return errors.New("bootstrap refused: tenant already provisioned or initial account limit reached")
-		}
-		if err := tx.Raw("SELECT COUNT(*) FROM identity.account_roles WHERE tenant_id = ?", tenant).Scan(&count).Error; err != nil {
-			return err
-		}
-		if count != 0 {
-			return errors.New("bootstrap refused: tenant already has role assignments")
-		}
-
-		if personGID == "" {
-			// Reuse an existing Foundation Person with the same normalized email,
-			// otherwise create Person and primary email in this bootstrap transaction.
-			var ids []string
-			if err := tx.Raw("SELECT person_gid::text FROM foundation.person_contacts WHERE type = 'EMAIL' AND normalized_value = ?", email).Scan(&ids).Error; err != nil {
-				return err
-			}
-			if len(ids) > 1 {
-				return errors.New("ambiguous Foundation email")
-			}
-			if len(ids) == 1 {
-				personGID = ids[0]
-			} else {
-				personGID, err = coreid.NewUUIDv7()
-				if err != nil {
-					return err
-				}
-				now := time.Now().UTC()
-				search := strings.ToLower(strings.Join([]string{first, last, email}, " "))
-				if err := tx.Exec("INSERT INTO foundation.persons (gid, first_name, last_name, status, version, search_details, created_at, updated_at) VALUES (?, ?, ?, 'ACTIVE', 1, ?, ?, ?)", personGID, first, last, search, now, now).Error; err != nil {
-					return err
-				}
-				if err := tx.Exec("INSERT INTO foundation.person_contacts (person_gid, type, value, normalized_value, is_primary, is_verified, created_at, updated_at) VALUES (?, 'EMAIL', ?, ?, TRUE, FALSE, ?, ?)", personGID, email, email, now, now).Error; err != nil {
-					return err
-				}
-			}
-		}
-		var valid int64
-		if err := tx.Raw("SELECT COUNT(*) FROM foundation.persons WHERE gid = ? AND status = 'ACTIVE'", personGID).Scan(&valid).Error; err != nil {
-			return err
-		}
-		if valid != 1 {
-			return errors.New("Foundation Person must exist and be ACTIVE")
-		}
-		var matching int64
-		if err := tx.Raw("SELECT COUNT(*) FROM foundation.person_contacts WHERE person_gid = ? AND type = 'EMAIL' AND normalized_value = ?", personGID, email).Scan(&matching).Error; err != nil {
-			return err
-		}
-		if matching != 1 {
-			return errors.New("email must belong to the selected Foundation Person")
 		}
 
 		now := time.Now().UTC()
@@ -186,4 +144,56 @@ func RunArgs(args []string, input io.Reader, output, diagnostics io.Writer) erro
 	fmt.Fprintln(output, "No RBAC grants have been assigned. Use identity-rbac-provision bootstrap with a reviewed manifest.")
 	fmt.Fprintln(output, "No password or session secret was printed.")
 	return nil
+}
+
+func validateInitialTenant(tx *gorm.DB, tenant string) error {
+	if err := tx.Exec(authorityconstants.LockGlobalExclusive).Error; err != nil {
+		return err
+	}
+	// Serializes concurrent bootstrap commands on the same PostgreSQL DB.
+	if err := tx.Exec("SELECT pg_advisory_xact_lock(743029, 119033)").Error; err != nil {
+		return err
+	}
+	var count int64
+	if err := tx.Raw("SELECT COUNT(*) FROM identity.accounts WHERE tenant_id = ?", tenant).Scan(&count).Error; err != nil {
+		return err
+	}
+	var initialized bool
+	if err := tx.Raw("SELECT EXISTS (SELECT 1 FROM identity.tenant_rbac_provision_receipts WHERE tenant_id = ?)", tenant).Scan(&initialized).Error; err != nil {
+		return err
+	}
+	if initialized || count >= 3 {
+		return errors.New("tenant already provisioned or initial account limit reached")
+	}
+	if err := tx.Raw("SELECT COUNT(*) FROM identity.account_roles WHERE tenant_id = ?", tenant).Scan(&count).Error; err != nil {
+		return err
+	}
+	if count != 0 {
+		return errors.New("tenant already has role assignments")
+	}
+	return nil
+}
+
+func resolveFoundationPerson(ctx context.Context, client foundationaccessor.Accessor, email, first, last, personGID string) (string, error) {
+	var person foundationaccessor.Person
+	var err error
+	if personGID != "" {
+		person, err = client.GetPersonByGID(ctx, foundationaccessor.GetPersonByGIDRequest{Params: foundationaccessor.PersonByGID{GID: personGID}})
+	} else {
+		person, err = client.ResolvePerson(ctx, foundationaccessor.ResolvePersonRequest{RequestBody: foundationaccessor.ResolvePerson{
+			Email: email, Names: foundationaccessor.PersonNames{FirstName: first, LastName: last},
+		}})
+	}
+	if err != nil {
+		return "", errors.New("Foundation Person resolution failed; retry after verifying the Person record")
+	}
+	if person.Status != "ACTIVE" {
+		return "", errors.New("Foundation Person must be ACTIVE")
+	}
+	for _, contact := range person.Contacts.Emails {
+		if strings.EqualFold(strings.TrimSpace(contact.Value), email) {
+			return person.GID, nil
+		}
+	}
+	return "", errors.New("email must belong to the selected Foundation Person")
 }

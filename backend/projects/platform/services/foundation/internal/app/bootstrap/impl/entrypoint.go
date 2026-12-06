@@ -17,7 +17,7 @@ import (
 func NewBootstrap() bootstrap.Bootstrap {
 	return platformbootstrap.BootstrapRegistration[bootstrap.Dependencies, bootstrap.Runtime]{
 		BuildRuntime: func(_ context.Context, input bootstrap.Dependencies) (bootstrap.Runtime, error) {
-			return New(input.Logger, input.DB, input.Events).Build()
+			return New(input.Logger, input.DB, input.Events, input.Authorization).Build()
 		},
 	}
 }

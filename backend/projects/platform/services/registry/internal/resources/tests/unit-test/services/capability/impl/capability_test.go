@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/scope"
 	registrycapability "grovehub/services/registry/internal/app/constants/authorization"
 	dto "grovehub/services/registry/internal/app/dto/capability"
@@ -14,14 +15,20 @@ import (
 )
 
 type repository struct {
-	values []entity.Capability
-	err    error
+	values          []entity.Capability
+	bootstrapValues []entity.Capability
+	err             error
 }
 
 var _ repo.Repository = (*repository)(nil)
 
 func (r *repository) Register(_ context.Context, values []entity.Capability) (int, error) {
 	r.values = values
+	return len(values), r.err
+}
+
+func (r *repository) RegisterBootstrap(_ context.Context, values []entity.Capability) (int, error) {
+	r.bootstrapValues = values
 	return len(values), r.err
 }
 
@@ -92,5 +99,16 @@ func TestRegistrationRejectsNilWorkloadIdentity(t *testing.T) {
 	ctx := context.Background()
 	if _, err := service.New(&repository{}).Register(ctx, dto.RegisterInput{Capabilities: []dto.Definition{{Code: "service.read", Scope: scope.Project}}}); !errors.Is(err, service.ErrRegistrationDenied) {
 		t.Fatalf("missing workload identity accepted: %v", err)
+	}
+}
+
+func TestBootstrapProvisioningUsesOwnerDefinitionsWithoutGranting(t *testing.T) {
+	store := &repository{}
+	err := service.New(store).ProvisionBootstrap(context.Background(), []platformbootstrap.CapabilityDefinition{
+		{Code: "foundation.persons.resolve", Scope: "PLATFORM"},
+		{Code: "registry.capability.register", Scope: "PLATFORM"},
+	})
+	if err != nil || len(store.bootstrapValues) != 1 || store.bootstrapValues[0].RegisteredByWorkload != "" || len(store.values) != 0 {
+		t.Fatalf("unexpected trusted catalog provisioning: bootstrap=%+v workload=%+v err=%v", store.bootstrapValues, store.values, err)
 	}
 }

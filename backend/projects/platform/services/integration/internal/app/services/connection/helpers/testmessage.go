@@ -1,12 +1,12 @@
 package helpers
 
 import (
-    providerdto "grovehub/services/integration/internal/app/providers/dto"
-    providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-    mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	"encoding/base64"
 	"errors"
 	"fmt"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	"net/mail"
 
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"

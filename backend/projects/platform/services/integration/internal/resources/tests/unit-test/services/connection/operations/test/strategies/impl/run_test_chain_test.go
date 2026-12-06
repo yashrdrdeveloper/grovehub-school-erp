@@ -88,7 +88,7 @@ func TestRunTestChainFailures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &probeStore{
 				connection: entity.Connection{ID: "connection", TenantID: "tenant", Provider: "provider", Status: tc.status, ExternalID: &mailbox},
-				getErr: tc.getErr, saveErr: tc.saveErr,
+				getErr:     tc.getErr, saveErr: tc.saveErr,
 			}
 			tokens := &probeTokens{err: tc.tokenErr}
 			ctx := context.Background()

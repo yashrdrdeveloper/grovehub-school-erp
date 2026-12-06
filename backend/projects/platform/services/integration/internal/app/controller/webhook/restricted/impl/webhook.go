@@ -50,10 +50,10 @@ func (c *Controller) GmailPush(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, err := scope.WithVerifiedExecution(r.Context(), scope.Execution{
-		Target: scope.Target{Level: scope.Platform},
-		Capability: eventconstants.GmailPushCapability,
+		Target:        scope.Target{Level: scope.Platform},
+		Capability:    eventconstants.GmailPushCapability,
 		PrincipalType: scope.System,
-		PrincipalID: eventconstants.GmailPushPrincipal,
+		PrincipalID:   eventconstants.GmailPushPrincipal,
 	})
 	if err != nil {
 		writeError(w, r, http.StatusUnauthorized, integrationerrors.Forbidden)

@@ -3,12 +3,12 @@ package impl
 import (
 	"context"
 	"errors"
-	"time"
 	"gorm.io/gorm"
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/integration/internal/app/entity"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/repository/connection/constants"
+	"time"
 )
 
 func (r *ConnectionRepository) SystemMailSender(ctx context.Context, tenantID string) (entity.Connection, error) {

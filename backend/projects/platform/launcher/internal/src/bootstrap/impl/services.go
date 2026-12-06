@@ -14,11 +14,9 @@ import (
 	serviceconfigurationconstants "grovehub/launcher/internal/src/services/serviceConfiguration/constants"
 	serviceconfigurationimpl "grovehub/launcher/internal/src/services/serviceConfiguration/impl"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
-	"grovehub/libs/platform/session"
 	auditbootstrap "grovehub/services/audit/bootstrap"
 	foundationbootstrap "grovehub/services/foundation/bootstrap"
 	identitybootstrap "grovehub/services/identity/bootstrap"
-	"grovehub/services/identity/client/invitation"
 	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	messaging "grovehub/services/infrastructure/client/messaging"
 	integrationbootstrap "grovehub/services/integration/bootstrap"
@@ -111,7 +109,7 @@ func (w *serviceWiring) buildInfrastructure(ctx context.Context) (platformbootst
 }
 
 func (w *serviceWiring) buildFoundation(ctx context.Context) (platformbootstrap.Runtime, error) {
-	module, err := foundationbootstrap.New().Build(ctx, foundationbootstrap.Dependencies{Logger: w.logger, DB: w.db, Events: w.modules.infrastructure.EventStore()})
+	module, err := foundationbootstrap.New().Build(ctx, foundationbootstrap.Dependencies{Logger: w.logger, DB: w.db, Events: w.modules.infrastructure.EventStore(), Authorization: w.modules.registry.Authorization()})
 	if err != nil {
 		return nil, fmt.Errorf("initialize Foundation: %w", err)
 	}
@@ -122,8 +120,8 @@ func (w *serviceWiring) buildFoundation(ctx context.Context) (platformbootstrap.
 func (w *serviceWiring) buildIntegration(ctx context.Context) (platformbootstrap.Runtime, error) {
 	module, err := integrationbootstrap.New().Build(ctx, integrationbootstrap.Dependencies{
 		Logger: w.logger, DB: w.db, Events: w.modules.infrastructure.MessagingClient(),
-		EventStore: w.modules.infrastructure.EventStore(), TenantState: []session.TenantStateLookup{w.modules.registry.TenantStateLookup()},
-		MailJobs: invitation.AsMailJobReader(identitybootstrap.InvitationDeliveryReader(w.db)),
+		EventStore: w.modules.infrastructure.EventStore(),
+		Registry:   integrationbootstrap.NewRegistryAccessor(w.modules.registry.Authorization(), w.modules.registry.TenantStateLookup()),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("initialize Integration: %w", err)
@@ -135,7 +133,7 @@ func (w *serviceWiring) buildIntegration(ctx context.Context) (platformbootstrap
 func (w *serviceWiring) buildIdentity(ctx context.Context) (platformbootstrap.Runtime, error) {
 	module, err := identitybootstrap.New().Build(ctx, identitybootstrap.Dependencies{
 		Logger: w.logger, DB: w.db, Foundation: w.modules.foundation.Client(), Integration: w.modules.integration.Client(),
-		Events: w.modules.infrastructure.EventStore(), TenantState: w.modules.registry.TenantStateLookup(),
+		Events: w.modules.infrastructure.EventStore(), Registry: identitybootstrap.NewRegistryAccessor(w.modules.registry.Authorization(), w.modules.registry.TenantStateLookup()),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("initialize Identity: %w", err)

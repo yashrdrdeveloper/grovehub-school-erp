@@ -16,11 +16,9 @@ import (
 	"grovehub/launcher/internal/src/config"
 	"grovehub/launcher/internal/src/controller/impl"
 	"grovehub/launcher/internal/src/routes"
-	serviceconfigurationconstants "grovehub/launcher/internal/src/services/serviceConfiguration/constants"
 	serviceconfigurationimpl "grovehub/launcher/internal/src/services/serviceConfiguration/impl"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	platformgateway "grovehub/libs/platform/gateway"
-	"grovehub/libs/platform/gateway/workload"
 )
 
 type builder struct {
@@ -83,19 +81,30 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	if err != nil {
 		return nil, err
 	}
+	capabilities, err := platformbootstrap.CollectCapabilities(runtimes)
+	if err != nil {
+		return nil, fmt.Errorf("collect provider capabilities: %w", err)
+	}
+	if err := modules.registry.RegisterCapabilities(ctx, capabilities); err != nil {
+		return nil, fmt.Errorf("register provider capabilities: %w", err)
+	}
 	platformRoutes, err := platformbootstrap.CollectRoutes(runtimes)
 	if err != nil {
 		return nil, fmt.Errorf("collect service routes: %w", err)
 	}
 	configurationService := serviceconfigurationimpl.New(serviceconfigurationimpl.DefaultConfigurations(), modules.registry.Authorization())
-	platformRoutes = append(platformRoutes, configurationService.Routes()...)
-	workloadVerifier := workload.NewRegistry(
-		modules.registry.Authorization(), modules.identity, modules.integration,
-		workload.RouteVerifier{Pattern: serviceconfigurationconstants.RoutePattern, Verifier: configurationService},
-	)
+	configurationRoutes := configurationService.Routes()
+	for index := range configurationRoutes {
+		if configurationRoutes[index].Policy.RequireWorkload {
+			configurationRoutes[index].WorkloadVerifier = func(ctx context.Context, request *http.Request, _ platformbootstrap.RoutePolicy) (context.Context, error) {
+				return configurationService.VerifyWorkload(ctx, request)
+			}
+		}
+	}
+	platformRoutes = append(platformRoutes, configurationRoutes...)
 	gateway, err := platformgateway.New(platformgateway.Config{
 		Routes: platformRoutes, Sessions: modules.identity, Authorize: modules.identity,
-		Workloads: workloadVerifier, Origin: b.config.AllowedOrigin,
+		Origin: b.config.AllowedOrigin,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("build Gateway: %w", err)

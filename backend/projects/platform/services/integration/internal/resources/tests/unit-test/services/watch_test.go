@@ -1,32 +1,32 @@
 package services_test
 
 import (
-    register "grovehub/services/integration/internal/app/providers/operations/register"
-    execute "grovehub/services/integration/internal/app/providers/operations/execute"
-    oauth "grovehub/services/integration/internal/app/providers/mailprovider/operations/oauth"
 	"context"
-    schoolgateway "grovehub/libs/platform/session"
-    "grovehub/libs/platform/scope"
-    eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 	"encoding/json"
-    "errors"
+	"errors"
+	"grovehub/libs/platform/scope"
+	schoolgateway "grovehub/libs/platform/session"
+	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
+	oauth "grovehub/services/integration/internal/app/providers/mailprovider/operations/oauth"
+	execute "grovehub/services/integration/internal/app/providers/operations/execute"
+	register "grovehub/services/integration/internal/app/providers/operations/register"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
 	messagingclient "grovehub/services/infrastructure/client/messaging"
- integrationconfig "grovehub/services/integration/internal/app/config"
+	integrationconfig "grovehub/services/integration/internal/app/config"
 	"grovehub/services/integration/internal/app/entity"
 	mailboxevents "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
-	
+
+	producerimpl "grovehub/services/integration/internal/app/events/producers/connection/impl"
+	changed "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
+	changedimpl "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/strategies/impl"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
+	mapperimpl "grovehub/services/integration/internal/app/mappers/connection/impl"
 	integrationimpl "grovehub/services/integration/internal/app/services/connection/impl"
-    changed "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
-    changedimpl "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/strategies/impl"
-    producerimpl "grovehub/services/integration/internal/app/events/producers/connection/impl"
-    validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
-    mapperimpl "grovehub/services/integration/internal/app/mappers/connection/impl"
+	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
 
 type connectionRepositoryFake struct{}
@@ -67,11 +67,11 @@ func (*connectionRepositoryFake) Activate(context.Context, string, string, strin
 	return nil
 }
 
-func (*connectionRepositoryFake) Credential(context.Context, string) ([]byte, error)     { return nil, nil }
+func (*connectionRepositoryFake) Credential(context.Context, string) ([]byte, error) { return nil, nil }
 
 func (*connectionRepositoryFake) UpdateCredential(context.Context, string, []byte) error { return nil }
 
-func (*connectionRepositoryFake) SaveTest(context.Context, entity.ConnectionTest) error  { return nil }
+func (*connectionRepositoryFake) SaveTest(context.Context, entity.ConnectionTest) error { return nil }
 
 func (*connectionRepositoryFake) ListTests(context.Context, string) ([]entity.ConnectionTest, error) {
 	return nil, nil
@@ -100,19 +100,21 @@ type publishedEvent struct {
 	data  []byte
 }
 
-type messagingFake struct{
-    published []publishedEvent
-    failure error
+type messagingFake struct {
+	published []publishedEvent
+	failure   error
 }
 
 func (m *messagingFake) Publish(_ context.Context, topic string, payload []byte, _ map[string]string) error {
-    if m.failure!=nil {return m.failure}
+	if m.failure != nil {
+		return m.failure
+	}
 	m.published = append(m.published, publishedEvent{topic: topic, data: payload})
 	return nil
 }
 
 func (m *messagingFake) PublishWithOptions(ctx context.Context, topic string, payload []byte, metadata map[string]string, options messagingclient.PublishOptions) error {
-    return m.Publish(ctx,topic,payload,metadata)
+	return m.Publish(ctx, topic, payload, metadata)
 }
 
 func (*messagingFake) Consume(context.Context, string, messagingclient.MessageHandler) error {
@@ -124,16 +126,16 @@ func (*messagingFake) Health(context.Context) error { return nil }
 const pushProject = "11111111-1111-4111-8111-111111111111"
 
 func verifiedPush() context.Context {
-    ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
-        Target: scope.Target{Level: scope.Platform}, Capability: eventconstants.GmailPushCapability,
-        PrincipalType: scope.System, PrincipalID: eventconstants.GmailPushPrincipal,
-    })
-    Expect(err).NotTo(HaveOccurred())
-    return ctx
+	ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
+		Target: scope.Target{Level: scope.Platform}, Capability: eventconstants.GmailPushCapability,
+		PrincipalType: scope.System, PrincipalID: eventconstants.GmailPushPrincipal,
+	})
+	Expect(err).NotTo(HaveOccurred())
+	return ctx
 }
 
 func activePushTenant(context.Context, string) (schoolgateway.TenantState, error) {
-    return schoolgateway.TenantState{ProjectID: pushProject, Generation: 1, Active: true}, nil
+	return schoolgateway.TenantState{ProjectID: pushProject, Generation: 1, Active: true}, nil
 }
 
 var _ = Describe("Provider push event ownership", func() {
@@ -141,16 +143,16 @@ var _ = Describe("Provider push event ownership", func() {
 		registry, err := register.NewRegistry(gmail.New())
 		Expect(err).NotTo(HaveOccurred())
 		messaging := &messagingFake{}
-        producer:=producerimpl.New(changed.NewChangedPipeline(changedimpl.New(),messaging))
+		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), messaging))
 		service, err := integrationimpl.NewConnectionService(
 			&connectionRepositoryFake{}, &watchRepositoryFake{},
-			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), nil, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", producer,validatorimpl.NewConnectionValidator(),mapperimpl.NewConnectionMapper(),
+			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), nil, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", producer, validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
 		)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(service.ProcessPush(context.Background(), gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"})).To(MatchError(scope.ErrDenied))
-        Expect(service.ProcessPush(verifiedPush(), gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"})).To(MatchError(scope.ErrDenied))
-        Expect(messaging.published).To(BeEmpty())
-        err = integrationimpl.WithTenantState(service, activePushTenant).ProcessPush(verifiedPush(), gmail.PushNotification{
+		Expect(service.ProcessPush(verifiedPush(), gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"})).To(MatchError(scope.ErrDenied))
+		Expect(messaging.published).To(BeEmpty())
+		err = integrationimpl.WithTenantState(service, activePushTenant).ProcessPush(verifiedPush(), gmail.PushNotification{
 			EmailAddress: "one@gmail.com", HistoryID: "10001",
 		})
 		Expect(err).NotTo(HaveOccurred())
@@ -161,71 +163,73 @@ var _ = Describe("Provider push event ownership", func() {
 			var envelope mailboxevents.Changed
 			Expect(json.Unmarshal(published.data, &envelope)).To(Succeed())
 			Expect(envelope.EventType).To(Equal(mailboxevents.ChangedEventType))
-            Expect(envelope.ProjectID).To(Equal(pushProject))
+			Expect(envelope.ProjectID).To(Equal(pushProject))
 			Expect(envelope.Data.HistoryHint).To(Equal("10001"))
 			ids[envelope.Data.ConnectionID] = true
 		}
 		Expect(ids).To(HaveKey("connection-1"))
 		Expect(ids).To(HaveKey("connection-2"))
 	})
-    It("returns NATS delivery errors so the Gmail push endpoint can retry",func(){
-        registry,err:=register.NewRegistry(gmail.New())
-        Expect(err).NotTo(HaveOccurred())
-        sentinel:=errors.New("broker unavailable")
-        transport:=&messagingFake{failure:sentinel}
-        producer:=producerimpl.New(changed.NewChangedPipeline(changedimpl.New(),transport))
-        service,err:=integrationimpl.NewConnectionService(
-            &connectionRepositoryFake{},&watchRepositoryFake{},
-            registry,execute.NewActionRegistry(),oauth.NewRegistry(),
-            gmail.NewClient(integrationconfig.Gmail{}),nil,
-            []byte("01234567890123456789012345678901"),
-            "projects/test/topics/gmail",producer,
-            validatorimpl.NewConnectionValidator(),mapperimpl.NewConnectionMapper(),
-        )
-        Expect(err).NotTo(HaveOccurred())
-        err=integrationimpl.WithTenantState(service, activePushTenant).ProcessPush(verifiedPush(),gmail.PushNotification{
-            EmailAddress:"one@gmail.com",HistoryID:"10001",
-        })
-        Expect(err).To(MatchError(sentinel))
-        Expect(transport.published).To(BeEmpty())
-    })
+	It("returns NATS delivery errors so the Gmail push endpoint can retry", func() {
+		registry, err := register.NewRegistry(gmail.New())
+		Expect(err).NotTo(HaveOccurred())
+		sentinel := errors.New("broker unavailable")
+		transport := &messagingFake{failure: sentinel}
+		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), transport))
+		service, err := integrationimpl.NewConnectionService(
+			&connectionRepositoryFake{}, &watchRepositoryFake{},
+			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
+			gmail.NewClient(integrationconfig.Gmail{}), nil,
+			[]byte("01234567890123456789012345678901"),
+			"projects/test/topics/gmail", producer,
+			validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
+		)
+		Expect(err).NotTo(HaveOccurred())
+		err = integrationimpl.WithTenantState(service, activePushTenant).ProcessPush(verifiedPush(), gmail.PushNotification{
+			EmailAddress: "one@gmail.com", HistoryID: "10001",
+		})
+		Expect(err).To(MatchError(sentinel))
+		Expect(transport.published).To(BeEmpty())
+	})
 
 })
 
-var _ = Describe("School lifecycle for provider push",func(){
- It("skips disabled tenants and retries lookup failures without blocking active tenants",func(){
-  registry,err:=register.NewRegistry(gmail.New())
-  Expect(err).NotTo(HaveOccurred())
-  transport:=&messagingFake{}
-  producer:=producerimpl.New(changed.NewChangedPipeline(changedimpl.New(),transport))
-  service,err:=integrationimpl.NewConnectionService(
-   &connectionRepositoryFake{},&watchRepositoryFake{},
-   registry,execute.NewActionRegistry(),oauth.NewRegistry(),
-   gmail.NewClient(integrationconfig.Gmail{}),nil,
-   []byte("01234567890123456789012345678901"),
-   "projects/test/topics/gmail",producer,
-   validatorimpl.NewConnectionValidator(),mapperimpl.NewConnectionMapper(),
-  )
-  Expect(err).NotTo(HaveOccurred())
-  unavailable:=false
-  sentinel:=errors.New("registry unavailable")
-  guarded:=integrationimpl.WithTenantState(service,func(_ context.Context,id string)(schoolgateway.TenantState,error){
-   if id=="tenant-1"{
-    if unavailable{return schoolgateway.TenantState{},sentinel}
-    return schoolgateway.TenantState{ProjectID: pushProject, Generation:2,Active:false},nil
-   }
-   return schoolgateway.TenantState{ProjectID: pushProject, Generation:1,Active:true},nil
-  })
-  push:=gmail.PushNotification{EmailAddress:"one@gmail.com",HistoryID:"10001"}
-  Expect(guarded.ProcessPush(verifiedPush(),push)).To(Succeed())
-  Expect(transport.published).To(HaveLen(1))
-  var envelope mailboxevents.Changed
-  Expect(json.Unmarshal(transport.published[0].data,&envelope)).To(Succeed())
-  Expect(envelope.Data.ConnectionID).To(Equal("connection-2"))
-  unavailable=true
-  Expect(guarded.ProcessPush(verifiedPush(),push)).To(MatchError(ContainSubstring("registry unavailable")))
-  Expect(transport.published).To(HaveLen(2))
-  Expect(json.Unmarshal(transport.published[1].data,&envelope)).To(Succeed())
-  Expect(envelope.Data.ConnectionID).To(Equal("connection-2"))
- })
+var _ = Describe("School lifecycle for provider push", func() {
+	It("skips disabled tenants and retries lookup failures without blocking active tenants", func() {
+		registry, err := register.NewRegistry(gmail.New())
+		Expect(err).NotTo(HaveOccurred())
+		transport := &messagingFake{}
+		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), transport))
+		service, err := integrationimpl.NewConnectionService(
+			&connectionRepositoryFake{}, &watchRepositoryFake{},
+			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
+			gmail.NewClient(integrationconfig.Gmail{}), nil,
+			[]byte("01234567890123456789012345678901"),
+			"projects/test/topics/gmail", producer,
+			validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
+		)
+		Expect(err).NotTo(HaveOccurred())
+		unavailable := false
+		sentinel := errors.New("registry unavailable")
+		guarded := integrationimpl.WithTenantState(service, func(_ context.Context, id string) (schoolgateway.TenantState, error) {
+			if id == "tenant-1" {
+				if unavailable {
+					return schoolgateway.TenantState{}, sentinel
+				}
+				return schoolgateway.TenantState{ProjectID: pushProject, Generation: 2, Active: false}, nil
+			}
+			return schoolgateway.TenantState{ProjectID: pushProject, Generation: 1, Active: true}, nil
+		})
+		push := gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"}
+		Expect(guarded.ProcessPush(verifiedPush(), push)).To(Succeed())
+		Expect(transport.published).To(HaveLen(1))
+		var envelope mailboxevents.Changed
+		Expect(json.Unmarshal(transport.published[0].data, &envelope)).To(Succeed())
+		Expect(envelope.Data.ConnectionID).To(Equal("connection-2"))
+		unavailable = true
+		Expect(guarded.ProcessPush(verifiedPush(), push)).To(MatchError(ContainSubstring("registry unavailable")))
+		Expect(transport.published).To(HaveLen(2))
+		Expect(json.Unmarshal(transport.published[1].data, &envelope)).To(Succeed())
+		Expect(envelope.Data.ConnectionID).To(Equal("connection-2"))
+	})
 })

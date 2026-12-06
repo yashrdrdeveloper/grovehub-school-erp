@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	ReconciliationPath = constants.ReconciliationPath
-	ReconciliationScope = constants.ReconciliationScope
+	ReconciliationPath    = constants.ReconciliationPath
+	ReconciliationScope   = constants.ReconciliationScope
 	ReconciliationSubject = constants.ReconciliationSubject
 )
 
@@ -18,8 +18,8 @@ var ErrInvalidScope = constants.ErrInvalidScope
 
 type (
 	SearchRequest = dto.SearchRequest
-	Row = dto.Row
-	Report = dto.Report
+	Row           = dto.Row
+	Report        = dto.Report
 )
 
 // Client is the typed read-only diagnostic boundary. Local callers must be
