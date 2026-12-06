@@ -14,11 +14,13 @@ import (
 
 func TestGeneratedRestrictedRoutes(t *testing.T) {
 	mux := http.NewServeMux()
-	routes.RegisterHTTP(mux, routes.Controllers{
+	for _, route := range routes.PlatformRoutes(routes.Controllers{
 		Activity:        activitycontroller.New(nil),
 		ProjectActivity: projectcontroller.New(nil, nil),
 		Receipt:         receiptcontroller.New(nil, nil),
-	})
+	}) {
+		mux.Handle(route.Method+" "+route.Pattern, route.Handler)
+	}
 
 	for _, pattern := range []string{
 		"POST /audit/restricted/projects/{projectId}/activities",

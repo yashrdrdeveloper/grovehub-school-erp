@@ -30,10 +30,10 @@ type PersonController interface {
 `
 
 const serviceRoutes = `package routes
-import "net/http"
+import platformbootstrap "grovehub/libs/platform/bootstrap"
 
 // @Routes /foundation
-func RegisterHTTP(mux *http.ServeMux) {}
+func PlatformRoutes() platformbootstrap.Routes { return nil }
 `
 
 func writeTestFile(t GinkgoTInterface, filename, value string) {
@@ -90,9 +90,9 @@ type MaintenanceController interface {
 			"PATCH /foundation/protected/persons/{gid}/deactivate",
 			"GET /foundation/public/health",
 			"POST /foundation/restricted/maintenance/repair",
-			"func registerProtectedPersonRoutes(",
-			"func registerPublicHealthRoutes(",
-			"func registerRestrictedMaintenanceRoutes(",
+			"func describeProtectedPersonRoutes(",
+			"func describePublicHealthRoutes(",
+			"func describeRestrictedMaintenanceRoutes(",
 			"protected.PersonController",
 			"public.HealthController",
 			"restricted.MaintenanceController",
@@ -123,7 +123,7 @@ var _ = Describe("GenerateAll", func() {
 })
 
 var _ = Describe("GenerateAll", func() {
-	It("Legacy Uncategorized Routes Stay Compatible", func() {
+	It("Rejects legacy unclassified service route declarations", func() {
 		t := GinkgoT()
 		backend := t.TempDir()
 		writeTestFile(t, filepath.Join(backend, "go.mod"), "module grovehub\n")
@@ -140,10 +140,7 @@ type AuthController interface {
 	Register(http.ResponseWriter, *http.Request)
 }
 `)
-		output := filepath.Join(owner, ".generated", "routes", "zz_routes.gen.go")
-		content := generatedRoutes(t, backend, output)
-		Expect(!strings.Contains(content, "POST /auth/register") || !strings.Contains(content, "registerAuthRoutes(")).To(BeFalse(), "legacy Identity routes must remain unchanged")
-		Expect(content).NotTo(ContainSubstring("POST /identity/"))
+		Expect(routes.GenerateAll(backend)).To(MatchError(ContainSubstring("must live in public/, protected/ or restricted/")))
 
 	})
 })
@@ -154,8 +151,7 @@ var _ = Describe("GenerateAll", func() {
 		backend, _ := testBackend(t)
 		filename := filepath.Join(backend, "services", "foundation", "routes", "http.go")
 		writeTestFile(t, filename, `package routes
-import "net/http"
-func RegisterHTTP(mux *http.ServeMux) {}
+func PlatformRoutes() {}
 `)
 		{
 			err := routes.GenerateAll(backend)
@@ -212,10 +208,10 @@ var _ = Describe("GenerateAll", func() {
 		t := GinkgoT()
 		backend, _ := testBackend(t)
 		filename := filepath.Join(backend, "services", "foundation", "routes", "http.go")
-		writeTestFile(t, filename, strings.Replace(serviceRoutes, "func RegisterHTTP", "func Configure", 1))
+		writeTestFile(t, filename, strings.Replace(serviceRoutes, "func PlatformRoutes", "func Configure", 1))
 		{
 			err := routes.GenerateAll(backend)
-			Expect(err).To(MatchError(ContainSubstring("RegisterHTTP function")))
+			Expect(err).To(MatchError(ContainSubstring("PlatformRoutes function")))
 		}
 
 	})
@@ -246,7 +242,7 @@ var _ = Describe("GenerateAll", func() {
 		content := generatedRoutes(t, backend, output)
 		for _, required := range []string{
 			"personprotected \"grovehub/services/foundation/controller/person/protected\"",
-			"func registerProtectedPersonRoutes(",
+			"func describeProtectedPersonRoutes(",
 			"c personprotected.PersonController",
 			"GET /foundation/protected/persons/{gid}",
 		} {
@@ -265,8 +261,8 @@ var _ = Describe("GenerateAll", func() {
 			"// @POST /search",
 			"// @POST /search\n\t// @RouteLimit 30", 1))
 		content := generatedRoutes(t, backend, output)
-		Expect(!strings.Contains(content, "`POST /foundation/protected/persons/search`") &&
-			!strings.Contains(content, "\"POST /foundation/protected/persons/search\": 30")).To(BeFalse(), "annotated method policy missing from generated routes")
+		Expect(content).To(ContainSubstring("Pattern: \"/foundation/protected/persons/search\""))
+		Expect(content).To(ContainSubstring("RateLimit: 30"), "annotated method limit missing from generated route metadata")
 
 	})
 })

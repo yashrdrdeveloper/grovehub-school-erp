@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"golang.org/x/mod/modfile"
@@ -50,6 +51,9 @@ func RunWithArchive(args []string, openArchive func(string) (io.WriteCloser, err
 	if err := module.Check(m.Path, m.Version); err != nil {
 		return err
 	}
+	if err := validateArchivePaths(source); err != nil {
+		return err
+	}
 	stamp, err := time.Parse(time.RFC3339, args[3])
 	if err != nil {
 		return err
@@ -59,7 +63,7 @@ func RunWithArchive(args []string, openArchive func(string) (io.WriteCloser, err
 		return err
 	}
 	base := filepath.Join(dir, escapedVersion)
-	archive, err := openArchive(base+".zip")
+	archive, err := openArchive(base + ".zip")
 	if err != nil {
 		return err
 	}
@@ -74,7 +78,7 @@ func RunWithArchive(args []string, openArchive func(string) (io.WriteCloser, err
 	}
 	info, err := json.Marshal(struct {
 		Version string
-		Time time.Time
+		Time    time.Time
 	}{version, stamp.UTC()})
 	if err != nil {
 		return err
@@ -88,3 +92,38 @@ func RunWithArchive(args []string, openArchive func(string) (io.WriteCloser, err
 	return os.WriteFile(filepath.Join(dir, "list"), []byte(version+"\n"), 0644)
 }
 
+// Go module archives may be consumed on case-insensitive filesystems. Reject
+// paths that would alias there instead of silently producing a lossy archive.
+func validateArchivePaths(source string) error {
+	paths := make([]string, 0)
+	err := filepath.WalkDir(source, func(path string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() || path == filepath.Join(source, "go.mod") {
+			return nil
+		}
+		relative, err := filepath.Rel(source, path)
+		if err != nil {
+			return err
+		}
+		paths = append(paths, filepath.ToSlash(relative))
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return validateConflictingPaths(paths)
+}
+
+func validateConflictingPaths(paths []string) error {
+	seen := make(map[string]string, len(paths))
+	for _, archivePath := range paths {
+		key := strings.ToLower(archivePath)
+		if previous, exists := seen[key]; exists {
+			return fmt.Errorf("module archive contains conflicting paths %q and %q", previous, archivePath)
+		}
+		seen[key] = archivePath
+	}
+	return nil
+}

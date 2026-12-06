@@ -15,7 +15,7 @@ var _ = Describe("ServicePrefix", func() {
 		_, configured, err := helpers.ServicePrefix(filepath.Join(root, "missing.go"))
 		Expect(err).NotTo(HaveOccurred())
 		Expect(configured).To(BeFalse())
-		path := fixture.Write(root, "http.go", "package routes\n// @Routes /school/{id}\nfunc RegisterHTTP(){}\n")
+		path := fixture.Write(root, "http.go", "package routes\n// @Routes /school/{id}\nfunc PlatformRoutes(){}\n")
 		_, _, err = helpers.ServicePrefix(path)
 		Expect(err).To(MatchError(ContainSubstring("cannot contain path variables")))
 	})

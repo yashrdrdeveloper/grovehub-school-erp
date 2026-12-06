@@ -18,6 +18,7 @@ import (
 	"grovehub/libs/platform/scope"
 	session "grovehub/libs/platform/session"
 	"grovehub/services/audit"
+	auditbootstrap "grovehub/services/audit/bootstrap"
 	"grovehub/services/audit/internal/app/accessor/identity"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity/impl"
@@ -73,7 +74,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := db.Raw("SELECT current_database()").Scan(&database).Error; err != nil || database != "groovehub_rbac_test" {
 		t.Fatal("disposable database required")
 	}
-	if err := audit.Bootstrap().Migration().Run(ctx, db); err != nil {
+	if err := auditbootstrap.Operator().Migration().Run(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	tenant, account, actor := uuid.NewString(), uuid.NewString(), uuid.NewString()

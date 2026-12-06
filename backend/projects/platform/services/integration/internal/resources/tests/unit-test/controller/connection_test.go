@@ -14,6 +14,7 @@ import (
 	integrationconfig "grovehub/services/integration/internal/app/config"
 	protectedconnections "grovehub/services/integration/internal/app/controller/connection/protected/impl"
 	publicconnections "grovehub/services/integration/internal/app/controller/connection/public/impl"
+	mailcontroller "grovehub/services/integration/internal/app/controller/mail/restricted/impl"
 	providerscontroller "grovehub/services/integration/internal/app/controller/provider/public/impl"
 	restrictedwebhooks "grovehub/services/integration/internal/app/controller/webhook/restricted/impl"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
@@ -147,35 +148,38 @@ var _ = Describe("Integration access-tier controllers", func() {
 		Expect(recorder.Code).To(Equal(http.StatusUnauthorized))
 	})
 
-	It("registers only restricted Platform endpoints", func() {
-		mux := http.NewServeMux()
-		routes.RegisterHTTP(
-			mux,
+	It("declares Platform endpoints with their access and exposure metadata", func() {
+		platformRoutes := routes.PlatformRoutes(
 			publicconnections.New(service),
 			protectedconnections.New(service),
 			providerscontroller.NewProviderController(service),
 			restrictedwebhooks.New(service, integrationconfig.GmailPush{}),
+			mailcontroller.New(nil),
 		)
-		for _, testCase := range []struct {
-			method string
-			path   string
-			status int
-		}{
-			{http.MethodGet, "/integrations/restricted/providers", http.StatusOK},
-			{http.MethodGet, "/integrations/restricted/connections/oauth/gmail/callback", http.StatusOK},
-			{http.MethodGet, "/integrations/restricted/connections/oauth/outlook/callback", http.StatusOK},
-			{http.MethodPost, "/integrations/restricted/connections/example/oauth/start", http.StatusForbidden},
-			{http.MethodPost, "/integrations/restricted/connections/example/actions/mail.send", http.StatusForbidden},
-			{http.MethodPost, "/integrations/restricted/connections/example/test", http.StatusForbidden},
-			{http.MethodPost, "/integrations/restricted/connections/example/watch", http.StatusForbidden},
-			{http.MethodGet, "/integrations/connections/oauth/gmail/callback", http.StatusNotFound},
-			{http.MethodGet, "/integrations/public/providers", http.StatusNotFound},
-			{http.MethodPost, "/integrations/protected/connections/example/test", http.StatusNotFound},
-		} {
-			recorder := httptest.NewRecorder()
-			mux.ServeHTTP(recorder, httptest.NewRequest(testCase.method, testCase.path, nil))
-			Expect(recorder.Code).To(Equal(testCase.status), testCase.path)
+		want := map[string]string{
+			"GET /integrations/public/providers":                             "PUBLIC/EXTERNAL",
+			"GET /integrations/public/providers/{provider}":                  "PUBLIC/EXTERNAL",
+			"GET /integrations/public/connections/oauth/{provider}/callback": "PUBLIC/EXTERNAL",
+			"POST /integrations/protected/connections":                       "PROTECTED/EXTERNAL",
+			"POST /integrations/restricted/webhooks/gmail":                   "RESTRICTED/INTERNAL",
+			"POST /integrations/restricted/mail/reconciliation/search":       "RESTRICTED/INTERNAL",
 		}
+		for _, route := range platformRoutes {
+			key := route.Method + " " + route.Pattern
+			if route.Handler == nil {
+				Fail("route has no handler: " + key)
+			}
+			if expected, ok := want[key]; ok {
+				actual := string(route.Access) + "/" + string(route.Exposure)
+				Expect(actual).To(Equal(expected), key)
+				delete(want, key)
+			}
+			if strings.HasPrefix(route.Pattern, "/integrations/restricted/connections") ||
+				strings.HasPrefix(route.Pattern, "/integrations/restricted/providers") {
+				Fail("stale centralized route shape remains: " + key)
+			}
+		}
+		Expect(want).To(BeEmpty(), "missing owner route descriptors")
 	})
 
 	It("uses the verified caller context and never trusts a forged tenant header", func() {

@@ -18,7 +18,7 @@ var _ = Describe("DiscoverWithTier", func() {
 		out := filepath.Join(root, "out.txt")
 		Expect(helpers.WriteRoutes("example.org/demo", "school", groups, out)).To(Succeed())
 		content := fixture.Read(out)
-		Expect(content).To(ContainSubstring("func registerProtectedRecordRoutes"))
+		Expect(content).To(ContainSubstring("func describeProtectedRecordRoutes"))
 		Expect(content).To(ContainSubstring(`recordsprotected "example.org/demo/services/school/controller/records/protected"`))
 	})
 })

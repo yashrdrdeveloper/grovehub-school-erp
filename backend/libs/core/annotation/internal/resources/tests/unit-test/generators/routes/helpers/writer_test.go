@@ -18,7 +18,7 @@ var _ = Describe("DiscoverWithTier", func() {
 		out := filepath.Join(root, "out.txt")
 		Expect(helpers.WriteRoutes("example.org/demo", "school", groups, out)).To(Succeed())
 		content := fixture.Read(out)
-		Expect(content).To(ContainSubstring("func RouteLimits() map[string]int"))
+		Expect(content).To(ContainSubstring("RateLimit: 0"))
 		Expect(content).NotTo(MatchRegexp(`"GET /school/protected/records/\{gid\}"\s*:`))
 	})
 })

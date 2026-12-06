@@ -13,6 +13,16 @@ import (
 )
 
 func DiscoverWithTier(dir, servicePath string, configured, restrictedOnly bool) ([]routeGroup, error) {
+	return discoverWithTier(dir, servicePath, configured, restrictedOnly, false)
+}
+
+// DiscoverLauncher accepts the Launcher-owned health controller, whose
+// routes deliberately have no service access tier.
+func DiscoverLauncher(dir string) ([]routeGroup, error) {
+	return discoverWithTier(dir, "", false, false, true)
+}
+
+func discoverWithTier(dir, servicePath string, configured, restrictedOnly, launcher bool) ([]routeGroup, error) {
 	// Support both legacy controller/<tier> and resource-owned
 	// controller/<resource>/<tier> packages.
 	type category struct{ dir, tier, resource string }
@@ -89,10 +99,10 @@ func DiscoverWithTier(dir, servicePath string, configured, restrictedOnly bool) 
 					if err != nil {
 						return nil, fmt.Errorf("%s.%s: %w", filename, typ.Name.Name, err)
 					}
-					if configured && directory.tier == "" {
-						return nil, fmt.Errorf("%s: controller @Routes must live in public/, protected/ or restricted/ when service @Routes is configured", filename)
+					if directory.tier == "" && !launcher {
+						return nil, fmt.Errorf("%s: controller @Routes must live in public/, protected/ or restricted/", filename)
 					}
-					if !configured && directory.tier != "" {
+					if !configured && !launcher {
 						return nil, fmt.Errorf("%s: categorized controller requires a service @Routes prefix on routes.PlatformRoutes", filename)
 					}
 					iface, ok := typ.Type.(*ast.InterfaceType)

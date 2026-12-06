@@ -19,7 +19,7 @@ var _ = Describe("GenerateAll", func() {
 		Expect(os.WriteFile(filepath.Join(backend, ".restricted-routes"), nil, 0600)).To(Succeed())
 		restricted := generatedRoutes(t, backend, output)
 		Expect(restricted).To(ContainSubstring("GET /foundation/restricted/persons/{gid}"))
-		Expect(restricted).To(ContainSubstring("func registerProtectedPersonRoutes("))
+		Expect(restricted).To(ContainSubstring("func describeProtectedPersonRoutes("))
 		Expect(restricted).NotTo(ContainSubstring("GET /foundation/protected/persons/{gid}"))
 		owner := filepath.Join(backend, "services", "foundation")
 		writeTestFile(t, filepath.Join(owner, "controller", "public", "duplicate.go"), "package public"+personController[len("package protected"):])

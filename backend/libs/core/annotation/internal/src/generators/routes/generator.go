@@ -83,7 +83,7 @@ func generateLauncher(backend, modulePath string) error {
 	} else if err != nil {
 		return err
 	}
-	groups, err := helpers.DiscoverWithTier(controller, "", false, false)
+	groups, err := helpers.DiscoverLauncher(controller)
 	if err != nil {
 		return err
 	}

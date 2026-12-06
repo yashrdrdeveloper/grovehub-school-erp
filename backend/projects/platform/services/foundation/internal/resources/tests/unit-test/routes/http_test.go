@@ -15,7 +15,7 @@ import (
 
 // @Testing suite=FoundationRoutes
 func Specs() {
-	Describe("RegisterHTTP", func() {
+	Describe("PlatformRoutes", func() {
 		It("registers the annotated Person controller under /foundation/restricted", func() {
 			controller := mocks.NewMockPersonController(gomock.NewController(GinkgoT()))
 			controller.EXPECT().GetByGID(gomock.Any(), gomock.Any()).DoAndReturn(func(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +23,9 @@ func Specs() {
 				w.WriteHeader(http.StatusNoContent)
 			})
 			mux := http.NewServeMux()
-			routes.RegisterHTTP(mux, controller)
+			for _, route := range routes.PlatformRoutes(controller) {
+				mux.Handle(route.Method+" "+route.Pattern, route.Handler)
+			}
 			request := httptest.NewRequest(http.MethodGet, "/foundation/restricted/persons/"+ids.GID, nil)
 			rec := httptest.NewRecorder()
 			mux.ServeHTTP(rec, request)
@@ -32,7 +34,9 @@ func Specs() {
 		It("returns 404 for unregistered routes without invoking a controller", func() {
 			controller := mocks.NewMockPersonController(gomock.NewController(GinkgoT()))
 			mux := http.NewServeMux()
-			routes.RegisterHTTP(mux, controller)
+			for _, route := range routes.PlatformRoutes(controller) {
+				mux.Handle(route.Method+" "+route.Pattern, route.Handler)
+			}
 			request := httptest.NewRequest(http.MethodGet, "/foundation/protected/persons/"+ids.GID, nil)
 			rec := httptest.NewRecorder()
 			mux.ServeHTTP(rec, request)

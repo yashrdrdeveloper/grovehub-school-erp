@@ -15,7 +15,7 @@ var _ = Describe("Controller contract boundaries", func() {
 	It("rejects invalid controller declarations, signatures and route metadata", func() {
 		for _, test := range []struct{ source, reason string }{
 			{"// @Routes records\ntype ItemController interface{}", "invalid route path"},
-			{"// @Routes /records\n// @Routes /other\ntype ItemController interface{}", "duplicate @Routes"},
+			{"// @Routes /records\n// @Routes /other\ntype ItemController interface{}", "duplicate route declaration"},
 			{"// @Routes /records\ntype Item struct{}", "requires a Controller interface"},
 			{"// @Routes /records\ntype ItemController interface{ Other }", "cannot embed interfaces"},
 			{"// @Routes /records\ntype ItemController interface{ Read() }", "must accept http.ResponseWriter"},
@@ -53,7 +53,7 @@ var _ = Describe("Controller contract boundaries", func() {
 		_, err = helpers.DiscoverWithTier(root, "/demo", true, false)
 		Expect(err).To(MatchError(ContainSubstring("must live in public/")))
 		_, err = helpers.DiscoverWithTier(root, "", false, true)
-		Expect(err).To(MatchError(ContainSubstring("restricted project requires")))
+		Expect(err).To(MatchError(ContainSubstring("must live in public/, protected/ or restricted/")))
 	})
 	It("validates service prefix declarations independently of controller discovery", func() {
 		root := GinkgoT().TempDir()
@@ -63,10 +63,10 @@ var _ = Describe("Controller contract boundaries", func() {
 		Expect(found).To(BeFalse())
 		Expect(prefix).To(BeEmpty())
 		for _, test := range []struct{ source, reason string }{
-			{"// @Routes /demo\nfunc Other(){}", "must annotate the RegisterHTTP"},
-			{"// @Routes /{service}\nfunc RegisterHTTP(){}", "cannot contain path variables"},
-			{"// @Routes /demo\nfunc RegisterHTTP(){}\n// @Routes /other\nfunc RegisterHTTP(){}", "duplicate service @Routes"},
-			{"// @Routes demo\nfunc RegisterHTTP(){}", "invalid route path"},
+			{"// @Routes /demo\nfunc Other(){}", "must annotate the PlatformRoutes"},
+			{"// @Routes /{service}\nfunc PlatformRoutes(){}", "cannot contain path variables"},
+			{"// @Routes /demo\nfunc PlatformRoutes(){}\n// @Routes /other\nfunc PlatformRoutes(){}", "duplicate service @Routes"},
+			{"// @Routes demo\nfunc PlatformRoutes(){}", "invalid route path"},
 			{"func broken(", "expected"},
 		} {
 			fixture.Write(root, "http.go", "package routes\n"+test.source)

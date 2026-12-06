@@ -15,6 +15,7 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit"
+	auditbootstrap "grovehub/services/audit/bootstrap"
 	"grovehub/services/infrastructure"
 	"grovehub/services/infrastructure/client/messaging"
 )
@@ -55,7 +56,7 @@ func TestSeparateAuditDatabase(t *testing.T) {
 	if target == business {
 		t.Fatal("Audit did not open independent pool")
 	}
-	if err := audit.Bootstrap().Migration().Run(ctx, target); err != nil {
+	if err := auditbootstrap.Operator().Migration().Run(ctx, target); err != nil {
 		t.Fatal(err)
 	}
 	var hasOutbox bool

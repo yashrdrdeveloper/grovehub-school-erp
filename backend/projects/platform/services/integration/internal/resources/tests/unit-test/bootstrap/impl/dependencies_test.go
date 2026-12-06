@@ -10,6 +10,7 @@ import (
 	"grovehub/libs/platform/session"
 	"grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/integration"
+	mailclient "grovehub/services/integration/client/mail"
 )
 
 type configuredMessaging struct {
@@ -20,11 +21,18 @@ type configuredStore struct{ messaging.EventStore }
 
 func (configuredStore) Enqueue(context.Context, messaging.Event) error { return nil }
 
+type configuredMailJobs struct{}
+
+func (configuredMailJobs) ListDeliveryPage(context.Context, string, string, int) ([]mailclient.Delivery, error) {
+	return nil, nil
+}
+
 func TestIntegrationBootstrapRejectsMissingDependencies(t *testing.T) {
 	valid := integration.Dependencies{
 		DB:         &gorm.DB{},
 		Events:     configuredMessaging{},
 		EventStore: configuredStore{},
+		MailJobs:   configuredMailJobs{},
 	}
 	lookup := func(context.Context, string) (session.TenantState, error) {
 		return session.TenantState{}, nil
@@ -43,7 +51,7 @@ func TestIntegrationBootstrapRejectsMissingDependencies(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			input := valid
 			tc.update(&input)
-			runtime, err := integration.Bootstrap().Build(input)
+			runtime, err := integration.Bootstrap().Build(context.Background(), input)
 			if runtime != nil || err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("expected %q, got %v", tc.want, err)
 			}

@@ -32,7 +32,7 @@ import (
 	readhelpers "grovehub/services/identity/internal/app/services/role/operations/read/helpers"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 	"grovehub/services/identity/internal/resources/migrations"
-	infrastructure "grovehub/services/infrastructure"
+	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 )
 
 func TestRBACPostgres(t *testing.T) {
@@ -66,7 +66,9 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(existing).To(BeZero(), "integration database must be fresh")
 		ctx := context.Background()
 		Expect(migrations.Migrate(ctx, sqlDB)).To(Succeed())
-		Expect(infrastructure.Bootstrap().Migration().Run(ctx, db)).To(Succeed())
+		// Operator migration is the database setup contract; the runtime
+		// bootstrap intentionally exposes only Build(ctx, dependencies).
+		Expect(infrastructurebootstrap.Operator().Migration().Run(ctx, db)).To(Succeed())
 		verifyTenantSessionReconciliation(ctx, db)
 
 		roles := roleimpl.New(db)

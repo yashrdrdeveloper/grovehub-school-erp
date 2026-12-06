@@ -33,8 +33,16 @@ var _ = Describe("Module archive edge cases", func() {
 	})
 	It("removes a partial archive when the module contains conflicting paths", func() {
 		source, proxy, args := fixture()
-		Expect(os.WriteFile(filepath.Join(source, "A.go"), []byte("package core\n"), 0644)).To(Succeed())
-		Expect(os.WriteFile(filepath.Join(source, "a.go"), []byte("package core\n"), 0644)).To(Succeed())
+		upper := filepath.Join(source, "A.go")
+		lower := filepath.Join(source, "a.go")
+		Expect(os.WriteFile(upper, []byte("package core\n"), 0644)).To(Succeed())
+		if lowerInfo, err := os.Stat(lower); err == nil {
+			upperInfo, upperErr := os.Stat(upper)
+			if upperErr == nil && os.SameFile(upperInfo, lowerInfo) {
+				Skip("case-insensitive filesystem aliases A.go and a.go; path validation is covered without filesystem aliases")
+			}
+		}
+		Expect(os.WriteFile(lower, []byte("package core\n"), 0644)).To(Succeed())
 		Expect(pack.Run(args)).NotTo(Succeed())
 		Expect(filepath.Join(versionDirectory(proxy), version+".zip")).NotTo(BeAnExistingFile())
 	})

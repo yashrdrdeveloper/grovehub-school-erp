@@ -1,5 +1,39 @@
 # Platform service independence refactor status
 
+## Authoritative follow-up — 2026-12-06
+
+Reviewed checkout: `815506301f2d5c808806c4e6678dfa830b4b7cd0` (`refactor-next`). The worktree was clean before this follow-up. The baseline commit remains in history; no history or branch operations were performed.
+
+This follow-up is **incomplete**. The previous inventory below describes an earlier staging baseline and must not be read as evidence that the current service-independence objective is complete.
+
+### Verified changes in this follow-up
+
+- Corrected the annotation route generator tests and fixtures to use the current `PlatformRoutes` service contract and route descriptors. The generator now reports an error for service controller `@Routes` declarations outside `public/`, `protected/`, or `restricted/` instead of reaching a registration-name panic. Launcher health probes use an explicit launcher discovery path and retain their separate route contract.
+- Updated the Identity RBAC integration fixture to request schema setup through the Infrastructure operator registration rather than the runtime bootstrap API.
+- Updated stale Audit and Registry migration fixtures to use public operator registrations. Updated the Registry runtime fixture to inspect the common `Runtime.Routes()` metadata.
+- Added module archive path collision validation. The conflicting-case filesystem fixture now skips on case-insensitive filesystems, and a pure path-validation unit test covers the collision independently.
+
+### Verification on this checkout
+
+- `make backend-build`: passed before the follow-up changes; rerun is required after the final edits.
+- Core annotation route generator tests: passed after the generator/fixture changes.
+- Module Pack unit suite: passed after collision validation; the filesystem-specific archive test skips where `A.go` and `a.go` alias.
+- Platform `go test -vet=off -overlay=.generated/overlay.json -run '^$' ./services/...`: the remaining compile blocker is `services/identity/internal/resources/tests/integration-test/lifecycle/lifecycle_test.go`, which uses removed Launcher gateway registration APIs (`RegisterHTTP`, `RegisterSessionResolution`, and `NewRegistryWorkloadVerifier`). Route and operator fixture API migrations reduced the compile failures, but this lifecycle suite still needs to be rewritten against the common runtime/gateway contract without weakening its security assertions.
+- `make backend-test`: failed. Besides the Platform lifecycle fixture above and additional Integration test failures, Launcher tests import old package paths such as `launcher/internal/src/services/gateway/impl`. These are stale test package references and remain unresolved.
+- The reviewed commit's recorded Platform command and independent project backend workflows failed. No final remote CI run is available for this uncommitted worktree.
+
+### Remaining blockers confirmed by source inspection
+
+- The service-specific route maps remain under `libs/platform/gateway/policies/` and workload strategies remain service-named under `libs/platform/gateway/workload/strategies/`. They are still consumed by Launcher gateway code. The required owner-service strategy migration and route-policy parity proof have not been completed. No maps were moved into Launcher.
+- Launcher service wiring still builds Integration with Identity's invitation job reader. The Identity Foundation SQL boundary, Audit replay construction exception, foreign capability migration, database roles/schema grants, SQL ownership gate, and complete dependency graph gate remain outstanding.
+- The Platform AST architecture check still has broad composition exceptions and does not enforce shared-library module graphs or SQL/capability ownership. Negative fixtures for the rejected Launcher policy relocation are not yet implemented.
+- `make backend-lint` passed, but its existing checks do not cover the missing SQL/module-graph and route-policy ownership gates described in the authoritative plan. Full Platform tests, School/Internal Tool compatibility suites, independent module graph checks, and final CI checks remain outstanding.
+
+### Database and security decisions
+
+- No database role/schema-grant enforcement was added in this follow-up. Database isolation is therefore **not claimed**. The generic transactional outbox exception and actual transaction boundaries require a separate verified implementation and integration test.
+- Existing generated route metadata is retained. The parallel legacy policy maps are still a source of service coupling and prevent claiming owner-only policy declarations or route-policy parity.
+
 Baseline reviewed: `b0a17034405eb0a1cdf81899ae5188daa20c531e` on `refactor-next`.
 
 This is a staging checkout that has not been deployed to production. The refactor updates existing pre-release sources directly; it does not include a production migration or a forward-migration plan. In particular, the Foundation capability change is applied to the existing Registry migration source so a fresh staging database receives it.

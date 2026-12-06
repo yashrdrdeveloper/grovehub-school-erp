@@ -10,6 +10,7 @@ import (
 	"grovehub/services/integration"
 	"grovehub/services/integration/client/mail"
 	"grovehub/services/integration/client/mailreconciliation"
+	mailcontroller "grovehub/services/integration/internal/app/controller/mail/restricted/impl"
 )
 
 func TestGeneratedReconciliationClient(t *testing.T) {
@@ -38,7 +39,7 @@ func TestGeneratedReconciliationClient(t *testing.T) {
 
 func TestGeneratedReconciliationClientCannotBypassAuthorization(t *testing.T) {
 	mux := http.NewServeMux()
-	integration.RegisterMailReconciliationHTTP(mux, nil)
+	mux.Handle("POST "+mail.ReconciliationPath, http.HandlerFunc(mailcontroller.New(nil).Search))
 	_, err := integration.NewMailReconciliationHTTPClient(mux).Search(context.Background(), mailreconciliation.SearchRequest{RequestBody: mail.SearchRequest{TenantID: "school", Limit: 10}})
 	if err == nil {
 		t.Fatal("anonymous generated client accepted")

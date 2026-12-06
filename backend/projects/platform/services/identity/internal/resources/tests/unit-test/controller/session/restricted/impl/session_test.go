@@ -10,7 +10,6 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	controller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
-	"grovehub/services/identity/internal/app/routes"
 )
 
 type access struct {
@@ -59,7 +58,7 @@ func TestSessionResolution(t *testing.T) {
 				t.Fatal(err)
 			}
 			mux := http.NewServeMux()
-			routes.RegisterSessionResolution(mux, controller.New(a))
+			mux.Handle("POST /identity/restricted/auth/session/resolve", http.HandlerFunc(controller.New(a).Resolve))
 			w := httptest.NewRecorder()
 			mux.ServeHTTP(w, r.WithContext(ctx))
 			if w.Code != tc.want || w.Header().Get("Cache-Control") != "no-store" {

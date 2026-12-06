@@ -5,11 +5,11 @@ import (
 	"testing"
 
 	"grovehub/libs/platform/bootstrap"
-	"grovehub/services/registry"
+	registrybootstrap "grovehub/services/registry/bootstrap"
 )
 
 func TestBootstrap(t *testing.T) {
-	service := registry.Bootstrap()
+	service := registrybootstrap.Operator()
 	migration := service.Migration()
 	if service.Name() != "registry" || migration.Target != bootstrap.BusinessDatabase || migration.Run == nil {
 		t.Fatal("invalid registry bootstrap")

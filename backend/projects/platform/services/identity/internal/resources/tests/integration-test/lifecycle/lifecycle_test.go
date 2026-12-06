@@ -29,7 +29,9 @@ import (
 	core "grovehub/libs/core/gateway"
 	schoolgateway "grovehub/libs/platform/session"
 	"grovehub/services/audit"
+	auditbootstrap "grovehub/services/audit/bootstrap"
 	"grovehub/services/identity"
+	identitybootstrap "grovehub/services/identity/bootstrap"
 	identitypermissions "grovehub/services/identity/client/permissions"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	"grovehub/services/identity/internal/app/config"
@@ -57,9 +59,12 @@ import (
 	routepolicyimpl "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 	cookieimpl "grovehub/services/identity/internal/app/transport/cookies/impl"
 	"grovehub/services/infrastructure"
+	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	"grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/integration"
+	integrationbootstrap "grovehub/services/integration/bootstrap"
 	"grovehub/services/registry"
+	registrybootstrap "grovehub/services/registry/bootstrap"
 )
 
 type idleBroker struct{ messaging.MessagingClient }
@@ -166,11 +171,11 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	if existing != 0 {
 		t.Fatal("Platform lifecycle database must be fresh")
 	}
-	must(t, identity.Bootstrap().Migration().Run(ctx, db))
-	must(t, infrastructure.Bootstrap().Migration().Run(ctx, db))
-	must(t, integration.Bootstrap().Migration().Run(ctx, db))
-	must(t, audit.Bootstrap().Migration().Run(ctx, db))
-	must(t, registry.Bootstrap().Migration().Run(ctx, db))
+	must(t, identitybootstrap.Operator().Migration().Run(ctx, db))
+	must(t, infrastructurebootstrap.Operator().Migration().Run(ctx, db))
+	must(t, integrationbootstrap.Operator().Migration().Run(ctx, db))
+	must(t, auditbootstrap.Operator().Migration().Run(ctx, db))
+	must(t, registrybootstrap.Operator().Migration().Run(ctx, db))
 
 	school, other, readerID := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	projectID := uuid.NewString()

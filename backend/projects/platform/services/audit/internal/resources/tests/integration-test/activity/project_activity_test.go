@@ -12,7 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/scope"
-	"grovehub/services/audit"
+	auditbootstrap "grovehub/services/audit/bootstrap"
 	capability "grovehub/services/audit/internal/app/constants/authorization"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"
@@ -40,7 +40,7 @@ func TestProjectActivityImmutableDelivery(t *testing.T) {
 	if err = db.Raw("SELECT current_database()").Scan(&name).Error; err != nil || name != "groovehub_rbac_test" {
 		t.Fatal("disposable database required")
 	}
-	if err = audit.Bootstrap().Migration().Run(ctx, db); err != nil {
+	if err = auditbootstrap.Operator().Migration().Run(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	project, other, workload := uuid.NewString(), uuid.NewString(), uuid.NewString()

@@ -28,7 +28,9 @@ func Specs() {
 				Expect(corehttp.WriteSuccess(w, http.StatusOK, fixtures.Response())).To(Succeed())
 			})
 			mux := http.NewServeMux()
-			routes.RegisterHTTP(mux, controller)
+			for _, route := range routes.PlatformRoutes(controller) {
+				mux.Handle(route.Method+" "+route.Pattern, route.Handler)
+			}
 			client := clientimpl.NewPersonClient(mux)
 			result, err := client.GetPersonByGID(context.Background(), foundationclient.GetPersonByGIDRequest{
 				Params: foundationclient.PersonByGID{GID: ids.GID},
@@ -42,7 +44,9 @@ func Specs() {
 				Expect(corehttp.WriteSuccess(w, http.StatusCreated, fixtures.Response())).To(Succeed())
 			})
 			mux := http.NewServeMux()
-			routes.RegisterHTTP(mux, controller)
+			for _, route := range routes.PlatformRoutes(controller) {
+				mux.Handle(route.Method+" "+route.Pattern, route.Handler)
+			}
 			client := clientimpl.NewPersonClient(mux)
 			result, created, err := client.CreatePerson(context.Background(), fixtures.CreateRequest())
 			Expect(err).NotTo(HaveOccurred())

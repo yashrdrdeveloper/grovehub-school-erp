@@ -34,7 +34,7 @@ var _ = Describe("Route metadata and category boundaries", func() {
 	})
 	It("ignores unrelated service documentation and reports inaccessible prefix sources", func() {
 		root := GinkgoT().TempDir()
-		path := fixture.Write(root, "http.go", "package routes\n// Other is a maintained function.\nfunc Other(){}\n// @Routes /demo\nfunc RegisterHTTP(){}")
+		path := fixture.Write(root, "http.go", "package routes\n// Other is a maintained function.\nfunc Other(){}\n// @Routes /demo\nfunc PlatformRoutes(){}")
 		value, found, err := helpers.ServicePrefix(path)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(found).To(BeTrue())

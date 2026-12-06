@@ -16,7 +16,7 @@ var _ = Describe("Internal service route output lifecycle", func() {
 		root := GinkgoT().TempDir()
 		sourceFixture.Write(root, "go.mod", "module example.com/project\n")
 		owner := filepath.Join(root, "services", "demo")
-		sourceFixture.Write(owner, "internal/app/routes/http.go", "package routes\n// @Routes /demo\nfunc RegisterHTTP(){}")
+		sourceFixture.Write(owner, "internal/app/routes/http.go", "package routes\nimport platformbootstrap \"grovehub/libs/platform/bootstrap\"\n// @Routes /demo\nfunc PlatformRoutes() platformbootstrap.Routes{return nil}")
 		sourceFixture.Write(owner, "internal/app/controller/record/protected/record.go", "package protected\n// @Routes /records\ntype RecordController interface{\n// @GET /\nRead(http.ResponseWriter,*http.Request)\n}")
 		Expect(routes.GenerateAll(root)).To(Succeed())
 		out := filepath.Join(owner, ".generated", "internal", "app", "routes", "zz_routes.gen.go")
@@ -30,7 +30,7 @@ var _ = Describe("Internal service route output lifecycle", func() {
 		Expect(os.RemoveAll(out)).To(Succeed())
 		Expect(routes.GenerateAll(root)).To(Succeed())
 		Expect(out).NotTo(BeAnExistingFile())
-		sourceFixture.Write(owner, "internal/app/routes/http.go", "package routes\n// @Routes /{bad}\nfunc RegisterHTTP(){}")
+		sourceFixture.Write(owner, "internal/app/routes/http.go", "package routes\nimport platformbootstrap \"grovehub/libs/platform/bootstrap\"\n// @Routes /{bad}\nfunc PlatformRoutes() platformbootstrap.Routes{return nil}")
 		Expect(routes.GenerateAll(root)).To(MatchError(ContainSubstring("cannot contain path variables")))
 	})
 	It("rejects a controller file and a looping restricted marker", func() {
