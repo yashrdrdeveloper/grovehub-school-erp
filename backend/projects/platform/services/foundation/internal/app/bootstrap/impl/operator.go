@@ -9,7 +9,7 @@ import (
 	"grovehub/services/foundation/internal/app/bootstrap/constants"
 )
 
-func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
+func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
 	return platformbootstrap.Registration[*gorm.DB]{
 		ServiceName: constants.ServiceName,
 		MigrationPlan: platformbootstrap.Migration[*gorm.DB]{

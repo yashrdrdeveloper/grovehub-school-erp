@@ -35,9 +35,9 @@ type builder struct {
 	tenantState session.TenantStateLookup
 }
 
-var _ bootstrap.Bootstrap = (*builder)(nil)
+var _ bootstrap.Builder = (*builder)(nil)
 
-func New(input bootstrap.Dependencies) bootstrap.Bootstrap {
+func New(input bootstrap.Dependencies) bootstrap.Builder {
 	return &builder{
 		logger:      input.Logger,
 		db:          input.DB,
@@ -75,14 +75,16 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	}
 	controllers := b.newControllers(services)
 	module := &runtime{
-		logger:         b.logger,
-		routes:         controllers,
-		projectCatalog: b.newProjectControllers(repositories),
-		client:         b.newClient(controllers.protectedAccount),
-		permissions:    permissionimpl.New(services.authorization),
-		verifier:       securityimpl.New(repositories.accounts, repositories.sessionAccess, settings.AdminIDs),
-		policy:         services.policy,
+		logger:           b.logger,
+		routes:           controllers,
+		projectCatalog:   b.newProjectControllers(repositories),
+		client:           b.newClient(controllers.protectedAccount),
+		permissions:      permissionimpl.New(services.authorization),
+		verifier:         securityimpl.New(repositories.accounts, repositories.sessionAccess, settings.AdminIDs),
+		policy:           services.policy,
+		db:               b.db,
+		tenantState:      b.tenantState,
+		invitationWorker: services.worker,
 	}
-	module.startWorkers(services.worker)
 	return module, nil
 }

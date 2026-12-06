@@ -1,26 +1,23 @@
 package routes
 
 import (
-	"net/http"
-
-	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	connectionprotected "grovehub/services/integration/internal/app/controller/connection/protected"
-	providerpublic "grovehub/services/integration/internal/app/controller/provider/public"
+	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
 	mailrestricted "grovehub/services/integration/internal/app/controller/mail/restricted"
+	providerpublic "grovehub/services/integration/internal/app/controller/provider/public"
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
 )
 
-// RegisterHTTP composes resource-owned annotated route groups.
-// Gateway policy is enforced centrally in Launcher, not by the route generator.
 // @Routes /integrations
-func RegisterHTTP(mux *http.ServeMux, connectionsPublic connectionpublic.ConnectionController, connectionsProtected connectionprotected.ConnectionController, providers providerpublic.ProviderController, webhook webhookrestricted.WebhookController) {
-	registerPublicConnectionRoutes(mux, connectionsPublic)
-	registerProtectedConnectionRoutes(mux, connectionsProtected)
-	registerPublicProviderRoutes(mux, providers)
-	registerRestrictedWebhookRoutes(mux, webhook)
-}
-
-// RegisterMailReconciliationHTTP mounts the separately configured read-only diagnostic route.
-func RegisterMailReconciliationHTTP(mux *http.ServeMux, controller mailrestricted.MailReconciliationController) {
-	registerRestrictedMailReconciliationRoutes(mux, controller)
+// PlatformRoutes returns Integration's generated route set. Mail reconciliation
+// remains an Integration-owned route until the Communication service replaces it.
+func PlatformRoutes(connectionsPublic connectionpublic.ConnectionController, connectionsProtected connectionprotected.ConnectionController, providers providerpublic.ProviderController, webhook webhookrestricted.WebhookController, mail mailrestricted.MailReconciliationController) platformbootstrap.Routes {
+	var result platformbootstrap.Routes
+	result = append(result, describePublicConnectionRoutes(connectionsPublic)...)
+	result = append(result, describeProtectedConnectionRoutes(connectionsProtected)...)
+	result = append(result, describePublicProviderRoutes(providers)...)
+	result = append(result, describeRestrictedWebhookRoutes(webhook)...)
+	result = append(result, describeRestrictedMailReconciliationRoutes(mail)...)
+	return result
 }

@@ -3,18 +3,18 @@
 package bootstrap
 
 import (
-	coremodule "grovehub/libs/core/module"
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	foundationclient "grovehub/services/foundation/client/person"
 )
 
 // Runtime is Foundation's public module contract: common lifecycle plus its
 // typed in-process Person client.
 type Runtime interface {
-	coremodule.Module
+	platformbootstrap.Runtime
 	Client() foundationclient.Client
 }
 
 // Bootstrap assembles Foundation dependencies; Infrastructure owns event delivery.
-type Bootstrap interface {
+type Builder interface {
 	Build() (Runtime, error)
 }

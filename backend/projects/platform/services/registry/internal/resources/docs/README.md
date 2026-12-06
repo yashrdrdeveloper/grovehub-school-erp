@@ -69,9 +69,11 @@ must use authorized operations or a separately reviewed offline recovery process
 
 ## Restricted routes
 
-The runtime exposes RegisterHTTP. Route declarations remain in the resource
-controller interfaces; internal/app/routes/http.go calls the generated
-registrations. Run the repository annotation generation script before building.
+The service bootstrap exposes Registry's generated route descriptors through
+the shared Platform runtime contract. Route declarations remain in the
+resource controller interfaces; the route generator emits their handlers and
+policy metadata. Run the repository annotation generation script before
+building.
 
 The thirteen operations are restricted to the Registry prefix. Each controller
 verifies the route-owned capability and exact target before decoding request
@@ -82,8 +84,7 @@ applying Registry migrations and provisioning the initial administrator.
 Clients must sign credentials for that exact audience. Without an audience, Platform startup fails. The launcher dispatches only matching
 registered restricted routes to the service-owned authorization handlers;
 requests carrying browser cookies or identity proofs are rejected. Other
-services still use their existing gateway policies. The full build and
-PostgreSQL-backed integration suite must pass before enabling these routes.
+services use the same generated route descriptor and Gateway contract.
 
 ## Typed clients
 

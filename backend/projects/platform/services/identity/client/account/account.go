@@ -20,9 +20,9 @@ type (
 
 // @Client identityAccountClient
 type Client interface {
-	// @RequestLine GET /restricted/accounts/{accountId}
+	// @RequestLine GET /protected/accounts/{accountId}
 	Get(ctx context.Context, request dto.GetRequest) (dto.Account, error)
 
-	// @RequestLine POST /restricted/accounts/search
+	// @RequestLine POST /protected/accounts/search
 	Search(ctx context.Context, request dto.SearchRequest) (coresearch.Result[dto.Account], error)
 }

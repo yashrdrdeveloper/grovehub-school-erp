@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// servicePrefix looks only at the service's RegisterHTTP function. Older
-// service controllers without a service prefix retain their existing URLs.
+// ServicePrefix reads the service's PlatformRoutes declaration. Runtime route
+// registration is generated from descriptors and is not a service contract.
 func ServicePrefix(filename string) (string, bool, error) {
 	if _, err := os.Stat(filename); os.IsNotExist(err) {
 		return "", false, nil
@@ -35,8 +35,8 @@ func ServicePrefix(filename string) (string, bool, error) {
 		if !annotated {
 			continue
 		}
-		if fn.Name.Name != "RegisterHTTP" || fn.Recv != nil {
-			return "", false, fmt.Errorf("%s: service @Routes must annotate the RegisterHTTP function", filename)
+		if fn.Name.Name != "PlatformRoutes" || fn.Recv != nil {
+			return "", false, fmt.Errorf("%s: service @Routes must annotate the PlatformRoutes function", filename)
 		}
 		if found {
 			return "", false, fmt.Errorf("%s: duplicate service @Routes", filename)

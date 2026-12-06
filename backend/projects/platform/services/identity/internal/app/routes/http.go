@@ -1,8 +1,7 @@
 package routes
 
 import (
-	"net/http"
-
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	accountprotected "grovehub/services/identity/internal/app/controller/account/protected"
 	accountroleprotected "grovehub/services/identity/internal/app/controller/accountrole/protected"
 	activationpublic "grovehub/services/identity/internal/app/controller/activation/public"
@@ -15,24 +14,21 @@ import (
 	sessionrestricted "grovehub/services/identity/internal/app/controller/session/restricted"
 )
 
-// RegisterHTTP only composes annotated, generated route groups.
-// Authentication and authorization are enforced by the Launcher gateway.
+// PlatformRoutes returns the generated route set for Identity's public and
+// authenticated HTTP controllers. Launcher consumes this metadata through the
+// shared Gateway and does not register service handlers itself.
 // @Routes /identity
-func RegisterHTTP(mux *http.ServeMux, publicAuth authpublic.AuthenticationController, protectedAuth authprotected.AuthenticationController, publicActivation activationpublic.ActivationController, protectedAccount accountprotected.AccountController, roleController roleprotected.RoleController, accountroleController accountroleprotected.AccountRoleController, approvalController approvalprotected.ApprovalController, capabilityController capabilityprotected.CapabilityController) {
-	registerPublicAuthenticationRoutes(mux, publicAuth)
-	registerProtectedAuthenticationRoutes(mux, protectedAuth)
-	registerPublicActivationRoutes(mux, publicActivation)
-	registerProtectedAccountRoutes(mux, protectedAccount)
-	registerProtectedRoleRoutes(mux, roleController)
-	registerProtectedAccountRoleRoutes(mux, accountroleController)
-	registerProtectedApprovalRoutes(mux, approvalController)
-	registerProtectedCapabilityRoutes(mux, capabilityController)
-}
-
-func RegisterSessionResolution(mux *http.ServeMux, controller sessionrestricted.SessionController) {
-	registerRestrictedSessionRoutes(mux, controller)
-}
-
-func RegisterProjectCatalog(mux *http.ServeMux, controller projectcatalogrestricted.ProjectCatalogController) {
-	registerRestrictedProjectCatalogRoutes(mux, controller)
+func PlatformRoutes(publicAuth authpublic.AuthenticationController, protectedAuth authprotected.AuthenticationController, publicActivation activationpublic.ActivationController, protectedAccount accountprotected.AccountController, roleController roleprotected.RoleController, accountroleController accountroleprotected.AccountRoleController, approvalController approvalprotected.ApprovalController, capabilityController capabilityprotected.CapabilityController, projectCatalog projectcatalogrestricted.ProjectCatalogController, session sessionrestricted.SessionController) platformbootstrap.Routes {
+	var result platformbootstrap.Routes
+	result = append(result, describePublicAuthenticationRoutes(publicAuth)...)
+	result = append(result, describeProtectedAuthenticationRoutes(protectedAuth)...)
+	result = append(result, describePublicActivationRoutes(publicActivation)...)
+	result = append(result, describeProtectedAccountRoutes(protectedAccount)...)
+	result = append(result, describeProtectedRoleRoutes(roleController)...)
+	result = append(result, describeProtectedAccountRoleRoutes(accountroleController)...)
+	result = append(result, describeProtectedApprovalRoutes(approvalController)...)
+	result = append(result, describeProtectedCapabilityRoutes(capabilityController)...)
+	result = append(result, describeRestrictedProjectCatalogRoutes(projectCatalog)...)
+	result = append(result, describeRestrictedSessionRoutes(session)...)
+	return result
 }

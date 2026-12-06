@@ -1,8 +1,6 @@
 package impl
 
 import (
-	"net/http"
-
 	accountprotected "grovehub/services/identity/internal/app/controller/account/protected"
 	accountprotectedimpl "grovehub/services/identity/internal/app/controller/account/protected/impl"
 	accountroleprotected "grovehub/services/identity/internal/app/controller/accountrole/protected"
@@ -21,7 +19,6 @@ import (
 	roleprotectedimpl "grovehub/services/identity/internal/app/controller/role/protected/impl"
 	accountrolemapper "grovehub/services/identity/internal/app/mappers/accountrole/impl"
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
-	"grovehub/services/identity/internal/app/routes"
 	profileimpl "grovehub/services/identity/internal/app/services/account/operations/personprofile/impl"
 	cookieimpl "grovehub/services/identity/internal/app/transport/cookies/impl"
 )
@@ -49,12 +46,4 @@ func (b *builder) newControllers(services serviceGraph) controllerGraph {
 		accountroleController: accountroleprotectedimpl.New(services.accountRoles, accountrolemapper.New()),
 		approvalController:    approvalprotectedimpl.New(services.approvalReads, services.approvalMutations, services.approvalExecutor, approvalmapper.New()),
 	}
-}
-
-func (controllers controllerGraph) RegisterHTTP(mux *http.ServeMux) {
-	routes.RegisterHTTP(mux, controllers.publicAuth, controllers.protectedAuth, controllers.publicActivation, controllers.protectedAccount, controllers.roleController, controllers.accountroleController, controllers.approvalController, controllers.capabilityController)
-}
-
-func (module *runtime) RouteLimits() map[string]int {
-	return routes.RouteLimits()
 }

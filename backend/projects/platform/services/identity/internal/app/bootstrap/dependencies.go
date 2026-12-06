@@ -22,4 +22,4 @@ type Dependencies struct {
 	TenantState session.TenantStateLookup
 }
 
-type Service = platformbootstrap.RuntimeService[*gorm.DB, Dependencies, Runtime]
+type Bootstrap = platformbootstrap.Bootstrap[Dependencies, Runtime]

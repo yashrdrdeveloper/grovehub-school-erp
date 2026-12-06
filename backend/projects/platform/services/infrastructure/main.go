@@ -1,27 +1,20 @@
-// Package infrastructure exposes the service bootstrap and explicit client capabilities.
+// Package infrastructure exposes the typed runtime bootstrap and operator data sources.
 package infrastructure
 
 import (
 	"gorm.io/gorm"
-	"grovehub/services/infrastructure/client/messaging"
-	"grovehub/services/infrastructure/internal/app/bootstrap"
-	bootstrapimpl "grovehub/services/infrastructure/internal/app/bootstrap/impl"
 
+	"grovehub/services/infrastructure/bootstrap"
+	"grovehub/services/infrastructure/client/messaging"
+	mapperimpl "grovehub/services/infrastructure/internal/app/mappers/messaging/impl"
+	repositoryimpl "grovehub/services/infrastructure/internal/app/repository/messaging/impl"
+	validatorimpl "grovehub/services/infrastructure/internal/app/validators/messaging/impl"
 )
 
-type Module = bootstrap.Runtime
-type Dependencies = bootstrap.Dependencies
-type Service = bootstrap.Service
-
-// Bootstrap is the common typed service entry point.
-func Bootstrap() Service {
-	return bootstrapimpl.NewServiceBootstrap()
-}
+func Bootstrap() bootstrap.Bootstrap { return bootstrap.New() }
 
 func NewEventStore(db *gorm.DB) messaging.EventStore {
-	return bootstrapimpl.NewEventStore(db)
+	return repositoryimpl.New(db, validatorimpl.New(), mapperimpl.New())
 }
 
-func NewReplaySource(db *gorm.DB) messaging.ReplaySource {
-	return bootstrapimpl.NewReplaySource(db)
-}
+func NewReplaySource(db *gorm.DB) messaging.ReplaySource { return repositoryimpl.NewReplaySource(db) }

@@ -18,7 +18,7 @@ func prefixFor(doc *ast.CommentGroup) (string, bool, error) {
 			continue
 		}
 		if found {
-			return "", true, fmt.Errorf("duplicate @Routes declaration")
+			return "", true, fmt.Errorf("duplicate route declaration")
 		}
 		found = true
 		prefix = strings.TrimSpace(strings.TrimPrefix(line, "@Routes"))

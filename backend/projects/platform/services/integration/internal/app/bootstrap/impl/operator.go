@@ -8,7 +8,7 @@ import (
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 )
 
-func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
+func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
 	return platformbootstrap.Registration[*gorm.DB]{
 		ServiceName: "integration",
 		MigrationPlan: platformbootstrap.Migration[*gorm.DB]{

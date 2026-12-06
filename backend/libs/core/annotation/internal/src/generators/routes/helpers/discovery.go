@@ -85,17 +85,37 @@ func DiscoverWithTier(dir, servicePath string, configured, restrictedOnly bool) 
 					if !annotated {
 						continue
 					}
+					controllerPolicy, _, err := platformRoutePolicy(doc, true)
+					if err != nil {
+						return nil, fmt.Errorf("%s.%s: %w", filename, typ.Name.Name, err)
+					}
 					if configured && directory.tier == "" {
 						return nil, fmt.Errorf("%s: controller @Routes must live in public/, protected/ or restricted/ when service @Routes is configured", filename)
 					}
 					if !configured && directory.tier != "" {
-						return nil, fmt.Errorf("%s: categorized controller requires a service @Routes prefix on routes.RegisterHTTP", filename)
+						return nil, fmt.Errorf("%s: categorized controller requires a service @Routes prefix on routes.PlatformRoutes", filename)
 					}
 					iface, ok := typ.Type.(*ast.InterfaceType)
 					if !ok || !strings.HasSuffix(typ.Name.Name, "Controller") {
 						return nil, fmt.Errorf("%s: @Routes requires a Controller interface", filename)
 					}
 					group := routeGroup{name: typ.Name.Name, tier: directory.tier, resource: directory.resource}
+					if controllerPolicy.access != "" || controllerPolicy.exposure != "" {
+						group.access = strings.ToLower(controllerPolicy.access)
+						group.exposure = strings.ToLower(controllerPolicy.exposure)
+						if group.access == "restricted" && group.exposure != "internal" {
+							return nil, fmt.Errorf("%s.%s: restricted routes must use INTERNAL exposure", filename, typ.Name.Name)
+						}
+						if group.access != "restricted" && group.exposure != "external" {
+							return nil, fmt.Errorf("%s.%s: public and protected routes must use EXTERNAL exposure", filename, typ.Name.Name)
+						}
+					} else {
+						group.access = directory.tier
+						group.exposure = "external"
+						if directory.tier == "restricted" {
+							group.exposure = "internal"
+						}
+					}
 					for _, member := range iface.Methods.List {
 						if len(member.Names) != 1 {
 							return nil, fmt.Errorf("%s cannot embed interfaces", group.name)
@@ -115,6 +135,19 @@ func DiscoverWithTier(dir, servicePath string, configured, restrictedOnly bool) 
 							return nil, fmt.Errorf("%s.%s: %w", group.name, member.Names[0].Name, err)
 						}
 						item.limit = limit
+						methodPolicy, _, err := platformRoutePolicy(member.Doc, false)
+						if err != nil {
+							return nil, fmt.Errorf("%s.%s: %w", group.name, member.Names[0].Name, err)
+						}
+						item.capability = methodPolicy.capability
+						item.targetScope = methodPolicy.targetScope
+						item.targetProjectSource = methodPolicy.targetProjectSource
+						item.targetTenantSource = methodPolicy.targetTenantSource
+						item.requireActor = methodPolicy.requireActor
+						item.requireWorkload = methodPolicy.requireWorkload
+						item.requireIdentityProof = methodPolicy.requireIdentityProof
+						item.identityProofTarget = methodPolicy.identityProofTarget
+						item.requireCSRF = methodPolicy.requireCSRF
 						item.method = member.Names[0].Name
 						if err := validatePath(item.path); err != nil {
 							return nil, fmt.Errorf("%s.%s: %w", group.name, item.method, err)

@@ -14,10 +14,13 @@ import (
 	"grovehub/launcher/internal/src/bootstrap"
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
-	"grovehub/launcher/internal/src/services/gateway/operations/owned"
-	"grovehub/libs/platform/session"
-	"grovehub/services/audit"
-	"grovehub/services/registry"
+	"grovehub/launcher/internal/src/controller/impl"
+	"grovehub/launcher/internal/src/routes"
+	serviceconfigurationconstants "grovehub/launcher/internal/src/services/serviceConfiguration/constants"
+	serviceconfigurationimpl "grovehub/launcher/internal/src/services/serviceConfiguration/impl"
+	platformbootstrap "grovehub/libs/platform/bootstrap"
+	platformgateway "grovehub/libs/platform/gateway"
+	"grovehub/libs/platform/gateway/workload"
 )
 
 type builder struct {
@@ -36,8 +39,6 @@ func New(logger *slog.Logger) bootstrap.Bootstrap {
 	return b
 }
 
-// NewWithDependencies composes the launcher with explicitly supplied runtime
-// adapters. Production uses DefaultDependencies; callers own alternate adapters.
 func NewWithDependencies(logger *slog.Logger, configuration config.Config, dependencies bootstrap.Dependencies) bootstrap.Bootstrap {
 	return newBuilder(logger, configuration, dependencies)
 }
@@ -53,6 +54,9 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	if b.configErr != nil {
 		return nil, fmt.Errorf("load launcher configuration: %w", b.configErr)
 	}
+	if b.config.RegistryAudience == "" {
+		return nil, fmt.Errorf("Registry audience required")
+	}
 
 	cleanup := &helpers.Cleanup{}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -63,57 +67,68 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		}
 	}()
 
-	if b.config.RegistryAudience == "" {
-		return nil, fmt.Errorf("Registry audience required")
-	}
-
 	databaseCtx, cancelDatabase := context.WithTimeout(ctx, 5*time.Second)
 	db, err := b.dependencies.OpenDatabase(databaseCtx)
 	cancelDatabase()
 	if err != nil {
 		return nil, fmt.Errorf("bootstrap PostgreSQL: %w", err)
 	}
-
 	sqlDB, err := db.DB()
 	if err != nil {
 		return nil, fmt.Errorf("access PostgreSQL connection: %w", err)
 	}
+	cleanup.Add(func() { _ = sqlDB.Close() })
 
-	cleanup.Add(func() {
-		_ = sqlDB.Close()
-	})
-
-	registryRuntime, err := registry.Bootstrap().Build(registry.Dependencies{
-		DB: db, Audience: b.config.RegistryAudience,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("initialize Registry: %w", err)
-	}
-	tenantState := registry.NewTenantStateLookup(db)
-
-	modules, err := b.newServices(ctx, db, tenantState, cleanup)
+	modules, runtimes, err := b.buildServices(ctx, db, cleanup)
 	if err != nil {
 		return nil, err
 	}
+	platformRoutes, err := platformbootstrap.CollectRoutes(runtimes)
+	if err != nil {
+		return nil, fmt.Errorf("collect service routes: %w", err)
+	}
+	configurationService := serviceconfigurationimpl.New(serviceconfigurationimpl.DefaultConfigurations(), modules.registry.Authorization())
+	platformRoutes = append(platformRoutes, configurationService.Routes()...)
+	workloadVerifier := workload.NewRegistry(
+		modules.registry.Authorization(), modules.identity, modules.integration,
+		workload.RouteVerifier{Pattern: serviceconfigurationconstants.RoutePattern, Verifier: configurationService},
+	)
+	gateway, err := platformgateway.New(platformgateway.Config{
+		Routes: platformRoutes, Sessions: modules.identity, Authorize: modules.identity,
+		Workloads: workloadVerifier, Origin: b.config.AllowedOrigin,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("build Gateway: %w", err)
+	}
 
-	mux := http.NewServeMux()
-	ownedRoutes := http.NewServeMux()
-	registryRuntime.RegisterHTTP(mux)
-	registryRuntime.RegisterHTTP(ownedRoutes)
+	auditSQL, err := modules.auditDB.DB()
+	if err != nil {
+		return nil, fmt.Errorf("access Audit database connection: %w", err)
+	}
 	draining := &atomic.Bool{}
-	if err := registerRoutes(mux, db, sqlDB, modules, draining); err != nil {
-		return nil, err
-	}
-	if err := audit.RegisterHTTP(mux, ownedRoutes, modules.audit, modules.auditDB, registryRuntime.Authorization()); err != nil {
-		return nil, fmt.Errorf("initialize Audit routes: %w", err)
-	}
+	healthMux := http.NewServeMux()
+	routes.RegisterHTTP(healthMux, impl.New(func() bool {
+		if draining.Load() {
+			return false
+		}
+		probe, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if sqlDB.PingContext(probe) != nil || auditSQL.PingContext(probe) != nil || platformbootstrap.ReadyAll(probe, runtimes) != nil {
+			return false
+		}
+		return !draining.Load()
+	}))
+	routes.RegisterFallback(healthMux)
+	edge := newEdgeHandler(b.logger, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && (r.URL.Path == "/health" || r.URL.Path == "/ready") {
+			healthMux.ServeHTTP(w, r)
+			return
+		}
+		gateway.ServeHTTP(w, r)
+	}))
 
-	b.startWorkers(ctx, db, tenantState, cleanup)
-	gateway := b.newGateway(mux, modules, registryRuntime.Authorization())
-
-	edge := newEdgeHandler(b.logger, mux, owned.New(mux, ownedRoutes, gateway.External()))
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		edge.ServeHTTP(w, r.WithContext(session.WithTenantStateLookup(r.Context(), tenantState)))
-	})
-	return &runtime{ctx: ctx, server: b.dependencies.NewServer(b.config.Address, handler, b.logger, draining), cleanup: cleanup}, nil
+	if err := platformbootstrap.StartAll(ctx, runtimes); err != nil {
+		return nil, fmt.Errorf("start service runtimes: %w", err)
+	}
+	return &runtime{ctx: ctx, server: b.dependencies.NewServer(b.config.Address, edge, b.logger, draining), cleanup: cleanup}, nil
 }

@@ -16,15 +16,15 @@ import (
 )
 
 type builder struct {
-	logger *slog.Logger
 	db     *gorm.DB
 	events infrastructure.EventStore
 }
 
-var _ bootstrap.Bootstrap = (*builder)(nil)
+var _ bootstrap.Builder = (*builder)(nil)
 
-func New(logger *slog.Logger, db *gorm.DB, events infrastructure.EventStore) bootstrap.Bootstrap {
-	return &builder{logger: logger, db: db, events: infrastructureimpl.NewEventStore(events)}
+func New(logger *slog.Logger, db *gorm.DB, events infrastructure.EventStore) bootstrap.Builder {
+	_ = logger
+	return &builder{db: db, events: infrastructureimpl.NewEventStore(events)}
 }
 
 func (b *builder) Build() (bootstrap.Runtime, error) {
@@ -46,17 +46,11 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 		return nil, err
 	}
 
-	logger := b.logger
-	if utils.IsNull(logger) {
-		logger = slog.Default()
-	}
-
 	producer := b.newEvents()
 	services := newServices(repositories, producer)
 	controller := newController(services)
 
 	return &runtime{
-		logger:     logger,
 		controller: controller,
 		client:     newClient(controller),
 	}, nil

@@ -3,6 +3,8 @@ package restricted
 import "net/http"
 
 // @Routes /projects/{projectId}/tenants/{tenantId}/mutation-receipts
+// @Access RESTRICTED
+// @Exposure INTERNAL
 type ReceiptController interface {
 	// @POST /
 	Write(writer http.ResponseWriter, request *http.Request)

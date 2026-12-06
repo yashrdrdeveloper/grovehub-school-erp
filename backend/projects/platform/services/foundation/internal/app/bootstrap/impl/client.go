@@ -13,6 +13,8 @@ import (
 // validation pipeline as the external restricted routes; it does not open a TCP connection.
 func newClient(controller restricted.PersonController) foundationclient.Client {
 	internalMux := http.NewServeMux()
-	routes.RegisterHTTP(internalMux, controller)
+	for _, route := range routes.PlatformRoutes(controller) {
+		internalMux.Handle(route.Method+" "+route.Pattern, route.Handler)
+	}
 	return clientimpl.NewPersonClient(internalMux)
 }

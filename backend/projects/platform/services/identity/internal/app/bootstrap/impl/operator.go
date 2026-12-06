@@ -13,7 +13,7 @@ import (
 	"grovehub/services/identity/internal/app/strategies/command/rbacprovision"
 )
 
-func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
+func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
 	return platformbootstrap.Registration[*gorm.DB]{
 		ServiceName: constants.ServiceName,
 		RegisterCommands: func(db command.Database[*gorm.DB]) map[string]command.Command {

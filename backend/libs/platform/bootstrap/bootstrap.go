@@ -1,68 +1,77 @@
-// Package bootstrap defines service capabilities consumed by the launcher.
+// Package bootstrap exposes shared Platform registration and runtime contracts.
 package bootstrap
 
 import (
 	"context"
 
+	"grovehub/libs/platform/bootstrap/internal/src/constants"
+	"grovehub/libs/platform/bootstrap/internal/src/contracts"
+	routehelpers "grovehub/libs/platform/bootstrap/internal/src/helpers/routes"
+	lifecycleimpl "grovehub/libs/platform/bootstrap/internal/src/operations/lifecycle/impl"
+	registrationimpl "grovehub/libs/platform/bootstrap/internal/src/operations/registration/impl"
 	"grovehub/libs/platform/command"
 )
 
-type DatabaseTarget uint8
-
-const (
-	BusinessDatabase DatabaseTarget = iota
-	AuditDatabase
+type (
+	DatabaseTarget                          = contracts.DatabaseTarget
+	Migration[D any]                        = contracts.Migration[D]
+	Service[D any]                          = contracts.Service[D]
+	Registration[D any]                     = registrationimpl.OperatorRegistration[D]
+	RouteAccess                             = contracts.RouteAccess
+	RouteExposure                           = contracts.RouteExposure
+	RoutePolicy                             = contracts.RoutePolicy
+	Route                                   = contracts.Route
+	Routes                                  = contracts.Routes
+	Runtime                                 = contracts.Runtime
+	Bootstrap[D any, R Runtime]             = contracts.Bootstrap[D, R]
+	BootstrapRegistration[D any, R Runtime] = registrationimpl.BootstrapRegistration[D, R]
+	Entry                                   = contracts.Entry
 )
 
-// Migration is a service-owned migration and its required database.
-type Migration[D any] struct {
-	Target DatabaseTarget
-	Run    func(context.Context, D) error
+const (
+	BusinessDatabase = constants.BusinessDatabase
+	AuditDatabase    = constants.AuditDatabase
+	Public           = constants.Public
+	Protected        = constants.Protected
+	Restricted       = constants.Restricted
+	External         = constants.External
+	Internal         = constants.Internal
+)
+
+var (
+	ErrDuplicateService = contracts.ErrDuplicateService
+	ErrDuplicateRoute   = contracts.ErrDuplicateRoute
+	ErrMissingRoute     = contracts.ErrMissingRoute
+)
+
+var lifecycle = lifecycleimpl.New()
+
+func NewRegistration[D any](name string, registerCommands func(command.Database[D]) map[string]command.Command, migration Migration[D]) Service[D] {
+	return registrationimpl.NewOperator(name, registerCommands, migration)
 }
 
-// Service is the common registration contract. It does not build HTTP runtimes.
-type Service[D any] interface {
-	Name() string
-	Commands(command.Database[D]) map[string]command.Command
-	Migration() Migration[D]
+func NewBootstrap[D any, R Runtime](build func(context.Context, D) (R, error)) Bootstrap[D, R] {
+	return registrationimpl.NewRuntime(build)
 }
 
-// Registration implements Service using service-owned factories.
-type Registration[D any] struct {
-	ServiceName      string
-	RegisterCommands func(command.Database[D]) map[string]command.Command
-	MigrationPlan    Migration[D]
+func ValidateRoutes(routes Routes) error { return routehelpers.Validate(routes) }
+
+func BuildAll(ctx context.Context, entries []Entry) ([]Runtime, error) {
+	return lifecycle.BuildAll(ctx, entries)
 }
 
-func (r Registration[D]) Name() string {
-	return r.ServiceName
+func CollectRoutes(runtimes []Runtime) (Routes, error) {
+	return lifecycle.CollectRoutes(runtimes)
 }
 
-func (r Registration[D]) Commands(db command.Database[D]) map[string]command.Command {
-	if r.RegisterCommands == nil {
-		return nil
-	}
-
-	return r.RegisterCommands(db)
+func StartAll(ctx context.Context, runtimes []Runtime) error {
+	return lifecycle.StartAll(ctx, runtimes)
 }
 
-func (r Registration[D]) Migration() Migration[D] {
-	return r.MigrationPlan
+func ReadyAll(ctx context.Context, runtimes []Runtime) error {
+	return lifecycle.ReadyAll(ctx, runtimes)
 }
 
-// RuntimeService extends the common operator contract with typed runtime construction.
-// Different services may specialize I and R while sharing Service[D] registration.
-type RuntimeService[D any, I any, R any] interface {
-	Service[D]
-	Build(I) (R, error)
-}
-
-// RuntimeRegistration combines operator registration with a service-owned builder.
-type RuntimeRegistration[D any, I any, R any] struct {
-	Service[D]
-	BuildRuntime func(I) (R, error)
-}
-
-func (r RuntimeRegistration[D, I, R]) Build(input I) (R, error) {
-	return r.BuildRuntime(input)
+func CloseAll(ctx context.Context, runtimes []Runtime) error {
+	return lifecycle.CloseAll(ctx, runtimes)
 }

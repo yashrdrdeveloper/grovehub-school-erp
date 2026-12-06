@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"net/http"
 
 	"gorm.io/gorm"
 
@@ -12,11 +11,6 @@ import (
 	bootstrapimpl "grovehub/launcher/internal/src/bootstrap/impl"
 	commandbootstrap "grovehub/launcher/internal/src/operations/command/bootstrap"
 	"grovehub/launcher/internal/src/operations/command/registry"
-	external "grovehub/launcher/internal/src/services/gateway/operations/external/impl"
-	"grovehub/launcher/internal/src/services/gateway/operations/workload"
-	coregateway "grovehub/libs/core/gateway"
-	"grovehub/libs/platform/authorization"
-	"grovehub/libs/platform/session"
 )
 
 func Run(logger *slog.Logger) error {
@@ -37,31 +31,6 @@ func NewAuditPostgresDB(ctx context.Context, shared *gorm.DB) (*gorm.DB, func(),
 }
 
 var ErrDatabaseURLRequired = bootstrapimpl.ErrDatabaseURLRequired
-
-// Public composition contracts alias the Platform-private session boundary.
-type Principal = session.Principal
-
-type AccessVerifier = session.AccessVerifier
-
-type ProtectedRouteAuthorizer = session.ProtectedRouteAuthorizer
-
-type TenantCheck = session.TenantCheck
-
-type TenantState = session.TenantState
-
-type TenantStateLookup = session.TenantStateLookup
-
-// ActorVerifier is the independently authenticated user boundary.
-type ActorVerifier = workload.ActorVerifier
-
-// NewRegistryWorkloadVerifier is the production authorization composition.
-func NewRegistryWorkloadVerifier(registry authorization.Verifier, actors ActorVerifier, webhook coregateway.WorkloadVerifier) coregateway.WorkloadVerifier {
-	return workload.NewRegistry(registry, actors, webhook)
-}
-
-func NewExternalGateway(mux *http.ServeMux, identity session.AccessVerifier, workloads coregateway.WorkloadVerifier, origin string, limits ...map[string]int) http.Handler {
-	return external.New(mux, identity, workloads, origin, limits...)
-}
 
 // Execute dispatches the requested operation without starting unrelated services.
 func Execute(args []string, output, diagnostics io.Writer) int {

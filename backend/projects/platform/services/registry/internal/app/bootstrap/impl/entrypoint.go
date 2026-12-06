@@ -13,11 +13,14 @@ import (
 	"grovehub/services/registry/internal/resources/migrations"
 )
 
-func NewServiceBootstrap() bootstrap.Service {
-	return platformbootstrap.RuntimeRegistration[*gorm.DB, bootstrap.Dependencies, bootstrap.Runtime]{
-		Service: NewOperatorBootstrap(runMigration),
-		BuildRuntime: Build,
+func NewBootstrap() bootstrap.Bootstrap {
+	return platformbootstrap.BootstrapRegistration[bootstrap.Dependencies, bootstrap.Runtime]{
+		BuildRuntime: func(_ context.Context, input bootstrap.Dependencies) (bootstrap.Runtime, error) { return Build(input) },
 	}
+}
+
+func NewOperatorBootstrap() platformbootstrap.Service[*gorm.DB] {
+	return NewOperatorRegistration(runMigration)
 }
 
 func runMigration(ctx context.Context, db *gorm.DB) error {

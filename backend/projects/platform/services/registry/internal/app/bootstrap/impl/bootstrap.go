@@ -1,10 +1,12 @@
 package impl
 
 import (
+	"context"
 	"errors"
-	"net/http"
 	"strings"
 
+	platformbootstrap "grovehub/libs/platform/bootstrap"
+	"grovehub/libs/platform/session"
 	"grovehub/services/registry/client/authorization"
 	"grovehub/services/registry/internal/app/bootstrap"
 	capabilitycontroller "grovehub/services/registry/internal/app/controller/capability/restricted"
@@ -16,22 +18,23 @@ import (
 	workloadcontroller "grovehub/services/registry/internal/app/controller/workload/restricted"
 	workloadcontrollerimpl "grovehub/services/registry/internal/app/controller/workload/restricted/impl"
 	authorizationrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
+	capabilityrepo "grovehub/services/registry/internal/app/repository/capability/impl"
 	grantrepo "grovehub/services/registry/internal/app/repository/grant/impl"
 	keyrepo "grovehub/services/registry/internal/app/repository/key/impl"
 	projectrepo "grovehub/services/registry/internal/app/repository/project/impl"
 	tenantrepo "grovehub/services/registry/internal/app/repository/tenant/impl"
 	workloadrepo "grovehub/services/registry/internal/app/repository/workload/impl"
-	capabilityrepo "grovehub/services/registry/internal/app/repository/capability/impl"
 	"grovehub/services/registry/internal/app/routes"
 	authorizationservice "grovehub/services/registry/internal/app/services/authorization/impl"
+	capabilityservice "grovehub/services/registry/internal/app/services/capability/impl"
 	projectservice "grovehub/services/registry/internal/app/services/project/impl"
 	tenantservice "grovehub/services/registry/internal/app/services/tenant/impl"
 	workloadservice "grovehub/services/registry/internal/app/services/workload/impl"
-	capabilityservice "grovehub/services/registry/internal/app/services/capability/impl"
 )
 
 type runtime struct {
 	authorization authorization.Client
+	tenantState   session.TenantStateLookup
 	projects      projectcontroller.ProjectController
 	tenants       tenantcontroller.TenantController
 	workloads     workloadcontroller.WorkloadController
@@ -42,9 +45,15 @@ func (r *runtime) Authorization() authorization.Client {
 	return r.authorization
 }
 
-func (r *runtime) RegisterHTTP(mux *http.ServeMux) {
-	routes.RegisterHTTP(mux, r.projects, r.tenants, r.workloads, r.capabilities)
+func (r *runtime) TenantStateLookup() session.TenantStateLookup { return r.tenantState }
+
+func (r *runtime) Routes() platformbootstrap.Routes {
+	return routes.PlatformRoutes(r.projects, r.tenants, r.workloads, r.capabilities)
 }
+
+func (*runtime) Start(context.Context) error { return nil }
+func (*runtime) Ready(context.Context) error { return nil }
+func (*runtime) Close(context.Context) error { return nil }
 
 func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 	if input.DB == nil || strings.TrimSpace(input.Audience) == "" || strings.TrimSpace(input.Audience) != input.Audience {
@@ -66,9 +75,10 @@ func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 
 	return &runtime{
 		authorization: verifier,
-		projects: projectcontrollerimpl.New(projects, verifier),
-		tenants: tenantcontrollerimpl.New(tenants, verifier),
-		workloads: workloadcontrollerimpl.New(workloads, verifier),
-		capabilities: capabilitycontrollerimpl.New(capabilities, verifier),
+		tenantState:   NewTenantStateLookup(input.DB),
+		projects:      projectcontrollerimpl.New(projects, verifier),
+		tenants:       tenantcontrollerimpl.New(tenants, verifier),
+		workloads:     workloadcontrollerimpl.New(workloads, verifier),
+		capabilities:  capabilitycontrollerimpl.New(capabilities, verifier),
 	}, nil
 }

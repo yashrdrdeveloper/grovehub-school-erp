@@ -10,44 +10,27 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	observability "grovehub/launcher/internal/src/middleware/observability/impl"
-	coregateway "grovehub/libs/core/gateway"
 	headercontext "grovehub/libs/core/headercontext"
 	coretelemetry "grovehub/libs/core/telemetry"
 )
 
-func newEdgeHandler(logger *slog.Logger, mux *http.ServeMux, external http.Handler) http.Handler {
-	restrictedHandler := coregateway.RestrictedOnly(mux, external)
+func newEdgeHandler(logger *slog.Logger, handler http.Handler) http.Handler {
 	edgeService := coretelemetry.ServiceLauncherEdge
-	edgeHandler := otelhttp.NewHandler(
-		observability.New(logger).Wrap(
-			headercontext.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				_, pattern := mux.Handler(r)
-				if pattern == "GET /health" || pattern == "GET /ready" {
-					external.ServeHTTP(w, r)
-					return
-				}
-
-				restrictedHandler.ServeHTTP(w, r)
-			})),
-		),
+	return otelhttp.NewHandler(
+		observability.New(logger).Wrap(headercontext.Middleware(handler)),
 		"grovehub.edge",
 		otelhttp.WithTracerProvider(coretelemetry.TracerProvider(edgeService.Key)),
 		otelhttp.WithMeterProvider(coretelemetry.MeterProvider(edgeService.Key)),
 		otelhttp.WithSpanNameFormatter(func(_ string, request *http.Request) string {
-			route := strings.TrimPrefix(request.Pattern, request.Method+" ")
+			route := strings.TrimSpace(request.URL.Path)
 			if route == "" {
 				route = "unmatched"
 			}
-
 			return edgeService.Name + " " + request.Method + " " + route
 		}),
-		otelhttp.WithSpanOptions(
-			trace.WithAttributes(
-				attribute.String("grovehub.service.key", edgeService.Key),
-				attribute.String("grovehub.service.display_name", edgeService.Name),
-			),
-		),
+		otelhttp.WithSpanOptions(trace.WithAttributes(
+			attribute.String("grovehub.service.key", edgeService.Key),
+			attribute.String("grovehub.service.display_name", edgeService.Name),
+		)),
 	)
-
-	return edgeHandler
 }

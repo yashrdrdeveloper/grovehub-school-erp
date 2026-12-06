@@ -2,12 +2,13 @@
 package bootstrap
 
 import (
-	"net/http"
-
+	platformbootstrap "grovehub/libs/platform/bootstrap"
+	"grovehub/libs/platform/session"
 	"grovehub/services/registry/client/authorization"
 )
 
 type Runtime interface {
+	platformbootstrap.Runtime
 	Authorization() authorization.Client
-	RegisterHTTP(mux *http.ServeMux)
+	TenantStateLookup() session.TenantStateLookup
 }

@@ -18,8 +18,8 @@ type invitationTask struct {
 
 var _ workers.Task = (*invitationTask)(nil)
 
-func (module *runtime) startWorkers(worker invitation.WorkerRunner) {
-	module.worker = workers.Start(context.Background(), &invitationTask{worker: worker, logger: module.logger})
+func (module *runtime) startWorkers(parent context.Context, worker invitation.WorkerRunner) {
+	module.worker = workers.Start(parent, &invitationTask{worker: worker, logger: module.logger})
 }
 
 func (task *invitationTask) Run(ctx context.Context) {

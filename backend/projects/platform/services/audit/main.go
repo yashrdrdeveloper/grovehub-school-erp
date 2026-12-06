@@ -7,34 +7,23 @@ import (
 
 	"gorm.io/gorm"
 
-	"grovehub/libs/platform/authorization"
+	servicebootstrap "grovehub/services/audit/bootstrap"
 	"grovehub/services/audit/client"
-	"grovehub/services/audit/internal/app/bootstrap"
 	bootstrapimpl "grovehub/services/audit/internal/app/bootstrap/impl"
 	replay "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
-type Module = bootstrap.Runtime
-type Dependencies = bootstrap.Dependencies
-type Service = bootstrap.Service
+type Dependencies = servicebootstrap.Dependencies
+type Runtime = servicebootstrap.Runtime
 
-// Bootstrap is the common typed service entry point.
-func Bootstrap() Service {
-	return bootstrapimpl.NewServiceBootstrap()
-}
+func Bootstrap() servicebootstrap.Bootstrap { return servicebootstrap.New() }
 
 type ReplayRequest = replay.Request
 type ReplayResult = replay.Result
 
 func Replay(ctx context.Context, db *gorm.DB, source messaging.ReplaySource, input ReplayRequest) (ReplayResult, error) {
 	return bootstrapimpl.Replay(ctx, db, source, input)
-}
-
-// RegisterHTTP mounts protected routes on the service mux and independently authorized
-// restricted routes on both the service and owner-authenticated muxes.
-func RegisterHTTP(mux, ownedMux *http.ServeMux, runtime Module, db *gorm.DB, verifier authorization.Verifier) error {
-	return bootstrapimpl.RegisterHTTP(mux, ownedMux, runtime, db, verifier)
 }
 
 // NewClient constructs Audit HTTP clients using an explicitly authenticated handler.

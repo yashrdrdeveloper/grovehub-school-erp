@@ -8,6 +8,7 @@ import (
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/session"
 	"grovehub/services/infrastructure/client/messaging"
+	mailclient "grovehub/services/integration/client/mail"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 )
 
@@ -20,7 +21,8 @@ type Dependencies struct {
 	EventStore  messaging.EventStore
 	DevAuth     integrationconfig.DevAuth
 	TenantState []session.TenantStateLookup
+	MailJobs    mailclient.JobReader
 }
 
 type DevAuth = integrationconfig.DevAuth
-type Service = platformbootstrap.RuntimeService[*gorm.DB, Dependencies, Runtime]
+type Bootstrap = platformbootstrap.Bootstrap[Dependencies, Runtime]

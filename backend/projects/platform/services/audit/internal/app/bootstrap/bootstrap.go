@@ -1,13 +1,12 @@
 package bootstrap
 
-import "grovehub/libs/core/module"
+import platformbootstrap "grovehub/libs/platform/bootstrap"
 
 type Runtime interface {
-	module.Module
-	Ready() bool
+	platformbootstrap.Runtime
 }
 
 // Bootstrap constructs a runtime from its supplied dependencies.
-type Bootstrap interface {
+type Builder interface {
 	Build() (Runtime, error)
 }

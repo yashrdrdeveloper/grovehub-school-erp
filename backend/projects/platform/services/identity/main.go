@@ -1,31 +1,16 @@
-// Package identity exposes the service bootstrap and explicit client capabilities.
+// Package identity exposes the typed runtime bootstrap and owned identity clients.
 package identity
 
 import (
-	"context"
-	"log/slog"
-
 	"gorm.io/gorm"
 
-	"grovehub/libs/platform/session"
+	servicebootstrap "grovehub/services/identity/bootstrap"
 	"grovehub/services/identity/client/invitation"
-	"grovehub/services/identity/internal/app/bootstrap"
-	bootstrapimpl "grovehub/services/identity/internal/app/bootstrap/impl"
+	"grovehub/services/identity/internal/app/bootstrap/impl"
 )
 
-type Module = bootstrap.Runtime
-type Dependencies = bootstrap.Dependencies
-type Service = bootstrap.Service
-
-// Bootstrap is the common typed service entry point.
-func Bootstrap() Service {
-	return bootstrapimpl.NewServiceBootstrap()
-}
+func Bootstrap() servicebootstrap.Bootstrap { return servicebootstrap.New() }
 
 func NewInvitationDeliveryReader(db *gorm.DB) invitation.DeliveryReader {
-	return bootstrapimpl.NewInvitationDeliveryReader(db)
-}
-
-func StartTenantSessionReconciler(parent context.Context, logger *slog.Logger, db *gorm.DB, lookup session.TenantStateLookup) func() {
-	return bootstrapimpl.StartTenantSessionReconciler(parent, logger, db, lookup)
+	return impl.NewInvitationDeliveryReader(db)
 }

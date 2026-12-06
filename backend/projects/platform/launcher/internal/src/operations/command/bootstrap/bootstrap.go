@@ -14,23 +14,23 @@ import (
 	"grovehub/launcher/internal/src/strategies/serve"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/command"
-	"grovehub/services/audit"
-	"grovehub/services/foundation"
-	"grovehub/services/identity"
-	"grovehub/services/infrastructure"
-	"grovehub/services/integration"
-	platformregistry "grovehub/services/registry"
+	auditbootstrap "grovehub/services/audit/bootstrap"
+	foundationbootstrap "grovehub/services/foundation/bootstrap"
+	identitybootstrap "grovehub/services/identity/bootstrap"
+	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
+	integrationbootstrap "grovehub/services/integration/bootstrap"
+	registrybootstrap "grovehub/services/registry/bootstrap"
 )
 
 // New composes service bootstraps without initializing their HTTP runtimes.
 func New(run func(*slog.Logger) error) (registry.Registry, error) {
 	return NewWithServices(databaseimpl.New(), serve.New(run), []platformbootstrap.Service[*gorm.DB]{
-		platformregistry.Bootstrap(),
-		foundation.Bootstrap(),
-		infrastructure.Bootstrap(),
-		integration.Bootstrap(),
-		identity.Bootstrap(),
-		audit.Bootstrap(),
+		registrybootstrap.Operator(),
+		foundationbootstrap.Operator(),
+		infrastructurebootstrap.Operator(),
+		integrationbootstrap.Operator(),
+		identitybootstrap.Operator(),
+		auditbootstrap.Operator(),
 	})
 }
 

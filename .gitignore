@@ -28,3 +28,5 @@ frontend/projects/*/.env.local
 # Developer-local Go workspaces are not part of the build contract.
 /go.work
 /go.work.sum
+backend/libs/platform/annotation/annotation.go
+backend/libs/platform/bootstrap/bootstrap.go

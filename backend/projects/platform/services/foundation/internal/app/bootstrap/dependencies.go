@@ -15,4 +15,4 @@ type Dependencies struct {
 	Events infrastructure.EventStore
 }
 
-type Service = platformbootstrap.RuntimeService[*gorm.DB, Dependencies, Runtime]
+type Bootstrap = platformbootstrap.Bootstrap[Dependencies, Runtime]

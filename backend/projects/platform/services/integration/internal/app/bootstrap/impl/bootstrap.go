@@ -6,10 +6,12 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"sync"
 
 	"gorm.io/gorm"
 
 	coregateway "grovehub/libs/core/gateway"
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/session"
 	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	infrastructureimpl "grovehub/services/integration/internal/app/accessor/infrastructure/impl"
@@ -17,13 +19,19 @@ import (
 
 	messaging "grovehub/services/infrastructure/client/messaging"
 	integrationclient "grovehub/services/integration/client/connection"
+	mailclient "grovehub/services/integration/client/mail"
 	bootstrap "grovehub/services/integration/internal/app/bootstrap"
+	mailclientimpl "grovehub/services/integration/internal/app/client/mail/impl"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 	connectionprotected "grovehub/services/integration/internal/app/controller/connection/protected"
 	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
+	mailcontroller "grovehub/services/integration/internal/app/controller/mail/restricted"
+	mailcontrollerimpl "grovehub/services/integration/internal/app/controller/mail/restricted/impl"
 	providerpublic "grovehub/services/integration/internal/app/controller/provider/public"
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
 	"grovehub/services/integration/internal/app/routes"
+	connectionservice "grovehub/services/integration/internal/app/services/connection"
+	mailservice "grovehub/services/integration/internal/app/services/mail/impl"
 )
 
 type builder struct {
@@ -35,11 +43,12 @@ type builder struct {
 	lookupCount int
 	devAuth     integrationconfig.DevAuth
 	tenantState session.TenantStateLookup
+	mailJobs    mailclient.JobReader
 }
 
-var _ bootstrap.Bootstrap = (*builder)(nil)
+var _ bootstrap.Builder = (*builder)(nil)
 
-func New(input bootstrap.Dependencies) bootstrap.Bootstrap {
+func New(input bootstrap.Dependencies) bootstrap.Builder {
 	b := &builder{
 		logger:      input.Logger,
 		db:          input.DB,
@@ -47,6 +56,7 @@ func New(input bootstrap.Dependencies) bootstrap.Bootstrap {
 		publisher:   infrastructureimpl.NewPublisher(input.Events),
 		eventStore:  infrastructureimpl.NewEventStore(input.EventStore),
 		devAuth:     input.DevAuth,
+		mailJobs:    input.MailJobs,
 		lookupCount: len(input.TenantState),
 	}
 	if len(input.TenantState) == 1 {
@@ -61,12 +71,16 @@ type runtime struct {
 	connectionProtected connectionprotected.ConnectionController
 	providerPublic      providerpublic.ProviderController
 	webhookRestricted   webhookrestricted.WebhookController
+	mailRestricted      mailcontroller.MailReconciliationController
 	client              integrationclient.Client
-	localOnly           bool
 	webhookVerifier     *gmail.PushVerifier
 	webhookEnabled      bool
+	connections         connectionservice.ConnectionService
+	renewalEnabled      bool
 	stop                context.CancelFunc
 	done                chan struct{}
+	startOnce           sync.Once
+	closeOnce           sync.Once
 }
 
 var _ bootstrap.Runtime = (*runtime)(nil)
@@ -77,6 +91,9 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	}
 	if b.messaging == nil {
 		return nil, errors.New("integration bootstrap requires Infrastructure messaging")
+	}
+	if b.mailJobs == nil {
+		return nil, errors.New("integration bootstrap requires the invitation delivery reader until Communication replaces reconciliation")
 	}
 	if b.eventStore == nil {
 		return nil, errors.New("integration bootstrap requires an Infrastructure event store")
@@ -101,19 +118,29 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	}
 	connectionsPublic, connectionsProtected, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, providers.push)
 	client := b.newClient(connections, providerService)
-	stop, done := b.newWatchRenewal(connections, providers.push.Enabled() && providers.gmail != nil)
-	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, client: client, localOnly: b.devAuth.Enabled, webhookVerifier: gmail.NewPushVerifier(providers.push.Audience, providers.push.ServiceAccount), webhookEnabled: providers.push.Enabled(), stop: stop, done: done}, nil
+	mailClient := mailclientimpl.NewMailClient(mailservice.New(b.db, b.mailJobs))
+	mailRoute := mailcontrollerimpl.New(mailClient)
+	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, webhookVerifier: gmail.NewPushVerifier(providers.push.Audience, providers.push.ServiceAccount), webhookEnabled: providers.push.Enabled(), connections: connections, renewalEnabled: providers.push.Enabled() && providers.gmail != nil}, nil
 }
 
-func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
-	routes.RegisterHTTP(mux, module.connectionPublic, module.connectionProtected, module.providerPublic, module.webhookRestricted)
+func (module *runtime) Routes() platformbootstrap.Routes {
+	return routes.PlatformRoutes(module.connectionPublic, module.connectionProtected, module.providerPublic, module.webhookRestricted, module.mailRestricted)
 }
 
 func (module *runtime) Client() integrationclient.Client { return module.client }
 
-func (module *runtime) LocalOnly() bool { return module.localOnly }
-
-func (module *runtime) Close() { module.stop(); <-module.done }
+func (module *runtime) Ready(context.Context) error { return nil }
+func (module *runtime) Close(context.Context) error {
+	module.closeOnce.Do(func() {
+		if module.stop != nil {
+			module.stop()
+		}
+		if module.done != nil {
+			<-module.done
+		}
+	})
+	return nil
+}
 
 var _ coregateway.WorkloadVerifier = (*runtime)(nil)
 

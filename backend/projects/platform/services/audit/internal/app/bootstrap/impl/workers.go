@@ -8,12 +8,12 @@ type worker interface {
 	Run(context.Context)
 }
 
-func (module *runtime) startWorkers(workers ...worker) {
-	ctx, stop := context.WithCancel(context.Background())
+func (module *runtime) startWorkers(parent context.Context, tasks ...worker) {
+	ctx, stop := context.WithCancel(parent)
 	module.stop = stop
 
-	module.wait.Add(len(workers))
-	for _, task := range workers {
+	module.wait.Add(len(tasks))
+	for _, task := range tasks {
 		go func(task worker) {
 			defer module.wait.Done()
 			task.Run(ctx)

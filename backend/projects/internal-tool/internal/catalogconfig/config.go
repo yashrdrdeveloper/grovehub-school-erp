@@ -15,13 +15,13 @@ import (
 )
 
 const (
-	keyID = "internal-tool-catalog-dev"
+	keyID  = "internal-tool-catalog-dev"
 	origin = "http://127.0.0.1:8080"
 )
 
 var (
 	environmentCode = regexp.MustCompile("^[a-z][a-z0-9_-]{1,63}$")
-	canonicalUUID = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+	canonicalUUID   = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 )
 
 func validID(value string) bool {
@@ -76,6 +76,11 @@ INSERT INTO registry.workload_grants(grant_id,workload_id,scope,capability,allow
 SELECT gen_random_uuid(),workload_id,'PLATFORM','internal.integration.catalog.read',false
 FROM registry.workloads
 WHERE project_id='%s' AND issuer='internal-tool' AND subject='internal-tool';
+
+INSERT INTO registry.workload_grants(grant_id,workload_id,scope,capability,allow_delegation)
+SELECT gen_random_uuid(),workload_id,'PLATFORM','internal.platform.service-configuration.read',false
+FROM registry.workloads
+WHERE project_id='%s' AND issuer='internal-tool' AND subject='internal-tool';
 COMMIT;
-`, projectID, projectID, publicHex, projectID, projectID)
+`, projectID, projectID, publicHex, projectID, projectID, projectID)
 }

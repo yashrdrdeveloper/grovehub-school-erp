@@ -8,23 +8,21 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/session"
-	
-	"grovehub/services/registry/client/project"
+
+	servicebootstrap "grovehub/services/registry/bootstrap"
 	"grovehub/services/registry/client/capability"
+	"grovehub/services/registry/client/project"
 	"grovehub/services/registry/client/tenant"
 	"grovehub/services/registry/client/workload"
-	"grovehub/services/registry/internal/app/bootstrap"
+	internalbootstrap "grovehub/services/registry/internal/app/bootstrap"
 	"grovehub/services/registry/internal/app/bootstrap/administrator"
 	bootstrapimpl "grovehub/services/registry/internal/app/bootstrap/impl"
 )
 
-type Service = bootstrap.Service
-type Dependencies = bootstrap.Dependencies
-type Module = bootstrap.Runtime
+type Dependencies = internalbootstrap.Dependencies
+type Runtime = internalbootstrap.Runtime
 
-func Bootstrap() Service {
-	return bootstrapimpl.NewServiceBootstrap()
-}
+func Bootstrap() servicebootstrap.Bootstrap { return servicebootstrap.New() }
 
 type AdministratorInput = administrator.Input
 

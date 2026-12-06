@@ -2,10 +2,10 @@ package impl
 
 import (
 	integrationconfig "grovehub/services/integration/internal/app/config"
-	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
-	connectionpublicimpl "grovehub/services/integration/internal/app/controller/connection/public/impl"
 	connectionprotected "grovehub/services/integration/internal/app/controller/connection/protected"
 	connectionprotectedimpl "grovehub/services/integration/internal/app/controller/connection/protected/impl"
+	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
+	connectionpublicimpl "grovehub/services/integration/internal/app/controller/connection/public/impl"
 	providerpublic "grovehub/services/integration/internal/app/controller/provider/public"
 	providerpublicimpl "grovehub/services/integration/internal/app/controller/provider/public/impl"
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"

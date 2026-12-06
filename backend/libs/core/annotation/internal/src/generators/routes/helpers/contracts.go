@@ -1,17 +1,28 @@
 package helpers
 
 type route struct {
-	method string
-	verb string
-	path string
-	limit int
+	method               string
+	verb                 string
+	path                 string
+	limit                int
+	capability           string
+	targetScope          string
+	targetProjectSource  string
+	targetTenantSource   string
+	requireActor         bool
+	requireWorkload      bool
+	requireIdentityProof bool
+	identityProofTarget  string
+	requireCSRF          bool
 }
 
 type routeGroup struct {
-	name   string
-	tier   string
+	name     string
+	tier     string
 	resource string
-	routes []route
+	access   string
+	exposure string
+	routes   []route
 }
 
 var verbs = map[string]bool{

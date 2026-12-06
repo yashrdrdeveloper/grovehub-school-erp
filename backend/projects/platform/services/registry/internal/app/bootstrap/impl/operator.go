@@ -11,7 +11,7 @@ import (
 	"grovehub/services/registry/internal/app/strategies/command/bootstrapadmin"
 )
 
-func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
+func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
 	return platformbootstrap.Registration[*gorm.DB]{
 		ServiceName: constants.ServiceName,
 		RegisterCommands: func(db command.Database[*gorm.DB]) map[string]command.Command {
@@ -21,7 +21,7 @@ func NewOperatorBootstrap(migrate func(context.Context, *gorm.DB) error) platfor
 		},
 		MigrationPlan: platformbootstrap.Migration[*gorm.DB]{
 			Target: platformbootstrap.BusinessDatabase,
-			Run: migrate,
+			Run:    migrate,
 		},
 	}
 }

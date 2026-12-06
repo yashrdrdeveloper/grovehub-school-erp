@@ -2,37 +2,48 @@ package impl
 
 import (
 	"context"
-	"net/http"
 	"sync"
 
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap"
-	protected "grovehub/services/audit/internal/app/controller/activity/protected"
 	"grovehub/services/audit/internal/app/routes"
 	"grovehub/services/audit/internal/app/services/monitoring"
 )
 
 type runtime struct {
-	controller protected.ActivityController
-	monitor    monitoring.Monitor
-	stop       context.CancelFunc
-	wait       sync.WaitGroup
-	once       sync.Once
+	controllers routes.Controllers
+	monitor     monitoring.Monitor
+	workers     []worker
+	stop        context.CancelFunc
+	wait        sync.WaitGroup
+	once        sync.Once
 }
 
 var _ bootstrap.Runtime = (*runtime)(nil)
 
-func (module *runtime) RegisterHTTP(mux *http.ServeMux) {
-	routes.RegisterHTTP(mux, routes.Controllers{Activity: module.controller})
+func (module *runtime) Routes() platformbootstrap.Routes {
+	return routes.PlatformRoutes(module.controllers)
 }
 
-func (module *runtime) Ready() bool {
-	return module.monitor.Ready()
+func (module *runtime) Start(ctx context.Context) error {
+	module.startWorkers(ctx, module.workers...)
+	return nil
 }
 
-func (module *runtime) Close() {
+func (module *runtime) Ready(context.Context) error {
+	if !module.monitor.Ready() {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
+func (module *runtime) Close(context.Context) error {
 	module.once.Do(func() {
 		module.monitor.Close()
-		module.stop()
+		if module.stop != nil {
+			module.stop()
+		}
 		module.wait.Wait()
 	})
+	return nil
 }

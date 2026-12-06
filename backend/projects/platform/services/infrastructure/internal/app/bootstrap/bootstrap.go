@@ -1,14 +1,17 @@
 package bootstrap
 
-import client "grovehub/services/infrastructure/client/messaging"
+import (
+	platformbootstrap "grovehub/libs/platform/bootstrap"
+	client "grovehub/services/infrastructure/client/messaging"
+)
 
 // Runtime exposes Infrastructure's transport-neutral clients and owns its worker.
 type Runtime interface {
-    MessagingClient() client.Client
-    EventStore() client.EventStore
-    Close() error
+	platformbootstrap.Runtime
+	MessagingClient() client.Client
+	EventStore() client.EventStore
 }
 
-type Bootstrap interface {
-    Build() (Runtime, error)
+type Builder interface {
+	Build() (Runtime, error)
 }

@@ -1,35 +1,32 @@
-// Package integration exposes the service bootstrap and explicit client capabilities.
+// Package integration exposes the typed runtime bootstrap and Integration-owned
+// client contracts. Reconciliation remains temporary until Communication exists.
 package integration
 
 import (
-	"gorm.io/gorm"
-	"grovehub/services/integration/internal/app/bootstrap"
-	bootstrapimpl "grovehub/services/integration/internal/app/bootstrap/impl"
 	"net/http"
+
+	"gorm.io/gorm"
+
+	servicebootstrap "grovehub/services/integration/bootstrap"
 	"grovehub/services/integration/client/mail"
 	"grovehub/services/integration/client/mailreconciliation"
+	internalbootstrap "grovehub/services/integration/internal/app/bootstrap"
+	clientimpl "grovehub/services/integration/internal/app/client/mail/impl"
+	httpclient "grovehub/services/integration/internal/app/client/mailreconciliation/impl"
+	mailservice "grovehub/services/integration/internal/app/services/mail/impl"
 )
 
-type Module = bootstrap.Runtime
-type Dependencies = bootstrap.Dependencies
-type Service = bootstrap.Service
+func Bootstrap() servicebootstrap.Bootstrap { return servicebootstrap.New() }
 
-// Bootstrap is the common typed service entry point.
-func Bootstrap() Service {
-	return bootstrapimpl.NewServiceBootstrap()
-}
+type Dependencies = internalbootstrap.Dependencies
 
-type DevAuth = bootstrap.DevAuth
+type DevAuth = internalbootstrap.DevAuth
 
+// NewMailReconciliationClient is a temporary caller for the Communication-service TODO.
 func NewMailReconciliationClient(db *gorm.DB, jobs mail.JobReader) mail.Client {
-	return bootstrapimpl.NewMailReconciliationClient(db, jobs)
+	return clientimpl.NewMailClient(mailservice.New(db, jobs))
 }
 
-func RegisterMailReconciliationHTTP(mux *http.ServeMux, client mail.Client) {
-	bootstrapimpl.RegisterMailReconciliationHTTP(mux, client)
-}
-
-// NewMailReconciliationHTTPClient requires an authenticated workload handler.
 func NewMailReconciliationHTTPClient(handler http.Handler) mailreconciliation.Client {
-	return bootstrapimpl.NewMailReconciliationHTTPClient(handler)
+	return httpclient.New(handler)
 }

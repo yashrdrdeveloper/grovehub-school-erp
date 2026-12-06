@@ -13,14 +13,17 @@ import (
 	"grovehub/services/foundation/internal/resources/migrations"
 )
 
-// NewServiceBootstrap joins runtime and migration registration.
-func NewServiceBootstrap() bootstrap.Service {
-	return platformbootstrap.RuntimeRegistration[*gorm.DB, bootstrap.Dependencies, bootstrap.Runtime]{
-		Service: NewOperatorBootstrap(runMigration),
-		BuildRuntime: func(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
+// NewBootstrap implements the shared typed service construction contract.
+func NewBootstrap() bootstrap.Bootstrap {
+	return platformbootstrap.BootstrapRegistration[bootstrap.Dependencies, bootstrap.Runtime]{
+		BuildRuntime: func(_ context.Context, input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 			return New(input.Logger, input.DB, input.Events).Build()
 		},
 	}
+}
+
+func NewOperatorBootstrap() platformbootstrap.Service[*gorm.DB] {
+	return NewOperatorRegistration(runMigration)
 }
 
 func runMigration(ctx context.Context, db *gorm.DB) error {

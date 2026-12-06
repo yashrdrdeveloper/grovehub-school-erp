@@ -12,6 +12,8 @@ School uses SCHOOL_PLATFORM_PROJECT_ID and the independent SCHOOL_INTEGRATION_WO
 
 Internal Tool uses an independent workload with issuer and subject internal-tool, audience platform and the nondelegating PLATFORM grant internal.integration.catalog.read (migration 000008). The shared catalog route selects tenant authorization if an Identity proof header is present; failure never falls through to catalog mode. Proof-free catalog requests accept no cookies, project selector, query or body. No legacy catalog credentials are supported. Provision the public key and exact grant explicitly.
 
+Internal Tool may also call `GET /platform/r/config` with the same workload identity after applying Registry migration 000015 and provisioning the nondelegating PLATFORM grant `internal.platform.service-configuration.read`. The restricted endpoint returns only the Launcher service names and bootstrap dependencies as a JSON array. It rejects browser cookies, Identity proofs, project selectors, query strings and ungranted workload credentials.
+
 ## Development provisioning
 
 From backend/projects/school run `GOWORK=off go run ./cmd/workload-config NEW_DIRECTORY PROJECT_UUID TENANT_UUID` after creating the active project and tenant. Apply Registry migrations through 000010 and Integration migrations, then review and apply identity-grants.sql, integration-grants.sql and audit-grants.sql to the local Platform DB with psql ON_ERROR_STOP. Source school.env in School along with required database and service settings. Files are written in a new directory with mode 0600. Never commit private keys. Additional tenants require explicit grants. No static School credentials or platform.env are generated. Internal Tool catalog provisioning is separate.

@@ -1,16 +1,13 @@
-// Package foundation exposes the service bootstrap and explicit client capabilities.
+// Package foundation exposes the typed runtime bootstrap for callers that
+// compose the service directly. Platform Launcher imports foundation/bootstrap.
 package foundation
 
 import (
-	"grovehub/services/foundation/internal/app/bootstrap"
-	bootstrapimpl "grovehub/services/foundation/internal/app/bootstrap/impl"
+	servicebootstrap "grovehub/services/foundation/bootstrap"
+	internalbootstrap "grovehub/services/foundation/internal/app/bootstrap"
 )
 
-type Module = bootstrap.Runtime
-type Dependencies = bootstrap.Dependencies
-type Service = bootstrap.Service
+type Dependencies = internalbootstrap.Dependencies
+type Runtime = internalbootstrap.Runtime
 
-// Bootstrap is the common typed service entry point.
-func Bootstrap() Service {
-	return bootstrapimpl.NewServiceBootstrap()
-}
+func Bootstrap() servicebootstrap.Bootstrap { return servicebootstrap.New() }

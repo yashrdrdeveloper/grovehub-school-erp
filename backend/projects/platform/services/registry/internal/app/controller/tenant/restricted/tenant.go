@@ -3,6 +3,8 @@ package restricted
 import "net/http"
 
 // @Routes /projects
+// @Access RESTRICTED
+// @Exposure INTERNAL
 type TenantController interface {
 	// @GET /{projectId}/tenants/{tenantId}
 	Get(writer http.ResponseWriter, request *http.Request)

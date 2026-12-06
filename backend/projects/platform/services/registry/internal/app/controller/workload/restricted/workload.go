@@ -3,6 +3,8 @@ package restricted
 import "net/http"
 
 // @Routes /workloads
+// @Access RESTRICTED
+// @Exposure INTERNAL
 type WorkloadController interface {
 	// @GET /{workloadId}
 	Get(writer http.ResponseWriter, request *http.Request)

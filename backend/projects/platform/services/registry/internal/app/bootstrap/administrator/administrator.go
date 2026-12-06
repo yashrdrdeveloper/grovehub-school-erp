@@ -39,16 +39,16 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 
 	now := time.Now().UTC()
 	if err := validator.ValidateCreate(dto.CreateInput{
-		Issuer: input.Issuer,
+		Issuer:  input.Issuer,
 		Subject: input.Subject,
 	}); err != nil {
 		return "", err
 	}
 
 	publicKey, err := validator.ValidateKey(dto.KeyInput{
-		KeyID: input.KeyID,
-		PublicKey: input.PublicKey,
-		ValidFrom: input.ValidFrom,
+		KeyID:      input.KeyID,
+		PublicKey:  input.PublicKey,
+		ValidFrom:  input.ValidFrom,
 		ValidUntil: input.ValidUntil,
 	}, now)
 	if err != nil {
@@ -84,24 +84,24 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 
 		workload := entity.Workload{
 			WorkloadID: workloadID,
-			Issuer: input.Issuer,
-			Subject: input.Subject,
-			Status: status.Active,
-			Version: status.InitialVersion,
-			CreatedAt: createdAt,
-			UpdatedAt: createdAt,
+			Issuer:     input.Issuer,
+			Subject:    input.Subject,
+			Status:     status.Active,
+			Version:    status.InitialVersion,
+			CreatedAt:  createdAt,
+			UpdatedAt:  createdAt,
 		}
 		if err := tx.Table("registry.workloads").Create(&workload).Error; err != nil {
 			return err
 		}
 
 		key := entity.WorkloadKey{
-			KeyID: input.KeyID,
+			KeyID:      input.KeyID,
 			WorkloadID: workloadID,
-			PublicKey: publicKey,
-			ValidFrom: input.ValidFrom.UTC(),
+			PublicKey:  publicKey,
+			ValidFrom:  input.ValidFrom.UTC(),
 			ValidUntil: input.ValidUntil.UTC(),
-			CreatedAt: createdAt,
+			CreatedAt:  createdAt,
 		}
 		if err := tx.Table("registry.workload_keys").Create(&key).Error; err != nil {
 			return err
@@ -116,11 +116,11 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 			}
 
 			grant := entity.WorkloadGrant{
-				GrantID: grantID,
+				GrantID:    grantID,
 				WorkloadID: workloadID,
-				Scope: scope.Platform,
+				Scope:      scope.Platform,
 				Capability: name,
-				CreatedAt: createdAt,
+				CreatedAt:  createdAt,
 			}
 			if err := tx.Table("registry.workload_grants").Create(&grant).Error; err != nil {
 				return err

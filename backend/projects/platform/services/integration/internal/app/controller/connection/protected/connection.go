@@ -3,6 +3,8 @@ package protected
 import "net/http"
 
 // @Routes /connections
+// @Access PROTECTED
+// @Exposure EXTERNAL
 type ConnectionController interface {
 	// @POST /
 	Create(http.ResponseWriter, *http.Request)

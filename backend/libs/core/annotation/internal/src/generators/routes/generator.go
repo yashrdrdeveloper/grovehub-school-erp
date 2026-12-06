@@ -1,9 +1,9 @@
 // Package routes generates typed net/http registrations from annotated
-// controller interfaces. The service-level @Routes declaration lives on
-// routes.RegisterHTTP; controller package paths declare access tiers.
+// controller interfaces. The service-level @Routes prefix lives on the
+// routes.PlatformRoutes aggregator; controller package paths declare tiers.
 //
-// This generator only groups routes. No tier enforces authentication,
-// authorization or internal-network restrictions.
+// This generator groups handlers and emits the Platform route metadata used by
+// the shared Bootstrap and Gateway contracts.
 package routes
 
 import (
