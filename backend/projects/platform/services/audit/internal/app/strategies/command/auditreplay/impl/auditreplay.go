@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"errors"
 	"io"
 
 	"gorm.io/gorm"
@@ -28,7 +27,7 @@ func New(db command.Database[*gorm.DB]) command.Command {
 func NewWithReplaySource(db command.Database[*gorm.DB], factory auditreplay.ReplaySourceFactory) command.Command {
 	return NewWithReplay(db, func(ctx context.Context, auditDB, businessDB *gorm.DB, request dto.Request) (dto.Result, error) {
 		if factory == nil {
-			return dto.Result{}, errors.New("Infrastructure replay source is required")
+			return dto.Result{}, auditreplay.ErrInfrastructureReplaySourceRequired
 		}
 		return helpers.Replay(ctx, auditDB, factory(businessDB), request)
 	})

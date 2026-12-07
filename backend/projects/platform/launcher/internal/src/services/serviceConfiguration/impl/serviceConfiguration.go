@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	launchconstants "grovehub/launcher/internal/src/constants"
 	"grovehub/launcher/internal/src/services"
 	"grovehub/launcher/internal/src/services/serviceConfiguration/constants"
 	"grovehub/launcher/internal/src/services/serviceConfiguration/helpers"
@@ -62,8 +63,8 @@ func (service *serviceConfiguration) VerifyWorkload(ctx context.Context, request
 		request.Pattern != constants.RoutePattern || request.Method != http.MethodGet ||
 		request.URL.Path != constants.RoutePath || request.URL.RawPath != "" || request.URL.RawQuery != "" || request.URL.ForceQuery ||
 		(request.Body != nil && request.Body != http.NoBody) || request.ContentLength != 0 || len(request.TransferEncoding) != 0 ||
-		len(request.Header.Values("Cookie")) != 0 || len(request.Header.Values("X-GH-Identity-Proof")) != 0 ||
-		len(request.Header.Values("X-GH-Project-ID")) != 0 {
+		len(request.Header.Values(launchconstants.CookieHeader)) != 0 || len(request.Header.Values(launchconstants.IdentityProofHeader)) != 0 ||
+		len(request.Header.Values(launchconstants.ProjectIDHeader)) != 0 {
 		return nil, coregateway.ErrWorkloadDenied
 	}
 	verified, err := authorization.AuthorizeHTTP(ctx, request, service.registry, authorization.HTTPPolicy{
@@ -77,7 +78,7 @@ func (service *serviceConfiguration) VerifyWorkload(ctx context.Context, request
 
 func (service *serviceConfiguration) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	writer.Header().Set("Content-Type", "application/json")
-	writer.Header().Set("Cache-Control", "no-store")
+	writer.Header().Set(launchconstants.CacheControlHeader, launchconstants.NoStoreCacheControl)
 	writer.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(writer).Encode(service.GetAll())
 }

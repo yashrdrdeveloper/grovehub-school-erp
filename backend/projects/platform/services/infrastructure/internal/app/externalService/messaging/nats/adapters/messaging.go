@@ -6,9 +6,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	inframessaging "grovehub/services/infrastructure/client/messaging"
+	"grovehub/services/infrastructure/client/messaging/constants"
 	"regexp"
 	"time"
-	inframessaging "grovehub/services/infrastructure/client/messaging"
 
 	"github.com/ThreeDotsLabs/watermill"
 	watermillnats "github.com/ThreeDotsLabs/watermill-nats/v2/pkg/nats"
@@ -20,8 +21,8 @@ import (
 
 	infrastructureconfig "grovehub/services/infrastructure/internal/app/config/messaging"
 	messagingdto "grovehub/services/infrastructure/internal/app/dto/messaging"
-    natscontract "grovehub/services/infrastructure/internal/app/externalService/messaging/nats"
-    messagingstrategies "grovehub/services/infrastructure/internal/app/services/messaging/strategies"
+	natscontract "grovehub/services/infrastructure/internal/app/externalService/messaging/nats"
+	messagingstrategies "grovehub/services/infrastructure/internal/app/services/messaging/strategies"
 )
 
 // The vendor adapter is verified against the annotated external service contract.
@@ -35,9 +36,9 @@ var _ natscontract.Service = (*Adapter)(nil)
 var _ messagingstrategies.Strategy = (*Adapter)(nil)
 
 type Adapter struct {
-	url        string
-	publisher  message.Publisher
-	subscriber message.Subscriber
+	url              string
+	publisher        message.Publisher
+	subscriber       message.Subscriber
 	subscriberConfig watermillnats.SubscriberConfig
 }
 
@@ -61,24 +62,24 @@ func New(config infrastructureconfig.Messaging) (*Adapter, error) {
 	}
 
 	subscriberConfig := watermillnats.SubscriberConfig{
-			URL:              config.NATSURL,
-			QueueGroupPrefix: config.QueueGroupPrefix,
-			CloseTimeout:     config.CloseTimeout,
-			AckWaitTimeout:   config.AckWaitTimeout,
-			SubscribeTimeout: config.SubscribeTimeout,
-			JetStream:        jetStream,
+		URL:              config.NATSURL,
+		QueueGroupPrefix: config.QueueGroupPrefix,
+		CloseTimeout:     config.CloseTimeout,
+		AckWaitTimeout:   config.AckWaitTimeout,
+		SubscribeTimeout: config.SubscribeTimeout,
+		JetStream:        jetStream,
 	}
-	subscriber, err := watermillnats.NewSubscriber(subscriberConfig,watermill.NopLogger{})
+	subscriber, err := watermillnats.NewSubscriber(subscriberConfig, watermill.NopLogger{})
 	if err != nil {
 		_ = publisher.Close()
 		return nil, err
 	}
 
 	return &Adapter{
-		url:        config.NATSURL,
-		publisher:  publisher,
-		subscriber: subscriber,
-		subscriberConfig:subscriberConfig,
+		url:              config.NATSURL,
+		publisher:        publisher,
+		subscriber:       subscriber,
+		subscriberConfig: subscriberConfig,
 	}, nil
 }
 
@@ -89,10 +90,10 @@ func (adapter *Adapter) Publish(
 	metadata map[string]string,
 ) error {
 	// JetStream deduplication is scoped by the complete durable event identity.
-	if metadata["scope-level"] == "" || metadata["event-id"] == "" {
+	if metadata[constants.ScopeLevel] == "" || metadata[constants.EventID] == "" {
 		return errors.New("missing scoped event identity")
 	}
-	key, err := json.Marshal([]string{metadata["scope-level"], metadata["project-id"], metadata["tenant-id"], metadata["event-id"]})
+	key, err := json.Marshal([]string{metadata[constants.ScopeLevel], metadata[constants.ProjectID], metadata[constants.TenantID], metadata[constants.EventID]})
 	if err != nil {
 		return err
 	}
@@ -138,8 +139,8 @@ func (adapter *Adapter) Consume(
 		return err
 	}
 
-	inframessaging.NotifySubscription(ctx,true)
-	defer inframessaging.NotifySubscription(ctx,false)
+	inframessaging.NotifySubscription(ctx, true)
+	defer inframessaging.NotifySubscription(ctx, false)
 
 	for msg := range messages {
 		messageContext := otel.GetTextMapPropagator().Extract(
@@ -200,4 +201,3 @@ func cloneMetadata(metadata message.Metadata) map[string]string {
 	}
 	return result
 }
-

@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
+	commandconstants "grovehub/launcher/internal/src/operations/command/constants"
 	databaseimpl "grovehub/launcher/internal/src/operations/command/database/impl"
 	"grovehub/launcher/internal/src/operations/command/registry"
 	registryimpl "grovehub/launcher/internal/src/operations/command/registry/impl"
@@ -41,16 +42,16 @@ func New(run func(*slog.Logger) error) (registry.Registry, error) {
 // NewWithServices preserves bootstrap order for migrations and rejects collisions.
 func NewWithServices(db command.Database[*gorm.DB], server command.Command, services []platformbootstrap.Service[*gorm.DB]) (registry.Registry, error) {
 	commands := map[string]command.Command{
-		"serve":   server,
-		"migrate": nil,
+		commandconstants.ServeCommandName:   server,
+		commandconstants.MigrateCommandName: nil,
 	}
 	targets := make([]migrate.Target, 0, len(services))
 	names := make(map[string]bool, len(services))
 
 	for _, service := range services {
 		name := service.Name()
-		if name == "" || name == "all" || names[name] {
-			return nil, fmt.Errorf("invalid or duplicate service bootstrap: %q", name)
+		if name == "" || name == commandconstants.AllMigrationsTarget || names[name] {
+			return nil, fmt.Errorf(InvalidServiceBootstrapError, name)
 		}
 		names[name] = true
 		migration := service.Migration()
@@ -60,13 +61,13 @@ func NewWithServices(db command.Database[*gorm.DB], server command.Command, serv
 
 		for name, strategy := range service.Commands(db) {
 			if _, exists := commands[name]; name == "" || strategy == nil || exists {
-				return nil, fmt.Errorf("invalid or duplicate command: %q", name)
+				return nil, fmt.Errorf(InvalidCommandError, name)
 			}
 			commands[name] = strategy
 		}
 	}
 
-	commands["migrate"] = migrate.New(db, targets)
+	commands[commandconstants.MigrateCommandName] = migrate.New(db, targets)
 	return registryimpl.New(commands), nil
 }
 
@@ -75,7 +76,7 @@ func Dispatch(args []string, output, diagnostics io.Writer, build func() (regist
 	app, err := build()
 	if err != nil {
 		_, _ = fmt.Fprintln(diagnostics, err)
-		return 1
+		return commandconstants.ExitFailure
 	}
 
 	return app.Run(args, output, diagnostics)

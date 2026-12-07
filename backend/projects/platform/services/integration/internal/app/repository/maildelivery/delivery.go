@@ -1,6 +1,10 @@
 package maildelivery
 
-import "context"
+import (
+	"context"
+
+	"grovehub/services/integration/internal/app/constants/communication"
+)
 
 type Record struct {
 	RequestHash string
@@ -8,8 +12,8 @@ type Record struct {
 }
 
 const (
-	Dispatching = "DISPATCHING"
-	Accepted    = "ACCEPTED"
+	Dispatching = communication.DeliveryStateDispatching
+	Accepted    = communication.DeliveryStateAccepted
 )
 
 type Repository interface {

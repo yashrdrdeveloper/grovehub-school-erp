@@ -9,9 +9,13 @@ import (
 )
 
 const (
-	ReconciliationPath    = constants.ReconciliationPath
-	ReconciliationScope   = constants.ReconciliationScope
-	ReconciliationSubject = constants.ReconciliationSubject
+	ReconciliationPath      = constants.ReconciliationPath
+	ReconciliationScope     = constants.ReconciliationScope
+	ReconciliationSubject   = constants.ReconciliationSubject
+	ReceiptStateDispatching = constants.ReceiptStateDispatching
+	ReceiptStateAccepted    = constants.ReceiptStateAccepted
+	MinimumReceiptPageSize  = constants.MinimumReceiptPageSize
+	MaximumReceiptPageSize  = constants.MaximumReceiptPageSize
 )
 
 var ErrInvalidScope = constants.ErrInvalidScope

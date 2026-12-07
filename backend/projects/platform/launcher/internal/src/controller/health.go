@@ -2,6 +2,11 @@ package controller
 
 import "net/http"
 
+const (
+	HealthRoute = "/health"
+	ReadyRoute  = "/ready"
+)
+
 // @Routes /
 type HealthController interface {
 	// @GET /health

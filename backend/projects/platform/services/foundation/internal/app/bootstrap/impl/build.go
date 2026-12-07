@@ -23,7 +23,7 @@ import (
 // transaction-bound Infrastructure event store, without starting HTTP workers.
 func NewOperatorPersonClient(db *gorm.DB, events infrastructure.EventStore) (foundationclient.Client, error) {
 	if utils.IsNull(db) || utils.IsNull(events) {
-		return nil, errors.New("Foundation operator Person client requires database and event store")
+		return nil, errors.New(constants.OperatorPersonClientDependenciesMessage)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), constants.SchemaCheckTimeout)
 	defer cancel()

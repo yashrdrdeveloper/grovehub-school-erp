@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
+	middlewareconstants "grovehub/launcher/internal/src/middleware/constants"
 	observability "grovehub/launcher/internal/src/middleware/observability/impl"
 	headercontext "grovehub/libs/core/headercontext"
 	coretelemetry "grovehub/libs/core/telemetry"
@@ -24,7 +25,7 @@ func newEdgeHandler(logger *slog.Logger, handler http.Handler) http.Handler {
 		otelhttp.WithSpanNameFormatter(func(_ string, request *http.Request) string {
 			route := strings.TrimSpace(request.URL.Path)
 			if route == "" {
-				route = "unmatched"
+				route = middlewareconstants.UnmatchedRouteLabel
 			}
 			return edgeService.Name + " " + request.Method + " " + route
 		}),

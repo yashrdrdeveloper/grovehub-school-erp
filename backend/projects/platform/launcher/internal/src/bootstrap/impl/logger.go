@@ -5,13 +5,12 @@ import (
 	"log/slog"
 	"os"
 
+	configconstants "grovehub/launcher/internal/src/config/constants"
 	corelogging "grovehub/libs/core/logging"
 )
 
-const logLevelsEnvironmentVariable = "GROVEHUB_LOG_LEVELS"
-
 func NewLogger(output io.Writer) (*slog.Logger, error) {
-	levels, err := corelogging.ParseLevels(os.Getenv(logLevelsEnvironmentVariable))
+	levels, err := corelogging.ParseLevels(os.Getenv(configconstants.LogLevelsEnv))
 	if err != nil {
 		return nil, err
 	}

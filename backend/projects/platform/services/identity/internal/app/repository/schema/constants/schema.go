@@ -6,30 +6,26 @@ var ErrRequired = errors.New("identity schema migrations required")
 
 const ExistsQuery = "SELECT to_regclass(?) IS NOT NULL"
 
-// Tables enumerates the live Identity tables, including durable receipts.
-// Retired Audit journals are intentionally not runtime dependencies.
-func Tables() []string {
-	return []string{
-		"identity.accounts",
-		"identity.password_credentials",
-		"identity.sessions",
-		"identity.password_tokens",
-		"identity.invitations",
-		"identity.features",
-		"identity.permissions",
-		"identity.tenant_features",
-		"identity.roles",
-		"identity.role_personas",
-		"identity.role_permissions",
-		"identity.account_roles",
-		"identity.approval_policies",
-		"identity.approval_policy_steps",
-		"identity.approval_requests",
-		"identity.approval_request_steps",
-		"identity.approval_decisions",
-		"identity.tenant_rbac_provision_receipts",
-		"identity.approval_policy_receipts",
-		"identity.registration_receipts",
-		"identity.project_permission_provision_receipts",
-	}
-}
+const (
+	AccountsTable                           = "identity.accounts"
+	PasswordCredentialsTable                = "identity.password_credentials"
+	SessionsTable                           = "identity.sessions"
+	PasswordTokensTable                     = "identity.password_tokens"
+	InvitationsTable                        = "identity.invitations"
+	FeaturesTable                           = "identity.features"
+	PermissionsTable                        = "identity.permissions"
+	TenantFeaturesTable                     = "identity.tenant_features"
+	RolesTable                              = "identity.roles"
+	RolePersonasTable                       = "identity.role_personas"
+	RolePermissionsTable                    = "identity.role_permissions"
+	AccountRolesTable                       = "identity.account_roles"
+	ApprovalPoliciesTable                   = "identity.approval_policies"
+	ApprovalPolicyStepsTable                = "identity.approval_policy_steps"
+	ApprovalRequestsTable                   = "identity.approval_requests"
+	ApprovalRequestStepsTable               = "identity.approval_request_steps"
+	ApprovalDecisionsTable                  = "identity.approval_decisions"
+	TenantRBACProvisionReceiptsTable        = "identity.tenant_rbac_provision_receipts"
+	ApprovalPolicyReceiptsTable             = "identity.approval_policy_receipts"
+	RegistrationReceiptsTable               = "identity.registration_receipts"
+	ProjectPermissionProvisionReceiptsTable = "identity.project_permission_provision_receipts"
+)

@@ -6,9 +6,12 @@ import (
 	"sort"
 	"strings"
 
+	commandconstants "grovehub/launcher/internal/src/operations/command/constants"
 	"grovehub/launcher/internal/src/operations/command/registry"
 	"grovehub/libs/platform/command"
 )
+
+const commandUsageFormat = "usage: " + commandconstants.ExecutableName + " [%s]\n"
 
 // @Service
 type dispatcher struct {
@@ -20,7 +23,7 @@ func New(commands map[string]command.Command) registry.Registry {
 }
 
 func (r *dispatcher) Run(args []string, output, diagnostics io.Writer) int {
-	name := "serve"
+	name := commandconstants.ServeCommandName
 	if len(args) > 0 {
 		name, args = args[0], args[1:]
 	}
@@ -32,8 +35,8 @@ func (r *dispatcher) Run(args []string, output, diagnostics io.Writer) int {
 			names = append(names, name)
 		}
 		sort.Strings(names)
-		_, _ = fmt.Fprintf(diagnostics, "usage: groovehub-platform [%s]\n", strings.Join(names, "|"))
-		return 2
+		_, _ = fmt.Fprintf(diagnostics, commandUsageFormat, strings.Join(names, commandconstants.CommandNamesSeparator))
+		return commandconstants.ExitUsage
 	}
 
 	return strategy.Run(args, output, diagnostics)

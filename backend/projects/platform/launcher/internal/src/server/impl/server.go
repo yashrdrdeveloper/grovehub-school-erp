@@ -7,7 +7,6 @@ import (
 	"net"
 	"net/http"
 	"sync/atomic"
-	"time"
 
 	"grovehub/launcher/internal/src/server"
 )
@@ -29,15 +28,15 @@ func (s *httpServer) Run(ctx context.Context) error {
 	transport := &http.Server{
 		Addr:              s.address,
 		Handler:           s.handler,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      45 * time.Second,
-		IdleTimeout:       60 * time.Second,
-		MaxHeaderBytes:    1 << 20,
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
+		MaxHeaderBytes:    maxHeaderBytes,
 	}
 	listener, err := net.Listen("tcp", s.address)
 	if err != nil {
-		return fmt.Errorf("bind HTTP listener %s: %w", s.address, err)
+		return fmt.Errorf(bindHTTPListenerError, s.address, err)
 	}
 
 	return RunLifecycle(ctx, listener, transport, s.logger, s.draining)

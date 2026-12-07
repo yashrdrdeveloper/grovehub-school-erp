@@ -56,6 +56,14 @@ func BindEventSource(store EventStore, source string) EventStore {
 
 const ProducerSourceMetadata = constants.ProducerSource
 
+const EventIDMetadata = constants.EventID
+
+const (
+	ProjectIDMetadata  = constants.ProjectID
+	TenantIDMetadata   = constants.TenantID
+	ScopeLevelMetadata = constants.ScopeLevel
+)
+
 type Publisher interface {
 	Publish(ctx context.Context, topic string, payload []byte, metadata map[string]string) error
 }

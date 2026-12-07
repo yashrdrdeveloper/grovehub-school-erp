@@ -16,7 +16,29 @@ func Check(ctx context.Context, db *gorm.DB) error {
 	if utils.IsNull(ctx) || utils.IsNull(db) {
 		return constants.ErrRequired
 	}
-	for _, table := range constants.Tables() {
+	for _, table := range []string{
+		constants.AccountsTable,
+		constants.PasswordCredentialsTable,
+		constants.SessionsTable,
+		constants.PasswordTokensTable,
+		constants.InvitationsTable,
+		constants.FeaturesTable,
+		constants.PermissionsTable,
+		constants.TenantFeaturesTable,
+		constants.RolesTable,
+		constants.RolePersonasTable,
+		constants.RolePermissionsTable,
+		constants.AccountRolesTable,
+		constants.ApprovalPoliciesTable,
+		constants.ApprovalPolicyStepsTable,
+		constants.ApprovalRequestsTable,
+		constants.ApprovalRequestStepsTable,
+		constants.ApprovalDecisionsTable,
+		constants.TenantRBACProvisionReceiptsTable,
+		constants.ApprovalPolicyReceiptsTable,
+		constants.RegistrationReceiptsTable,
+		constants.ProjectPermissionProvisionReceiptsTable,
+	} {
 		var exists bool
 		if err := db.WithContext(ctx).Raw(constants.ExistsQuery, table).Scan(&exists).Error; err != nil {
 			return fmt.Errorf("%w: %s: %w", constants.ErrRequired, table, err)

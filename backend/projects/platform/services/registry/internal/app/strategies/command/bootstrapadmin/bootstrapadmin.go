@@ -13,8 +13,6 @@ import (
 	"grovehub/services/registry/internal/app/bootstrap/administrator"
 )
 
-const Name = "registry-bootstrap-admin"
-
 type strategy struct {
 	db command.Database[*gorm.DB]
 }
@@ -29,47 +27,47 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 
 	var input administrator.Input
 	var from, until string
-	flags.StringVar(&input.Issuer, "issuer", "", "credential issuer")
-	flags.StringVar(&input.Subject, "subject", "", "administrator workload subject")
-	flags.StringVar(&input.KeyID, "key-id", "", "public key identifier")
-	flags.StringVar(&input.PublicKey, "public-key", "", "base64url Ed25519 public key (no padding)")
-	flags.StringVar(&from, "valid-from", "", "RFC3339 key validity start")
-	flags.StringVar(&until, "valid-until", "", "RFC3339 key validity end")
+	flags.StringVar(&input.Issuer, IssuerFlag, "", IssuerHelp)
+	flags.StringVar(&input.Subject, SubjectFlag, "", SubjectHelp)
+	flags.StringVar(&input.KeyID, KeyIDFlag, "", KeyIDHelp)
+	flags.StringVar(&input.PublicKey, PublicKeyFlag, "", PublicKeyHelp)
+	flags.StringVar(&from, ValidFromFlag, "", ValidFromHelp)
+	flags.StringVar(&until, ValidUntilFlag, "", ValidUntilHelp)
 
 	if err := flags.Parse(args); err != nil {
 		if err == flag.ErrHelp {
-			return 0
+			return ExitSuccess
 		}
-		return 2
+		return ExitInvalidArguments
 	}
 	if flags.NArg() != 0 || input.Issuer == "" || input.Subject == "" || input.KeyID == "" || input.PublicKey == "" {
-		fmt.Fprintln(diagnostics, "all administrator flags are required; positional arguments are not accepted")
-		return 2
+		fmt.Fprintln(diagnostics, RequiredFlagsMessage)
+		return ExitInvalidArguments
 	}
 
 	var err error
 	input.ValidFrom, err = time.Parse(time.RFC3339, from)
 	if err != nil {
-		fmt.Fprintln(diagnostics, "invalid --valid-from timestamp")
-		return 2
+		fmt.Fprintln(diagnostics, InvalidValidFromMessage)
+		return ExitInvalidArguments
 	}
 	input.ValidUntil, err = time.Parse(time.RFC3339, until)
 	if err != nil {
-		fmt.Fprintln(diagnostics, "invalid --valid-until timestamp")
-		return 2
+		fmt.Fprintln(diagnostics, InvalidValidUntilMessage)
+		return ExitInvalidArguments
 	}
 	if s.db == nil {
-		fmt.Fprintln(diagnostics, "registry database provider required")
-		return 1
+		fmt.Fprintln(diagnostics, DatabaseProviderRequiredMessage)
+		return ExitUnavailable
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), CommandTimeout)
 	defer cancel()
 
 	db, closeDB, err := s.db.Business(ctx)
 	if err != nil {
-		fmt.Fprintln(diagnostics, "could not open registry database")
-		return 1
+		fmt.Fprintln(diagnostics, OpenDatabaseFailureMessage)
+		return ExitUnavailable
 	}
 	if closeDB != nil {
 		defer closeDB()
@@ -77,10 +75,10 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 
 	workloadID, err := administrator.Initialize(ctx, db, input)
 	if err != nil {
-		fmt.Fprintln(diagnostics, "registry administrator initialization failed:", err)
-		return 1
+		fmt.Fprintln(diagnostics, InitializationFailureMessage, err)
+		return ExitUnavailable
 	}
 
 	fmt.Fprintln(output, workloadID)
-	return 0
+	return ExitSuccess
 }

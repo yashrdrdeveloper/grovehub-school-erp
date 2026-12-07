@@ -7,9 +7,13 @@ import (
 )
 
 const (
-	ReconciliationPath    = mailConstants.ReconciliationPath
-	ReconciliationScope   = reconciliationauth.ReconciliationScope
-	ReconciliationSubject = reconciliationauth.ReconciliationSubject
+	ReconciliationPath      = mailConstants.ReconciliationPath
+	ReconciliationScope     = reconciliationauth.ReconciliationScope
+	ReconciliationSubject   = reconciliationauth.ReconciliationSubject
+	ReceiptStateDispatching = mailConstants.DeliveryStateDispatching
+	ReceiptStateAccepted    = mailConstants.DeliveryStateAccepted
+	MinimumReceiptPageSize  = mailConstants.MinimumReceiptPageSize
+	MaximumReceiptPageSize  = mailConstants.MaximumReceiptPageSize
 )
 
 var ErrInvalidScope = integrationErrors.ErrInvalidScope

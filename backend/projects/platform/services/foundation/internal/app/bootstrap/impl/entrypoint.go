@@ -33,7 +33,7 @@ func runMigration(ctx context.Context, db *gorm.DB) error {
 
 	sqlDB, err := db.DB()
 	if err != nil {
-		return fmt.Errorf("access Foundation migration database: %w", err)
+		return fmt.Errorf(constants.MigrationDatabaseAccessErrorFormat, err)
 	}
 
 	return migrations.Migrate(ctx, sqlDB)

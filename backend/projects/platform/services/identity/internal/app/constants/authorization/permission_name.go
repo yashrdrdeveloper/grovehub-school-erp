@@ -1,0 +1,26 @@
+package authorization
+
+const (
+	AccountCreateName           = "Create accounts"
+	AccountSearchName           = "Search accounts"
+	AccountViewName             = "View accounts"
+	AccountUpdateName           = "Update accounts"
+	AccountSuspendName          = "Suspend accounts"
+	AccountActivateName         = "Activate accounts"
+	AccountDeactivateName       = "Deactivate accounts"
+	AccountResendInvitationName = "Resend invitations"
+	AccountSelfViewName         = "View own account"
+	RoleViewName                = "View roles"
+	RoleCreateName              = "Create roles"
+	RoleUpdateName              = "Update roles"
+	RoleDeactivateName          = "Deactivate roles"
+	RolePermissionViewName      = "View role permissions"
+	RolePermissionManageName    = "Manage role permissions"
+	AccountRoleViewName         = "View account roles"
+	AccountRoleAssignName       = "Assign account roles"
+	PermissionViewName          = "View permissions"
+	PermissionRegisterName      = "Register permissions"
+	FeatureViewName             = "View features"
+	FeatureManageName           = "Manage features"
+	FeatureRegisterName         = "Register features"
+)

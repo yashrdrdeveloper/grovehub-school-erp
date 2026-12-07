@@ -18,9 +18,9 @@ import (
 )
 
 var (
-	ErrInvalidRegistration = errors.New("invalid capability registration")
-	ErrRegistrationDenied  = errors.New("capability registration requires an authorized provider workload")
-	validCode              = regexp.MustCompile(`^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+$`)
+	ErrInvalidRegistration = errors.New(InvalidCapabilityRegistrationMessage)
+	ErrRegistrationDenied  = errors.New(CapabilityRegistrationDeniedMessage)
+	validCode              = regexp.MustCompile(CapabilityCodePattern)
 )
 
 type Service struct{ repository capability.Repository }
@@ -32,7 +32,7 @@ func New(repository capability.Repository) capabilityservice.Service {
 }
 
 func (s *Service) Register(ctx context.Context, input dto.RegisterInput) (int, error) {
-	if s == nil || s.repository == nil || ctx == nil || ctx.Err() != nil || len(input.Capabilities) == 0 || len(input.Capabilities) > 100 {
+	if s == nil || s.repository == nil || ctx == nil || ctx.Err() != nil || len(input.Capabilities) == 0 || len(input.Capabilities) > MaximumRegisteredCapabilities {
 		return 0, ErrInvalidRegistration
 	}
 	execution, err := scope.Require(ctx, scope.Target{Level: scope.Platform}, registrycapability.CapabilityRegister)
@@ -44,11 +44,11 @@ func (s *Service) Register(ctx context.Context, input dto.RegisterInput) (int, e
 	seen := make(map[string]struct{}, len(input.Capabilities))
 	for _, definition := range input.Capabilities {
 		code := definition.Code
-		if !validCode.MatchString(code) || strings.HasPrefix(code, "registry.") ||
+		if !validCode.MatchString(code) || strings.HasPrefix(code, RegistryCapabilityNamespacePrefix) ||
 			(definition.Scope != scope.Platform && definition.Scope != scope.Project && definition.Scope != scope.Tenant) {
 			return 0, ErrInvalidRegistration
 		}
-		key := code + "\x00" + string(definition.Scope)
+		key := code + CapabilityScopeKeySeparator + string(definition.Scope)
 		if _, exists := seen[key]; exists {
 			return 0, ErrInvalidRegistration
 		}
@@ -67,7 +67,7 @@ func (s *Service) ProvisionBootstrap(ctx context.Context, definitions []platform
 	values := make([]entity.Capability, 0, len(definitions))
 	seen := make(map[string]struct{}, len(definitions))
 	for _, definition := range definitions {
-		if strings.HasPrefix(definition.Code, "registry.") {
+		if strings.HasPrefix(definition.Code, RegistryCapabilityNamespacePrefix) {
 			continue
 		}
 		level := scope.Level(definition.Scope)

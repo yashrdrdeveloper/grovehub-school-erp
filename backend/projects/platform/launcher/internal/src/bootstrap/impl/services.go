@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/launcher/internal/src/bootstrap"
+	bootstrapconstants "grovehub/launcher/internal/src/bootstrap/constants"
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
 	serviceconfigurationconstants "grovehub/launcher/internal/src/services/serviceConfiguration/constants"
@@ -68,15 +69,15 @@ func (b *builder) buildServices(ctx context.Context, cleanup *helpers.Cleanup) (
 	for _, service := range configurations {
 		for _, dependency := range service.Dependencies {
 			if _, exists := configured[dependency]; !exists {
-				return serviceModules{}, nil, fmt.Errorf("service %s depends on %s, which must be configured first", service.Name, dependency)
+				return serviceModules{}, nil, fmt.Errorf(bootstrapconstants.ServiceDependencyOrderError, service.Name, dependency)
 			}
 		}
 		if _, exists := configured[service.Name]; exists {
-			return serviceModules{}, nil, fmt.Errorf("duplicate service configuration %s", service.Name)
+			return serviceModules{}, nil, fmt.Errorf(bootstrapconstants.DuplicateServiceConfigurationError, service.Name)
 		}
 		build, exists := builders[service.Name]
 		if !exists {
-			return serviceModules{}, nil, fmt.Errorf("service configuration %s has no typed bootstrap", service.Name)
+			return serviceModules{}, nil, fmt.Errorf(bootstrapconstants.MissingTypedServiceBootstrapError, service.Name)
 		}
 		configured[service.Name] = struct{}{}
 		entries = append(entries, platformbootstrap.Entry{
@@ -87,7 +88,7 @@ func (b *builder) buildServices(ctx context.Context, cleanup *helpers.Cleanup) (
 		})
 	}
 	if len(configured) != len(builders) {
-		return serviceModules{}, nil, fmt.Errorf("service configuration count %d does not match bootstrap count %d", len(configured), len(builders))
+		return serviceModules{}, nil, fmt.Errorf(bootstrapconstants.ServiceConfigurationCountError, len(configured), len(builders))
 	}
 	runtimes, err := platformbootstrap.BuildAll(ctx, entries)
 	if err != nil {
@@ -104,7 +105,7 @@ func (w *serviceWiring) buildRegistry(ctx context.Context) (platformbootstrap.Ru
 	}
 	module, err := registrybootstrap.New().Build(ctx, registrybootstrap.Dependencies{DB: db, Audience: w.config.RegistryAudience})
 	if err != nil {
-		return nil, fmt.Errorf("initialize Registry: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.InitializeRegistryError, err)
 	}
 	w.modules.registry = module
 	return module, nil
@@ -117,7 +118,7 @@ func (w *serviceWiring) buildInfrastructure(ctx context.Context) (platformbootst
 	}
 	module, err := infrastructurebootstrap.New().Build(ctx, infrastructurebootstrap.Dependencies{Config: messaging.DefaultMessaging(), DB: db, Logger: w.logger})
 	if err != nil {
-		return nil, fmt.Errorf("initialize Infrastructure: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.InitializeInfrastructureError, err)
 	}
 	w.modules.infrastructure = module
 	return module, nil
@@ -130,7 +131,7 @@ func (w *serviceWiring) buildFoundation(ctx context.Context) (platformbootstrap.
 	}
 	module, err := foundationbootstrap.New().Build(ctx, foundationbootstrap.Dependencies{Logger: w.logger, DB: db, Events: w.modules.infrastructure.EventStore(), Authorization: w.modules.registry.Authorization()})
 	if err != nil {
-		return nil, fmt.Errorf("initialize Foundation: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.InitializeFoundationError, err)
 	}
 	w.modules.foundation = module
 	return module, nil
@@ -146,11 +147,13 @@ func (w *serviceWiring) buildIntegration(ctx context.Context) (platformbootstrap
 		EventStore: w.modules.infrastructure.EventStore(),
 		Registry:   integrationbootstrap.NewRegistryAccessor(w.modules.registry.Authorization(), w.modules.registry.TenantStateLookup()),
 		Identity: integrationbootstrap.NewIdentityAccessor(func() platformsession.AccessVerifier {
+			// Identity builds after Integration; routes invoke this resolver only
+			// after BuildAll has constructed every service runtime.
 			return w.modules.identity
 		}),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("initialize Integration: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.InitializeIntegrationError, err)
 	}
 	w.modules.integration = module
 	return module, nil
@@ -166,7 +169,7 @@ func (w *serviceWiring) buildIdentity(ctx context.Context) (platformbootstrap.Ru
 		Events: w.modules.infrastructure.EventStore(), Registry: identitybootstrap.NewRegistryAccessor(w.modules.registry.Authorization(), w.modules.registry.TenantStateLookup()),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("initialize Identity: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.InitializeIdentityError, err)
 	}
 	w.modules.identity = module
 	return module, nil
@@ -183,7 +186,7 @@ func (w *serviceWiring) buildAudit(ctx context.Context) (platformbootstrap.Runti
 		IdentityVerifier: w.modules.identity, Authorization: w.modules.registry.Authorization(),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("initialize Audit: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.InitializeAuditError, err)
 	}
 	w.modules.audit = module
 	return module, nil
@@ -194,33 +197,33 @@ func (w *serviceWiring) database(ctx context.Context, service string) (*gorm.DB,
 		return db, nil
 	}
 	if w.dependencies.OpenServiceDatabase == nil {
-		return nil, fmt.Errorf("service database opener is unavailable for %s", service)
+		return nil, fmt.Errorf(bootstrapconstants.DatabaseOpenerUnavailable, service)
 	}
-	databaseCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	databaseCtx, cancel := context.WithTimeout(ctx, bootstrapconstants.ServiceDatabaseTimeout)
 	defer cancel()
 	db, err := w.dependencies.OpenServiceDatabase(databaseCtx, service)
 	if err != nil {
-		return nil, fmt.Errorf("open %s runtime database: %w", service, err)
+		return nil, fmt.Errorf(bootstrapconstants.OpenServiceDatabaseError, service, err)
 	}
 	if db == nil {
-		return nil, fmt.Errorf("open %s runtime database: opener returned nil database", service)
+		return nil, fmt.Errorf(bootstrapconstants.NilServiceDatabaseError, service)
 	}
 	raw, err := db.DB()
 	if err != nil {
-		return nil, fmt.Errorf("access %s runtime database pool: %w", service, err)
+		return nil, fmt.Errorf(bootstrapconstants.AccessServicePoolError, service, err)
 	}
 	w.cleanup.Add(func() { _ = raw.Close() })
 	var identity postgresIdentity
-	if err := db.Raw("SELECT current_database(), COALESCE(inet_server_addr()::text, 'local'), COALESCE(inet_server_port(), 0), pg_postmaster_start_time()").Scan(&identity).Error; err != nil {
-		return nil, fmt.Errorf("identify %s runtime database: %w", service, err)
+	if err := db.Raw(bootstrapconstants.DatabaseIdentityQuery).Scan(&identity).Error; err != nil {
+		return nil, fmt.Errorf(bootstrapconstants.IdentifyRuntimeDatabaseError, service, err)
 	}
 	for existingName, existingDB := range w.modules.databases {
 		var existing postgresIdentity
-		if err := existingDB.Raw("SELECT current_database(), COALESCE(inet_server_addr()::text, 'local'), COALESCE(inet_server_port(), 0), pg_postmaster_start_time()").Scan(&existing).Error; err != nil {
-			return nil, fmt.Errorf("identify %s runtime database: %w", existingName, err)
+		if err := existingDB.Raw(bootstrapconstants.DatabaseIdentityQuery).Scan(&existing).Error; err != nil {
+			return nil, fmt.Errorf(bootstrapconstants.IdentifyRuntimeDatabaseError, existingName, err)
 		}
 		if identity != existing {
-			return nil, fmt.Errorf("%s and %s runtime databases must share one PostgreSQL database for transactional outbox writes", existingName, service)
+			return nil, fmt.Errorf(bootstrapconstants.DatabaseIdentityMismatch, existingName, service)
 		}
 	}
 	w.modules.databases[service] = db

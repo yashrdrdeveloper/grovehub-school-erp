@@ -3,6 +3,7 @@ package impl
 import (
 	"net/http"
 
+	launchconstants "grovehub/launcher/internal/src/constants"
 	"grovehub/launcher/internal/src/controller"
 	"grovehub/launcher/internal/src/services/health"
 	healthimpl "grovehub/launcher/internal/src/services/health/impl"
@@ -22,7 +23,7 @@ func (c *healthController) Health(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (c *healthController) Readiness(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set(launchconstants.CacheControlHeader, launchconstants.NoStoreCacheControl)
 	value, ready := c.service.Readiness()
 	status := http.StatusServiceUnavailable
 	if ready {

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
+	commandconstants "grovehub/launcher/internal/src/operations/command/constants"
 	"grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/command"
 )
@@ -33,18 +33,18 @@ func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
 	selected := make([]Target, 0, len(s.targets))
 	for _, target := range s.targets {
 		names = append(names, target.Name)
-		if len(args) == 1 && (args[0] == "all" || args[0] == target.Name) {
+		if len(args) == 1 && (args[0] == commandconstants.AllMigrationsTarget || args[0] == target.Name) {
 			selected = append(selected, target)
 		}
 	}
 
 	if len(selected) == 0 {
-		names = append(names, "all")
-		_, _ = fmt.Fprintf(diagnostics, "usage: groovehub-platform migrate %s\n", strings.Join(names, "|"))
-		return 2
+		names = append(names, commandconstants.AllMigrationsTarget)
+		_, _ = fmt.Fprintf(diagnostics, usageFormat, strings.Join(names, commandconstants.CommandNamesSeparator))
+		return commandconstants.ExitUsage
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), migrationTimeout)
 	defer cancel()
 
 	var business *gorm.DB
@@ -52,7 +52,7 @@ func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
 		if target.Migration.Target == bootstrap.AuditDatabase {
 			if err := s.audit(ctx, business, target); err != nil {
 				_, _ = fmt.Fprintln(diagnostics, err)
-				return 1
+				return commandconstants.ExitFailure
 			}
 			continue
 		}
@@ -60,31 +60,31 @@ func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
 		if business == nil {
 			db, closeDB, err := s.database.Business(ctx)
 			if err != nil {
-				_, _ = fmt.Fprintf(diagnostics, "open migration database: %v\n", err)
-				return 1
+				_, _ = fmt.Fprintf(diagnostics, openMigrationDatabaseError, err)
+				return commandconstants.ExitFailure
 			}
 			business = db
 			defer closeDB()
 		}
 
 		if err := target.Migration.Run(ctx, business); err != nil {
-			_, _ = fmt.Fprintf(diagnostics, "migrate %s: %v\n", target.Name, err)
-			return 1
+			_, _ = fmt.Fprintf(diagnostics, migrateTargetErrorFormat, target.Name, err)
+			return commandconstants.ExitFailure
 		}
 	}
 
-	return 0
+	return commandconstants.ExitSuccess
 }
 
 func (s *strategy) audit(ctx context.Context, shared *gorm.DB, target Target) error {
 	db, closeDB, err := s.database.Audit(ctx, shared)
 	if err != nil {
-		return fmt.Errorf("open Audit migration database: %w", err)
+		return fmt.Errorf(openAuditDatabaseError, err)
 	}
 	defer closeDB()
 
 	if err := target.Migration.Run(ctx, db); err != nil {
-		return fmt.Errorf("migrate %s: %w", target.Name, err)
+		return fmt.Errorf(migrateTargetError, target.Name, err)
 	}
 
 	return nil

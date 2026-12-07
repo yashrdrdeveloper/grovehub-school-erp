@@ -7,19 +7,18 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
+	bootstrapconstants "grovehub/launcher/internal/src/bootstrap/constants"
 	"grovehub/launcher/internal/src/config/database/helpers"
+	serviceconfigurationconstants "grovehub/launcher/internal/src/services/serviceConfiguration/constants"
 	coredatabase "grovehub/libs/core/database"
 )
 
-const databaseURLEnv = "DATABASE_URL"
-
-var ErrDatabaseURLRequired = errors.New("DATABASE_URL is required")
-var ErrServiceDatabaseURLRequired = errors.New("service database URL is required")
-var ErrUnexpectedServiceDatabaseRole = errors.New("service database URL does not use the required service runtime role")
+var ErrDatabaseURLRequired = errors.New(bootstrapconstants.DatabaseURLRequiredMessage)
+var ErrServiceDatabaseURLRequired = errors.New(bootstrapconstants.ServiceDatabaseURLRequiredMessage)
+var ErrUnexpectedServiceDatabaseRole = errors.New(bootstrapconstants.UnexpectedServiceDatabaseRoleMessage)
 
 // PostgresPools owns business and Audit pool setup. The opener supplies the
 // GORM transport, while limits, health checks and ownership remain here.
@@ -40,10 +39,10 @@ func NewPostgresDB(ctx context.Context) (*gorm.DB, error) {
 // operator administration; it is never used as a runtime fallback.
 func NewServicePostgresDB(ctx context.Context, service string) (*gorm.DB, error) {
 	service = strings.ToLower(strings.TrimSpace(service))
-	variable := strings.ToUpper(service) + "_DATABASE_URL"
+	variable := strings.ToUpper(service) + bootstrapconstants.ServiceDatabaseURLEnvSuffix
 	dsn := strings.TrimSpace(os.Getenv(variable))
 	if dsn == "" {
-		return nil, fmt.Errorf("%w: %s", ErrServiceDatabaseURLRequired, variable)
+		return nil, fmt.Errorf(bootstrapconstants.ServiceDatabaseURLErrorFormat, ErrServiceDatabaseURLRequired, variable)
 	}
 	db, _, err := NewPostgresPools(coredatabase.NewDB).Service(ctx, service, dsn)
 	if err != nil {
@@ -56,9 +55,9 @@ func NewServicePostgresDB(ctx context.Context, service string) (*gorm.DB, error)
 func (p PostgresPools) Service(ctx context.Context, service, dsn string) (*gorm.DB, *sql.DB, error) {
 	service = strings.ToLower(strings.TrimSpace(service))
 	if !allowedPlatformService(service) {
-		return nil, nil, errors.New("unknown platform service database")
+		return nil, nil, errors.New(bootstrapconstants.InvalidServiceDatabaseMessage)
 	}
-	open, idle, err := helpers.PoolLimits(strings.ToUpper(service)+"_DB", 10, 3)
+	open, idle, err := helpers.PoolLimits(strings.ToUpper(service)+bootstrapconstants.ServicePoolPrefixSuffix, bootstrapconstants.ServicePoolMaxOpen, bootstrapconstants.ServicePoolMaxIdle)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -67,11 +66,11 @@ func (p PostgresPools) Service(ctx context.Context, service, dsn string) (*gorm.
 		return nil, nil, err
 	}
 	var currentRole string
-	if err := db.Raw("SELECT current_user").Scan(&currentRole).Error; err != nil {
+	if err := db.Raw(bootstrapconstants.CurrentUserQuery).Scan(&currentRole).Error; err != nil {
 		_ = raw.Close()
-		return nil, nil, errors.New("could not verify service database role")
+		return nil, nil, errors.New(bootstrapconstants.VerifyServiceRoleMessage)
 	}
-	expected := "grovehub_" + service + "_runtime"
+	expected := bootstrapconstants.ServiceRuntimeRolePrefix + service + bootstrapconstants.ServiceRuntimeRoleSuffix
 	if currentRole != expected {
 		_ = raw.Close()
 		return nil, nil, fmt.Errorf("%w: %s", ErrUnexpectedServiceDatabaseRole, expected)
@@ -81,7 +80,9 @@ func (p PostgresPools) Service(ctx context.Context, service, dsn string) (*gorm.
 
 func allowedPlatformService(service string) bool {
 	switch service {
-	case "audit", "foundation", "identity", "infrastructure", "integration", "registry":
+	case serviceconfigurationconstants.Audit, serviceconfigurationconstants.Foundation,
+		serviceconfigurationconstants.Identity, serviceconfigurationconstants.Infrastructure,
+		serviceconfigurationconstants.Integration, serviceconfigurationconstants.Registry:
 		return true
 	default:
 		return false
@@ -99,7 +100,7 @@ func (p PostgresPools) openBusiness(ctx context.Context) (*gorm.DB, *sql.DB, err
 		return nil, nil, err
 	}
 
-	return p.openPostgres(ctx, databaseURL, "PLATFORM_DB", 20, 5)
+	return p.openPostgres(ctx, databaseURL, bootstrapconstants.PlatformPoolPrefix, bootstrapconstants.PlatformPoolMaxOpen, bootstrapconstants.PlatformPoolMaxIdle)
 }
 
 func (p PostgresPools) openPostgres(ctx context.Context, databaseURL, prefix string, defaultOpen, defaultIdle int) (*gorm.DB, *sql.DB, error) {
@@ -113,28 +114,28 @@ func (p PostgresPools) openPostgres(ctx context.Context, databaseURL, prefix str
 func (p PostgresPools) openPostgresWithLimits(ctx context.Context, databaseURL string, open, idle int) (*gorm.DB, *sql.DB, error) {
 	db, err := p.open(databaseURL)
 	if err != nil {
-		return nil, nil, fmt.Errorf("create postgres gorm db: %w", err)
+		return nil, nil, fmt.Errorf(bootstrapconstants.CreatePostgresErrorFormat, err)
 	}
 
 	sqlDB, err := db.DB()
 	if err != nil {
-		return nil, nil, fmt.Errorf("access postgres sql db: %w", err)
+		return nil, nil, fmt.Errorf(bootstrapconstants.AccessPostgresSQLErrorFormat, err)
 	}
 
 	sqlDB.SetMaxOpenConns(open)
 	sqlDB.SetMaxIdleConns(idle)
-	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
-	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+	sqlDB.SetConnMaxIdleTime(bootstrapconstants.PoolIdleConnectionTimeout)
+	sqlDB.SetConnMaxLifetime(bootstrapconstants.PoolConnectionLifetime)
 	if err := sqlDB.PingContext(ctx); err != nil {
 		_ = sqlDB.Close()
-		return nil, nil, fmt.Errorf("ping postgres gorm db: %w", err)
+		return nil, nil, fmt.Errorf(bootstrapconstants.PingPostgresErrorFormat, err)
 	}
 
 	return db, sqlDB, nil
 }
 
 func databaseURL() (string, error) {
-	databaseURL := strings.TrimSpace(os.Getenv(databaseURLEnv))
+	databaseURL := strings.TrimSpace(os.Getenv(bootstrapconstants.DatabaseURLEnv))
 	if databaseURL == "" {
 		return "", ErrDatabaseURLRequired
 	}
@@ -149,16 +150,16 @@ func NewAuditPostgresDB(ctx context.Context, shared *gorm.DB) (*gorm.DB, func(),
 }
 
 func (p PostgresPools) Audit(ctx context.Context, shared *gorm.DB) (*gorm.DB, func(), error) {
-	dsn := strings.TrimSpace(os.Getenv("AUDIT_DATABASE_URL"))
+	dsn := strings.TrimSpace(os.Getenv(bootstrapconstants.AuditDatabaseURLEnv))
 	if dsn == "" {
-		dsn = strings.TrimSpace(os.Getenv(databaseURLEnv))
+		dsn = strings.TrimSpace(os.Getenv(bootstrapconstants.DatabaseURLEnv))
 	}
 	if dsn == "" {
 		return nil, nil, ErrDatabaseURLRequired
 	}
-	db, raw, err := p.openPostgres(ctx, dsn, "AUDIT_DB", 5, 2)
+	db, raw, err := p.openPostgres(ctx, dsn, bootstrapconstants.AuditPoolPrefix, bootstrapconstants.AuditPoolMaxOpen, bootstrapconstants.AuditPoolMaxIdle)
 	if err != nil {
-		return nil, nil, errors.New("could not open Audit PostgreSQL database")
+		return nil, nil, errors.New(bootstrapconstants.OpenAuditDatabaseMessage)
 	}
 
 	return db, func() {

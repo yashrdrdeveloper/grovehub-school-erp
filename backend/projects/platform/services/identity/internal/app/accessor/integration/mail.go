@@ -12,3 +12,10 @@ type (
 	Receipt       = mailclient.Receipt
 	ReceiptReport = mailclient.Report
 )
+
+const (
+	ReceiptStateDispatching = mailclient.ReceiptStateDispatching
+	ReceiptStateAccepted    = mailclient.ReceiptStateAccepted
+	MinimumReceiptPageSize  = mailclient.MinimumReceiptPageSize
+	MaximumReceiptPageSize  = mailclient.MaximumReceiptPageSize
+)

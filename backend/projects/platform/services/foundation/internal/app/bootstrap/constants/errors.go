@@ -2,6 +2,11 @@ package constants
 
 import "errors"
 
+const (
+	MigrationDatabaseAccessErrorFormat      = "access Foundation migration database: %w"
+	OperatorPersonClientDependenciesMessage = "Foundation operator Person client requires database and event store"
+)
+
 var (
 	ErrDatabaseRequired          = errors.New("foundation bootstrap requires a database")
 	ErrEventStoreRequired        = errors.New("foundation bootstrap requires an event store")

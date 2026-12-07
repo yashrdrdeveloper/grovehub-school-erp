@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"grovehub/services/infrastructure/client/messaging/constants"
 	"strings"
 
 	"gorm.io/gorm"
@@ -44,8 +45,8 @@ func (source *replaySource) Published(ctx context.Context, projectID, tenantID, 
 	if err := json.Unmarshal(row.Metadata, &metadata); err != nil {
 		return client.Event{}, err
 	}
-	if metadata["scope-level"] != "TENANT" || metadata["project-id"] != projectID ||
-		metadata["tenant-id"] != tenantID || metadata["event-id"] != eventID {
+	if metadata[constants.ScopeLevel] != "TENANT" || metadata[constants.ProjectID] != projectID ||
+		metadata[constants.TenantID] != tenantID || metadata[constants.EventID] != eventID {
 		return client.Event{}, client.ErrReplayUnavailable
 	}
 	return client.Event{EventID: row.EventID, Topic: row.Topic, Payload: row.Payload, Metadata: metadata}, nil

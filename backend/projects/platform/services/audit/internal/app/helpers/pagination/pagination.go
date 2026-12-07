@@ -3,8 +3,8 @@ package pagination
 import pagination "grovehub/services/audit/internal/app/constants/search"
 
 func IsValidPagination(pageNumber, rowSize int) bool {
-	return pageNumber >= 1 && pageNumber <= pagination.MaxPageNumber &&
-		rowSize >= 1 && rowSize <= pagination.MaxRowSize
+	return pageNumber >= pagination.MinPageNumber && pageNumber <= pagination.MaxPageNumber &&
+		rowSize >= pagination.MinRowSize && rowSize <= pagination.MaxRowSize
 }
 
 // Lookahead includes one extra record to determine whether another page exists.
@@ -17,8 +17,8 @@ func Offset(pageNumber, rowSize int) int {
 }
 
 func IsValidWindow(limit, offset int) bool {
-	return limit >= 1 && limit <= pagination.MaxLookaheadSize &&
-		offset >= 0 && offset <= pagination.MaxOffset
+	return limit >= pagination.MinResultLimit && limit <= pagination.MaxLookaheadSize &&
+		offset >= pagination.MinOffset && offset <= pagination.MaxOffset
 }
 
 // TrimLookahead retains the requested page and reports whether more rows exist.

@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 
+	configconstants "grovehub/launcher/internal/src/config/constants"
 	"grovehub/libs/core/annotation"
 )
 
@@ -23,9 +24,9 @@ type Config struct {
 
 func FromEnv() (Config, error) {
 	value, err := annotation.ConfigurationFromEnv[Config]()
-	rawAudience := os.Getenv("PLATFORM_REGISTRY_AUDIENCE")
+	rawAudience := os.Getenv(configconstants.RegistryAudienceEnv)
 	if err == nil && (strings.TrimSpace(rawAudience) != rawAudience || value.RegistryAudience == "") {
-		err = errors.New("invalid Registry audience")
+		err = errors.New(configconstants.InvalidRegistryAudience)
 	}
 	return value, err
 }

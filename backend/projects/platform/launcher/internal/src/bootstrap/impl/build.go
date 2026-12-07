@@ -9,11 +9,12 @@ import (
 	"os/signal"
 	"sync/atomic"
 	"syscall"
-	"time"
 
 	"grovehub/launcher/internal/src/bootstrap"
+	bootstrapconstants "grovehub/launcher/internal/src/bootstrap/constants"
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
+	launchercontroller "grovehub/launcher/internal/src/controller"
 	"grovehub/launcher/internal/src/controller/impl"
 	"grovehub/launcher/internal/src/routes"
 	serviceconfigurationimpl "grovehub/launcher/internal/src/services/serviceConfiguration/impl"
@@ -50,10 +51,10 @@ func newBuilder(logger *slog.Logger, configuration config.Config, dependencies b
 
 func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	if b.configErr != nil {
-		return nil, fmt.Errorf("load launcher configuration: %w", b.configErr)
+		return nil, fmt.Errorf(bootstrapconstants.LoadConfigurationErrorFormat, b.configErr)
 	}
 	if b.config.RegistryAudience == "" {
-		return nil, fmt.Errorf("Registry audience required")
+		return nil, fmt.Errorf(bootstrapconstants.RegistryAudienceRequired)
 	}
 
 	cleanup := &helpers.Cleanup{}
@@ -71,14 +72,14 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	}
 	capabilities, err := platformbootstrap.CollectCapabilities(runtimes)
 	if err != nil {
-		return nil, fmt.Errorf("collect provider capabilities: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.CollectCapabilitiesError, err)
 	}
 	if err := modules.registry.RegisterCapabilities(ctx, capabilities); err != nil {
-		return nil, fmt.Errorf("register provider capabilities: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.RegisterCapabilitiesError, err)
 	}
 	platformRoutes, err := platformbootstrap.CollectRoutes(runtimes)
 	if err != nil {
-		return nil, fmt.Errorf("collect service routes: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.CollectRoutesError, err)
 	}
 	configurationService := serviceconfigurationimpl.New(serviceconfigurationimpl.DefaultConfigurations(), modules.registry.Authorization())
 	configurationRoutes := configurationService.Routes()
@@ -95,7 +96,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		Origin: b.config.AllowedOrigin,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("build Gateway: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.BuildGatewayError, err)
 	}
 
 	draining := &atomic.Bool{}
@@ -104,7 +105,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 		if draining.Load() {
 			return false
 		}
-		probe, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		probe, cancel := context.WithTimeout(context.Background(), bootstrapconstants.ReadinessProbeTimeout)
 		defer cancel()
 		for _, db := range modules.databases {
 			sqlDB, err := db.DB()
@@ -119,7 +120,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	}))
 	routes.RegisterFallback(healthMux)
 	edge := newEdgeHandler(b.logger, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodGet && (r.URL.Path == "/health" || r.URL.Path == "/ready") {
+		if r.Method == http.MethodGet && (r.URL.Path == launchercontroller.HealthRoute || r.URL.Path == launchercontroller.ReadyRoute) {
 			healthMux.ServeHTTP(w, r)
 			return
 		}
@@ -127,7 +128,7 @@ func (b *builder) Build() (result bootstrap.Runtime, err error) {
 	}))
 
 	if err := platformbootstrap.StartAll(ctx, runtimes); err != nil {
-		return nil, fmt.Errorf("start service runtimes: %w", err)
+		return nil, fmt.Errorf(bootstrapconstants.StartServicesError, err)
 	}
 	return &runtime{ctx: ctx, server: b.dependencies.NewServer(b.config.Address, edge, b.logger, draining), cleanup: cleanup}, nil
 }

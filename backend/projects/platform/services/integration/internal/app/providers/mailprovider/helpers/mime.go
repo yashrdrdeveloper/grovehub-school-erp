@@ -12,6 +12,7 @@ import (
 	"net/textproto"
 	"strings"
 
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
@@ -25,8 +26,8 @@ func checkSender(sender string) error {
 
 func encodeBodyPart(w *multipart.Writer, contentType, content string) error {
 	header := make(textproto.MIMEHeader)
-	header.Set("Content-Type", contentType+"; charset=UTF-8")
-	header.Set("Content-Transfer-Encoding", "base64")
+	header.Set(mailconstants.HeaderContentType, contentType+mailconstants.CharsetParameter+mailconstants.UTF8Charset)
+	header.Set(mailconstants.HeaderContentTransferEncoding, mailconstants.Base64TransferEncoding)
 	part, err := w.CreatePart(header)
 	if err != nil {
 		return err
@@ -37,13 +38,13 @@ func encodeBodyPart(w *multipart.Writer, contentType, content string) error {
 func writeEncoded(dst io.Writer, source []byte) error {
 	// RFC 2045 base64 body lines have at most 76 characters, separated by CRLF.
 	encoded := base64.StdEncoding.EncodeToString(source)
-	for len(encoded) > 76 {
-		if _, err := io.WriteString(dst, encoded[:76]+"\r\n"); err != nil {
+	for len(encoded) > mailconstants.MaximumEncodedLineLength {
+		if _, err := io.WriteString(dst, encoded[:mailconstants.MaximumEncodedLineLength]+mailconstants.CRLF); err != nil {
 			return err
 		}
-		encoded = encoded[76:]
+		encoded = encoded[mailconstants.MaximumEncodedLineLength:]
 	}
-	_, err := io.WriteString(dst, encoded+"\r\n")
+	_, err := io.WriteString(dst, encoded+mailconstants.CRLF)
 	return err
 }
 
@@ -51,24 +52,24 @@ func mimeBody(s maildto.Send) (string, []byte, error) {
 	if s.Body.Text != "" && s.Body.HTML != "" {
 		var output bytes.Buffer
 		writer := multipart.NewWriter(&output)
-		if err := encodeBodyPart(writer, "text/plain", s.Body.Text); err != nil {
+		if err := encodeBodyPart(writer, mailconstants.TextPlainMediaType, s.Body.Text); err != nil {
 			return "", nil, err
 		}
-		if err := encodeBodyPart(writer, "text/html", s.Body.HTML); err != nil {
+		if err := encodeBodyPart(writer, mailconstants.TextHTMLMediaType, s.Body.HTML); err != nil {
 			return "", nil, err
 		}
 		if err := writer.Close(); err != nil {
 			return "", nil, err
 		}
-		return "multipart/alternative; boundary=" + writer.Boundary(), output.Bytes(), nil
+		return mailconstants.MultipartAlternativeType + mailconstants.BoundaryParameter + writer.Boundary(), output.Bytes(), nil
 	}
 	content := s.Body.Text
-	mediaType := "text/plain"
+	mediaType := mailconstants.TextPlainMediaType
 	if s.Body.HTML != "" {
 		content = s.Body.HTML
-		mediaType = "text/html"
+		mediaType = mailconstants.TextHTMLMediaType
 	}
-	return mediaType + "; charset=UTF-8", []byte(content), nil
+	return mediaType + mailconstants.CharsetParameter + mailconstants.UTF8Charset, []byte(content), nil
 }
 
 // BuildMIME serializes a structured mail request to RFC 5322/MIME bytes.
@@ -82,43 +83,43 @@ func BuildMIME(sender string, s maildto.Send) ([]byte, error) {
 	}
 	var message bytes.Buffer
 	for _, h := range []struct{ name, value string }{
-		{"From", sender}, {"To", strings.Join(s.To, ", ")}, {"Cc", strings.Join(s.Cc, ", ")},
-		{"Bcc", strings.Join(s.Bcc, ", ")}, {"Reply-To", strings.Join(s.ReplyTo, ", ")},
+		{mailconstants.HeaderFrom, sender}, {mailconstants.HeaderTo, strings.Join(s.To, mailconstants.AddressListSeparator)}, {mailconstants.HeaderCC, strings.Join(s.Cc, mailconstants.AddressListSeparator)},
+		{mailconstants.HeaderBCC, strings.Join(s.Bcc, mailconstants.AddressListSeparator)}, {mailconstants.HeaderReplyTo, strings.Join(s.ReplyTo, mailconstants.AddressListSeparator)},
 	} {
 		if h.value != "" {
-			fmt.Fprintf(&message, "%s: %s\r\n", h.name, h.value)
+			fmt.Fprintf(&message, mailconstants.HeaderLineFormat, h.name, h.value)
 		}
 	}
-	fmt.Fprintf(&message, "Subject: %s\r\nMIME-Version: 1.0\r\n", mime.QEncoding.Encode("utf-8", s.Subject))
+	fmt.Fprintf(&message, mailconstants.SubjectLineFormat, mime.QEncoding.Encode(mailconstants.UTF8Encoding, s.Subject))
 	contentType, body, err := mimeBody(s)
 	if err != nil {
 		return nil, err
 	}
 	if len(s.Attachments) == 0 {
-		fmt.Fprintf(&message, "Content-Type: %s\r\n", contentType)
-		if !strings.HasPrefix(contentType, "multipart/") {
-			message.WriteString("Content-Transfer-Encoding: base64\r\n\r\n")
+		fmt.Fprintf(&message, mailconstants.ContentTypeLineFormat, contentType)
+		if !strings.HasPrefix(contentType, mailconstants.MultipartPrefix) {
+			message.WriteString(mailconstants.HeaderContentTransferEncoding + mailconstants.HeaderValueSeparator + mailconstants.Base64TransferEncoding + mailconstants.CRLF + mailconstants.CRLF)
 			if err := writeEncoded(&message, body); err != nil {
 				return nil, err
 			}
 		} else {
-			message.WriteString("\r\n")
+			message.WriteString(mailconstants.CRLF)
 			message.Write(body)
 		}
 		return message.Bytes(), nil
 	}
 	writer := multipart.NewWriter(&message)
-	fmt.Fprintf(&message, "Content-Type: multipart/mixed; boundary=%q\r\n\r\n", writer.Boundary())
+	fmt.Fprintf(&message, mailconstants.MultipartMixedLineFormat, writer.Boundary())
 	partHeaders := make(textproto.MIMEHeader)
-	partHeaders.Set("Content-Type", contentType)
-	if !strings.HasPrefix(contentType, "multipart/") {
-		partHeaders.Set("Content-Transfer-Encoding", "base64")
+	partHeaders.Set(mailconstants.HeaderContentType, contentType)
+	if !strings.HasPrefix(contentType, mailconstants.MultipartPrefix) {
+		partHeaders.Set(mailconstants.HeaderContentTransferEncoding, mailconstants.Base64TransferEncoding)
 	}
 	part, err := writer.CreatePart(partHeaders)
 	if err != nil {
 		return nil, err
 	}
-	if strings.HasPrefix(contentType, "multipart/") {
+	if strings.HasPrefix(contentType, mailconstants.MultipartPrefix) {
 		_, err = part.Write(body)
 	} else {
 		err = writeEncoded(part, body)
@@ -130,16 +131,16 @@ func BuildMIME(sender string, s maildto.Send) ([]byte, error) {
 		data, _ := base64.StdEncoding.DecodeString(attachment.ContentBase64)
 		h := make(textproto.MIMEHeader)
 		mediaType, params, _ := mime.ParseMediaType(attachment.ContentType)
-		params["name"] = attachment.Filename
-		h.Set("Content-Type", mime.FormatMediaType(mediaType, params))
-		disposition := "attachment"
+		params[mailconstants.AttachmentNameParameter] = attachment.Filename
+		h.Set(mailconstants.HeaderContentType, mime.FormatMediaType(mediaType, params))
+		disposition := mailconstants.AttachmentDisposition
 		if attachment.Inline {
-			disposition = "inline"
+			disposition = mailconstants.InlineDisposition
 		}
-		h.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": attachment.Filename}))
-		h.Set("Content-Transfer-Encoding", "base64")
+		h.Set(mailconstants.HeaderContentDisposition, mime.FormatMediaType(disposition, map[string]string{mailconstants.AttachmentFilenameParameter: attachment.Filename}))
+		h.Set(mailconstants.HeaderContentTransferEncoding, mailconstants.Base64TransferEncoding)
 		if attachment.ContentID != "" {
-			h.Set("Content-ID", "<"+strings.Trim(attachment.ContentID, "<>")+">")
+			h.Set(mailconstants.HeaderContentID, fmt.Sprintf(mailconstants.ContentIDWrapperFormat, strings.Trim(attachment.ContentID, mailconstants.ContentIDTrimCharacters)))
 		}
 		part, err := writer.CreatePart(h)
 		if err != nil {

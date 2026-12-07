@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"errors"
 
 	"grovehub/libs/platform/session"
 	"grovehub/services/audit/internal/app/accessor/identity"
@@ -23,7 +22,7 @@ func New(client identitypermissions.Client, registrar identitypermissions.Regist
 
 func (a *accessor) Register(ctx context.Context, request identity.Registration) (identity.RegistrationResult, error) {
 	if a == nil || a.registrar == nil {
-		return identity.RegistrationResult{}, errors.New("Identity permission registrar is unavailable")
+		return identity.RegistrationResult{}, ErrPermissionRegistrarUnavailable
 	}
 	return a.registrar.Register(ctx, request)
 }

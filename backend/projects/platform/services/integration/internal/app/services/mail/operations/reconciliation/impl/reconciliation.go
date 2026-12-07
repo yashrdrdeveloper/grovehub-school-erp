@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"grovehub/services/integration/client/mail"
+	communicationconstants "grovehub/services/integration/internal/app/constants/communication"
 	"grovehub/services/integration/internal/app/services/mail/operations/reconciliation"
 )
 
@@ -21,7 +22,7 @@ func New(receipts reconciliation.ReceiptReader, snapshot reconciliation.Snapshot
 }
 
 func (o *operation) Search(ctx context.Context, in mail.SearchRequest) (mail.Report, error) {
-	if in.TenantID == "" || strings.TrimSpace(in.TenantID) != in.TenantID || in.Limit < 1 || in.Limit > 500 {
+	if in.TenantID == "" || strings.TrimSpace(in.TenantID) != in.TenantID || in.Limit < communicationconstants.MinimumReceiptPageSize || in.Limit > communicationconstants.MaximumReceiptPageSize {
 		return mail.Report{}, mail.ErrInvalidScope
 	}
 	if in.After == "" {

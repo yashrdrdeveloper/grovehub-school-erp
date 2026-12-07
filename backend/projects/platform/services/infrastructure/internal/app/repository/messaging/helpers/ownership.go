@@ -10,12 +10,6 @@ import (
 	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
 )
 
-const (
-	projectKey = "project-id"
-	tenantKey = "tenant-id"
-	levelKey = "scope-level"
-)
-
 // BindExecution derives ownership from the authenticated resource target,
 // never from the caller's project or arbitrary message metadata.
 func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
@@ -32,14 +26,14 @@ func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
 
 	target := execution.Target
 	if event.EventID != "" {
-		if claimed, exists := event.Metadata["event-id"]; exists && claimed != event.EventID {
+		if claimed, exists := event.Metadata[constants.EventID]; exists && claimed != event.EventID {
 			return dto.Event{}, scope.ErrDenied
 		}
 	}
 	expected := map[string]string{
-		projectKey: target.ProjectID,
-		tenantKey: target.TenantID,
-		levelKey: string(target.Level),
+		constants.ProjectID:  target.ProjectID,
+		constants.TenantID:   target.TenantID,
+		constants.ScopeLevel: string(target.Level),
 	}
 	if source, ok := clienthelpers.Source(ctx); ok {
 		expected[constants.ProducerSource] = source
@@ -56,7 +50,7 @@ func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
 			if key != constants.ProducerSource || !bound || value != source {
 				return dto.Event{}, scope.ErrDenied
 			}
-		case projectKey, tenantKey, levelKey, "event-id":
+		case constants.ProjectID, constants.TenantID, constants.ScopeLevel, constants.EventID:
 			if key != strings.ToLower(key) {
 				return dto.Event{}, scope.ErrDenied
 			}
@@ -74,7 +68,7 @@ func BindExecution(ctx context.Context, event dto.Event) (dto.Event, error) {
 		}
 	}
 	if event.EventID != "" {
-		metadata["event-id"] = event.EventID
+		metadata[constants.EventID] = event.EventID
 	}
 	event.Metadata = metadata
 	return event, nil

@@ -51,7 +51,6 @@ Updated on 2026-12-07 for the `refactor-next` worktree at `efb957e9b` plus the u
 - `bash scripts/backend/check-platform-architecture.sh` — passed.
 - `bash scripts/backend/check-identity-architecture.sh` — passed.
 - `make school-backend-build`, `make school-backend-test`, `make internal-backend-build`, and `make internal-backend-test` — passed.
-- `make school-backend-build`, `make school-backend-test`, `make internal-backend-build`, and `make internal-backend-test` — passed.
 - `TestCrossProjectSchoolLifecycle` — passed against fresh disposable Platform, School and Internal Tool PostgreSQL databases and separately built School/Internal Tool executables. It exercises login, Identity proof forwarding, Audit permission search, Integration actor delegation, cross-tenant denial, coordinated tenant disable, session-generation invalidation, receipt retry and replay.
 - Identity PostgreSQL RBAC integration suite — passed against a fresh disposable database.
 - All six Platform migrations applied on a fresh disposable database; `grant-platform-runtime-roles.sql` and `check-platform-runtime-roles.sql` both passed. Transactional outbox rollback/commit visibility was verified with the least-privilege roles.
@@ -63,4 +62,4 @@ Updated on 2026-12-07 for the `refactor-next` worktree at `efb957e9b` plus the u
 
 ## Readiness
 
-Ready to close the service-independence phase. No helpers refactoring was started; that remains a separate task.
+Ready to close the service-independence phase. The separately scoped helpers/constants work is tracked in `helpers-constants-refactor-inventory.md`.

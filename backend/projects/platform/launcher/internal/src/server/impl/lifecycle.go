@@ -8,8 +8,8 @@ import (
 	"net"
 	"net/http"
 	"sync/atomic"
-	"time"
 
+	launchconstants "grovehub/launcher/internal/src/constants"
 	"grovehub/launcher/internal/src/server"
 	coretelemetry "grovehub/libs/core/telemetry"
 )
@@ -17,7 +17,7 @@ import (
 // RunLifecycle owns serving and graceful shutdown for a bound listener.
 func RunLifecycle(ctx context.Context, listener net.Listener, transport server.Lifecycle, logger *slog.Logger, draining *atomic.Bool) error {
 	edgeService := coretelemetry.ServiceLauncherEdge
-	logger.Info("HTTP server started", "service", edgeService.Name, "serviceKey", edgeService.Key, "address", listener.Addr().String())
+	logger.Info(serverStartedMessage, launchconstants.ServiceLogKey, edgeService.Name, launchconstants.ServiceKeyLogKey, edgeService.Key, launchconstants.AddressLogKey, listener.Addr().String())
 	done := make(chan error, 1)
 	go func() {
 		done <- transport.Serve(listener)
@@ -25,12 +25,12 @@ func RunLifecycle(ctx context.Context, listener net.Listener, transport server.L
 	select {
 	case err := <-done:
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return fmt.Errorf("serve HTTP: %w", err)
+			return fmt.Errorf(serveHTTPError, err)
 		}
 		return nil
 	case <-ctx.Done():
 		draining.Store(true)
-		shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		shutdown, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 		defer cancel()
 		if err := transport.Shutdown(shutdown); err != nil {
 			_ = transport.Close()
