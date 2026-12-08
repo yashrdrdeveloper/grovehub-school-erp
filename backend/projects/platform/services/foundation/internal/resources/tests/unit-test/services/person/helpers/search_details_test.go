@@ -3,6 +3,7 @@ package helpers_test
 import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 	"grovehub/services/foundation/internal/app/entity"
 	helpers "grovehub/services/foundation/internal/app/services/person/helpers"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
@@ -24,14 +25,14 @@ func SearchDetailsSpecs() {
 		It("does not mutate the original contact order", func() {
 			p := fixtures.Entity()
 			b := fixtures.Contact()
-			b.Type = entity.ContactTypePhone
+			b.Type = domainconstants.ContactTypePhone
 			b.Value = "+919876543210"
 			b.NormalizedValue = b.Value
 			a := fixtures.Contact()
 			contacts := []entity.Contact{b, a}
 			result := helpers.BuildPersonSearchDetails(p, contacts)
 			Expect(result).To(ContainSubstring("person@example.com"))
-			Expect(contacts[0].Type).To(Equal(entity.ContactTypePhone))
+			Expect(contacts[0].Type).To(Equal(domainconstants.ContactTypePhone))
 		})
 		It("supports a person with no middle name or contacts", func() {
 			p := fixtures.Entity()

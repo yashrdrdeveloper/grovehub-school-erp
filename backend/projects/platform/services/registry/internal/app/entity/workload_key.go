@@ -4,7 +4,7 @@ import "time"
 
 // @Entity registry.workload_keys
 type WorkloadKey struct {
-	KeyID      string     `gorm:"column:key_id;primaryKey"`
+	KeyID      string     `gorm:"column:key_id;type:text;primaryKey;not null"`
 	WorkloadID string     `gorm:"column:workload_id;type:uuid;not null"`
 	PublicKey  []byte     `gorm:"column:public_key;type:bytea;not null"`
 	ValidFrom  time.Time  `gorm:"column:valid_from;not null"`

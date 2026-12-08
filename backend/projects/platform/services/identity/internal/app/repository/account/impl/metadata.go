@@ -2,13 +2,13 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"math"
 
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/account/constants"
 )
@@ -24,7 +24,7 @@ func NewMetadataWriter(db *gorm.DB) account.MetadataWriter {
 }
 
 func (writer *MetadataWriter) UpdateMetadata(ctx context.Context, request account.MetadataUpdate) error {
-	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(request.TenantID) || utils.IsEmpty(request.AccountID) || request.Version < 1 || request.Version == math.MaxInt64 || utils.IsEmpty(request.Username) || request.UpdatedAt.IsZero() || (utils.IsNotEqual(request.Status, entity.Active) && utils.IsNotEqual(request.Status, entity.PendingSetup)) {
+	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(request.TenantID) || utils.IsEmpty(request.AccountID) || request.Version < 1 || request.Version == math.MaxInt64 || utils.IsEmpty(request.Username) || request.UpdatedAt.IsZero() || (utils.IsNotEqual(request.Status, domainconstants.Active) && utils.IsNotEqual(request.Status, domainconstants.PendingSetup)) {
 		return account.ErrConflict
 	}
 	result := coredatabase.TransactionDB(ctx, writer.db).Exec(constants.UpdateMetadata, request.Username, request.SearchDetails, request.UpdatedAt, request.TenantID, request.AccountID, request.Version, request.Status)

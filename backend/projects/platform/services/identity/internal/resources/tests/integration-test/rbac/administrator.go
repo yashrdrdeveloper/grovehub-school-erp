@@ -2,6 +2,7 @@ package rbac_test
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	. "github.com/onsi/gomega"
@@ -15,7 +16,6 @@ import (
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 
 	accountdto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountread "grovehub/services/identity/internal/app/repository/account/impl"
 	accountrolerepo "grovehub/services/identity/internal/app/repository/accountrole"
@@ -93,7 +93,7 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	draft, err := roles.CreateDraft(ctx, rolerepo.Draft{TenantID: tenant, ActorID: first, Name: "Lifecycle fixture", Personas: []authconstants.PersonaCode{"TEACHER"}})
 	Expect(err).NotTo(HaveOccurred())
 	operation := lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roles))
-	transition := rolerepo.Transition{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Status: entity.RoleActive}
+	transition := rolerepo.Transition{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Status: domainconstants.RoleActive}
 	_, err = operation.Execute(ctx, transition)
 	Expect(err).To(MatchError(rolerepo.ErrNotReady))
 	_, err = roleimpl.NewDraftWriter(db, locker, roles).ReplaceDraftPermissions(ctx, rolerepo.DraftPermissionUpdate{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Codes: []authconstants.PermissionCode{authconstants.RolePermissionManage}})
@@ -101,21 +101,21 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	transition.Version = 2
 	active, err := operation.Execute(ctx, transition)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(active.Role.Status).To(Equal(entity.RoleActive))
+	Expect(active.Role.Status).To(Equal(domainconstants.RoleActive))
 	Expect(active.Role.Version).To(Equal(int64(3)))
 	_, err = operation.Execute(ctx, transition)
 	Expect(err).To(MatchError(rolerepo.ErrVersionConflict))
 	transition.Version = 3
 	_, err = operation.Execute(ctx, transition)
 	Expect(err).To(MatchError(rolerepo.ErrInvalidTransition))
-	transition.Status = entity.RoleInactive
+	transition.Status = domainconstants.RoleInactive
 	Expect(db.Exec("INSERT INTO identity.account_roles(tenant_id, account_id, role_id, assignment_type) VALUES (?, ?, ?, 'SECONDARY')", tenant, first, transition.RoleID).Error).NotTo(HaveOccurred())
 	_, err = operation.Execute(ctx, transition)
 	Expect(err).To(MatchError(rolerepo.ErrAssigned))
 	Expect(db.Exec("DELETE FROM identity.account_roles WHERE tenant_id = ? AND role_id = ?", tenant, transition.RoleID).Error).NotTo(HaveOccurred())
 	inactive, err := operation.Execute(ctx, transition)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(inactive.Role.Status).To(Equal(entity.RoleInactive))
+	Expect(inactive.Role.Status).To(Equal(domainconstants.RoleInactive))
 	Expect(inactive.Role.Version).To(Equal(int64(4)))
 	transition.RoleID = grants
 	transition.Version = 1
@@ -220,13 +220,13 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	Expect(catalogRoles).To(Equal([]accountdto.Role{{ID: provisioned.RoleID, Name: "Tenant administrator"}}))
 	Expect(readiness.Require(ctx, tenant)).To(MatchError(rbacprovision.ErrNotReady))
 	statusWriter := accountread.NewStatusWriter(db)
-	change := accountrepo.StatusChange{TenantID: legacyTenant, AccountID: legacyAccount, Version: projected.Version, Before: entity.Active, After: entity.Suspended, UpdatedAt: time.Now().UTC()}
+	change := accountrepo.StatusChange{TenantID: legacyTenant, AccountID: legacyAccount, Version: projected.Version, Before: domainconstants.Active, After: domainconstants.Suspended, UpdatedAt: time.Now().UTC()}
 	Expect(guard.Run(ctx, legacyTenant, func(tx context.Context) error {
 		return statusWriter.ChangeStatus(tx, change)
 	})).To(MatchError(authority.ErrLastAdministrator))
 	preserved, err := normalized.FindByID(ctx, legacyAccount)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(preserved.Status).To(Equal(entity.Active))
+	Expect(preserved.Status).To(Equal(domainconstants.Active))
 	Expect(preserved.Version).To(Equal(projected.Version))
 	Expect(preserved.PrimaryRoleID).To(Equal(projected.PrimaryRoleID))
 	change.Version++

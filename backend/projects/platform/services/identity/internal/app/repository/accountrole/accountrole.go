@@ -3,9 +3,9 @@ package accountrole
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	"grovehub/services/identity/internal/app/entity"
 )
 
 var (
@@ -18,7 +18,7 @@ var (
 
 type Assignment struct {
 	AccountID        string
-	Status           entity.AccountStatus
+	Status           domainconstants.AccountStatus
 	Version          int64
 	PrimaryRoleID    string
 	SecondaryRoleIDs []string
@@ -26,7 +26,7 @@ type Assignment struct {
 
 type Candidate struct {
 	RoleID  string
-	Status  entity.RoleStatus
+	Status  domainconstants.RoleStatus
 	Version int64
 	Codes   []authconstants.PermissionCode
 }

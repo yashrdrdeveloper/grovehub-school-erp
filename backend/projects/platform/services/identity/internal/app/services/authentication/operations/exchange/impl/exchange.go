@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
@@ -34,15 +35,15 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 		return auth.Grant{}, tokenrepo.ErrInvalidToken
 	}
 
-	var tokenPurpose entity.TokenPurpose
-	var grantPurpose entity.TokenPurpose
+	var tokenPurpose authconstants.TokenPurpose
+	var grantPurpose authconstants.TokenPurpose
 	switch purpose {
 	case authconstants.RecoveryPurpose:
-		tokenPurpose = entity.PasswordReset
-		grantPurpose = entity.ResetGrant
+		tokenPurpose = authconstants.PasswordReset
+		grantPurpose = authconstants.ResetGrant
 	case authconstants.InvitationPurpose:
-		tokenPurpose = entity.AccountSetup
-		grantPurpose = entity.SetupGrant
+		tokenPurpose = authconstants.AccountSetup
+		grantPurpose = authconstants.SetupGrant
 	default:
 		return auth.Grant{}, auth.ErrInvalidProofPurpose
 	}
@@ -69,10 +70,10 @@ func (op *Service) Execute(ctx context.Context, secret string, purpose string) (
 		if err != nil {
 			return err
 		}
-		if utils.IsEqual(tokenPurpose, entity.AccountSetup) && (utils.IsNotEqual(account.Status, entity.PendingSetup) || (utils.IsNotNull(proof.AccountVersion) && utils.IsNotEqual(*proof.AccountVersion, account.Version))) {
+		if utils.IsEqual(tokenPurpose, authconstants.AccountSetup) && (utils.IsNotEqual(account.Status, domainconstants.PendingSetup) || (utils.IsNotNull(proof.AccountVersion) && utils.IsNotEqual(*proof.AccountVersion, account.Version))) {
 			return tokenrepo.ErrInvalidToken
 		}
-		if utils.IsEqual(tokenPurpose, entity.PasswordReset) && utils.IsNotEqual(account.Status, entity.Active) {
+		if utils.IsEqual(tokenPurpose, authconstants.PasswordReset) && utils.IsNotEqual(account.Status, domainconstants.Active) {
 			return tokenrepo.ErrInvalidToken
 		}
 

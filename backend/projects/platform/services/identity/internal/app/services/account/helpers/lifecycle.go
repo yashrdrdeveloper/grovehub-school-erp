@@ -3,23 +3,22 @@ package helpers
 import (
 	"grovehub/libs/core/utils"
 	lifecycle "grovehub/services/identity/internal/app/constants/domain"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/account"
 )
 
-func NextStatus(status entity.AccountStatus, action string) (entity.AccountStatus, error) {
+func NextStatus(status lifecycle.AccountStatus, action string) (lifecycle.AccountStatus, error) {
 	switch action {
 	case lifecycle.Suspend:
-		if utils.IsEqual(status, entity.Active) {
-			return entity.Suspended, nil
+		if utils.IsEqual(status, lifecycle.Active) {
+			return lifecycle.Suspended, nil
 		}
 	case lifecycle.Activate:
-		if utils.IsEqual(status, entity.Suspended) {
-			return entity.Active, nil
+		if utils.IsEqual(status, lifecycle.Suspended) {
+			return lifecycle.Active, nil
 		}
 	case lifecycle.Deactivate:
-		if utils.IsNotEqual(status, entity.Deactivated) {
-			return entity.Deactivated, nil
+		if utils.IsNotEqual(status, lifecycle.Deactivated) {
+			return lifecycle.Deactivated, nil
 		}
 	}
 	return "", account.ErrInvalidStatusTransition

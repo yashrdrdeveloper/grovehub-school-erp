@@ -1,6 +1,7 @@
 package helpers_test
 
 import (
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -8,7 +9,6 @@ import (
 
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
-	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
 	repohelpers "grovehub/services/identity/internal/app/repository/accountrole/helpers"
 	accountrolehelpers "grovehub/services/identity/internal/app/services/accountrole/helpers"
@@ -35,11 +35,11 @@ var _ = Describe("Evaluate", func() {
 	var effective []authconstants.PermissionCode
 
 	BeforeEach(func() {
-		current = repo.Assignment{AccountID: "account", Status: entity.Active, Version: 2, PrimaryRoleID: "old"}
+		current = repo.Assignment{AccountID: "account", Status: domainconstants.Active, Version: 2, PrimaryRoleID: "old"}
 		request = dto.Replace{Version: 2, PrimaryRoleID: "new", SecondaryRoleIDs: []string{}}
 		candidates = []repo.Candidate{
-			{RoleID: "old", Status: entity.RoleActive, Version: 1, Codes: []authconstants.PermissionCode{authconstants.AccountSearch}},
-			{RoleID: "new", Status: entity.RoleActive, Version: 3, Codes: []authconstants.PermissionCode{authconstants.AccountView}},
+			{RoleID: "old", Status: domainconstants.RoleActive, Version: 1, Codes: []authconstants.PermissionCode{authconstants.AccountSearch}},
+			{RoleID: "new", Status: domainconstants.RoleActive, Version: 3, Codes: []authconstants.PermissionCode{authconstants.AccountView}},
 		}
 		effective = []authconstants.PermissionCode{authconstants.AccountRoleAssign, authconstants.AccountSearch, authconstants.AccountView}
 	})
@@ -56,14 +56,14 @@ var _ = Describe("Evaluate", func() {
 		Expect(err).To(MatchError(authorization.ErrForbidden))
 	})
 	It("rejects inactive targets, stale versions, and suspended accounts", func() {
-		candidates[1].Status = entity.RoleInactive
+		candidates[1].Status = domainconstants.RoleInactive
 		_, err := accountrolehelpers.Evaluate(current, request, candidates, effective)
 		Expect(err).To(MatchError(repo.ErrIneligible))
 		request.Version = 1
 		_, err = accountrolehelpers.Evaluate(current, request, candidates, effective)
 		Expect(err).To(MatchError(repo.ErrVersionConflict))
 		request.Version = 2
-		current.Status = entity.Suspended
+		current.Status = domainconstants.Suspended
 		_, err = accountrolehelpers.Evaluate(current, request, candidates, effective)
 		Expect(err).To(MatchError(repo.ErrIneligible))
 	})

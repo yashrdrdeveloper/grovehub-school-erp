@@ -3,8 +3,7 @@ package role
 import (
 	"context"
 	"errors"
-
-	"grovehub/services/identity/internal/app/entity"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 )
 
 var (
@@ -18,7 +17,7 @@ type Transition struct {
 	ActorID  string
 	RoleID   string
 	Version  int64
-	Status   entity.RoleStatus
+	Status   domainconstants.RoleStatus
 }
 
 // LifecycleWriter is isolated persistence. Only a guarded, approval-bound

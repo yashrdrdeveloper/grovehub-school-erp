@@ -3,6 +3,7 @@ package rbac_test
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"strings"
 	"time"
@@ -238,7 +239,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(count).To(Equal(int64(2)))
 	unchanged, err := roleimpl.New(db).FindByID(ctx, tenant, targetRole)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(unchanged.Role.Status).To(Equal(entity.RoleActive))
+	Expect(unchanged.Role.Status).To(Equal(domainconstants.RoleActive))
 	Expect(unchanged.Role.Version).To(Equal(int64(1)))
 	// Restore the active policy after verifying that existing snapshots did not change.
 	Expect(db.Exec("UPDATE identity.approval_policy_steps SET required_permission_code = ? WHERE tenant_id = ? AND policy_id = ?", authconstants.AccountRoleAssign, tenant, policyID).Error).NotTo(HaveOccurred())
@@ -437,7 +438,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(roleApplied.Status).To(Equal(kind.Applied))
 	roleAfter, err := roleimpl.New(db).FindByID(ctx, tenant, targetRole)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(roleAfter.Role.Status).To(Equal(entity.RoleInactive))
+	Expect(roleAfter.Role.Status).To(Equal(domainconstants.RoleInactive))
 	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,data,requestId}' = ? AND p#>>'{data,assetType}' = 'ROLE' AND p#>>'{data,assetId}' = ? AND p#>>'{data,data,old,role,status}' = 'ACTIVE' AND p#>>'{data,data,new,role,status}' = 'INACTIVE'", tenant, approved.RequestID, targetRole).Scan(&auditCount).Error).NotTo(HaveOccurred())
 	Expect(auditCount).To(Equal(int64(1)))
 	Expect(db.Raw("SELECT count(*) FROM (SELECT convert_from(payload,'UTF8')::jsonb AS p FROM infrastructure.messaging) events WHERE p->>'eventType' = 'audit.activity.occurred.v1' AND p#>>'{data,tenantId}' = ? AND p#>>'{data,data,requestId}' IN ? AND p#>>'{data,assetType}' IN ('ROLE','ACCOUNT')", tenant, []string{approvedAssignment.RequestID, approvedStale.RequestID}).Scan(&auditCount).Error).NotTo(HaveOccurred())

@@ -29,7 +29,7 @@ func (r *WatchRepository) ExpiringWatchesAfter(ctx context.Context, before time.
 		Table(constants.ConnectionTable).
 		Select(constants.ConnectionColumns).
 		Joins(constants.SubscriptionJoin).
-		Where(constants.ExpiringActive, providerconstants.Gmail, entity.StatusActive,
+		Where(constants.ExpiringActive, providerconstants.Gmail, connectionconstants.Active,
 			connectionconstants.GmailMailboxResource, connectionconstants.Active, before)
 	if after != "" {
 		query = query.Where(constants.AfterConnection, after)

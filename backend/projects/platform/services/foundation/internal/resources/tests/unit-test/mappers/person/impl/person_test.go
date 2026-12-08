@@ -3,6 +3,7 @@ package impl_test
 import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 
 	dto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
@@ -29,7 +30,7 @@ func MapperSpecs() {
 			email := fixtures.Contact()
 			email.IsVerified = true
 			phone := fixtures.Contact()
-			phone.Type = entity.ContactTypePhone
+			phone.Type = domainconstants.ContactTypePhone
 			phone.Value = ids.Phone
 			phone.NormalizedValue = ids.Phone
 			r := mapper.NewPersonMapper().ToPersonResponse(p, []entity.Contact{email, phone})
@@ -46,7 +47,7 @@ func MapperSpecs() {
 		})
 		It("ignores unsupported contact types", func() {
 			contact := fixtures.Contact()
-			contact.Type = entity.ContactType("UNKNOWN")
+			contact.Type = domainconstants.ContactType("UNKNOWN")
 			result := mapper.NewPersonMapper().ToPersonResponse(fixtures.Entity(), []entity.Contact{contact})
 			Expect(result.MiddleName).To(BeEmpty())
 			Expect(result.Contacts.Emails).To(BeEmpty())

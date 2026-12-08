@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
@@ -19,13 +20,13 @@ func (repository *Repository) Create(ctx context.Context, session entity.Session
 		// Serialize session creation with account status changes. A login that
 		// wins first is included in revocation; a later login sees inactive status.
 		var account struct {
-			Status entity.AccountStatus
+			Status domainconstants.AccountStatus
 		}
 		result := db.Raw(queries.LockAccountStatus, session.AccountID).Scan(&account)
 		if result.Error != nil {
 			return result.Error
 		}
-		if result.RowsAffected != 1 || account.Status != entity.Active {
+		if result.RowsAffected != 1 || account.Status != domainconstants.Active {
 			return sessionrepo.ErrInvalidSession
 		}
 		return db.Create(&session).Error

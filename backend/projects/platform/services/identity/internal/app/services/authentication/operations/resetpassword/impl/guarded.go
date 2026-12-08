@@ -38,7 +38,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, password s
 
 	// Validate tenant and version before consuming an attempt. The actual reset
 	// rechecks them under the same authority protocol after reservation.
-	if err := operation.proofs.Run(ctx, secret, entity.ResetGrant, func(tx context.Context, _ entity.Account) error { return nil }); err != nil {
+	if err := operation.proofs.Run(ctx, secret, authconstants.ResetGrant, func(tx context.Context, _ entity.Account) error { return nil }); err != nil {
 		return err
 	}
 	hash, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
@@ -48,7 +48,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, password s
 	if err := operation.tokens.ReserveResetAttempt(ctx, hash, time.Now().UTC()); err != nil {
 		return err
 	}
-	return operation.proofs.Run(ctx, secret, entity.ResetGrant, func(tx context.Context, account entity.Account) error {
+	return operation.proofs.Run(ctx, secret, authconstants.ResetGrant, func(tx context.Context, account entity.Account) error {
 		if err := operation.base.Execute(tx, secret, password); err != nil {
 			return err
 		}

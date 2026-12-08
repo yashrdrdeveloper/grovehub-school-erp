@@ -2,13 +2,13 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	auth "grovehub/services/identity/internal/app/services/authentication"
@@ -41,7 +41,7 @@ func (operation *RefreshOperation) Execute(ctx context.Context, token string) (a
 		return auth.RefreshResult{}, auth.ErrInvalidRefreshToken
 	}
 	account, err := operation.accounts.FindByID(ctx, session.AccountID)
-	if err != nil || utils.IsNotEqual(account.Status, entity.Active) {
+	if err != nil || utils.IsNotEqual(account.Status, domainconstants.Active) {
 		return auth.RefreshResult{}, auth.ErrInvalidRefreshToken
 	}
 

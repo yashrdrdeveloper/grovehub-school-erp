@@ -3,6 +3,7 @@ package impl
 import (
 	"encoding/json"
 	"grovehub/services/infrastructure/client/messaging/constants"
+	messagingconstants "grovehub/services/infrastructure/internal/app/constants/domain"
 	"time"
 
 	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
@@ -29,7 +30,7 @@ func (mapper *messagingMapper) ToEntity(event dto.Event, now time.Time) (entity.
 		Topic:         event.Topic,
 		Payload:       event.Payload,
 		Metadata:      json.RawMessage(metadata),
-		Status:        entity.MessagingPending,
+		Status:        messagingconstants.MessagingPending,
 		NextAttemptAt: now,
 	}, nil
 }

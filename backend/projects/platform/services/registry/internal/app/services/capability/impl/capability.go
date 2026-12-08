@@ -12,7 +12,6 @@ import (
 	"grovehub/libs/platform/scope"
 	registrycapability "grovehub/services/registry/internal/app/constants/authorization"
 	dto "grovehub/services/registry/internal/app/dto/capability"
-	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/capability"
 	capabilityservice "grovehub/services/registry/internal/app/services/capability"
 	capabilityconstants "grovehub/services/registry/internal/app/services/capability/constants"
@@ -41,7 +40,7 @@ func (s *Service) Register(ctx context.Context, input dto.RegisterInput) (int, e
 		return 0, ErrRegistrationDenied
 	}
 
-	values := make([]entity.Capability, 0, len(input.Capabilities))
+	values := make([]capability.Registration, 0, len(input.Capabilities))
 	seen := make(map[string]struct{}, len(input.Capabilities))
 	for _, definition := range input.Capabilities {
 		code := definition.Code
@@ -54,7 +53,7 @@ func (s *Service) Register(ctx context.Context, input dto.RegisterInput) (int, e
 			return 0, ErrInvalidRegistration
 		}
 		seen[key] = struct{}{}
-		values = append(values, entity.Capability{
+		values = append(values, capability.Registration{
 			Code: code, Scope: definition.Scope, RegisteredByWorkload: execution.WorkloadID,
 		})
 	}
@@ -65,7 +64,7 @@ func (s *Service) ProvisionBootstrap(ctx context.Context, definitions []platform
 	if s == nil || s.repository == nil || ctx == nil || ctx.Err() != nil {
 		return ErrInvalidRegistration
 	}
-	values := make([]entity.Capability, 0, len(definitions))
+	values := make([]capability.Registration, 0, len(definitions))
 	seen := make(map[string]struct{}, len(definitions))
 	for _, definition := range definitions {
 		if strings.HasPrefix(definition.Code, capabilityconstants.RegistryCapabilityNamespacePrefix) {
@@ -79,7 +78,7 @@ func (s *Service) ProvisionBootstrap(ctx context.Context, definitions []platform
 			return ErrInvalidRegistration
 		}
 		seen[definition.Code] = struct{}{}
-		values = append(values, entity.Capability{Code: definition.Code, Scope: level})
+		values = append(values, capability.Registration{Code: definition.Code, Scope: level})
 	}
 	if len(values) == 0 {
 		return nil

@@ -39,10 +39,10 @@ func NewProofGuard(accounts accountrepo.Reader, tokens tokens.Repository, locker
 	}
 }
 
-func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.TokenPurpose, operation func(context.Context, entity.PasswordToken) error) error {
+func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose authconstants.TokenPurpose, operation func(context.Context, entity.PasswordToken) error) error {
 	if utils.IsNull(ctx) || ctx.Err() != nil || utils.IsNull(guard) || utils.IsNull(guard.accounts) || utils.IsNull(guard.tokens) ||
 		utils.IsNull(guard.locker) || utils.IsNull(guard.readiness) || utils.IsNull(guard.assignments) || utils.IsNull(guard.snapshots) || utils.IsNull(operation) ||
-		(utils.IsNotEqual(purpose, entity.AccountSetup) && utils.IsNotEqual(purpose, entity.SetupGrant)) {
+		(utils.IsNotEqual(purpose, authconstants.AccountSetup) && utils.IsNotEqual(purpose, authconstants.SetupGrant)) {
 		return tokens.ErrInvalidToken
 	}
 	digest, err := secrets.Digest(secret, authconstants.ProofSecretBytes)
@@ -77,7 +77,7 @@ func (guard *ProofGuard) Run(ctx context.Context, secret string, purpose entity.
 		if !guard.ownsTenant(tx, tenant) || session.CheckTenantSession(tx, tenant, proof.SessionGeneration) != nil {
 			return tokens.ErrInvalidToken
 		}
-		if utils.IsEqual(purpose, entity.SetupGrant) && proof.Attempts >= authconstants.MaxProofAttempts {
+		if utils.IsEqual(purpose, authconstants.SetupGrant) && proof.Attempts >= authconstants.MaxProofAttempts {
 			return tokens.ErrAttemptsExceeded
 		}
 		if err := guard.readiness.Require(tx, tenant); err != nil {

@@ -1,12 +1,12 @@
 package helpers
 
 import (
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 	"strings"
 
 	coresearch "grovehub/libs/core/search"
 	coreutils "grovehub/libs/core/utils"
 	searchfield "grovehub/services/foundation/internal/app/constants/search"
-	"grovehub/services/foundation/internal/app/entity"
 )
 
 // Person owns the allowed fields and their normalizers, not generic
@@ -63,8 +63,8 @@ func normalizeGIDSearchValue(_ coresearch.Operator, value string) (string, error
 func normalizeStatusSearchValue(_ coresearch.Operator, value string) (string, error) {
 	status := strings.ToUpper(strings.TrimSpace(value))
 	allowed := map[string]struct{}{
-		string(entity.PersonStatusActive):      {},
-		string(entity.PersonStatusDeactivated): {},
+		string(domainconstants.PersonStatusActive):      {},
+		string(domainconstants.PersonStatusDeactivated): {},
 	}
 	if _, ok := allowed[status]; !ok {
 		return "", invalidPersonSearch()

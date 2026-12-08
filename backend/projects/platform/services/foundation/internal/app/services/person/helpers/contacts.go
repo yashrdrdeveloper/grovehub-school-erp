@@ -3,6 +3,7 @@ package helpers
 
 import (
 	"grovehub/libs/core/utils"
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
 )
@@ -15,12 +16,12 @@ func BuildContacts(request persondto.Contacts, existing []entity.Contact) []enti
 
 	contacts := make([]entity.Contact, 0, len(request.Emails)+len(request.Phones))
 	contacts = append(contacts, buildContactGroup(
-		entity.ContactTypeEmail,
+		domainconstants.ContactTypeEmail,
 		request.Emails,
 		existingVerification,
 	)...)
 	contacts = append(contacts, buildContactGroup(
-		entity.ContactTypePhone,
+		domainconstants.ContactTypePhone,
 		request.Phones,
 		existingVerification,
 	)...)
@@ -28,7 +29,7 @@ func BuildContacts(request persondto.Contacts, existing []entity.Contact) []enti
 }
 
 func buildContactGroup(
-	contactType entity.ContactType,
+	contactType domainconstants.ContactType,
 	values []persondto.ContactValue,
 	existingVerification map[entity.ContactIdentity]bool,
 ) []entity.Contact {

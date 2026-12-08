@@ -3,6 +3,7 @@ package impl_test
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/strategies/impl"
 	"testing"
 	"time"
@@ -97,7 +98,7 @@ func TestTenantOAuthGeneration(t *testing.T) {
 		{name: "generation changes during provider exchange", changeDuringExchange: true, exchanges: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: entity.StatusPendingSetup}}
+			repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: domainconstants.PendingSetup}}
 			provider := &tenantOAuthProvider{}
 			cipher, err := helpers.NewTokenCipher(make([]byte, 32))
 			if err != nil {
@@ -161,7 +162,7 @@ func TestTenantOAuthGeneration(t *testing.T) {
 }
 
 func TestTenantOAuthBeginDeniesStaleActor(t *testing.T) {
-	repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: entity.StatusPendingSetup}}
+	repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: domainconstants.PendingSetup}}
 	cipher, err := helpers.NewTokenCipher(make([]byte, 32))
 	if err != nil {
 		t.Fatal(err)
@@ -221,7 +222,7 @@ func TestProviderTokenTenantLifecycle(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: entity.StatusActive}, encrypted: encrypted}
+			repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: domainconstants.Active}, encrypted: encrypted}
 			generation := int64(2)
 			provider := &tenantOAuthProvider{}
 			if tc.changeDuringRefresh {

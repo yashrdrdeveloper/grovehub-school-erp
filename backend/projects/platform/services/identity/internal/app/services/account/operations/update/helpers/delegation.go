@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"slices"
 
 	"grovehub/libs/core/utils"
@@ -25,7 +26,7 @@ func RequireDelegation(ctx context.Context, assignments accountrole.Repository, 
 	ids := slices.Clone(assignment.SecondaryRoleIDs)
 	if utils.IsNotEmpty(assignment.PrimaryRoleID) {
 		ids = append(ids, assignment.PrimaryRoleID)
-	} else if utils.IsNotEqual(current.Status, entity.PendingSetup) || utils.IsNotEmpty(ids) {
+	} else if utils.IsNotEqual(current.Status, domainconstants.PendingSetup) || utils.IsNotEmpty(ids) {
 		return accountrole.ErrIneligible
 	}
 	candidates, err := assignments.Candidates(ctx, tenantID, ids)

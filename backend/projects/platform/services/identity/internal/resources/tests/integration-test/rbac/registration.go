@@ -2,6 +2,7 @@ package rbac_test
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 
 	"github.com/google/uuid"
@@ -16,7 +17,6 @@ import (
 	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/registration/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
@@ -92,7 +92,7 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 
 	result, err := operation.Execute(requesterCtx, request, "registration-1")
 	Expect(err).NotTo(HaveOccurred())
-	Expect(result.Status).To(Equal(string(entity.PendingSetup)))
+	Expect(result.Status).To(Equal(string(domainconstants.PendingSetup)))
 	Expect(result.Invitation.Status).To(Equal("AWAITING_ROLE_ASSIGNMENT"))
 	searches := client.searches
 	replayed, err := operation.Execute(requesterCtx, request, "registration-1")

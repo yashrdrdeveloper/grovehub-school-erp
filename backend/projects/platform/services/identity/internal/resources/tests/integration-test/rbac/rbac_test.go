@@ -3,6 +3,7 @@ package rbac_test
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"os"
 	"testing"
 
@@ -19,7 +20,6 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
 
-	"grovehub/services/identity/internal/app/entity"
 	rolemapperimpl "grovehub/services/identity/internal/app/mappers/role/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
@@ -76,7 +76,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		createdRole, err := roles.CreateDraft(ctx, draft)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(createdRole.Role.Name).To(Equal("Senior Teacher"))
-		Expect(createdRole.Role.Status).To(Equal(entity.RoleInactive))
+		Expect(createdRole.Role.Status).To(Equal(domainconstants.RoleInactive))
 		Expect(createdRole.Role.Version).To(Equal(int64(1)))
 		Expect(createdRole.Personas).To(Equal([]authconstants.PersonaCode{"COORDINATOR", "TEACHER"}))
 		_, err = roles.FindByID(ctx, "school-b", createdRole.Role.RoleID)
@@ -104,7 +104,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		updatedRole, err := roles.UpdateMetadata(ctx, update)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(updatedRole.Role.Version).To(Equal(int64(2)))
-		Expect(updatedRole.Role.Status).To(Equal(entity.RoleInactive))
+		Expect(updatedRole.Role.Status).To(Equal(domainconstants.RoleInactive))
 		Expect(updatedRole.Personas).To(Equal([]authconstants.PersonaCode{"TEACHER"}))
 		_, err = roles.UpdateMetadata(ctx, update)
 		Expect(err).To(MatchError(rolerepo.ErrVersionConflict))

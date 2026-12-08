@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	coredatabase "grovehub/libs/core/database"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"grovehub/services/integration/internal/app/entity"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/repository/connection/constants"
@@ -37,11 +38,11 @@ func (r *ConnectionRepository) Disconnect(ctx context.Context, tenantID string, 
 			}
 			return err
 		}
-		if entry.Status == entity.StatusDisconnected {
+		if entry.Status == domainconstants.Disconnected {
 			return nil
 		}
 		now := time.Now().UTC()
-		if err := db.Model(&entity.Connection{}).Where(constants.TenantConnection, tenantID, id).Updates(map[string]any{"status": entity.StatusDisconnected, "credential_ref": nil, "updated_at": now}).Error; err != nil {
+		if err := db.Model(&entity.Connection{}).Where(constants.TenantConnection, tenantID, id).Updates(map[string]any{"status": domainconstants.Disconnected, "credential_ref": nil, "updated_at": now}).Error; err != nil {
 			return err
 		}
 		if err := db.Where(constants.RelatedConnection, id).Delete(&entity.OAuthCredential{}).Error; err != nil {
@@ -50,7 +51,7 @@ func (r *ConnectionRepository) Disconnect(ctx context.Context, tenantID string, 
 		if err := db.Where(constants.RelatedConnection, id).Delete(&entity.OAuthState{}).Error; err != nil {
 			return err
 		}
-		entry.Status = entity.StatusDisconnected
+		entry.Status = domainconstants.Disconnected
 		entry.CredentialRef = nil
 		entry.UpdatedAt = now
 		return r.recordActivity(tx, entry, "DISCONNECTED", now)
@@ -69,7 +70,7 @@ func (r *ConnectionRepository) Activate(ctx context.Context, connectionID string
 		}
 		db := coredatabase.TransactionDB(tx, r.db)
 		now := time.Now().UTC()
-		result := db.Model(&entity.Connection{}).Where(constants.PendingProviderConnection, connectionID, provider, entity.StatusPendingSetup).Updates(map[string]any{"external_id": externalID, "status": entity.StatusActive, "updated_at": now})
+		result := db.Model(&entity.Connection{}).Where(constants.PendingProviderConnection, connectionID, provider, domainconstants.PendingSetup).Updates(map[string]any{"external_id": externalID, "status": domainconstants.Active, "updated_at": now})
 		if result.Error != nil {
 			return result.Error
 		}
@@ -79,7 +80,7 @@ func (r *ConnectionRepository) Activate(ctx context.Context, connectionID string
 		if err := db.Create(&entity.OAuthCredential{ConnectionID: connectionID, Ciphertext: ciphertext, UpdatedAt: now}).Error; err != nil {
 			return err
 		}
-		entry.Status = entity.StatusActive
+		entry.Status = domainconstants.Active
 		entry.ExternalID = &externalID
 		entry.UpdatedAt = now
 		return r.recordActivity(tx, entry, "ACTIVATED", now)

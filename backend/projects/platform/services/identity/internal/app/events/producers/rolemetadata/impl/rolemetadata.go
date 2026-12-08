@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,7 +13,6 @@ import (
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
-	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
 	resource "grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
@@ -33,7 +33,7 @@ func New(events auditproducer.Producer) rolemetadata.Recorder {
 }
 
 func (recorder *Recorder) Record(ctx context.Context, before *resource.Snapshot, after resource.Snapshot) error {
-	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(after.ID) || after.Role == nil || after.Account != nil || utils.IsNotEqual(after.Role.Status, entity.RoleInactive) {
+	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(after.ID) || after.Role == nil || after.Account != nil || utils.IsNotEqual(after.Role.Status, domainconstants.RoleInactive) {
 		return ErrInvalid
 	}
 	actor, err := principal.RequireTenant(ctx)

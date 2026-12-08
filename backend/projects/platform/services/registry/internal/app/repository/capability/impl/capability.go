@@ -9,7 +9,6 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/core/database"
-	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/capability"
 	queryconstants "grovehub/services/registry/internal/app/repository/capability/constants"
 	repositoryconstants "grovehub/services/registry/internal/app/repository/constants"
@@ -21,7 +20,7 @@ var _ capability.Repository = (*Repository)(nil)
 
 func New(db *gorm.DB) capability.Repository { return &Repository{db: db} }
 
-func (r *Repository) Register(ctx context.Context, values []entity.Capability) (int, error) {
+func (r *Repository) Register(ctx context.Context, values []capability.Registration) (int, error) {
 	if r == nil || r.db == nil {
 		return 0, errors.New(errorconstants.RegistryCapabilityRepositoryUnavailableMessage)
 	}
@@ -53,7 +52,7 @@ func (r *Repository) Register(ctx context.Context, values []entity.Capability) (
 // RegisterBootstrap provisions the source-owned capability catalog from the
 // trusted service composition. It inserts no workload grants and does not
 // overwrite an existing workload-owned registration.
-func (r *Repository) RegisterBootstrap(ctx context.Context, values []entity.Capability) (int, error) {
+func (r *Repository) RegisterBootstrap(ctx context.Context, values []capability.Registration) (int, error) {
 	if r == nil || r.db == nil || ctx == nil || ctx.Err() != nil {
 		return 0, errors.New(errorconstants.RegistryCapabilityRepositoryUnavailableMessage)
 	}

@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"net/url"
 	"time"
 
@@ -31,8 +32,8 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if utils.IsNull(account.TenantID) || utils.IsNotEqual(*account.TenantID, tenant) || utils.IsNotEqual(account.Email, invitation.Email) {
 		return authconstants.AccountIneligible, nil
 	}
-	purpose := entity.TokenPurpose(invitation.Purpose)
-	if utils.IsNotEqual(purpose, entity.AccountSetup) && utils.IsNotEqual(purpose, entity.PasswordReset) {
+	purpose := authconstants.TokenPurpose(invitation.Purpose)
+	if utils.IsNotEqual(purpose, authconstants.AccountSetup) && utils.IsNotEqual(purpose, authconstants.PasswordReset) {
 		return authconstants.InvalidProof, nil
 	}
 	link, err := url.Parse(data.URL)
@@ -68,13 +69,13 @@ func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invi
 	if err != nil || utils.IsNotEmpty(reason) {
 		return reason, err
 	}
-	if utils.IsEqual(purpose, entity.PasswordReset) {
-		if utils.IsNotEqual(account.Status, entity.Active) || utils.IsNull(proof.AccountVersion) || utils.IsNotEqual(*proof.AccountVersion, account.Version) {
+	if utils.IsEqual(purpose, authconstants.PasswordReset) {
+		if utils.IsNotEqual(account.Status, domainconstants.Active) || utils.IsNull(proof.AccountVersion) || utils.IsNotEqual(*proof.AccountVersion, account.Version) {
 			return authconstants.AccountIneligible, nil
 		}
 		return "", nil
 	}
-	if utils.IsNotEqual(account.Status, entity.PendingSetup) || utils.IsNull(proof.AccountVersion) || utils.IsNotEqual(*proof.AccountVersion, account.Version) {
+	if utils.IsNotEqual(account.Status, domainconstants.PendingSetup) || utils.IsNull(proof.AccountVersion) || utils.IsNotEqual(*proof.AccountVersion, account.Version) {
 		return authconstants.AccountIneligible, nil
 	}
 	if err := eligibility.Require(ctx, account, worker.assignments, worker.snapshots); err != nil {

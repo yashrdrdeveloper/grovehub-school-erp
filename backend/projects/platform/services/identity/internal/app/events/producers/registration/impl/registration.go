@@ -3,12 +3,12 @@ package impl
 import (
 	"context"
 	"encoding/json"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"grovehub/services/identity/internal/app/events/producers/registration/operations/changed"
 
 	coredatabase "grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
-	"grovehub/services/identity/internal/app/entity"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
 	producer "grovehub/services/identity/internal/app/events/producers/registration"
@@ -27,7 +27,7 @@ func (producer *Producer) Enqueue(ctx context.Context, registration repo.Registr
 	if producer.store == nil || !coredatabase.TransactionActive(ctx) {
 		return repo.ErrConflict
 	}
-	data := changed.Changed{TenantID: registration.TenantID, ActorID: registration.ActorID, Operation: eventconstants.Created, New: changed.Snapshot{AccountID: registration.AccountID, PersonGID: registration.PersonGID, Status: entity.PendingSetup, Version: 1}}
+	data := changed.Changed{TenantID: registration.TenantID, ActorID: registration.ActorID, Operation: eventconstants.Created, New: changed.Snapshot{AccountID: registration.AccountID, PersonGID: registration.PersonGID, Status: domainconstants.PendingSetup, Version: 1}}
 	projectID, err := eventscope.TenantProject(ctx, registration.TenantID)
 	if err != nil {
 		return err

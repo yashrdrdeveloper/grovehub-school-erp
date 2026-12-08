@@ -7,7 +7,6 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
-	"grovehub/services/identity/internal/app/entity"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
 )
@@ -19,7 +18,7 @@ func (repository *Repository) ReserveSetupAttempt(ctx context.Context, hash stri
 		return coredatabase.ErrMissingDatabase
 	}
 
-	result := repository.db.WithContext(ctx).Exec(queries.ReserveSetupAttempt, hash, entity.SetupGrant, now, authconstants.MaxProofAttempts)
+	result := repository.db.WithContext(ctx).Exec(queries.ReserveSetupAttempt, hash, authconstants.SetupGrant, now, authconstants.MaxProofAttempts)
 	if result.Error != nil {
 		return result.Error
 	}
@@ -36,14 +35,14 @@ func (repository *Repository) ReserveResetAttempt(ctx context.Context, hash stri
 		return coredatabase.ErrMissingDatabase
 	}
 
-	result := repository.db.WithContext(ctx).Exec(queries.ReserveResetAttempt, hash, entity.ResetGrant, now, authconstants.MaxProofAttempts)
+	result := repository.db.WithContext(ctx).Exec(queries.ReserveResetAttempt, hash, authconstants.ResetGrant, now, authconstants.MaxProofAttempts)
 	if result.Error != nil {
 		return result.Error
 	}
 	if result.RowsAffected == 1 {
 		return nil
 	}
-	proof, err := repository.Inspect(ctx, hash, entity.ResetGrant, time.Now().UTC())
+	proof, err := repository.Inspect(ctx, hash, authconstants.ResetGrant, time.Now().UTC())
 	if err != nil {
 		return err
 	}

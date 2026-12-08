@@ -27,7 +27,7 @@ func (r *WatchRepository) SaveWatch(ctx context.Context, connectionID, historyID
 		db := coredatabase.TransactionDB(tx, r.db)
 		var connection entity.Connection
 		err := db.Clauses(clause.Locking{Strength: queryconstants.LockUpdate}).
-			Where(queryconstants.ActiveGmailConnection, connectionID, providerconstants.Gmail, entity.StatusActive).
+			Where(queryconstants.ActiveGmailConnection, connectionID, providerconstants.Gmail, connectionconstants.Active).
 			Take(&connection).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return integrationrepository.ErrConnectionNotFound

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"strings"
 	"testing"
 	"time"
@@ -106,7 +107,7 @@ func TestOAuthStateChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := &chainOAuthStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Provider: "provider", Status: entity.StatusPendingSetup}}
+	store := &chainOAuthStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Provider: "provider", Status: domainconstants.PendingSetup}}
 	provider := &chainOAuthProvider{token: maildto.OAuthToken{AccessToken: "access", RefreshToken: "refresh"}}
 	service := impl.New(store, chainOAuthRegistry{provider: provider}, cipher)
 	ctx := session.WithTenantCheck(context.Background(), func(_ context.Context, _ string) (int64, error) {
@@ -122,7 +123,7 @@ func TestOAuthStateChain(t *testing.T) {
 		t.Fatalf("invalid persisted OAuth state")
 	}
 	finish, err := service.FinishOAuth(ctx, "provider", "code", raw)
-	if err != nil || finish.Status != entity.StatusActive {
+	if err != nil || finish.Status != domainconstants.Active {
 		t.Fatalf("unexpected completion: %v, %v", finish, err)
 	}
 	decoded, err := cipher.Open(store.activated)
@@ -149,7 +150,7 @@ func TestOAuthCredentialChain(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			store := &chainOAuthStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Provider: "provider", Status: entity.StatusActive}, credential: encrypted}
+			store := &chainOAuthStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Provider: "provider", Status: domainconstants.Active}, credential: encrypted}
 			provider := &chainOAuthProvider{token: maildto.OAuthToken{AccessToken: "new", RefreshToken: "refresh"}}
 			result, err := impl.New(store, chainOAuthRegistry{provider: provider}, cipher).ValidProviderToken(context.Background(), "connection", "provider")
 			if err != nil {

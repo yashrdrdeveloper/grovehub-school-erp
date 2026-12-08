@@ -1,9 +1,11 @@
 package entity
 
+import "grovehub/services/foundation/internal/app/constants/domain"
+
 // ContactIdentity is the comparable, normalized identity of a contact.
 // Ownership and mutable contact attributes are deliberately excluded.
 type ContactIdentity struct {
-	Type            ContactType
+	Type            domain.ContactType
 	NormalizedValue string
 }
 

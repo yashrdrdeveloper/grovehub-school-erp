@@ -2,11 +2,11 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 
 	corepipeline "grovehub/libs/core/pipeline"
 	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	"grovehub/services/integration/internal/app/entity"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/flows"
 )
@@ -26,7 +26,7 @@ func (s *watchStrategy) loadWatch(ctx context.Context, state *flows.Watch) corep
 	if err != nil {
 		return corepipeline.Fail[connectiondto.Watch](err)
 	}
-	if connection.Provider != providerconstants.Gmail || connection.Status != entity.StatusActive {
+	if connection.Provider != providerconstants.Gmail || connection.Status != domainconstants.Active {
 		return corepipeline.Fail[connectiondto.Watch](connectionhelpers.ErrConnectionInactive)
 	}
 	generation, err := connectionhelpers.RequireTenantGeneration(ctx, connection.TenantID)

@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"time"
 
 	"gorm.io/gorm"
@@ -13,7 +14,7 @@ import (
 	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
 )
 
-func (repository *Repository) Inspect(ctx context.Context, hash string, purpose entity.TokenPurpose, now time.Time) (entity.PasswordToken, error) {
+func (repository *Repository) Inspect(ctx context.Context, hash string, purpose authenticationconstants.TokenPurpose, now time.Time) (entity.PasswordToken, error) {
 	if !repository.available(ctx) {
 		return entity.PasswordToken{}, coredatabase.ErrMissingDatabase
 	}

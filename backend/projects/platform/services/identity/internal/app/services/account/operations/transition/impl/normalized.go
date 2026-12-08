@@ -2,12 +2,12 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"slices"
 	"time"
 
 	"grovehub/libs/core/utils"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
 	accountproducer "grovehub/services/identity/internal/app/events/producers/account"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -88,7 +88,7 @@ func (operation *Normalized) Execute(ctx context.Context, request transition.Req
 		if err := operation.writer.ChangeStatus(tx, accountrepo.StatusChange{TenantID: actor.TenantID, AccountID: current.AccountID, Version: current.Version, Before: current.Status, After: next, UpdatedAt: time.Now().UTC()}); err != nil {
 			return err
 		}
-		if utils.IsEqual(next, entity.Suspended) || utils.IsEqual(next, entity.Deactivated) {
+		if utils.IsEqual(next, domainconstants.Suspended) || utils.IsEqual(next, domainconstants.Deactivated) {
 			if _, err := operation.sessions.RevokeAll(tx, current.AccountID); err != nil {
 				return err
 			}

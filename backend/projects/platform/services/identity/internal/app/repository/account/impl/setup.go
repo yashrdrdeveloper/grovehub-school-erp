@@ -2,13 +2,13 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/account/constants"
 )
@@ -27,7 +27,7 @@ func (writer *SetupWriter) ActivateSetup(ctx context.Context, tenantID string, a
 	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(accountID) || version < 1 || at.IsZero() {
 		return account.ErrConflict
 	}
-	result := coredatabase.TransactionDB(ctx, writer.db).Exec(constants.ChangeStatus, entity.Active, at, tenantID, accountID, version, entity.PendingSetup)
+	result := coredatabase.TransactionDB(ctx, writer.db).Exec(constants.ChangeStatus, domainconstants.Active, at, tenantID, accountID, version, domainconstants.PendingSetup)
 	if result.Error != nil {
 		return result.Error
 	}

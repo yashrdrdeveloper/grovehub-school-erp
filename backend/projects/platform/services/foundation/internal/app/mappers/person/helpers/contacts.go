@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
 )
@@ -17,9 +18,9 @@ func GroupContacts(
 
 	for _, contact := range contacts {
 		switch contact.Type {
-		case entity.ContactTypeEmail:
+		case domainconstants.ContactTypeEmail:
 			result.Emails = append(result.Emails, mapContact(contact))
-		case entity.ContactTypePhone:
+		case domainconstants.ContactTypePhone:
 			result.Phones = append(result.Phones, mapContact(contact))
 		}
 	}

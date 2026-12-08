@@ -2,9 +2,9 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	"grovehub/services/integration/internal/app/entity"
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
@@ -23,7 +23,7 @@ func (s *actionStrategy) loadSender(ctx context.Context, state *flows.ConfigureS
 	if err != nil {
 		return corepipeline.Fail[struct{}](err)
 	}
-	if sender.Status != entity.StatusActive {
+	if sender.Status != domainconstants.Active {
 		return corepipeline.Fail[struct{}](connectionhelpers.ErrConnectionInactive)
 	}
 	state.Sender = sender

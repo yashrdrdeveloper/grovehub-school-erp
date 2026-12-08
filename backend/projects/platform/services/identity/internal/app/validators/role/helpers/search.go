@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"strings"
 
 	"github.com/google/uuid"
@@ -12,8 +13,6 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
-
-	"grovehub/services/identity/internal/app/entity"
 )
 
 var ErrInvalidSearch = errors.New("invalid role search")
@@ -35,8 +34,8 @@ func normalizeName(_ coresearch.Operator, value string) (string, error) {
 }
 
 func normalizeStatus(_ coresearch.Operator, value string) (string, error) {
-	status := entity.RoleStatus(strings.ToUpper(strings.TrimSpace(value)))
-	if coreutils.IsNotEqual(status, entity.RoleActive) && coreutils.IsNotEqual(status, entity.RoleInactive) {
+	status := domainconstants.RoleStatus(strings.ToUpper(strings.TrimSpace(value)))
+	if coreutils.IsNotEqual(status, domainconstants.RoleActive) && coreutils.IsNotEqual(status, domainconstants.RoleInactive) {
 		return "", ErrInvalidSearch
 	}
 	return string(status), nil

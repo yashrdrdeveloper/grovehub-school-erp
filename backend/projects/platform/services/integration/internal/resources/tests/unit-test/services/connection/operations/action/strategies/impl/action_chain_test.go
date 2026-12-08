@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"testing"
 
 	"grovehub/services/integration/internal/app/entity"
@@ -43,9 +44,9 @@ func TestActionChainStopsBeforeAuthentication(t *testing.T) {
 		repoErr error
 		wantErr error
 	}{
-		{"repository failure", entity.StatusActive, injected, injected},
-		{"inactive", entity.StatusDisconnected, nil, helpers.ErrConnectionInactive},
-		{"missing provider registry", entity.StatusActive, nil, providerhelpers.ErrProviderUnavailable},
+		{"repository failure", domainconstants.Active, injected, injected},
+		{"inactive", domainconstants.Disconnected, nil, helpers.ErrConnectionInactive},
+		{"missing provider registry", domainconstants.Active, nil, providerhelpers.ErrProviderUnavailable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &actionChainStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Status: tc.status}, err: tc.repoErr}

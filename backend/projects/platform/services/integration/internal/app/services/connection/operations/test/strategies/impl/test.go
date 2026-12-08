@@ -58,7 +58,7 @@ func (s *testStrategy) loadConnection(ctx context.Context, state *flows.RunTest)
 
 func (s *testStrategy) prepareTest(ctx context.Context, state *flows.RunTest) corepipeline.Outcome[connectiondto.ConnectionTest] {
 	state.Direction = strings.ToUpper(strings.TrimSpace(state.Direction))
-	if state.Connection.Status != entity.StatusActive || state.Connection.ExternalID == nil {
+	if state.Connection.Status != connectionconstants.Active || state.Connection.ExternalID == nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](connectionhelpers.ErrConnectionInactive)
 	}
 	generation, err := connectionhelpers.RequireTenantGeneration(ctx, state.Connection.TenantID)

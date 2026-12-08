@@ -2,6 +2,7 @@ package rbac_test
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"strings"
 	"time"
@@ -115,24 +116,24 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	proofHash := strings.Repeat("e", 64)
 	grantHash := strings.Repeat("f", 64)
 	for _, proof := range []entity.PasswordToken{
-		{TokenHash: proofHash, AccountID: pending, Purpose: entity.AccountSetup, AccountVersion: &version, CreatedAt: now, ExpiresAt: now.Add(time.Hour)},
-		{TokenHash: grantHash, AccountID: pending, Purpose: entity.SetupGrant, AccountVersion: &version, CreatedAt: now, ExpiresAt: now.Add(time.Hour)},
+		{TokenHash: proofHash, AccountID: pending, Purpose: authenticationconstants.AccountSetup, AccountVersion: &version, CreatedAt: now, ExpiresAt: now.Add(time.Hour)},
+		{TokenHash: grantHash, AccountID: pending, Purpose: authenticationconstants.SetupGrant, AccountVersion: &version, CreatedAt: now, ExpiresAt: now.Add(time.Hour)},
 	} {
 		Expect(tokens.Issue(ctx, proof)).To(Succeed())
 	}
 	_, err = operation.Execute(requesterCtx, pending, dto.Update{Username: &username, Version: &version})
 	Expect(err).To(MatchError(repo.ErrConflict))
-	_, err = tokens.Inspect(ctx, grantHash, entity.SetupGrant, now)
+	_, err = tokens.Inspect(ctx, grantHash, authenticationconstants.SetupGrant, now)
 	Expect(err).NotTo(HaveOccurred())
 	username = "pending.metadata"
 	_, err = build(failingOutbox{}).Execute(requesterCtx, pending, dto.Update{Username: &username, Version: &version})
 	Expect(err).To(MatchError(errInjectedOutbox))
-	_, err = tokens.Inspect(ctx, grantHash, entity.SetupGrant, now)
+	_, err = tokens.Inspect(ctx, grantHash, authenticationconstants.SetupGrant, now)
 	Expect(err).NotTo(HaveOccurred())
 	_, err = operation.Execute(requesterCtx, pending, dto.Update{Username: &username, Version: &version})
 	Expect(err).NotTo(HaveOccurred())
-	_, err = tokens.Inspect(ctx, proofHash, entity.AccountSetup, now)
+	_, err = tokens.Inspect(ctx, proofHash, authenticationconstants.AccountSetup, now)
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
-	_, err = tokens.Inspect(ctx, grantHash, entity.SetupGrant, now)
+	_, err = tokens.Inspect(ctx, grantHash, authenticationconstants.SetupGrant, now)
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 }

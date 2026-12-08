@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"slices"
 
 	"gorm.io/gorm"
@@ -9,7 +10,6 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
@@ -29,7 +29,7 @@ func NewDraftWriter(db *gorm.DB, locker authority.Locker, reads role.PermissionR
 }
 
 type lockedRole struct {
-	Status  entity.RoleStatus
+	Status  domainconstants.RoleStatus
 	Version int64
 }
 
@@ -89,7 +89,7 @@ func checkDraft(db *gorm.DB, update role.DraftPermissionUpdate) error {
 	if utils.IsNotEqual(locked.Version, update.Version) {
 		return role.ErrVersionConflict
 	}
-	if utils.IsNotEqual(locked.Status, entity.RoleInactive) {
+	if utils.IsNotEqual(locked.Status, domainconstants.RoleInactive) {
 		return role.ErrLiveRole
 	}
 	var count int64

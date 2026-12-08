@@ -1,12 +1,12 @@
 package helpers
 
 import (
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"slices"
 	"strings"
 
 	"github.com/google/uuid"
 
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 )
 
@@ -67,7 +67,7 @@ func ValidateTarget(current accountrole.Assignment, request accountrole.Replacem
 	if current.Version != request.Version {
 		return accountrole.ErrVersionConflict
 	}
-	if current.Status != entity.Active && current.Status != entity.PendingSetup {
+	if current.Status != domainconstants.Active && current.Status != domainconstants.PendingSetup {
 		return accountrole.ErrIneligible
 	}
 	if current.PrimaryRoleID == "" && len(current.SecondaryRoleIDs) > 0 {
@@ -104,7 +104,7 @@ func OrderedCandidates(current accountrole.Assignment, request accountrole.Repla
 
 // ValidateEligibility applies to proposed roles only; removed roles may be inactive.
 func ValidateEligibility(request accountrole.Replacement, candidate accountrole.Candidate) error {
-	if ProposedRole(request, candidate.RoleID) && (candidate.Status != entity.RoleActive || len(candidate.Codes) == 0) {
+	if ProposedRole(request, candidate.RoleID) && (candidate.Status != domainconstants.RoleActive || len(candidate.Codes) == 0) {
 		return accountrole.ErrIneligible
 	}
 	return nil

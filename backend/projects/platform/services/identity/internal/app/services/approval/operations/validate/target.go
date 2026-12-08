@@ -2,11 +2,11 @@ package validate
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
@@ -41,7 +41,7 @@ func Target(ctx context.Context, accounts accountrepo.Reader, roles rolerepo.Rep
 		if role.Role.Version != request.Intent.Version {
 			return rolerepo.ErrVersionConflict
 		}
-		if (request.Intent.Action == "activate" && role.Role.Status != entity.RoleInactive) || (request.Intent.Action == "deactivate" && role.Role.Status != entity.RoleActive) {
+		if (request.Intent.Action == "activate" && role.Role.Status != domainconstants.RoleInactive) || (request.Intent.Action == "deactivate" && role.Role.Status != domainconstants.RoleActive) {
 			return rolerepo.ErrInvalidTransition
 		}
 		return nil

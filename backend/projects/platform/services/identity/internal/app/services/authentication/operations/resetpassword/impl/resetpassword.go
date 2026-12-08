@@ -2,13 +2,13 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
@@ -43,7 +43,7 @@ func (op *Service) Execute(ctx context.Context, grant string, password string) e
 	}
 
 	return op.unit.Run(ctx, func(transactionCtx context.Context) error {
-		proof, err := op.tokens.Inspect(transactionCtx, digest, entity.ResetGrant, time.Now().UTC())
+		proof, err := op.tokens.Inspect(transactionCtx, digest, authconstants.ResetGrant, time.Now().UTC())
 		if err != nil {
 			return err
 		}
@@ -51,13 +51,13 @@ func (op *Service) Execute(ctx context.Context, grant string, password string) e
 		if err != nil {
 			return err
 		}
-		if utils.IsNotEqual(account.Status, entity.Active) {
+		if utils.IsNotEqual(account.Status, domainconstants.Active) {
 			return auth.ErrInvalidAccountStatus
 		}
 		if platformsession.CheckAccountGeneration(transactionCtx, account.TenantID, proof.SessionGeneration) != nil {
 			return tokenrepo.ErrInvalidToken
 		}
-		accountID, err := op.tokens.Consume(transactionCtx, digest, entity.ResetGrant, time.Now().UTC())
+		accountID, err := op.tokens.Consume(transactionCtx, digest, authconstants.ResetGrant, time.Now().UTC())
 		if err != nil {
 			return err
 		}

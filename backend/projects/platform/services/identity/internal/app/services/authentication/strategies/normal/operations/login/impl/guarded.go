@@ -3,12 +3,12 @@ package impl
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"strings"
 
 	"grovehub/libs/core/utils"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
-	"grovehub/services/identity/internal/app/entity"
 	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/authority"
@@ -40,7 +40,7 @@ func (operation *Guarded) Execute(ctx context.Context, input dto.Login, userAgen
 	if err != nil || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
 	}
-	if utils.IsNotEqual(account.Status, entity.Active) {
+	if utils.IsNotEqual(account.Status, domainconstants.Active) {
 		secrets.RecordRejectedLogin(ctx, operation.accounts, operation.locker, operation.audit, account, email)
 		return authentication.SessionResult{}, authentication.ErrInvalidCredentials
 	}

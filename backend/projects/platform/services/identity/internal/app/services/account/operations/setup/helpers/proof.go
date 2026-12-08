@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	"grovehub/libs/core/utils"
@@ -20,7 +21,7 @@ func AdmitProof(ctx context.Context, accounts repo.Reader, proofs tokens.Reposit
 	if err != nil {
 		return "", entity.PasswordToken{}, "", tokens.ErrInvalidToken
 	}
-	proof, err := proofs.Inspect(ctx, digest, entity.SetupGrant, time.Now().UTC())
+	proof, err := proofs.Inspect(ctx, digest, authconstants.SetupGrant, time.Now().UTC())
 	if err != nil {
 		return "", entity.PasswordToken{}, "", err
 	}
@@ -28,7 +29,7 @@ func AdmitProof(ctx context.Context, accounts repo.Reader, proofs tokens.Reposit
 		return "", entity.PasswordToken{}, "", tokens.ErrInvalidToken
 	}
 	initial, err := accounts.FindByID(ctx, proof.AccountID)
-	if err != nil || utils.IsNotEqual(initial.AccountID, proof.AccountID) || utils.IsNull(initial.TenantID) || utils.IsEmpty(*initial.TenantID) || utils.IsNotEqual(initial.Status, entity.PendingSetup) || utils.IsNotEqual(initial.Version, *proof.AccountVersion) {
+	if err != nil || utils.IsNotEqual(initial.AccountID, proof.AccountID) || utils.IsNull(initial.TenantID) || utils.IsEmpty(*initial.TenantID) || utils.IsNotEqual(initial.Status, domainconstants.PendingSetup) || utils.IsNotEqual(initial.Version, *proof.AccountVersion) {
 		return "", entity.PasswordToken{}, "", tokens.ErrInvalidToken
 	}
 	tenantID := *initial.TenantID

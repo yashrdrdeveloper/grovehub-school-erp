@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"time"
 
 	"grovehub/libs/core/utils"
@@ -27,7 +28,7 @@ func (operation *Operation) Execute(ctx context.Context, grant string) (dto.Setu
 		return dto.SetupStatusResult{}, tokens.ErrInvalidToken
 	}
 	var result dto.SetupStatusResult
-	err := operation.proofs.Run(ctx, grant, entity.SetupGrant, func(_ context.Context, proof entity.PasswordToken) error {
+	err := operation.proofs.Run(ctx, grant, authenticationconstants.SetupGrant, func(_ context.Context, proof entity.PasswordToken) error {
 		remaining := int(time.Until(proof.ExpiresAt).Seconds())
 		if remaining < 1 {
 			return tokens.ErrInvalidToken

@@ -2,6 +2,7 @@ package rbac_test
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"net/http"
 	"net/http/httptest"
@@ -95,7 +96,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	Expect(err).To(MatchError(errInjectedOutbox))
 	preserved, err := accounts.FindByID(ctx, target)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(preserved.Status).To(Equal(entity.Active))
+	Expect(preserved.Status).To(Equal(domainconstants.Active))
 	Expect(preserved.Version).To(Equal(before.Version))
 	_, err = sessions.FindAccess(ctx, firstSession.AccessHash, now)
 	Expect(err).NotTo(HaveOccurred())
@@ -109,7 +110,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	Expect(response.Body.String()).To(ContainSubstring("APPLIED"))
 	after, err := accounts.FindByID(ctx, target)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(after.Status).To(Equal(entity.Suspended))
+	Expect(after.Status).To(Equal(domainconstants.Suspended))
 	Expect(after.Version).To(Equal(before.Version + 1))
 	_, err = sessions.FindAccess(ctx, firstSession.AccessHash, now)
 	Expect(err).To(MatchError(sessionrepo.ErrInvalidSession))
@@ -132,14 +133,14 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	Expect(sessions.Create(ctx, secondSession)).To(Succeed())
 	after, err = accounts.FindByID(ctx, target)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(after.Status).To(Equal(entity.Active))
+	Expect(after.Status).To(Equal(domainconstants.Active))
 	deactivated := submit("deactivate", after.Version)
 	applied, err = executor.Execute(requesterCtx, deactivated.RequestID, deactivated.Version)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(applied.Status).To(Equal(kind.Applied))
 	after, err = accounts.FindByID(ctx, target)
 	Expect(err).NotTo(HaveOccurred())
-	Expect(after.Status).To(Equal(entity.Deactivated))
+	Expect(after.Status).To(Equal(domainconstants.Deactivated))
 	_, err = sessions.FindAccess(ctx, secondSession.AccessHash, now)
 	Expect(err).To(MatchError(sessionrepo.ErrInvalidSession))
 }

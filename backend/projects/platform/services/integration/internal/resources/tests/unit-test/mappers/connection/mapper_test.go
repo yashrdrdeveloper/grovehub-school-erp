@@ -2,6 +2,7 @@ package connection_test
 
 import (
 	"encoding/json"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +15,7 @@ func TestConnectionMapperPreservesPublicFields(t *testing.T) {
 	mapper := impl.NewConnectionMapper()
 	now := time.Date(2026, time.November, 15, 0, 0, 0, 0, time.UTC)
 	email := "school@example.com"
-	c := entity.Connection{ID: "c", TenantID: "t", OwnerGID: "p", Provider: "GMAIL", ExternalID: &email, Status: entity.StatusActive, CreatedAt: now, UpdatedAt: now}
+	c := entity.Connection{ID: "c", TenantID: "t", OwnerGID: "p", Provider: "GMAIL", ExternalID: &email, Status: domainconstants.Active, CreatedAt: now, UpdatedAt: now}
 	secret := "private-credential-ref"
 	c.CredentialRef = &secret
 	c.LastTestedAt = &now

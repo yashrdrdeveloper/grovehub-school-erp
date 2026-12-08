@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"net/url"
 	"time"
 
@@ -37,7 +38,7 @@ func New(tokens passwordtokenrepo.Repository, mail invitationrepo.Repository, co
 	return &Service{tokens: tokens, mail: mail, config: config, codec: codecimpl.New(config.EncryptionKey)}
 }
 
-func (service *Service) Queue(ctx context.Context, account entity.Account, purpose entity.TokenPurpose, name string) error {
+func (service *Service) Queue(ctx context.Context, account entity.Account, purpose authconstants.TokenPurpose, name string) error {
 	if utils.IsNull(ctx) || utils.IsNull(service) || utils.IsNull(service.codec) || utils.IsNull(service.tokens) || utils.IsNull(service.mail) {
 		return invitationcontract.ErrDependenciesUnavailable
 	}
@@ -48,11 +49,11 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 		return invitationcontract.ErrAccountScopeRequired
 	}
 
-	if utils.IsNotEqual(purpose, entity.AccountSetup) && utils.IsNotEqual(purpose, entity.PasswordReset) {
+	if utils.IsNotEqual(purpose, authconstants.AccountSetup) && utils.IsNotEqual(purpose, authconstants.PasswordReset) {
 		return invitationcontract.ErrInvalidPurpose
 	}
-	if account.Version < 1 || (utils.IsEqual(purpose, entity.PasswordReset) && utils.IsNotEqual(account.Status, entity.Active)) ||
-		(utils.IsEqual(purpose, entity.AccountSetup) && utils.IsNotEqual(account.Status, entity.PendingSetup)) {
+	if account.Version < 1 || (utils.IsEqual(purpose, authconstants.PasswordReset) && utils.IsNotEqual(account.Status, domainconstants.Active)) ||
+		(utils.IsEqual(purpose, authconstants.AccountSetup) && utils.IsNotEqual(account.Status, domainconstants.PendingSetup)) {
 		return invitationcontract.ErrInvalidAccountState
 	}
 
@@ -63,7 +64,7 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 
 	target := service.config.SetupURL
 	minutes := authconstants.SetupMinutes
-	if utils.IsEqual(purpose, entity.PasswordReset) {
+	if utils.IsEqual(purpose, authconstants.PasswordReset) {
 		target = service.config.ResetURL
 		minutes = authconstants.ResetMinutes
 	}
@@ -85,13 +86,13 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 	}
 
 	version := &account.Version
-	if utils.IsEqual(purpose, entity.PasswordReset) {
-		if err := service.tokens.Invalidate(ctx, account.AccountID, entity.ResetGrant); err != nil {
+	if utils.IsEqual(purpose, authconstants.PasswordReset) {
+		if err := service.tokens.Invalidate(ctx, account.AccountID, authconstants.ResetGrant); err != nil {
 			return err
 		}
 	}
-	if utils.IsEqual(purpose, entity.AccountSetup) {
-		if err := service.tokens.Invalidate(ctx, account.AccountID, entity.SetupGrant); err != nil {
+	if utils.IsEqual(purpose, authconstants.AccountSetup) {
+		if err := service.tokens.Invalidate(ctx, account.AccountID, authconstants.SetupGrant); err != nil {
 			return err
 		}
 	}
@@ -118,7 +119,7 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 		URL:         link.String(),
 		Minutes:     minutes,
 	}
-	if utils.IsEqual(purpose, entity.PasswordReset) {
+	if utils.IsEqual(purpose, authconstants.PasswordReset) {
 		mail.Title = authconstants.ResetTitle
 		mail.Description = authconstants.ResetDescription
 		mail.Button = authconstants.ResetButton

@@ -1,11 +1,11 @@
 package helpers
 
 import (
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"slices"
 
 	"grovehub/libs/core/utils"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
-	"grovehub/services/identity/internal/app/entity"
 	resource "grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 )
 
@@ -20,7 +20,7 @@ func TransitionOperation(before *resource.Snapshot, after resource.Snapshot) (st
 		}
 	} else {
 		operation = eventconstants.Updated
-		if utils.IsNotEqual(before.ID, after.ID) || before.Version < 1 || after.Version <= before.Version || after.Version-before.Version != 1 || before.Role == nil || before.Account != nil || utils.IsNotEqual(before.Role.Status, entity.RoleInactive) || !slices.Equal(before.Role.Permissions, after.Role.Permissions) {
+		if utils.IsNotEqual(before.ID, after.ID) || before.Version < 1 || after.Version <= before.Version || after.Version-before.Version != 1 || before.Role == nil || before.Account != nil || utils.IsNotEqual(before.Role.Status, domainconstants.RoleInactive) || !slices.Equal(before.Role.Permissions, after.Role.Permissions) {
 			return "", false
 		}
 	}

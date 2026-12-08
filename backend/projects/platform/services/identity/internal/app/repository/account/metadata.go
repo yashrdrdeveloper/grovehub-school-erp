@@ -2,16 +2,15 @@ package account
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
-
-	"grovehub/services/identity/internal/app/entity"
 )
 
 type MetadataUpdate struct {
 	TenantID      string
 	AccountID     string
 	Version       int64
-	Status        entity.AccountStatus
+	Status        domainconstants.AccountStatus
 	Username      string
 	SearchDetails string
 	UpdatedAt     time.Time

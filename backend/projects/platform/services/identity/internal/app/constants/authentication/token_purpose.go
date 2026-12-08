@@ -1,4 +1,4 @@
-package entity
+package authentication
 
 type TokenPurpose string
 

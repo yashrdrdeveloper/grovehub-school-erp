@@ -3,22 +3,21 @@ package changed
 import (
 	"grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-
-	"grovehub/services/identity/internal/app/entity"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 )
 
 type Role struct {
-	Name        string            `json:"name"`
-	Description string            `json:"description"`
-	Status      entity.RoleStatus `json:"status"`
+	Name        string                         `json:"name"`
+	Description string                         `json:"description"`
+	Status      domainconstants.RoleStatus     `json:"status"`
 	Personas    []authconstants.PersonaCode    `json:"personas"`
 	Permissions []authconstants.PermissionCode `json:"permissionCodes"`
 }
 
 type Account struct {
-	Status           entity.AccountStatus `json:"status"`
-	PrimaryRoleID    string               `json:"primaryRoleId"`
-	SecondaryRoleIDs []string             `json:"secondaryRoleIds"`
+	Status           domainconstants.AccountStatus `json:"status"`
+	PrimaryRoleID    string                        `json:"primaryRoleId"`
+	SecondaryRoleIDs []string                      `json:"secondaryRoleIds"`
 }
 
 // Snapshot contains normalized authority fields only; no credentials,

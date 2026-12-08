@@ -2,6 +2,7 @@
 package person
 
 import (
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 	"time"
 
 	coreclock "grovehub/libs/core/tests/helpers/clock"
@@ -15,13 +16,13 @@ func FixedTime() time.Time { return coreclock.Fixed() }
 func Entity() entity.Person {
 	return entity.Person{
 		GID: personconstants.GID, FirstName: personconstants.FirstName,
-		LastName: personconstants.LastName, Status: entity.PersonStatusActive,
+		LastName: personconstants.LastName, Status: domainconstants.PersonStatusActive,
 		Version: 1, CreatedAt: FixedTime(), UpdatedAt: FixedTime(),
 	}
 }
 
 func Contact() entity.Contact {
-	return entity.Contact{PersonGID: personconstants.GID, Type: entity.ContactTypeEmail,
+	return entity.Contact{PersonGID: personconstants.GID, Type: domainconstants.ContactTypeEmail,
 		Value: personconstants.Email, NormalizedValue: personconstants.Email,
 		IsPrimary: true, CreatedAt: FixedTime(), UpdatedAt: FixedTime()}
 }

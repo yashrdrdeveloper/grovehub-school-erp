@@ -2,11 +2,11 @@ package impl
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"time"
 
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -67,7 +67,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err := eligibility.Require(tx, current, operation.assignments, operation.snapshots); err != nil {
 			return err
 		}
-		id, err := operation.tokens.Consume(tx, digest, entity.SetupGrant, time.Now().UTC())
+		id, err := operation.tokens.Consume(tx, digest, authenticationconstants.SetupGrant, time.Now().UTC())
 		if err != nil {
 			return err
 		}
@@ -84,10 +84,10 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err != nil {
 			return err
 		}
-		if err := operation.tokens.Invalidate(tx, id, entity.AccountSetup); err != nil {
+		if err := operation.tokens.Invalidate(tx, id, authenticationconstants.AccountSetup); err != nil {
 			return err
 		}
-		if err := operation.tokens.Invalidate(tx, id, entity.SetupGrant); err != nil {
+		if err := operation.tokens.Invalidate(tx, id, authenticationconstants.SetupGrant); err != nil {
 			return err
 		}
 		eventCtx, err := execution.AccountOperation(tx, current.TenantID, executionconstants.AccountSetup)

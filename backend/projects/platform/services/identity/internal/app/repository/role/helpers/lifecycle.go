@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"strings"
 
 	"github.com/google/uuid"
@@ -10,7 +11,6 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
 )
@@ -30,7 +30,7 @@ func NormalizeTransition(request role.Transition) (role.Transition, error) {
 	if request.Version < 1 {
 		return role.Transition{}, role.ErrVersionConflict
 	}
-	if request.Status != entity.RoleActive && request.Status != entity.RoleInactive {
+	if request.Status != domainconstants.RoleActive && request.Status != domainconstants.RoleInactive {
 		return role.Transition{}, role.ErrInvalidTransition
 	}
 	request.ActorID = actor.String()

@@ -3,6 +3,7 @@ package impl_test
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"reflect"
 	"testing"
 
@@ -107,7 +108,7 @@ func TestConnectionCreationChain(t *testing.T) {
 			id, parseErr := uuid.Parse(out.ID)
 			if err != nil || parseErr != nil || id.Version() != 7 || f.ctx != ctx ||
 				out.ID != f.stored.ID || out.TenantID != "tenant" || out.OwnerGID != "owner" ||
-				out.Provider != "canonical-provider" || out.Status != entity.StatusPendingSetup ||
+				out.Provider != "canonical-provider" || out.Status != domainconstants.PendingSetup ||
 				out.CreatedAt.IsZero() || !out.CreatedAt.Equal(out.UpdatedAt) {
 				t.Fatalf("unexpected connection: %+v %v", out, err)
 			}

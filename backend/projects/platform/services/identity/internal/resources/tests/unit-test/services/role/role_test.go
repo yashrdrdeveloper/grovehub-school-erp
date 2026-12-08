@@ -2,6 +2,7 @@ package role_test
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -61,14 +62,14 @@ func (repo *repository) CreateDraft(ctx context.Context, draft rolerepo.Draft) (
 	repo.calls++
 	repo.draft = draft
 	repo.version = 1
-	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, Name: draft.Name, Status: entity.RoleInactive, Version: 1}, Personas: draft.Personas}, repo.err
+	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, Name: draft.Name, Status: domainconstants.RoleInactive, Version: 1}, Personas: draft.Personas}, repo.err
 }
 
 func (repo *repository) FindByID(ctx context.Context, tenantID string, roleID string) (rolerepo.Detail, error) {
 	repo.calls++
 	repo.tenant = tenantID
 	repo.id = roleID
-	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, TenantID: tenantID, Status: entity.RoleInactive, Version: repo.version}}, repo.err
+	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, TenantID: tenantID, Status: domainconstants.RoleInactive, Version: repo.version}}, repo.err
 }
 
 func (repo *repository) UpdateMetadata(ctx context.Context, update rolerepo.MetadataUpdate) (rolerepo.Detail, error) {

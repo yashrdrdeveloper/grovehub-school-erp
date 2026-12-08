@@ -6,7 +6,6 @@ import (
 	"grovehub/libs/core/utils"
 	lifecycle "grovehub/services/identity/internal/app/constants/domain"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	"grovehub/services/identity/internal/app/entity"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
@@ -34,9 +33,9 @@ func (strategy *Effect) prepareRoleLifecycle(ctx context.Context, actor principa
 			return nil, authorization.ErrForbidden
 		}
 	}
-	status := entity.RoleInactive
+	status := lifecycle.RoleInactive
 	if utils.IsEqual(intent.Action, lifecycle.Activate) {
-		status = entity.RoleActive
+		status = lifecycle.RoleActive
 	}
 	return func(tx context.Context) error {
 		_, err := strategy.effects.RoleLifecycle.Execute(tx, rolerepo.Transition{TenantID: actor.TenantID, ActorID: actor.AccountID, RoleID: intent.TargetID, Version: intent.Version, Status: status})

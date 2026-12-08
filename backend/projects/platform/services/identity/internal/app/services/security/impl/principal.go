@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
@@ -11,7 +12,7 @@ import (
 
 func (verifier *Verifier) principalForSession(ctx context.Context, session entity.Session) (platformsession.Principal, error) {
 	account, err := verifier.accounts.FindByID(ctx, session.AccountID)
-	if err != nil || utils.IsNotEqual(account.AccountID, session.AccountID) || utils.IsNotEqual(account.Status, entity.Active) {
+	if err != nil || utils.IsNotEqual(account.AccountID, session.AccountID) || utils.IsNotEqual(account.Status, domainconstants.Active) {
 		return platformsession.Principal{}, security.ErrInactiveAccount
 	}
 

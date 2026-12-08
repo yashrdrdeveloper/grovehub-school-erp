@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"encoding/json"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"strings"
 
 	"github.com/google/uuid"
@@ -10,7 +11,6 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/accountrole/constants"
 )
@@ -27,7 +27,7 @@ func New(db *gorm.DB) accountrole.Repository {
 
 type assignmentRow struct {
 	AccountID     string
-	Status        entity.AccountStatus
+	Status        domainconstants.AccountStatus
 	Version       int64
 	PrimaryRoleID string
 	SecondaryJSON string
@@ -35,7 +35,7 @@ type assignmentRow struct {
 
 type candidateRow struct {
 	RoleID    string
-	Status    entity.RoleStatus
+	Status    domainconstants.RoleStatus
 	Version   int64
 	CodesJSON string
 }

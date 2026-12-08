@@ -3,6 +3,7 @@ package helpers
 import (
 	coreerrors "grovehub/libs/core/errors"
 	coreutils "grovehub/libs/core/utils"
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
@@ -30,11 +31,11 @@ func ValidateContacts(request persondto.Contacts) error {
 	}
 	seen := make(map[entity.ContactIdentity]struct{}, len(request.Emails)+len(request.Phones))
 	for _, group := range []struct {
-		kind   entity.ContactType
+		kind   domainconstants.ContactType
 		values []persondto.ContactValue
 	}{
-		{entity.ContactTypeEmail, request.Emails},
-		{entity.ContactTypePhone, request.Phones},
+		{domainconstants.ContactTypeEmail, request.Emails},
+		{domainconstants.ContactTypePhone, request.Phones},
 	} {
 		primaryCount := 0
 		for _, contact := range group.values {

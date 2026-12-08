@@ -3,11 +3,11 @@ package impl
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	"grovehub/services/integration/internal/app/entity"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/flows"
@@ -40,7 +40,7 @@ func (s *oauthStrategy) loadFinish(ctx context.Context, state *flows.Finish) cor
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](err)
 	}
-	if connection.Provider != state.Provider || connection.Status != entity.StatusPendingSetup {
+	if connection.Provider != state.Provider || connection.Status != domainconstants.PendingSetup {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
 	}
 	if connectionhelpers.RequireOAuthCallbackGeneration(ctx, connection.TenantID, state.OAuthState.ProjectID, state.OAuthState.SessionGeneration) != nil {
@@ -87,5 +87,5 @@ func (s *oauthStrategy) activate(ctx context.Context, state *flows.Finish) corep
 	if err := s.repository.Activate(ctx, state.Connection.ID, state.Provider, state.Mailbox, state.Encrypted); err != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](err)
 	}
-	return corepipeline.Return(connectiondto.OAuthCompletion{Status: entity.StatusActive}, true)
+	return corepipeline.Return(connectiondto.OAuthCompletion{Status: domainconstants.Active}, true)
 }

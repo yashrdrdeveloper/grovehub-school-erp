@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"io"
 	"net"
 	"net/http"
@@ -432,7 +433,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		t.Fatal("active direct mailbox listing failed", err)
 	}
 	// Test known proofs at generation 1 independently of asynchronous email.
-	issue := func(purpose entity.TokenPurpose, generation int64) string {
+	issue := func(purpose authenticationconstants.TokenPurpose, generation int64) string {
 		secret, err := secrets.NewSecret(32)
 		must(t, err)
 		hash, err := secrets.Digest(secret, 32)
@@ -442,13 +443,13 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		must(t, tr.Issue(ctx, entity.PasswordToken{TokenHash: hash, AccountID: accountID, Purpose: purpose, AccountVersion: &version, SessionGeneration: generation, CreatedAt: now, ExpiresAt: now.Add(time.Hour)}))
 		return secret
 	}
-	proof := issue(entity.PasswordReset, 1)
+	proof := issue(authenticationconstants.PasswordReset, 1)
 	call("GET", "/identity/public/auth/recovery/validate", "", proof, nil, 200)
 	grantJar := call("POST", "/identity/public/auth/recovery/exchange", "", proof, nil, 200)
 	if grantJar["__Secure-gh_reset"] == nil {
 		t.Fatal("missing reset grant")
 	}
-	oldProof := issue(entity.PasswordReset, 1)
+	oldProof := issue(authenticationconstants.PasswordReset, 1)
 	call("GET", "/identity/public/auth/reset-password/status", "", "", grantJar, 200)
 	// One approved Internal Tool execution now changes both owning services.
 	transition := func(expected, target string) {
@@ -503,7 +504,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 	}
 	me(fresh, 200)
 	me(unrelated, 200)
-	call("GET", "/identity/public/auth/recovery/validate", "", issue(entity.PasswordReset, 2), nil, 200)
+	call("GET", "/identity/public/auth/recovery/validate", "", issue(authenticationconstants.PasswordReset, 2), nil, 200)
 
 	// Confirm actual signed relay retries after an acknowledgment failure;
 	// receipt storage stays immutable and duplicate delivery is idempotent.

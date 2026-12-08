@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	"grovehub/services/integration/internal/app/entity"
 	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
@@ -30,7 +30,7 @@ func (s *actionStrategy) loadAction(ctx context.Context, state *flows.Action) co
 	if err != nil {
 		return corepipeline.Fail[any](err)
 	}
-	if connection.Status != entity.StatusActive {
+	if connection.Status != domainconstants.Active {
 		return corepipeline.Fail[any](connectionhelpers.ErrConnectionInactive)
 	}
 	generation, err := connectionhelpers.RequireTenantGeneration(ctx, connection.TenantID)

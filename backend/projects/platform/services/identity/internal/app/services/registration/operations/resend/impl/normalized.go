@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"slices"
 	"time"
 
@@ -9,7 +10,6 @@ import (
 	constants "grovehub/services/identity/internal/app/constants/authentication"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
@@ -62,7 +62,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string) erro
 		if err != nil {
 			return err
 		}
-		if utils.IsNotEqual(assignment.Status, entity.PendingSetup) || utils.IsEmpty(assignment.PrimaryRoleID) {
+		if utils.IsNotEqual(assignment.Status, domainconstants.PendingSetup) || utils.IsEmpty(assignment.PrimaryRoleID) {
 			return accountrepo.ErrConflict
 		}
 		ids := append([]string{assignment.PrimaryRoleID}, assignment.SecondaryRoleIDs...)

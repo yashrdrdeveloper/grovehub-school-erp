@@ -2,7 +2,7 @@ package helpers
 
 import (
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -10,7 +10,7 @@ import (
 )
 
 func EligibleGrants(accountID string, tenantID string, snapshot authrepo.Snapshot) ([]repo.EligibleGrant, error) {
-	if utils.IsEmpty(accountID) || utils.IsEmpty(tenantID) || utils.IsNotEqual(snapshot.AccountID, accountID) || utils.IsNotEqual(snapshot.TenantID, tenantID) || utils.IsNotEqual(snapshot.Status, entity.Active) {
+	if utils.IsEmpty(accountID) || utils.IsEmpty(tenantID) || utils.IsNotEqual(snapshot.AccountID, accountID) || utils.IsNotEqual(snapshot.TenantID, tenantID) || utils.IsNotEqual(snapshot.Status, domainconstants.Active) {
 		return nil, authorization.ErrForbidden
 	}
 	grants := make([]repo.EligibleGrant, 0)

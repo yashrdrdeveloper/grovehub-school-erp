@@ -3,12 +3,12 @@ package impl
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
 	foundationevents "grovehub/services/foundation/internal/app/constants/events"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
-	"grovehub/services/foundation/internal/app/entity"
 	repositoryerrors "grovehub/services/foundation/internal/app/repository/constants/errors"
 	personhelpers "grovehub/services/foundation/internal/app/services/person/helpers"
 	deactivateflow "grovehub/services/foundation/internal/app/services/person/operations/deactivate/flows"
@@ -30,7 +30,7 @@ func (strategy *Deactivator) Persist(ctx context.Context, state *deactivateflow.
 			if readErr != nil {
 				return corepipeline.Fail[persondto.Person](readErr)
 			}
-			if utils.IsEqual(latest.Status, entity.PersonStatusDeactivated) {
+			if utils.IsEqual(latest.Status, domainconstants.PersonStatusDeactivated) {
 				return corepipeline.Return(strategy.mapper.ToPersonResponse(latest, contacts), false)
 			}
 		}

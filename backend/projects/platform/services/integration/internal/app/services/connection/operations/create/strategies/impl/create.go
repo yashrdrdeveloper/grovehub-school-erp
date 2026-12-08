@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 
 	coreid "grovehub/libs/core/id"
@@ -61,7 +62,7 @@ func (s *createStrategy) prepare(_ context.Context, state *flows.Create) corepip
 		TenantID:  state.TenantID,
 		OwnerGID:  state.Input.OwnerGID,
 		Provider:  provider.Descriptor().ID,
-		Status:    entity.StatusPendingSetup,
+		Status:    domainconstants.PendingSetup,
 		CreatedAt: now,
 		UpdatedAt: now,
 	}

@@ -35,7 +35,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, purpose st
 			return authentication.Grant{}, tokenrepo.ErrInvalidToken
 		}
 		var result authentication.Grant
-		err := operation.setup.Run(ctx, secret, entity.AccountSetup, func(tx context.Context, _ entity.PasswordToken) error {
+		err := operation.setup.Run(ctx, secret, authconstants.AccountSetup, func(tx context.Context, _ entity.PasswordToken) error {
 			var err error
 			result, err = operation.base.Execute(tx, secret, purpose)
 			return err
@@ -54,7 +54,7 @@ func (operation *Guarded) Execute(ctx context.Context, secret string, purpose st
 	}
 
 	var result authentication.Grant
-	err := operation.proofs.Run(ctx, secret, entity.PasswordReset, func(tx context.Context, _ entity.Account) error {
+	err := operation.proofs.Run(ctx, secret, authconstants.PasswordReset, func(tx context.Context, _ entity.Account) error {
 		var err error
 		result, err = operation.base.Execute(tx, secret, purpose)
 		return err

@@ -7,6 +7,7 @@ import (
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
 	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	oauth "grovehub/services/integration/internal/app/providers/mailprovider/operations/oauth"
 	execute "grovehub/services/integration/internal/app/providers/operations/execute"
 	register "grovehub/services/integration/internal/app/providers/operations/register"
@@ -86,8 +87,8 @@ func (*watchRepositoryFake) GetGmailByMailbox(_ context.Context, email string) (
 		return nil, nil
 	}
 	return []entity.Connection{
-		{ID: "connection-1", TenantID: "tenant-1", OwnerGID: "person-1", Provider: "GMAIL", Status: entity.StatusActive},
-		{ID: "connection-2", TenantID: "tenant-2", OwnerGID: "person-2", Provider: "GMAIL", Status: entity.StatusActive},
+		{ID: "connection-1", TenantID: "tenant-1", OwnerGID: "person-1", Provider: "GMAIL", Status: domainconstants.Active},
+		{ID: "connection-2", TenantID: "tenant-2", OwnerGID: "person-2", Provider: "GMAIL", Status: domainconstants.Active},
 	}, nil
 }
 

@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"strings"
 	"time"
 
@@ -42,7 +43,7 @@ func (operation *LoginOperation) Execute(ctx context.Context, input authdto.Logi
 	}
 
 	account, err := operation.accounts.FindByEmail(ctx, identifier)
-	if err != nil || utils.IsNotEqual(account.Status, entity.Active) || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
+	if err != nil || utils.IsNotEqual(account.Status, domainconstants.Active) || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
 		return auth.SessionResult{}, auth.ErrInvalidCredentials
 	}
 
@@ -94,7 +95,7 @@ func (operation *LoginOperation) Execute(ctx context.Context, input authdto.Logi
 		AccessExpiresAt:   now.Add(authconstants.AccessLifetime),
 		RefreshExpiresAt:  now.Add(authconstants.RefreshLifetime),
 		ReauthenticatedAt: &now,
-		UserAgent:         userAgent,
+		UserAgent:         &userAgent,
 		CreatedAt:         now,
 		UpdatedAt:         now,
 	}

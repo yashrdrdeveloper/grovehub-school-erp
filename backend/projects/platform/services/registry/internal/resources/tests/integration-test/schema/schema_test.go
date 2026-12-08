@@ -17,6 +17,7 @@ import (
 	status "grovehub/services/registry/internal/app/constants/domain"
 	"grovehub/services/registry/internal/app/entity"
 	authrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
+	capability "grovehub/services/registry/internal/app/repository/capability"
 	capabilityrepo "grovehub/services/registry/internal/app/repository/capability/impl"
 	"grovehub/services/registry/internal/app/repository/constants"
 	grantrepo "grovehub/services/registry/internal/app/repository/grant/impl"
@@ -186,24 +187,24 @@ func TestRegistryConstraints(t *testing.T) {
 		t.Fatalf("workload creation failed: %+v %v", second, err)
 	}
 	capabilities := capabilityrepo.New(gormDB)
-	registered, err := capabilities.Register(ctx, []entity.Capability{{
+	registered, err := capabilities.Register(ctx, []capability.Registration{{
 		Code: "provider.widget.read", Scope: scope.Project, RegisteredByWorkload: w2,
 	}})
 	if err != nil || registered != 1 {
 		t.Fatalf("provider capability registration failed: count=%d err=%v", registered, err)
 	}
-	registered, err = capabilities.Register(ctx, []entity.Capability{{
+	registered, err = capabilities.Register(ctx, []capability.Registration{{
 		Code: "provider.widget.read", Scope: scope.Project, RegisteredByWorkload: w2,
 	}})
 	if err != nil || registered != 0 {
 		t.Fatalf("same-owner registration was not idempotent: count=%d err=%v", registered, err)
 	}
-	if _, err := capabilities.Register(ctx, []entity.Capability{{
+	if _, err := capabilities.Register(ctx, []capability.Registration{{
 		Code: "provider.widget.read", Scope: scope.Project, RegisteredByWorkload: workload,
 	}}); !errors.Is(err, constants.ErrConflict) {
 		t.Fatalf("another workload took ownership of a capability: %v", err)
 	}
-	if _, err := capabilities.Register(ctx, []entity.Capability{
+	if _, err := capabilities.Register(ctx, []capability.Registration{
 		{Code: "provider.atomic.read", Scope: scope.Project, RegisteredByWorkload: w2},
 		{Code: "audit.read", Scope: scope.Project, RegisteredByWorkload: w2},
 	}); !errors.Is(err, constants.ErrConflict) {

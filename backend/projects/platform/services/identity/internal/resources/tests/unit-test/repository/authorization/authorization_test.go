@@ -3,6 +3,7 @@ package authorization_test
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"regexp"
 	"strings"
 
@@ -14,7 +15,6 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/authorization/constants"
 	authorizationimpl "grovehub/services/identity/internal/app/repository/authorization/impl"
@@ -50,9 +50,9 @@ var _ = Describe("LoadSnapshot", func() {
 
 	It("loads grants and feature states from one tenant-scoped statement", func() {
 		rows := snapshotRows().
-			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, true).
-			AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSelfView), nil, true, nil, nil, nil).
-			AddRow(accountID, tenantID, string(entity.Active), "role-2", tenantID, "INACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, true)
+			AddRow(accountID, tenantID, string(domainconstants.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, true).
+			AddRow(accountID, tenantID, string(domainconstants.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSelfView), nil, true, nil, nil, nil).
+			AddRow(accountID, tenantID, string(domainconstants.Active), "role-2", tenantID, "INACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, true)
 		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
@@ -66,7 +66,7 @@ var _ = Describe("LoadSnapshot", func() {
 	})
 
 	It("denies a permission if the tenant entitlement is absent", func() {
-		rows := snapshotRows().AddRow(accountID, tenantID, string(entity.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, nil)
+		rows := snapshotRows().AddRow(accountID, tenantID, string(domainconstants.Active), "role-1", tenantID, "ACTIVE", string(authconstants.AccountSearch), nil, true, string(authconstants.AccountManagement), true, nil)
 		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
@@ -75,7 +75,7 @@ var _ = Describe("LoadSnapshot", func() {
 	})
 
 	It("loads an account without grants without synthesizing a role", func() {
-		rows := snapshotRows().AddRow(accountID, tenantID, string(entity.Active), nil, nil, nil, nil, nil, nil, nil, nil, nil)
+		rows := snapshotRows().AddRow(accountID, tenantID, string(domainconstants.Active), nil, nil, nil, nil, nil, nil, nil, nil, nil)
 		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 
 		snapshot, err := repository.LoadSnapshot(ctx, tenantID, accountID)
@@ -100,12 +100,12 @@ var _ = Describe("LoadSnapshot", func() {
 	})
 
 	It("rejects inconsistent returned tenant or role scope", func() {
-		rows := snapshotRows().AddRow(accountID, "school-2", string(entity.Active), nil, nil, nil, nil, nil, nil, nil, nil, nil)
+		rows := snapshotRows().AddRow(accountID, "school-2", string(domainconstants.Active), nil, nil, nil, nil, nil, nil, nil, nil, nil)
 		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 		_, err := repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).To(MatchError(authorizationrepo.ErrInvalidSnapshot))
 
-		rows = snapshotRows().AddRow(accountID, tenantID, string(entity.Active), "role-1", "school-2", "ACTIVE", nil, nil, nil, nil, nil, nil)
+		rows = snapshotRows().AddRow(accountID, tenantID, string(domainconstants.Active), "role-1", "school-2", "ACTIVE", nil, nil, nil, nil, nil, nil)
 		mock.ExpectQuery(query).WithArgs("", tenantID, accountID).WillReturnRows(rows)
 		_, err = repository.LoadSnapshot(ctx, tenantID, accountID)
 		Expect(err).To(MatchError(authorizationrepo.ErrInvalidSnapshot))

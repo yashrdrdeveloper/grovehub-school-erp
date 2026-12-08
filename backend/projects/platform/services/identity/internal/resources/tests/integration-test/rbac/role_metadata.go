@@ -2,6 +2,7 @@ package rbac_test
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +20,6 @@ import (
 
 	controller "grovehub/services/identity/internal/app/controller/role/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/role"
-	"grovehub/services/identity/internal/app/entity"
 	producer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
 	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
@@ -71,7 +71,7 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	created, err := service.CreateDraft(requesterCtx, draft)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(created.Version).To(Equal(int64(1)))
-	Expect(created.Status).To(Equal(string(entity.RoleInactive)))
+	Expect(created.Status).To(Equal(string(domainconstants.RoleInactive)))
 	draft.Name = " AUDITED ROLE DRAFT "
 	_, err = service.CreateDraft(requesterCtx, draft)
 	Expect(err).To(MatchError(repo.ErrConflict))

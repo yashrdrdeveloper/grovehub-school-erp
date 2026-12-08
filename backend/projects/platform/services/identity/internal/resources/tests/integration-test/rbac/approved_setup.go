@@ -8,6 +8,8 @@ import (
 	"errors"
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
 	"net/url"
 	"sync/atomic"
@@ -180,7 +182,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	hash, err := secrets.Digest(grant.Secret, 32)
 	Expect(err).NotTo(HaveOccurred())
-	token, err := tokens.Inspect(ctx, hash, entity.SetupGrant, time.Now().UTC())
+	token, err := tokens.Inspect(ctx, hash, authenticationconstants.SetupGrant, time.Now().UTC())
 	Expect(err).NotTo(HaveOccurred())
 	Expect(token.AccountVersion).NotTo(BeNil())
 	Expect(*token.AccountVersion).To(Equal(before.Version + 1))
@@ -224,7 +226,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	_, err = onboarding.Setup(registryCtx, grant.Secret, accountdto.Setup{Password: "Test-setup-password-123"})
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
-	storedGrant, err := tokens.Inspect(ctx, hash, entity.SetupGrant, time.Now().UTC())
+	storedGrant, err := tokens.Inspect(ctx, hash, authenticationconstants.SetupGrant, time.Now().UTC())
 	Expect(err).NotTo(HaveOccurred())
 	Expect(storedGrant.Attempts).To(BeZero())
 	disabled := accountservice.NewService(accountservice.Operations{
@@ -269,14 +271,14 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 		}
 	}
 	Expect(successes).To(Equal(1))
-	_, err = tokens.Inspect(ctx, hash, entity.SetupGrant, time.Now().UTC())
+	_, err = tokens.Inspect(ctx, hash, authenticationconstants.SetupGrant, time.Now().UTC())
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	var rotated entity.Invitation
 	Expect(db.Where("account_id = ? AND id <> ?", accountID, mail.ID).Take(&rotated).Error).NotTo(HaveOccurred())
 	rotatedProof := invitationProof(rotated, cfg.EncryptionKey)
 	rotatedHash, err := secrets.Digest(rotatedProof, 32)
 	Expect(err).NotTo(HaveOccurred())
-	rotatedToken, err := tokens.Inspect(ctx, rotatedHash, entity.AccountSetup, time.Now().UTC())
+	rotatedToken, err := tokens.Inspect(ctx, rotatedHash, authenticationconstants.AccountSetup, time.Now().UTC())
 	Expect(err).NotTo(HaveOccurred())
 	Expect(rotatedToken.AccountVersion).NotTo(BeNil())
 	Expect(*rotatedToken.AccountVersion).To(Equal(before.Version + 1))
@@ -284,7 +286,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	// A second authorized resend invalidates a proof that was never exchanged.
 	Expect(db.Exec("UPDATE identity.invitations SET created_at = ? WHERE id = ?", time.Now().UTC().Add(-time.Minute), rotated.ID).Error).NotTo(HaveOccurred())
 	Expect(resend.Execute(requesterCtx, accountID)).To(Succeed())
-	_, err = tokens.Inspect(ctx, rotatedHash, entity.AccountSetup, time.Now().UTC())
+	_, err = tokens.Inspect(ctx, rotatedHash, authenticationconstants.AccountSetup, time.Now().UTC())
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 	var current entity.Invitation
 	Expect(db.Where("account_id = ? AND id NOT IN ?", accountID, []string{mail.ID, rotated.ID}).Take(&current).Error).NotTo(HaveOccurred())
@@ -356,7 +358,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	staleHash, err := secrets.Digest(stale, 32)
 	Expect(err).NotTo(HaveOccurred())
 	now := time.Now().UTC()
-	Expect(tokens.Issue(ctx, entity.PasswordToken{TokenHash: staleHash, AccountID: accountID, AccountVersion: &before.Version, Purpose: entity.SetupGrant, CreatedAt: now, ExpiresAt: now.Add(time.Minute)})).To(Succeed())
+	Expect(tokens.Issue(ctx, entity.PasswordToken{TokenHash: staleHash, AccountID: accountID, AccountVersion: &before.Version, Purpose: authenticationconstants.SetupGrant, CreatedAt: now, ExpiresAt: now.Add(time.Minute)})).To(Succeed())
 	_, err = setup.Execute(ctx, stale, accountdto.Setup{Password: "Test-setup-password-123"})
 	Expect(err).To(MatchError(tokenrepo.ErrInvalidToken))
 
@@ -370,7 +372,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	activated, err := onboarding.Setup(ctx, grant.Secret, accountdto.Setup{Password: "Test-setup-password-123"})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(activated.SetupCompleted).To(BeTrue())
-	Expect(activated.Status).To(Equal(string(entity.Active)))
+	Expect(activated.Status).To(Equal(string(domainconstants.Active)))
 	after, err := accounts.FindByID(ctx, accountID)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(after.Version).To(Equal(before.Version + 2))

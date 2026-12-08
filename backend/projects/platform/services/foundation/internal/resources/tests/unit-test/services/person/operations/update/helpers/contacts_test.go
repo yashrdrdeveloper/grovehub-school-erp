@@ -1,6 +1,7 @@
 package helpers_test
 
 import (
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 	"testing"
 
 	"grovehub/services/foundation/internal/app/entity"
@@ -8,8 +9,8 @@ import (
 )
 
 func TestContactsEqualUsesIdentityAndUserFacingFields(t *testing.T) {
-	original := []entity.Contact{{Type: entity.ContactTypeEmail, NormalizedValue: "p@example.com", Value: "p@example.com", IsPrimary: true, IsVerified: true}}
-	duplicate := []entity.Contact{{Type: entity.ContactTypeEmail, NormalizedValue: "p@example.com", Value: "p@example.com", IsPrimary: true, IsVerified: true}}
+	original := []entity.Contact{{Type: domainconstants.ContactTypeEmail, NormalizedValue: "p@example.com", Value: "p@example.com", IsPrimary: true, IsVerified: true}}
+	duplicate := []entity.Contact{{Type: domainconstants.ContactTypeEmail, NormalizedValue: "p@example.com", Value: "p@example.com", IsPrimary: true, IsVerified: true}}
 	if !helpers.ContactsEqual(original, duplicate) {
 		t.Fatal("equivalent contacts should compare equal")
 	}
@@ -21,7 +22,7 @@ func TestContactsEqualUsesIdentityAndUserFacingFields(t *testing.T) {
 		t.Fatal("verification changes must not be ignored")
 	}
 	duplicate[0].IsVerified = true
-	duplicate[0].Type = entity.ContactTypePhone
+	duplicate[0].Type = domainconstants.ContactTypePhone
 	if helpers.ContactsEqual(original, duplicate) {
 		t.Fatal("different contact types must not match")
 	}

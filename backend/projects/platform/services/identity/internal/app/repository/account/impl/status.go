@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"strings"
 
 	"github.com/google/uuid"
@@ -9,7 +10,6 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/account/constants"
 )
@@ -45,14 +45,14 @@ func (writer *StatusWriter) ChangeStatus(ctx context.Context, request account.St
 	return nil
 }
 
-func validStatusChange(before entity.AccountStatus, after entity.AccountStatus) bool {
+func validStatusChange(before domainconstants.AccountStatus, after domainconstants.AccountStatus) bool {
 	switch before {
-	case entity.Active:
-		return utils.IsEqual(after, entity.Suspended) || utils.IsEqual(after, entity.Deactivated)
-	case entity.Suspended:
-		return utils.IsEqual(after, entity.Active) || utils.IsEqual(after, entity.Deactivated)
-	case entity.PendingSetup:
-		return utils.IsEqual(after, entity.Deactivated)
+	case domainconstants.Active:
+		return utils.IsEqual(after, domainconstants.Suspended) || utils.IsEqual(after, domainconstants.Deactivated)
+	case domainconstants.Suspended:
+		return utils.IsEqual(after, domainconstants.Active) || utils.IsEqual(after, domainconstants.Deactivated)
+	case domainconstants.PendingSetup:
+		return utils.IsEqual(after, domainconstants.Deactivated)
 	default:
 		return false
 	}

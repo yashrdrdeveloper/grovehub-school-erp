@@ -2,6 +2,7 @@ package search
 
 import (
 	coresearch "grovehub/libs/core/search"
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 	"grovehub/services/foundation/internal/app/entity"
 	"grovehub/services/foundation/internal/app/repository/person/constants/query"
 )
@@ -25,12 +26,12 @@ var PersonConfig = coresearch.Config{
 		"updatedAt":  {Expression: query.UpdatedAtExpression, Cast: "::timestamptz"},
 	},
 	RelationFields: map[string]coresearch.RelationField{
-		"contacts.email":         contactSearchField(entity.ContactTypeEmail),
-		"contacts.phone":         contactSearchField(entity.ContactTypePhone),
-		"contacts.primaryEmail":  contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
-		"contacts.primaryPhone":  contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
-		"contacts.verifiedEmail": contactSearchField(entity.ContactTypeEmail, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
-		"contacts.verifiedPhone": contactSearchField(entity.ContactTypePhone, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
+		"contacts.email":         contactSearchField(domainconstants.ContactTypeEmail),
+		"contacts.phone":         contactSearchField(domainconstants.ContactTypePhone),
+		"contacts.primaryEmail":  contactSearchField(domainconstants.ContactTypeEmail, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
+		"contacts.primaryPhone":  contactSearchField(domainconstants.ContactTypePhone, coresearch.FixedCondition{Expression: query.PrimaryContactCondition, Value: true}),
+		"contacts.verifiedEmail": contactSearchField(domainconstants.ContactTypeEmail, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
+		"contacts.verifiedPhone": contactSearchField(domainconstants.ContactTypePhone, coresearch.FixedCondition{Expression: query.VerifiedContactCondition, Value: true}),
 	},
 	SortFields: map[string]coresearch.SortField{
 		"gid":       {Expression: "p.gid", Cast: "::uuid"},
@@ -42,7 +43,7 @@ var PersonConfig = coresearch.Config{
 }
 
 /** contactSearchField builds the trusted contact-relation predicate for Person searches. */
-func contactSearchField(contactType entity.ContactType, conditions ...coresearch.FixedCondition) coresearch.RelationField {
+func contactSearchField(contactType domainconstants.ContactType, conditions ...coresearch.FixedCondition) coresearch.RelationField {
 	return coresearch.RelationField{
 		Table:           entity.Contact{}.TableName(),
 		Alias:           query.ContactAlias,

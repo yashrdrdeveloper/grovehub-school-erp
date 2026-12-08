@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	"github.com/google/uuid"
@@ -9,7 +10,6 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/constants"
@@ -49,5 +49,5 @@ func (strategy *Registration) Persist(ctx context.Context, flow *flows.Register)
 
 // A replay returns the creation receipt, not current lifecycle or mail state.
 func pendingResult(accountID string, personID string, email string) dto.CreateResult {
-	return dto.CreateResult{AccountID: accountID, PersonGID: personID, Email: email, Status: string(entity.PendingSetup), Invitation: dto.InvitationStatus{Status: constants.AwaitingRoleAssignment}}
+	return dto.CreateResult{AccountID: accountID, PersonGID: personID, Email: email, Status: string(domainconstants.PendingSetup), Invitation: dto.InvitationStatus{Status: constants.AwaitingRoleAssignment}}
 }

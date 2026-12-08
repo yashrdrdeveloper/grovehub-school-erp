@@ -2,11 +2,11 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	constants "grovehub/services/identity/internal/app/constants/authentication"
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -28,7 +28,7 @@ func NewApproved(accounts accountrepo.Reader, assignments accountrole.Repository
 // Queue is invoked only by the approval executor after a successful assignment.
 // It joins the same transaction; delivery remains asynchronous.
 func (operation *Approved) Queue(ctx context.Context, tenantID string, assignment accountrole.Assignment) error {
-	if utils.IsNotEqual(assignment.Status, entity.PendingSetup) {
+	if utils.IsNotEqual(assignment.Status, domainconstants.PendingSetup) {
 		return nil
 	}
 	if utils.IsNull(ctx) || utils.IsNull(operation) || !coredatabase.TransactionActive(ctx) || utils.IsNull(operation.accounts) || utils.IsNull(operation.sender) {
@@ -44,5 +44,5 @@ func (operation *Approved) Queue(ctx context.Context, tenantID string, assignmen
 	if err := eligibility.Require(ctx, account, operation.assignments, operation.snapshots); err != nil {
 		return err
 	}
-	return operation.sender.Queue(ctx, account, entity.AccountSetup, constants.RecipientDefault)
+	return operation.sender.Queue(ctx, account, constants.AccountSetup, constants.RecipientDefault)
 }

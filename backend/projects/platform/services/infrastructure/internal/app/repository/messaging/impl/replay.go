@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"grovehub/services/infrastructure/client/messaging/constants"
+	messagingconstants "grovehub/services/infrastructure/internal/app/constants/domain"
 	"strings"
 
 	"gorm.io/gorm"
@@ -34,7 +35,7 @@ func (source *replaySource) Published(ctx context.Context, projectID, tenantID, 
 	err := source.db.WithContext(ctx).
 		Select(repositoryconstants.ReplaySentEventProjection).
 		Where(repositoryconstants.ReplaySentEventCondition,
-			eventID, entity.MessagingSent, projectID, tenantID).
+			eventID, messagingconstants.MessagingSent, projectID, tenantID).
 		Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return client.Event{}, client.ErrReplayUnavailable

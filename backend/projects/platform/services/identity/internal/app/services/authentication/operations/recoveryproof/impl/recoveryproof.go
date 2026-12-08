@@ -27,13 +27,13 @@ func New(accounts accountrepo.Reader, tokens tokenrepo.Repository, locker author
 	return &Guard{accounts: accounts, tokens: tokens, locker: locker}
 }
 
-func (guard *Guard) Run(ctx context.Context, secret string, purpose entity.TokenPurpose, operation func(context.Context, entity.Account) error) error {
+func (guard *Guard) Run(ctx context.Context, secret string, purpose authconstants.TokenPurpose, operation func(context.Context, entity.Account) error) error {
 	if utils.IsNull(ctx) || ctx.Err() != nil || utils.IsNull(guard) ||
 		utils.IsNull(guard.accounts) || utils.IsNull(guard.tokens) ||
 		utils.IsNull(guard.locker) || utils.IsNull(operation) {
 		return tokenrepo.ErrInvalidToken
 	}
-	if utils.IsNotEqual(purpose, entity.PasswordReset) && utils.IsNotEqual(purpose, entity.ResetGrant) {
+	if utils.IsNotEqual(purpose, authconstants.PasswordReset) && utils.IsNotEqual(purpose, authconstants.ResetGrant) {
 		return tokenrepo.ErrInvalidToken
 	}
 

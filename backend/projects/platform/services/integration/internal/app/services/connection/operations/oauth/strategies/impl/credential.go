@@ -2,10 +2,10 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	"grovehub/services/integration/internal/app/entity"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/flows"
@@ -23,7 +23,7 @@ func (s *oauthStrategy) loadCredentialConnection(ctx context.Context, state *flo
 	if err != nil {
 		return corepipeline.Fail[maildto.OAuthToken](err)
 	}
-	if connection.Status != entity.StatusActive || connection.Provider != state.Provider {
+	if connection.Status != domainconstants.Active || connection.Provider != state.Provider {
 		return corepipeline.Fail[maildto.OAuthToken](connectionhelpers.ErrConnectionInactive)
 	}
 	generation, err := connectionhelpers.RequireTenantGeneration(ctx, connection.TenantID)

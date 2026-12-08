@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/account"
@@ -27,7 +28,7 @@ func (operation *Guarded) Execute(ctx context.Context, grant string, input dto.S
 		return dto.SetupResult{}, tokens.ErrInvalidToken
 	}
 	// Release the read lock before reserving the independently committed attempt.
-	if err := operation.proofs.Run(ctx, grant, entity.SetupGrant, func(context.Context, entity.PasswordToken) error { return nil }); err != nil {
+	if err := operation.proofs.Run(ctx, grant, authenticationconstants.SetupGrant, func(context.Context, entity.PasswordToken) error { return nil }); err != nil {
 		return dto.SetupResult{}, err
 	}
 	return operation.base.Execute(ctx, grant, input)

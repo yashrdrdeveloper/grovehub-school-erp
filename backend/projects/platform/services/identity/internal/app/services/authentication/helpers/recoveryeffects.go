@@ -2,18 +2,18 @@ package helpers
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
 	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 )
 
 func InvalidateRecovery(ctx context.Context, tokens tokenrepo.Repository, accountID string) error {
-	if err := tokens.Invalidate(ctx, accountID, entity.PasswordReset); err != nil {
+	if err := tokens.Invalidate(ctx, accountID, authenticationconstants.PasswordReset); err != nil {
 		return err
 	}
-	return tokens.Invalidate(ctx, accountID, entity.ResetGrant)
+	return tokens.Invalidate(ctx, accountID, authenticationconstants.ResetGrant)
 }
 
 func RecordActivity(ctx context.Context, audit authenticationevents.Recorder, tenant string, accountID string, operation string) error {

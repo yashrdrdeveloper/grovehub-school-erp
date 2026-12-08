@@ -8,6 +8,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	errorconstants "grovehub/services/identity/internal/app/constants/error"
 	"io"
 	"net/mail"
@@ -22,7 +23,6 @@ import (
 	coreid "grovehub/libs/core/id"
 	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
 	configconstants "grovehub/services/identity/internal/app/config/constants"
-	"grovehub/services/identity/internal/app/entity"
 	authorityconstants "grovehub/services/identity/internal/app/repository/authority/constants"
 	"grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision/constants"
 	passwords "grovehub/services/identity/internal/app/services/credential/helpers"
@@ -133,7 +133,7 @@ func RunArgsWithFoundation(args []string, input io.Reader, output, diagnostics i
 		}
 
 		now := time.Now().UTC()
-		if err := tx.Exec(constants.CreateInitialAccount, accountID, personGID, tenant, email, entity.Active, constants.InitialAccountVersion, email, now, now).Error; err != nil {
+		if err := tx.Exec(constants.CreateInitialAccount, accountID, personGID, tenant, email, domainconstants.Active, constants.InitialAccountVersion, email, now, now).Error; err != nil {
 			return err
 		}
 		if err := tx.Exec(constants.CreateInitialPasswordCredential, accountID, hash, now, constants.InitialCredentialVersion, now, now).Error; err != nil {

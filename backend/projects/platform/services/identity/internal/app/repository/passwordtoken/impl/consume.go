@@ -2,16 +2,16 @@ package impl
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
 )
 
-func (repository *Repository) Consume(ctx context.Context, hash string, purpose entity.TokenPurpose, now time.Time) (string, error) {
+func (repository *Repository) Consume(ctx context.Context, hash string, purpose authenticationconstants.TokenPurpose, now time.Time) (string, error) {
 	if !repository.available(ctx) {
 		return "", coredatabase.ErrMissingDatabase
 	}

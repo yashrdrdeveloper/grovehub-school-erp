@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
@@ -26,7 +27,7 @@ func (s *oauthStrategy) loadBegin(ctx context.Context, state *flows.Begin) corep
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthStart](err)
 	}
-	if connection.Status != entity.StatusPendingSetup {
+	if connection.Status != domainconstants.PendingSetup {
 		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrInvalidConnection)
 	}
 	if connection.TenantID != state.TenantID {

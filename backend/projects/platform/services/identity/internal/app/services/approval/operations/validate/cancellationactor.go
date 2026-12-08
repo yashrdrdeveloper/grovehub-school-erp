@@ -2,6 +2,7 @@ package validate
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
@@ -20,7 +21,7 @@ func CancellationActor(ctx context.Context, snapshots authrepo.Repository, actor
 	if err != nil {
 		return err
 	}
-	if utils.IsNotEqual(snapshot.Status, entity.Active) || utils.IsNotEqual(snapshot.AccountID, actor.AccountID) || utils.IsNotEqual(snapshot.TenantID, actor.TenantID) {
+	if utils.IsNotEqual(snapshot.Status, domainconstants.Active) || utils.IsNotEqual(snapshot.AccountID, actor.AccountID) || utils.IsNotEqual(snapshot.TenantID, actor.TenantID) {
 		return authorization.ErrForbidden
 	}
 	return nil

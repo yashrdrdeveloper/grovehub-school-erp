@@ -2,7 +2,7 @@ package impl
 
 import (
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -11,5 +11,5 @@ import (
 func matchesActor(snapshot authorizationrepo.Snapshot, actor principal.Principal) bool {
 	return utils.IsEqual(snapshot.AccountID, actor.AccountID) &&
 		utils.IsEqual(snapshot.TenantID, actor.TenantID) &&
-		utils.IsEqual(snapshot.Status, entity.Active)
+		utils.IsEqual(snapshot.Status, domainconstants.Active)
 }

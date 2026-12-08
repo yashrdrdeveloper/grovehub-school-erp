@@ -1,6 +1,7 @@
 package validator_test
 
 import (
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"reflect"
 	"strings"
 	"testing"
@@ -8,7 +9,6 @@ import (
 	coresearch "grovehub/libs/core/search"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
 	searchconfig "grovehub/services/identity/internal/app/repository/account/helpers/search"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
 )
@@ -50,7 +50,7 @@ func TestAccountSearchRejectsUntrustedFields(t *testing.T) {
 
 func TestAccountSearchAcceptsEntityStatuses(t *testing.T) {
 	rules := validator.New()
-	for _, status := range []entity.AccountStatus{entity.Active, entity.PendingSetup, entity.Suspended, entity.Deactivated} {
+	for _, status := range []domainconstants.AccountStatus{domainconstants.Active, domainconstants.PendingSetup, domainconstants.Suspended, domainconstants.Deactivated} {
 		_, err := rules.Search(coresearch.Request{
 			Filters: []coresearch.Filter{{
 				Field:    searchfield.Status,

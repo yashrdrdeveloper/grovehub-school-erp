@@ -2,12 +2,12 @@ package evaluate_test
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"testing"
 
 	schoolgateway "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
 )
@@ -19,7 +19,7 @@ func TestAllowed(t *testing.T) {
 		return authorizationrepo.Snapshot{
 			AccountID: "account-1",
 			TenantID:  "school-1",
-			Status:    entity.Active,
+			Status:    domainconstants.Active,
 			Roles: []authorizationrepo.RoleGrant{
 				{RoleID: "primary", TenantID: "school-1", Active: true},
 				{RoleID: "secondary", TenantID: "school-1", Active: true, Permissions: []authconstants.PermissionCode{authconstants.AccountSearch}},
@@ -36,7 +36,7 @@ func TestAllowed(t *testing.T) {
 	cases := map[string]func(*authorizationrepo.Snapshot){
 		"foreign tenant":          func(s *authorizationrepo.Snapshot) { s.TenantID = "school-2" },
 		"foreign account":         func(s *authorizationrepo.Snapshot) { s.AccountID = "account-2" },
-		"suspended account":       func(s *authorizationrepo.Snapshot) { s.Status = entity.Suspended },
+		"suspended account":       func(s *authorizationrepo.Snapshot) { s.Status = domainconstants.Suspended },
 		"unregistered permission": func(s *authorizationrepo.Snapshot) { delete(s.Permissions, authconstants.AccountSearch) },
 		"disabled permission": func(s *authorizationrepo.Snapshot) {
 			s.Permissions[authconstants.AccountSearch] = authorizationrepo.PermissionState{Feature: authconstants.AccountManagement}

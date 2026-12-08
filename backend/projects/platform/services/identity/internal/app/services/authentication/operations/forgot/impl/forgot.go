@@ -2,11 +2,12 @@ package impl
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"strings"
 
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/authority"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
@@ -36,7 +37,7 @@ func (operation *Service) Execute(ctx context.Context, email string) error {
 		return nil
 	}
 	account, err := operation.accounts.FindByEmail(ctx, email)
-	if err != nil || utils.IsNotEqual(account.Status, entity.Active) || utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
+	if err != nil || utils.IsNotEqual(account.Status, domainconstants.Active) || utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
 		return nil
 	}
 	tenant := *account.TenantID
@@ -48,6 +49,6 @@ func (operation *Service) Execute(ctx context.Context, email string) error {
 		if platformsession.CheckTenant(tx, tenant) != nil {
 			return nil
 		}
-		return operation.invitations.Queue(tx, current, entity.PasswordReset, "there")
+		return operation.invitations.Queue(tx, current, authenticationconstants.PasswordReset, "there")
 	})
 }

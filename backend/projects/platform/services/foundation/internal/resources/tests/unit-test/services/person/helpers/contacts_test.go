@@ -3,6 +3,7 @@ package helpers_test
 import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	domainconstants "grovehub/services/foundation/internal/app/constants/domain"
 
 	dto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
@@ -23,9 +24,9 @@ func ContactSpecs() {
 			}
 			contacts := helpers.BuildContacts(request, []entity.Contact{prior})
 			Expect(contacts).To(HaveLen(3))
-			Expect(contacts[0]).To(And(HaveField("Type", entity.ContactTypeEmail), HaveField("NormalizedValue", ids.Email), HaveField("IsVerified", true)))
+			Expect(contacts[0]).To(And(HaveField("Type", domainconstants.ContactTypeEmail), HaveField("NormalizedValue", ids.Email), HaveField("IsVerified", true)))
 			Expect(contacts[1].IsVerified).To(BeFalse())
-			Expect(contacts[2].Type).To(Equal(entity.ContactTypePhone))
+			Expect(contacts[2].Type).To(Equal(domainconstants.ContactTypePhone))
 			Expect(contacts[2].IsPrimary).To(BeTrue())
 		})
 		It("handles empty input without claiming that previous contacts still exist", func() {
@@ -35,7 +36,7 @@ func ContactSpecs() {
 	Describe("AssociateContacts", func() {
 		It("adds ownership and audit timestamps without mutating caller-owned input", func() {
 			person := fixtures.Entity()
-			contacts := []entity.Contact{{Type: entity.ContactTypeEmail, Value: ids.Email, NormalizedValue: ids.Email}}
+			contacts := []entity.Contact{{Type: domainconstants.ContactTypeEmail, Value: ids.Email, NormalizedValue: ids.Email}}
 			result := helpers.AssociateContacts(person, contacts)
 			Expect(result).To(HaveLen(1))
 			Expect(result[0].PersonGID).To(Equal(person.GID))

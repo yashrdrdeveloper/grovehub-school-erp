@@ -2,17 +2,16 @@ package account
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
-
-	"grovehub/services/identity/internal/app/entity"
 )
 
 type StatusChange struct {
 	TenantID  string
 	AccountID string
 	Version   int64
-	Before    entity.AccountStatus
-	After     entity.AccountStatus
+	Before    domainconstants.AccountStatus
+	After     domainconstants.AccountStatus
 	UpdatedAt time.Time
 }
 

@@ -2,6 +2,7 @@ package lifecycle_test
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -44,7 +45,7 @@ func (w *writer) Transition(ctx context.Context, request role.Transition) (role.
 }
 
 func request() role.Transition {
-	return role.Transition{TenantID: "school", ActorID: "11111111-1111-4111-8111-111111111111", RoleID: "22222222-2222-4222-8222-222222222222", Version: 1, Status: entity.RoleActive}
+	return role.Transition{TenantID: "school", ActorID: "11111111-1111-4111-8111-111111111111", RoleID: "22222222-2222-4222-8222-222222222222", Version: 1, Status: domainconstants.RoleActive}
 }
 
 var _ = Describe("Execute", func() {

@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
@@ -9,7 +10,7 @@ import (
 	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
 )
 
-func (repository *Repository) Invalidate(ctx context.Context, accountID string, purpose entity.TokenPurpose) error {
+func (repository *Repository) Invalidate(ctx context.Context, accountID string, purpose authenticationconstants.TokenPurpose) error {
 	if !repository.available(ctx) {
 		return coredatabase.ErrMissingDatabase
 	}

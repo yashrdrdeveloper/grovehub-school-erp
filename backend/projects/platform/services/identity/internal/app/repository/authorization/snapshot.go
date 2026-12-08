@@ -2,8 +2,7 @@ package authorization
 
 import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-
-	"grovehub/services/identity/internal/app/entity"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 )
 
 type RoleGrant struct {
@@ -30,7 +29,7 @@ type Snapshot struct {
 	ProjectID   string
 	AccountID   string
 	TenantID    string
-	Status      entity.AccountStatus
+	Status      domainconstants.AccountStatus
 	Roles       []RoleGrant
 	Permissions map[authconstants.PermissionCode]PermissionState
 	Features    map[authconstants.FeatureCode]FeatureState

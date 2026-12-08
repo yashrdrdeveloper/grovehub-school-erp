@@ -9,25 +9,24 @@ import (
 	"grovehub/libs/platform/scope"
 	registrycapability "grovehub/services/registry/internal/app/constants/authorization"
 	dto "grovehub/services/registry/internal/app/dto/capability"
-	"grovehub/services/registry/internal/app/entity"
 	repo "grovehub/services/registry/internal/app/repository/capability"
 	service "grovehub/services/registry/internal/app/services/capability/impl"
 )
 
 type repository struct {
-	values          []entity.Capability
-	bootstrapValues []entity.Capability
+	values          []repo.Registration
+	bootstrapValues []repo.Registration
 	err             error
 }
 
 var _ repo.Repository = (*repository)(nil)
 
-func (r *repository) Register(_ context.Context, values []entity.Capability) (int, error) {
+func (r *repository) Register(_ context.Context, values []repo.Registration) (int, error) {
 	r.values = values
 	return len(values), r.err
 }
 
-func (r *repository) RegisterBootstrap(_ context.Context, values []entity.Capability) (int, error) {
+func (r *repository) RegisterBootstrap(_ context.Context, values []repo.Registration) (int, error) {
 	r.bootstrapValues = values
 	return len(values), r.err
 }

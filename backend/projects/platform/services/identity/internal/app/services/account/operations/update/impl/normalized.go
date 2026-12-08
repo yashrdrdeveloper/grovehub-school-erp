@@ -2,13 +2,14 @@ package impl
 
 import (
 	"context"
+	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"slices"
 	"time"
 
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/account"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata"
 	mapper "grovehub/services/identity/internal/app/mappers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
@@ -83,7 +84,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string, requ
 		if utils.IsNotEqual(current.Version, *request.Version) {
 			return repo.ErrVersionConflict
 		}
-		if utils.IsNotEqual(current.Status, entity.Active) && utils.IsNotEqual(current.Status, entity.PendingSetup) {
+		if utils.IsNotEqual(current.Status, domainconstants.Active) && utils.IsNotEqual(current.Status, domainconstants.PendingSetup) {
 			return repo.ErrConflict
 		}
 		if utils.IsNotNull(current.Username) && utils.IsEqual(*current.Username, username) {
@@ -96,8 +97,8 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string, requ
 		if err := operation.writer.UpdateMetadata(tx, repo.MetadataUpdate{TenantID: actor.TenantID, AccountID: current.AccountID, Version: current.Version, Status: current.Status, Username: username, SearchDetails: after.SearchDetails, UpdatedAt: time.Now().UTC()}); err != nil {
 			return err
 		}
-		if utils.IsEqual(current.Status, entity.PendingSetup) {
-			for _, purpose := range []entity.TokenPurpose{entity.AccountSetup, entity.SetupGrant} {
+		if utils.IsEqual(current.Status, domainconstants.PendingSetup) {
+			for _, purpose := range []authenticationconstants.TokenPurpose{authenticationconstants.AccountSetup, authenticationconstants.SetupGrant} {
 				if err := operation.tokens.Invalidate(tx, current.AccountID, purpose); err != nil {
 					return err
 				}

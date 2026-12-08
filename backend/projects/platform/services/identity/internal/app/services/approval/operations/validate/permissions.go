@@ -2,10 +2,10 @@ package validate
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -26,7 +26,7 @@ func Permissions(ctx context.Context, roles rolerepo.Repository, authorizer auth
 	}
 	// Only the existing draft permission writer can eventually apply this
 	// intent. Live role changes need a separate guarded execution primitive.
-	if utils.IsNotEqual(detail.Role.Status, entity.RoleInactive) {
+	if utils.IsNotEqual(detail.Role.Status, domainconstants.RoleInactive) {
 		return rolerepo.ErrLiveRole
 	}
 	current, err := roles.Permissions(ctx, tenantID, intent.RoleID)

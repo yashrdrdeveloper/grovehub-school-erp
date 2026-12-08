@@ -3,6 +3,7 @@ package impl_test
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"testing"
 	"time"
 
@@ -67,9 +68,9 @@ func TestWatchChainRejectsInvalidConnections(t *testing.T) {
 		err      error
 		want     error
 	}{
-		{"repository failure", providers.Gmail, entity.StatusActive, injected, injected},
-		{"unsupported provider", providers.Outlook, entity.StatusActive, nil, helpers.ErrConnectionInactive},
-		{"inactive connection", providers.Gmail, entity.StatusDisconnected, nil, helpers.ErrConnectionInactive},
+		{"repository failure", providers.Gmail, domainconstants.Active, injected, injected},
+		{"unsupported provider", providers.Outlook, domainconstants.Active, nil, helpers.ErrConnectionInactive},
+		{"inactive connection", providers.Gmail, domainconstants.Disconnected, nil, helpers.ErrConnectionInactive},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &watchChainConnectionStore{value: entity.Connection{Provider: tc.provider, Status: tc.status}, err: tc.err}

@@ -3,8 +3,8 @@ package helpers
 import (
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
-	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 )
 
@@ -12,7 +12,7 @@ import (
 type SnapshotRow struct {
 	AccountID           string
 	TenantID            string
-	AccountStatus       entity.AccountStatus
+	AccountStatus       domainconstants.AccountStatus
 	RoleID              *string
 	RoleTenantID        *string
 	RoleStatus          *string
@@ -56,7 +56,7 @@ func appendGrant(snapshot *authorizationrepo.Snapshot, indexes map[string]int, r
 		return authorizationrepo.ErrInvalidSnapshot
 	}
 	index, exists := indexes[*row.RoleID]
-	active := utils.IsEqual(*row.RoleStatus, string(entity.RoleActive))
+	active := utils.IsEqual(*row.RoleStatus, string(domainconstants.RoleActive))
 	if !exists {
 		index = len(snapshot.Roles)
 		indexes[*row.RoleID] = index

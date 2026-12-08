@@ -76,14 +76,14 @@ func TestRunTestChainFailures(t *testing.T) {
 		wantCalls int
 		wantSaves int
 	}{
-		{"repository failure", constants.DirectionInbound, entity.StatusActive, injected, nil, nil, false, injected, 0, 0},
-		{"inactive connection", constants.DirectionInbound, entity.StatusDisconnected, nil, nil, nil, false, helpers.ErrConnectionInactive, 0, 0},
-		{"invalid direction", "invalid", entity.StatusActive, nil, nil, nil, false, helpers.ErrInvalidConnection, 0, 0},
-		{"token failure recorded", constants.DirectionInbound, entity.StatusActive, nil, injected, nil, false, nil, 1, 1},
-		{"outbound token failure recorded", constants.DirectionOutbound, entity.StatusActive, nil, injected, nil, false, nil, 1, 1},
-		{"missing registry recorded", constants.DirectionInbound, entity.StatusActive, nil, nil, nil, false, nil, 1, 1},
-		{"save failure", constants.DirectionInbound, entity.StatusActive, nil, injected, injected, false, injected, 1, 1},
-		{"generation change", constants.DirectionInbound, entity.StatusActive, nil, nil, nil, true, helpers.ErrConnectionInactive, 1, 0},
+		{"repository failure", constants.DirectionInbound, constants.Active, injected, nil, nil, false, injected, 0, 0},
+		{"inactive connection", constants.DirectionInbound, constants.Disconnected, nil, nil, nil, false, helpers.ErrConnectionInactive, 0, 0},
+		{"invalid direction", "invalid", constants.Active, nil, nil, nil, false, helpers.ErrInvalidConnection, 0, 0},
+		{"token failure recorded", constants.DirectionInbound, constants.Active, nil, injected, nil, false, nil, 1, 1},
+		{"outbound token failure recorded", constants.DirectionOutbound, constants.Active, nil, injected, nil, false, nil, 1, 1},
+		{"missing registry recorded", constants.DirectionInbound, constants.Active, nil, nil, nil, false, nil, 1, 1},
+		{"save failure", constants.DirectionInbound, constants.Active, nil, injected, injected, false, injected, 1, 1},
+		{"generation change", constants.DirectionInbound, constants.Active, nil, nil, nil, true, helpers.ErrConnectionInactive, 1, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &probeStore{

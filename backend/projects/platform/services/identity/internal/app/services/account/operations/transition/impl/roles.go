@@ -15,7 +15,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 )
 
-func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, current entity.Account, next entity.AccountStatus, effective []authconstants.PermissionCode) error {
+func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, current entity.Account, next lifecycle.AccountStatus, effective []authconstants.PermissionCode) error {
 	assignment, err := operation.assignments.Find(ctx, tenantID, current.AccountID)
 	if err != nil {
 		return err
@@ -26,7 +26,7 @@ func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, cu
 	ids := slices.Clone(assignment.SecondaryRoleIDs)
 	if utils.IsNotEmpty(assignment.PrimaryRoleID) {
 		ids = append(ids, assignment.PrimaryRoleID)
-	} else if utils.IsEqual(next, entity.Active) || utils.IsNotEmpty(ids) {
+	} else if utils.IsEqual(next, lifecycle.Active) || utils.IsNotEmpty(ids) {
 		return accountrole.ErrIneligible
 	}
 	candidates, err := operation.assignments.Candidates(ctx, tenantID, ids)
@@ -42,7 +42,7 @@ func (operation *Normalized) checkRoles(ctx context.Context, tenantID string, cu
 			return accountrole.ErrIneligible
 		}
 		seen[candidate.RoleID] = true
-		if utils.IsEqual(next, entity.Active) && (utils.IsNotEqual(candidate.Status, entity.RoleActive) || utils.IsEmpty(candidate.Codes)) {
+		if utils.IsEqual(next, lifecycle.Active) && (utils.IsNotEqual(candidate.Status, lifecycle.RoleActive) || utils.IsEmpty(candidate.Codes)) {
 			return accountrole.ErrIneligible
 		}
 		for _, code := range candidate.Codes {
@@ -67,8 +67,8 @@ func transitionPermission(action string) (authconstants.PermissionCode, bool) {
 	}
 }
 
-func eventOperation(status entity.AccountStatus) string {
-	if utils.IsEqual(status, entity.Active) {
+func eventOperation(status lifecycle.AccountStatus) string {
+	if utils.IsEqual(status, lifecycle.Active) {
 		return lifecycle.ActivatedEvent
 	}
 	return string(status)

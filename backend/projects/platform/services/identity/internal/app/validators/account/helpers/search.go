@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"strings"
 
 	"github.com/google/uuid"
@@ -8,7 +9,6 @@ import (
 	coresearch "grovehub/libs/core/search"
 	coreutils "grovehub/libs/core/utils"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/validators/account/constants"
 	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 )
@@ -30,9 +30,9 @@ func normalizeText(_ coresearch.Operator, value string) (string, error) {
 }
 
 func normalizeStatus(_ coresearch.Operator, value string) (string, error) {
-	status := entity.AccountStatus(strings.ToUpper(strings.TrimSpace(value)))
+	status := domainconstants.AccountStatus(strings.ToUpper(strings.TrimSpace(value)))
 	switch status {
-	case entity.Active, entity.PendingSetup, entity.Suspended, entity.Deactivated:
+	case domainconstants.Active, domainconstants.PendingSetup, domainconstants.Suspended, domainconstants.Deactivated:
 		return string(status), nil
 	default:
 		return "", constants.ErrInvalidSearch

@@ -2,13 +2,13 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
-	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	auth "grovehub/services/identity/internal/app/services/authentication"
@@ -31,15 +31,15 @@ func (operation *Inspector) Execute(ctx context.Context, proof string, purpose s
 	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.tokens) || utils.IsNull(operation.accounts) {
 		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
 	}
-	var tokenPurpose entity.TokenPurpose
-	var expected entity.AccountStatus
+	var tokenPurpose authconstants.TokenPurpose
+	var expected domainconstants.AccountStatus
 	switch purpose {
 	case authconstants.RecoveryPurpose:
-		tokenPurpose, expected = entity.PasswordReset, entity.Active
+		tokenPurpose, expected = authconstants.PasswordReset, domainconstants.Active
 	case authconstants.InvitationPurpose:
-		tokenPurpose, expected = entity.AccountSetup, entity.PendingSetup
+		tokenPurpose, expected = authconstants.AccountSetup, domainconstants.PendingSetup
 	case authconstants.ResetGrantPurpose:
-		tokenPurpose, expected = entity.ResetGrant, entity.Active
+		tokenPurpose, expected = authconstants.ResetGrant, domainconstants.Active
 	default:
 		return authdto.GrantResult{}, tokenrepo.ErrInvalidToken
 	}

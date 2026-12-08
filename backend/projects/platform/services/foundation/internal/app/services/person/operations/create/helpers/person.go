@@ -17,7 +17,7 @@ func NewPerson(gid string, input persondto.CreatePerson, now time.Time) entity.P
 		FirstName:  input.FirstName,
 		MiddleName: coreutils.OptionalString(input.MiddleName),
 		LastName:   input.LastName,
-		Status:     entity.PersonStatusActive,
+		Status:     person.PersonStatusActive,
 		Version:    person.InitialVersion,
 		CreatedAt:  now,
 		UpdatedAt:  now,

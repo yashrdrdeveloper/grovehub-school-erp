@@ -2,12 +2,12 @@ package impl
 
 import (
 	"context"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
@@ -51,7 +51,7 @@ func (writer *LifecycleWriter) Transition(ctx context.Context, request role.Tran
 		if utils.IsNotEqual(locked.Version, request.Version) {
 			return role.ErrVersionConflict
 		}
-		if utils.IsEqual(locked.Status, request.Status) || (utils.IsNotEqual(locked.Status, entity.RoleActive) && utils.IsNotEqual(locked.Status, entity.RoleInactive)) {
+		if utils.IsEqual(locked.Status, request.Status) || (utils.IsNotEqual(locked.Status, domainconstants.RoleActive) && utils.IsNotEqual(locked.Status, domainconstants.RoleInactive)) {
 			return role.ErrInvalidTransition
 		}
 		var assigned int64
@@ -61,7 +61,7 @@ func (writer *LifecycleWriter) Transition(ctx context.Context, request role.Tran
 		if assigned != 0 {
 			return role.ErrAssigned
 		}
-		if utils.IsEqual(request.Status, entity.RoleActive) {
+		if utils.IsEqual(request.Status, domainconstants.RoleActive) {
 			current, err := writer.reads.FindByID(tx, request.TenantID, request.RoleID)
 			if err != nil {
 				return err

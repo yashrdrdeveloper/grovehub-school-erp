@@ -3,6 +3,7 @@ package authorization_test
 import (
 	"context"
 	"errors"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -12,7 +13,6 @@ import (
 	authorizationimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	"grovehub/services/identity/internal/app/entity"
 	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -45,7 +45,7 @@ var _ = Describe("Authorization service", func() {
 
 	BeforeEach(func() {
 		repo = &loader{snapshot: authorizationrepo.Snapshot{
-			AccountID: "actor", TenantID: "school", Status: entity.Active,
+			AccountID: "actor", TenantID: "school", Status: domainconstants.Active,
 			Roles: []authorizationrepo.RoleGrant{
 				{RoleID: "role", TenantID: "school", Active: true, Permissions: []authconstants.PermissionCode{authconstants.AccountSearch, authconstants.AccountSelfView}},
 				{RoleID: "second", TenantID: "school", Active: true, Permissions: []authconstants.PermissionCode{authconstants.AccountSelfView}},
@@ -89,9 +89,9 @@ var _ = Describe("Authorization service", func() {
 		repo.err = authorizationrepo.ErrNotFound
 		Expect(service.Require(ctx, authconstants.AccountSearch)).To(MatchError(authorization.ErrForbidden))
 		repo.err = nil
-		repo.snapshot.Status = entity.Suspended
+		repo.snapshot.Status = domainconstants.Suspended
 		Expect(service.Require(ctx, authconstants.AccountSearch)).To(MatchError(authorization.ErrForbidden))
-		repo.snapshot.Status = entity.Active
+		repo.snapshot.Status = domainconstants.Active
 		repo.snapshot.TenantID = "foreign"
 		Expect(service.Require(ctx, authconstants.AccountSearch)).To(MatchError(authorization.ErrForbidden))
 		repo.snapshot.TenantID = "school"
