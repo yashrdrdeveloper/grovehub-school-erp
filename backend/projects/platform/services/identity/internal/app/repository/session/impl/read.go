@@ -62,7 +62,7 @@ func (repository *Repository) List(ctx context.Context, accountID string) ([]ent
 		}
 	}
 	err := query.Order(queries.ListOrder).
-		Limit(100).
+		Limit(queries.TenantSessionBatchLimit).
 		Find(&sessions).Error
 	return sessions, err
 }

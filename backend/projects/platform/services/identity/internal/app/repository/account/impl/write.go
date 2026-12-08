@@ -35,7 +35,7 @@ func (repository *Repository) Update(ctx context.Context, account entity.Account
 	}
 	result := repository.dbFor(ctx).
 		Model(&entity.Account{}).
-		Where(constants.UpdateVersionPredicate, account.AccountID, account.TenantID, account.Version-1).
+		Where(constants.UpdateVersionPredicate, account.AccountID, account.TenantID, account.Version-constants.VersionPredecessorOffset).
 		Updates(map[string]any{
 			constants.ColumnUsername:      account.Username,
 			constants.ColumnEmail:         account.Email,

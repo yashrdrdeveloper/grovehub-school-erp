@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	"gorm.io/gorm"
 
@@ -49,7 +50,7 @@ func (repository *Repository) Accept(ctx context.Context, tenantID string, deliv
 		return result.Error
 	}
 	if result.RowsAffected != 1 {
-		return errors.New("mail dispatch reservation missing")
+		return errors.New(errorconstants.MailDispatchReservationMissingMessage)
 	}
 	return nil
 }

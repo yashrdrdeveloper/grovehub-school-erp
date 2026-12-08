@@ -11,15 +11,15 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 
-	definitions "grovehub/services/registry/internal/app/constants/error"
 	status "grovehub/services/registry/internal/app/constants/domain"
+	definitions "grovehub/services/registry/internal/app/constants/error"
 	dto "grovehub/services/registry/internal/app/dto/workload"
 )
 
 const MaxKeyLifetime = 366 * 24 * time.Hour
 
-var identifier = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$")
-var keyIdentifier = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9_:-]{0,127}$")
+var identifier = regexp.MustCompile(status.WorkloadIdentifierPattern)
+var keyIdentifier = regexp.MustCompile(status.WorkloadKeyIdentifierPattern)
 
 func ValidateKeyID(value string) error {
 	if !keyIdentifier.MatchString(value) {

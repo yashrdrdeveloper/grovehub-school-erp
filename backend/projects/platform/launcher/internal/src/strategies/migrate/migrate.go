@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	commandconstants "grovehub/launcher/internal/src/operations/command/constants"
+	migrateconstants "grovehub/launcher/internal/src/strategies/migrate/constants"
 	"grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/command"
 )
@@ -40,11 +41,11 @@ func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
 
 	if len(selected) == 0 {
 		names = append(names, commandconstants.AllMigrationsTarget)
-		_, _ = fmt.Fprintf(diagnostics, usageFormat, strings.Join(names, commandconstants.CommandNamesSeparator))
+		_, _ = fmt.Fprintf(diagnostics, migrateconstants.UsageFormat, strings.Join(names, commandconstants.CommandNamesSeparator))
 		return commandconstants.ExitUsage
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), migrationTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), migrateconstants.MigrationTimeout)
 	defer cancel()
 
 	var business *gorm.DB
@@ -60,7 +61,7 @@ func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
 		if business == nil {
 			db, closeDB, err := s.database.Business(ctx)
 			if err != nil {
-				_, _ = fmt.Fprintf(diagnostics, openMigrationDatabaseError, err)
+				_, _ = fmt.Fprintf(diagnostics, migrateconstants.OpenMigrationDatabaseError, err)
 				return commandconstants.ExitFailure
 			}
 			business = db
@@ -68,7 +69,7 @@ func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
 		}
 
 		if err := target.Migration.Run(ctx, business); err != nil {
-			_, _ = fmt.Fprintf(diagnostics, migrateTargetErrorFormat, target.Name, err)
+			_, _ = fmt.Fprintf(diagnostics, migrateconstants.MigrateTargetErrorFormat, target.Name, err)
 			return commandconstants.ExitFailure
 		}
 	}
@@ -79,12 +80,12 @@ func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
 func (s *strategy) audit(ctx context.Context, shared *gorm.DB, target Target) error {
 	db, closeDB, err := s.database.Audit(ctx, shared)
 	if err != nil {
-		return fmt.Errorf(openAuditDatabaseError, err)
+		return fmt.Errorf(migrateconstants.OpenAuditDatabaseError, err)
 	}
 	defer closeDB()
 
 	if err := target.Migration.Run(ctx, db); err != nil {
-		return fmt.Errorf(migrateTargetError, target.Name, err)
+		return fmt.Errorf(migrateconstants.MigrateTargetError, target.Name, err)
 	}
 
 	return nil

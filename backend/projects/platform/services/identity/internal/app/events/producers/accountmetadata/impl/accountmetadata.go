@@ -21,9 +21,6 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-const EventType = eventconstants.AccountMetadataChanged
-const Topic = eventconstants.AccountMetadataChangedTopic
-
 type Recorder struct {
 	events auditproducer.Producer
 	mapper accountmapper.Mapper
@@ -46,7 +43,7 @@ func (recorder *Recorder) Record(ctx context.Context, before entity.Account, aft
 	if err != nil {
 		return err
 	}
-	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: uuid.NewString(), EventType: EventType, Version: 1, AggregateID: after.AccountID, OccurredAt: after.UpdatedAt}, data)
+	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: uuid.NewString(), EventType: eventconstants.AccountMetadataChanged, Version: 1, AggregateID: after.AccountID, OccurredAt: after.UpdatedAt}, data)
 	if envelope.CorrelationID == "" {
 		envelope.CorrelationID = envelope.EventID
 	}

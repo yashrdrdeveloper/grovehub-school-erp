@@ -4,6 +4,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/infrastructure/internal/app/constants/error"
 	"log/slog"
 	"sync"
 	"time"
@@ -46,7 +47,7 @@ var _ bootstrap.Runtime = (*runtime)(nil)
 
 func (b *builder) Build() (bootstrap.Runtime, error) {
 	if b.db == nil {
-		return nil, errors.New("infrastructure messaging requires the shared PostgreSQL database")
+		return nil, errors.New(errorconstants.InfrastructureMessagingRequiresTheSharedPOSTGRESQLDatabaseMessage)
 	}
 	if err := b.settings.Validate(); err != nil {
 		return nil, err

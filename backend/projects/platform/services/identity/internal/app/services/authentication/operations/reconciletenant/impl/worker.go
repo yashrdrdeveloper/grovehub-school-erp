@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/identity/internal/app/constants/error"
 	"log/slog"
 	"time"
 
@@ -34,7 +35,7 @@ func New(store repo.ReconciliationStore, lookup session.TenantStateLookup, logge
 // source of pending work; restarting safely begins another sweep.
 func (w *Worker) Step(ctx context.Context) error {
 	if utils.IsNull(ctx) || utils.IsNull(w) || utils.IsNull(w.store) || utils.IsNull(w.lookup) {
-		return errors.New("tenant reconciliation dependencies required")
+		return errors.New(errorconstants.TenantReconciliationDependenciesRequiredMessage)
 	}
 
 	probe, cancel := context.WithTimeout(ctx, constants.ReconciliationOperationTimeout)
@@ -56,7 +57,7 @@ func (w *Worker) Step(ctx context.Context) error {
 			_, err = w.store.RevokeBefore(write, tenant, state.Generation)
 			cancel()
 		} else {
-			err = errors.New("tenant generation unavailable")
+			err = errors.New(errorconstants.TenantGenerationUnavailableMessage)
 		}
 		if err != nil {
 			failed = true
@@ -67,7 +68,7 @@ func (w *Worker) Step(ctx context.Context) error {
 		w.cursor = ""
 	}
 	if failed {
-		return errors.New("tenant reconciliation incomplete")
+		return errors.New(errorconstants.TenantReconciliationIncompleteMessage)
 	}
 	return nil
 }

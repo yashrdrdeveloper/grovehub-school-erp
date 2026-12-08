@@ -13,6 +13,7 @@ import (
 	corehttp "grovehub/libs/core/http"
 
 	clientprincipal "grovehub/services/integration/client/principal"
+	integrationconstants "grovehub/services/integration/internal/app/constants"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
 	connectionprotected "grovehub/services/integration/internal/app/controller/connection/protected"
 	controllerhelpers "grovehub/services/integration/internal/app/controller/helpers"
@@ -49,7 +50,7 @@ func (c *Controller) owned(w http.ResponseWriter, r *http.Request) (clientprinci
 		writeError(w, r, http.StatusForbidden, integrationerrors.Forbidden)
 		return p, false
 	}
-	current, err := c.service.Get(r.Context(), p.TenantID, r.PathValue("id"))
+	current, err := c.service.Get(r.Context(), p.TenantID, r.PathValue(integrationconstants.ConnectionIDPathValue))
 	if err != nil {
 		c.writeServiceError(w, r, err)
 		return p, false
@@ -90,7 +91,7 @@ func (c *Controller) Get(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusForbidden, integrationerrors.Forbidden)
 		return
 	}
-	result, err := c.service.Get(r.Context(), p.TenantID, r.PathValue("id"))
+	result, err := c.service.Get(r.Context(), p.TenantID, r.PathValue(integrationconstants.ConnectionIDPathValue))
 	if err != nil {
 		c.writeServiceError(w, r, err)
 		return
@@ -122,7 +123,7 @@ func (c *Controller) Disconnect(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusForbidden, integrationerrors.Forbidden)
 		return
 	}
-	id := r.PathValue("id")
+	id := r.PathValue(integrationconstants.ConnectionIDPathValue)
 	current, err := c.service.Get(r.Context(), p.TenantID, id)
 	if err != nil {
 		c.writeServiceError(w, r, err)
@@ -145,7 +146,7 @@ func (c *Controller) BeginOAuth(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := c.service.BeginOAuth(r.Context(), p.TenantID, r.PathValue("id"))
+	result, err := c.service.BeginOAuth(r.Context(), p.TenantID, r.PathValue(integrationconstants.ConnectionIDPathValue))
 	if err != nil {
 		c.writeServiceError(w, r, err)
 		return
@@ -165,7 +166,7 @@ func (c *Controller) RunTest(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
 		return
 	}
-	result, err := c.service.RunTest(r.Context(), p.TenantID, r.PathValue("id"), payload.Direction)
+	result, err := c.service.RunTest(r.Context(), p.TenantID, r.PathValue(integrationconstants.ConnectionIDPathValue), payload.Direction)
 	if err != nil {
 		c.writeServiceError(w, r, err)
 		return
@@ -178,7 +179,7 @@ func (c *Controller) ListTests(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := c.service.ListTests(r.Context(), p.TenantID, r.PathValue("id"))
+	result, err := c.service.ListTests(r.Context(), p.TenantID, r.PathValue(integrationconstants.ConnectionIDPathValue))
 	if err != nil {
 		c.writeServiceError(w, r, err)
 		return
@@ -191,7 +192,7 @@ func (c *Controller) Watch(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := c.service.Watch(r.Context(), p.TenantID, r.PathValue("id"))
+	result, err := c.service.Watch(r.Context(), p.TenantID, r.PathValue(integrationconstants.ConnectionIDPathValue))
 	if err != nil {
 		c.writeServiceError(w, r, err)
 		return
@@ -204,7 +205,7 @@ func (c *Controller) ExecuteAction(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	action := providerdto.Action(strings.TrimSpace(r.PathValue("action")))
+	action := providerdto.Action(strings.TrimSpace(r.PathValue(integrationconstants.ActionPathValue)))
 	if action == "" || len(action) > 100 {
 		writeError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
 		return
@@ -216,7 +217,7 @@ func (c *Controller) ExecuteAction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
 		return
 	}
-	result, err := c.service.ExecuteAction(r.Context(), p.TenantID, r.PathValue("id"), action, payload.Input)
+	result, err := c.service.ExecuteAction(r.Context(), p.TenantID, r.PathValue(integrationconstants.ConnectionIDPathValue), action, payload.Input)
 	if err != nil {
 		c.writeServiceError(w, r, err)
 		return

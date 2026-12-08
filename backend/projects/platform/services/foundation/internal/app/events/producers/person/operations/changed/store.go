@@ -7,9 +7,10 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/services/foundation/internal/app/accessor/infrastructure"
+	eventconstants "grovehub/services/foundation/internal/app/constants/events"
 )
 
-var ErrTransactionRequired = errors.New("foundation event publication requires an active transaction")
+var ErrTransactionRequired = errors.New(eventconstants.TransactionRequiredErrorMessage)
 
 type transactionalStore struct {
 	store infrastructure.EventStore

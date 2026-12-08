@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	"strings"
 	"time"
 
@@ -33,7 +34,7 @@ func (o *operation) Search(ctx context.Context, in mail.SearchRequest) (mail.Rep
 		return mail.Report{}, mail.ErrInvalidScope
 	}
 	if o.receipts == nil || o.snapshot == nil {
-		return mail.Report{}, errors.New("reconciliation unavailable")
+		return mail.Report{}, errors.New(errorconstants.ReconciliationUnavailableMessage)
 	}
 	report := mail.Report{TenantID: in.TenantID, Receipts: make([]mail.Receipt, 0, in.Limit+1)}
 	err = o.snapshot(ctx, func(ctx context.Context, _ time.Time) error {
@@ -48,7 +49,7 @@ func (o *operation) Search(ctx context.Context, in mail.SearchRequest) (mail.Rep
 			}
 			for _, receipt := range receipts {
 				if receipt.DeliveryID <= after {
-					return errors.New("invalid reconciliation page order")
+					return errors.New(errorconstants.InvalidReconciliationPageOrderMessage)
 				}
 				after = receipt.DeliveryID
 				report.Receipts = append(report.Receipts, mail.Receipt{

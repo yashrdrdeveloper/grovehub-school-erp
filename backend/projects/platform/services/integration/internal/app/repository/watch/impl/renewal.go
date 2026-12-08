@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	"time"
 
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
@@ -21,7 +22,7 @@ func (r *WatchRepository) ExpiringWatchesAfter(ctx context.Context, before time.
 		return nil, err
 	}
 	if limit < 1 || limit > constants.MaxPageSize {
-		return nil, errors.New("invalid watch page size")
+		return nil, errors.New(errorconstants.InvalidWatchPageSizeMessage)
 	}
 	rows := make([]entity.Connection, 0, limit)
 	query := r.db.WithContext(ctx).

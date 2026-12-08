@@ -2,6 +2,7 @@ package helpers
 
 import (
 	"errors"
+	errorconstants "grovehub/services/identity/internal/app/constants/error"
 
 	"grovehub/libs/platform/session"
 	constants "grovehub/services/identity/internal/app/constants/authentication"
@@ -14,7 +15,7 @@ func TenantDeliveryDecision(state session.TenantState, err error, issued int64) 
 		return "", err
 	}
 	if state.Generation < 1 {
-		return "", errors.New("tenant generation unavailable")
+		return "", errors.New(errorconstants.TenantGenerationUnavailableMessage)
 	}
 	if issued != state.Generation {
 		return constants.InvalidProof, nil

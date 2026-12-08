@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 
 	"grovehub/launcher/internal/src/server"
+	serverconstants "grovehub/launcher/internal/src/server/constants"
 )
 
 type httpServer struct {
@@ -28,15 +29,15 @@ func (s *httpServer) Run(ctx context.Context) error {
 	transport := &http.Server{
 		Addr:              s.address,
 		Handler:           s.handler,
-		ReadHeaderTimeout: readHeaderTimeout,
-		ReadTimeout:       readTimeout,
-		WriteTimeout:      writeTimeout,
-		IdleTimeout:       idleTimeout,
-		MaxHeaderBytes:    maxHeaderBytes,
+		ReadHeaderTimeout: serverconstants.ReadHeaderTimeout,
+		ReadTimeout:       serverconstants.ReadTimeout,
+		WriteTimeout:      serverconstants.WriteTimeout,
+		IdleTimeout:       serverconstants.IdleTimeout,
+		MaxHeaderBytes:    serverconstants.MaxHeaderBytes,
 	}
 	listener, err := net.Listen("tcp", s.address)
 	if err != nil {
-		return fmt.Errorf(bindHTTPListenerError, s.address, err)
+		return fmt.Errorf(serverconstants.BindHTTPListenerError, s.address, err)
 	}
 
 	return RunLifecycle(ctx, listener, transport, s.logger, s.draining)

@@ -21,7 +21,7 @@ func (repository *Repository) persistActivity(db *gorm.DB, entry entity.Activity
 
 	var matches []entity.Activity
 	if err := db.Where(queries.FindIdentity, entry.ProjectID, entry.AuditID, entry.SourceEventID).
-		Limit(2).Find(&matches).Error; err != nil {
+		Limit(queries.ConflictIdentityLookupLimit).Find(&matches).Error; err != nil {
 		return err
 	}
 	if len(matches) != 1 || matches[0].TenantID != entry.TenantID ||

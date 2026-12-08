@@ -10,7 +10,8 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/services/accountrole/operations/preview/helpers"
+	repohelpers "grovehub/services/identity/internal/app/repository/accountrole/helpers"
+	accountrolehelpers "grovehub/services/identity/internal/app/services/accountrole/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
 
@@ -21,7 +22,9 @@ func TestAssignmentPreview(t *testing.T) {
 
 var _ = Describe("RoleIDs", func() {
 	It("deduplicates and sorts old and new roles", func() {
-		Expect(helpers.RoleIDs(repo.Assignment{PrimaryRoleID: "b", SecondaryRoleIDs: []string{"c"}}, dto.Replace{PrimaryRoleID: "a", SecondaryRoleIDs: []string{"b"}})).To(Equal([]string{"a", "b", "c"}))
+		current := repo.Assignment{PrimaryRoleID: "b", SecondaryRoleIDs: []string{"c"}}
+		request := accountrolehelpers.ToRepositoryReplacement(dto.Replace{PrimaryRoleID: "a", SecondaryRoleIDs: []string{"b"}})
+		Expect(repohelpers.RoleIDs(current, request)).To(Equal([]string{"a", "b", "c"}))
 	})
 })
 
@@ -41,27 +44,27 @@ var _ = Describe("Evaluate", func() {
 		effective = []authconstants.PermissionCode{authconstants.AccountRoleAssign, authconstants.AccountSearch, authconstants.AccountView}
 	})
 	It("returns version-bound approval intent for eligible roles", func() {
-		result, err := helpers.Evaluate(current, request, candidates, effective)
+		result, err := accountrolehelpers.Evaluate(current, request, candidates, effective)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.ApprovalRequired).To(BeTrue())
 		Expect(result.RoleVersions).To(Equal([]dto.RoleVersion{{RoleID: "new", Version: 3}, {RoleID: "old", Version: 1}}))
 	})
 	It("rejects missing authority over current or proposed grants", func() {
-		_, err := helpers.Evaluate(current, request, candidates, effective[:2])
+		_, err := accountrolehelpers.Evaluate(current, request, candidates, effective[:2])
 		Expect(err).To(MatchError(authorization.ErrForbidden))
-		_, err = helpers.Evaluate(current, request, candidates, []authconstants.PermissionCode{authconstants.AccountRoleAssign, authconstants.AccountView})
+		_, err = accountrolehelpers.Evaluate(current, request, candidates, []authconstants.PermissionCode{authconstants.AccountRoleAssign, authconstants.AccountView})
 		Expect(err).To(MatchError(authorization.ErrForbidden))
 	})
 	It("rejects inactive targets, stale versions, and suspended accounts", func() {
 		candidates[1].Status = entity.RoleInactive
-		_, err := helpers.Evaluate(current, request, candidates, effective)
+		_, err := accountrolehelpers.Evaluate(current, request, candidates, effective)
 		Expect(err).To(MatchError(repo.ErrIneligible))
 		request.Version = 1
-		_, err = helpers.Evaluate(current, request, candidates, effective)
+		_, err = accountrolehelpers.Evaluate(current, request, candidates, effective)
 		Expect(err).To(MatchError(repo.ErrVersionConflict))
 		request.Version = 2
 		current.Status = entity.Suspended
-		_, err = helpers.Evaluate(current, request, candidates, effective)
+		_, err = accountrolehelpers.Evaluate(current, request, candidates, effective)
 		Expect(err).To(MatchError(repo.ErrIneligible))
 	})
 })

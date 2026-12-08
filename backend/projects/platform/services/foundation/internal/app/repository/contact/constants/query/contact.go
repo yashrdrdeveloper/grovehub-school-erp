@@ -6,6 +6,8 @@ const (
 	ByContactIdentity = "(type = ? AND normalized_value = ?)"
 	ContactOrder      = "person_gid, type, is_primary DESC, normalized_value"
 	LockUpdate        = "UPDATE"
+	NotPrefix         = "NOT ("
+	PredicateSuffix   = ")"
 )
 
 const (

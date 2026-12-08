@@ -4,6 +4,7 @@ import "errors"
 
 const (
 	MigrationDatabaseAccessErrorFormat      = "access Foundation migration database: %w"
+	SchemaCheckErrorFormat                  = "%w: %w"
 	OperatorPersonClientDependenciesMessage = "Foundation operator Person client requires database and event store"
 )
 

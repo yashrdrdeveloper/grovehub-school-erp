@@ -12,6 +12,7 @@ import (
 	"grovehub/libs/core/utils"
 	client "grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/infrastructure/internal/app/entity"
+	repositoryconstants "grovehub/services/infrastructure/internal/app/repository/messaging/constants"
 )
 
 type replaySource struct {
@@ -31,8 +32,8 @@ func (source *replaySource) Published(ctx context.Context, projectID, tenantID, 
 
 	var row entity.Messaging
 	err := source.db.WithContext(ctx).
-		Select("event_id", "topic", "payload", "metadata").
-		Where("event_id = ? AND status = ? AND scope_level = 'TENANT' AND project_id = ? AND tenant_id = ?",
+		Select(repositoryconstants.ReplaySentEventProjection).
+		Where(repositoryconstants.ReplaySentEventCondition,
 			eventID, entity.MessagingSent, projectID, tenantID).
 		Take(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -45,7 +46,7 @@ func (source *replaySource) Published(ctx context.Context, projectID, tenantID, 
 	if err := json.Unmarshal(row.Metadata, &metadata); err != nil {
 		return client.Event{}, err
 	}
-	if metadata[constants.ScopeLevel] != "TENANT" || metadata[constants.ProjectID] != projectID ||
+	if metadata[constants.ScopeLevel] != repositoryconstants.TenantScopeLevel || metadata[constants.ProjectID] != projectID ||
 		metadata[constants.TenantID] != tenantID || metadata[constants.EventID] != eventID {
 		return client.Event{}, client.ErrReplayUnavailable
 	}

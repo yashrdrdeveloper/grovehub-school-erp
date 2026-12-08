@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	"io"
 	"net/http"
@@ -14,9 +16,8 @@ import (
 	"time"
 
 	integrationconfig "grovehub/services/integration/internal/app/config"
+	outlookconstants "grovehub/services/integration/internal/app/externalService/mail/outlook/constants"
 )
-
-const graphBase = "https://graph.microsoft.com/v1.0"
 
 type Client struct {
 	config integrationconfig.Outlook
@@ -24,7 +25,7 @@ type Client struct {
 }
 
 func NewClient(config integrationconfig.Outlook) *Client {
-	return &Client{config: config, http: &http.Client{Timeout: 20 * time.Second}}
+	return &Client{config: config, http: &http.Client{Timeout: mailconstants.DefaultProviderHTTPTimeout}}
 }
 
 func (c *Client) endpoint(path string) string {
@@ -77,20 +78,20 @@ func (c *Client) tokenRequest(ctx context.Context, v url.Values) (maildto.OAuthT
 	if err != nil {
 		return token, err
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set(mailconstants.HeaderContentType, mailconstants.FormURLEncodedMediaType)
 	res, err := c.http.Do(req)
 	if err != nil {
 		return token, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return token, fmt.Errorf("outlook OAuth token error (HTTP %d)", res.StatusCode)
+		return token, fmt.Errorf(errorconstants.OutlookOAuthTokenErrorHTTPFormat, res.StatusCode)
 	}
-	if err := json.NewDecoder(io.LimitReader(res.Body, 32768)).Decode(&token); err != nil {
+	if err := json.NewDecoder(io.LimitReader(res.Body, mailconstants.MaximumOAuthResponseBodyBytes)).Decode(&token); err != nil {
 		return token, err
 	}
 	if token.AccessToken == "" {
-		return token, errors.New("Outlook token response missing access token")
+		return token, errors.New(errorconstants.OUTLOOKTokenResponseMissingAccessTokenMessage)
 	}
 	token.Expiry = time.Now().Add(time.Duration(token.ExpiresIn) * time.Second)
 	return token, nil
@@ -98,15 +99,15 @@ func (c *Client) tokenRequest(ctx context.Context, v url.Values) (maildto.OAuthT
 
 func (c *Client) graph(ctx context.Context, accessToken, method, path string, body io.Reader, contentType string, dst any) error {
 	if !strings.HasPrefix(path, "/") {
-		return errors.New("invalid Graph path")
+		return errors.New(errorconstants.InvalidGraphPathMessage)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, graphBase+path, body)
+	req, err := http.NewRequestWithContext(ctx, method, outlookconstants.GraphBaseURL+path, body)
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+accessToken)
+	req.Header.Set(mailconstants.HeaderAuthorization, mailconstants.BearerPrefix+accessToken)
 	if contentType != "" {
-		req.Header.Set("Content-Type", contentType)
+		req.Header.Set(mailconstants.HeaderContentType, contentType)
 	}
 	res, err := c.http.Do(req)
 	if err != nil {
@@ -125,7 +126,7 @@ func (c *Client) graph(ctx context.Context, accessToken, method, path string, bo
 type StatusError struct{ StatusCode int }
 
 func (e *StatusError) Error() string {
-	return fmt.Sprintf("Outlook Graph request failed (HTTP %d)", e.StatusCode)
+	return fmt.Sprintf(errorconstants.OutlookGraphRequestFailedHTTPFormat, e.StatusCode)
 }
 
 func (c *Client) Mailbox(ctx context.Context, token maildto.OAuthToken) (string, error) {
@@ -142,7 +143,7 @@ func (c *Client) Mailbox(ctx context.Context, token maildto.OAuthToken) (string,
 		email = me.UserPrincipalName
 	}
 	if email == "" {
-		return "", errors.New("Outlook profile returned no account identity")
+		return "", errors.New(errorconstants.OUTLOOKProfileReturnedNoAccountIdentityMessage)
 	}
 	return strings.ToLower(email), nil
 }

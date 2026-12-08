@@ -12,3 +12,8 @@ const (
 
 // ProducerSource is reserved for Infrastructure-owned publication provenance.
 const ProducerSource = "producer-source"
+
+const (
+	TopicPattern  = `^[a-z][a-z0-9_]{0,127}$`
+	SourcePattern = `^[a-z][a-z0-9_-]{0,79}$`
+)

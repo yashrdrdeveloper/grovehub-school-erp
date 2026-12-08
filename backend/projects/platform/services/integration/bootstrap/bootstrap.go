@@ -4,6 +4,7 @@ package bootstrap
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	"os"
 	"strings"
 
@@ -21,7 +22,9 @@ import (
 	registryaccessor "grovehub/services/integration/internal/app/accessor/registry"
 	registryaccessorimpl "grovehub/services/integration/internal/app/accessor/registry/impl"
 	internalbootstrap "grovehub/services/integration/internal/app/bootstrap"
+	bootstrapconstants "grovehub/services/integration/internal/app/bootstrap/constants"
 	bootstrapimpl "grovehub/services/integration/internal/app/bootstrap/impl"
+	configconstants "grovehub/services/integration/internal/app/config/constants"
 )
 
 type Dependencies = internalbootstrap.Dependencies
@@ -33,26 +36,26 @@ func New() Bootstrap { return bootstrapimpl.NewBootstrap() }
 // NewOperatorMailClient opens Integration's own runtime role for the trusted
 // Identity operator. It never reuses Identity's database handle.
 func NewOperatorMailClient(ctx context.Context) (mailclient.Client, func(), error) {
-	dsn := strings.TrimSpace(os.Getenv("INTEGRATION_DATABASE_URL"))
+	dsn := strings.TrimSpace(os.Getenv(configconstants.IntegrationDatabaseURL))
 	if dsn == "" {
-		return nil, nil, errors.New("INTEGRATION_DATABASE_URL is required")
+		return nil, nil, errors.New(errorconstants.INTEGRATIONDATABASEURLIsRequiredMessage)
 	}
 	db, err := coredatabase.NewDB(dsn)
 	if err != nil {
-		return nil, nil, errors.New("could not open Integration runtime database")
+		return nil, nil, errors.New(errorconstants.CouldNotOpenIntegrationRuntimeDatabaseMessage)
 	}
 	raw, err := db.DB()
 	if err != nil {
-		return nil, nil, errors.New("could not access Integration runtime database")
+		return nil, nil, errors.New(errorconstants.CouldNotAccessIntegrationRuntimeDatabaseMessage)
 	}
 	if err := raw.PingContext(ctx); err != nil {
 		_ = raw.Close()
-		return nil, nil, errors.New("could not connect to Integration runtime database")
+		return nil, nil, errors.New(errorconstants.CouldNotConnectToIntegrationRuntimeDatabaseMessage)
 	}
 	var role string
-	if err := db.Raw("SELECT current_user").Scan(&role).Error; err != nil || role != "grovehub_integration_runtime" {
+	if err := db.Raw(bootstrapconstants.DatabaseOwnerQuery).Scan(&role).Error; err != nil || role != bootstrapconstants.RuntimeDatabaseRole {
 		_ = raw.Close()
-		return nil, nil, errors.New("Integration database must use grovehub_integration_runtime")
+		return nil, nil, errors.New(errorconstants.IntegrationDatabaseMustUseGrovehubIntegrationRuntimeMessage)
 	}
 	return mailclientimpl.NewMailClient(mailservice.New(db)), func() { _ = raw.Close() }, nil
 }

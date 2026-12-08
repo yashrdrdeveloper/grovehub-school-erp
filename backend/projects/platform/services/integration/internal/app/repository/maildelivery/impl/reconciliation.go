@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -25,7 +26,7 @@ func (r *receiptReader) ListReceiptPage(ctx context.Context, tenantID, after str
 	}
 	id, err := uuid.Parse(after)
 	if r.db == nil || tenantID == "" || err != nil || id.String() != after || limit < 1 || limit > constants.MaxReceiptPageSize {
-		return nil, errors.New("invalid receipt page")
+		return nil, errors.New(errorconstants.InvalidReceiptPageMessage)
 	}
 	rows := make([]maildelivery.Receipt, 0)
 	err = coredb.TransactionDB(ctx, r.db).Raw(constants.ListReceipts, tenantID, after, limit).Scan(&rows).Error

@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"grovehub/libs/platform/scope"
+	authorizationconstants "grovehub/services/integration/internal/app/constants/authorization"
 	"grovehub/services/integration/internal/app/entity"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/repository/connection/constants"
@@ -32,11 +33,11 @@ func (r *ConnectionRepository) ConsumeOAuthState(ctx context.Context, hash strin
 		Where(constants.ValidOAuthState, hash, now)
 	if execution, ok := scope.From(ctx); ok {
 		if scope.ValidateExecution(execution) != nil || execution.Target.Level != scope.Project ||
-			execution.Capability != "integration.oauth.callback" || execution.PrincipalType != scope.Workload ||
+			execution.Capability != authorizationconstants.OAuthCallbackCapability || execution.PrincipalType != scope.Workload ||
 			execution.CallerProjectID != execution.Target.ProjectID {
 			return entity.OAuthState{}, integrationrepository.ErrOAuthStateInvalid
 		}
-		query = query.Where("project_id = ?", execution.Target.ProjectID)
+		query = query.Where(constants.ProjectScope, execution.Target.ProjectID)
 	}
 	err := query.Delete(&state).Error
 	if err != nil {

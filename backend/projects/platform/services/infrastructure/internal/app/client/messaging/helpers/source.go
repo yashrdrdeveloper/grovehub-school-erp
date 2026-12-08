@@ -5,12 +5,13 @@ import (
 	"regexp"
 
 	"grovehub/libs/platform/scope"
+	messagingconstants "grovehub/services/infrastructure/client/messaging/constants"
 	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
 )
 
 type sourceKey struct{}
 
-var sourcePattern = regexp.MustCompile("^[a-z][a-z0-9_-]{0,79}$")
+var sourcePattern = regexp.MustCompile(messagingconstants.SourcePattern)
 
 type eventStore interface {
 	Enqueue(context.Context, dto.Event) error

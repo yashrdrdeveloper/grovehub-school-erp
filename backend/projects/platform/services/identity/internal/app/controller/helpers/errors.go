@@ -7,6 +7,7 @@ import (
 	"grovehub/libs/platform/scope"
 	platformsession "grovehub/libs/platform/session"
 	definitions "grovehub/services/identity/internal/app/constants/error"
+	constants "grovehub/services/identity/internal/app/controller/constants"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountrole "grovehub/services/identity/internal/app/repository/accountrole"
 	approvalrepo "grovehub/services/identity/internal/app/repository/approval"
@@ -66,13 +67,13 @@ func Map(err error) error {
 	case errors.Is(err, rolerepo.ErrInvalidDraft), errors.Is(err, rolevalidator.ErrInvalidDraft), errors.Is(err, rolevalidator.ErrInvalidID), errors.Is(err, rolevalidator.ErrInvalidVersion), errors.Is(err, rolevalidator.ErrInvalidSearch), errors.Is(err, approvalrepo.ErrInvalid), errors.Is(err, accountrole.ErrInvalidAssignment), errors.Is(err, delegation.ErrInvalidSet):
 		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, accountvalidation.ErrInvalidUsername):
-		return coreerrors.NewErrorWithMetadata(definitions.InvalidRequest, map[string]any{"field": "username"})
+		return coreerrors.NewErrorWithMetadata(definitions.InvalidRequest, map[string]any{constants.ErrorMetadataFieldKey: constants.InvalidUsernameField})
 	case errors.Is(err, accountvalidation.ErrInvalidEmail), errors.Is(err, accountvalidation.ErrInvalidPhone), errors.Is(err, accountvalidation.ErrInvalidRegistration), errors.Is(err, accountvalidation.ErrInvalidSearch), errors.Is(err, accountvalidation.ErrInvalidPrimaryRole), errors.Is(err, accountvalidation.ErrInvalidSecondaryRoles), errors.Is(err, accountvalidation.ErrDuplicateSecondaryRole), errors.Is(err, rolerepo.ErrScopeRequired), errors.Is(err, accountrole.ErrScopeRequired):
 		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, accountrepo.ErrNotFound):
 		return coreerrors.NewError(definitions.NotFound)
 	case errors.Is(err, accountrepo.ErrConflict), errors.Is(err, accountrepo.ErrVersionConflict):
-		return coreerrors.NewErrorWithMetadata(definitions.Conflict, map[string]any{"resource": "account"})
+		return coreerrors.NewErrorWithMetadata(definitions.Conflict, map[string]any{constants.ConflictResourceKey: constants.AccountResource})
 	case errors.Is(err, tokenrepo.ErrResetAttemptsExceeded):
 		return coreerrors.NewError(definitions.ResetAttemptsExceeded)
 	case errors.Is(err, tokenrepo.ErrAttemptsExceeded):

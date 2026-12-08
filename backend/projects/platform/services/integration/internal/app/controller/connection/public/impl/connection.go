@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	coreerrors "grovehub/libs/core/errors"
+	integrationconstants "grovehub/services/integration/internal/app/constants"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
 	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
 	controllerhelpers "grovehub/services/integration/internal/app/controller/helpers"
@@ -31,11 +32,11 @@ func writeError(w http.ResponseWriter, r *http.Request, status int, definition c
 }
 
 func (c *Controller) FinishOAuth(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Query().Get("error") != "" {
+	if r.URL.Query().Get(integrationconstants.OAuthErrorQuery) != "" {
 		writeError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
 		return
 	}
-	result, err := c.service.FinishOAuth(r.Context(), strings.ToUpper(r.PathValue("provider")), r.URL.Query().Get("code"), r.URL.Query().Get("state"))
+	result, err := c.service.FinishOAuth(r.Context(), strings.ToUpper(r.PathValue(integrationconstants.ProviderPathValue)), r.URL.Query().Get(integrationconstants.OAuthCodeQuery), r.URL.Query().Get(integrationconstants.OAuthStateQuery))
 	if err != nil {
 		c.writeServiceError(w, r, err)
 		return

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"grovehub/launcher/internal/src/middleware/constants"
 	corehttp "grovehub/libs/core/http"
 	coretelemetry "grovehub/libs/core/telemetry"
 )
@@ -14,19 +15,19 @@ func RecordLog(logger *slog.Logger, ctx context.Context, request *http.Request, 
 	coretelemetry.Logger(logger, ctx).Log(
 		ctx,
 		corehttp.LevelForStatus(recorder.Status),
-		"request completed",
+		constants.RequestCompletedMessage,
 		slog.Group(
-			"request",
-			"method", request.Method,
-			"route", route,
-			"path", request.URL.Path,
-			"contentLength", request.ContentLength,
+			constants.RequestLogGroup,
+			constants.MethodLogKey, request.Method,
+			constants.RouteLogKey, route,
+			constants.PathLogKey, request.URL.Path,
+			constants.ContentLengthLogKey, request.ContentLength,
 		),
 		slog.Group(
-			"response",
-			"status", recorder.Status,
-			"bytes", recorder.Bytes,
+			constants.ResponseLogGroup,
+			constants.StatusLogKey, recorder.Status,
+			constants.BytesLogKey, recorder.Bytes,
 		),
-		"durationMs", duration.Milliseconds(),
+		constants.DurationMillisecondsLogKey, duration.Milliseconds(),
 	)
 }

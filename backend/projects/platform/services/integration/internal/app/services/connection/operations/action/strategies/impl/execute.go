@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/services/integration/internal/app/entity"
@@ -50,7 +51,7 @@ func (s *actionStrategy) authenticateAction(ctx context.Context, state *flows.Ac
 		return corepipeline.Fail[any](err)
 	}
 	if token.AccessToken == "" {
-		return corepipeline.Fail[any](errors.New("provider authentication unavailable"))
+		return corepipeline.Fail[any](errors.New(errorconstants.ProviderAuthenticationUnavailableMessage))
 	}
 	state.Session = providerdto.Session{
 		ConnectionID: state.ConnectionID,

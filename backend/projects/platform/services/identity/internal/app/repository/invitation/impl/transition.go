@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/identity/internal/app/constants/error"
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
@@ -41,10 +42,10 @@ func (repository *Repository) transition(ctx context.Context, id string, attempt
 			return result.Error
 		}
 		if utils.IsEmpty(entry.ID) {
-			return errors.New("invitation transition lost ownership")
+			return errors.New(errorconstants.InvitationTransitionLostOwnershipMessage)
 		}
 		if utils.IsNotEqual(entry.ID, id) || (attempt > 0 && entry.Attempts != attempt) {
-			return errors.New("invitation transition identity mismatch")
+			return errors.New(errorconstants.InvitationTransitionIdentityMismatchMessage)
 		}
 		return repository.record(tx, entry, operation, reason, next, at)
 	})

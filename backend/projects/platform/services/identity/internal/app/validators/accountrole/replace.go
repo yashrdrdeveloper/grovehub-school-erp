@@ -5,10 +5,11 @@ import (
 
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
+	accountroleconstants "grovehub/services/identity/internal/app/validators/accountrole/constants"
 )
 
 func NormalizeReplace(request dto.Replace) (dto.Replace, error) {
-	if request.Version < 1 || len(request.SecondaryRoleIDs) > MaxSecondaryRoles {
+	if request.Version < 1 || len(request.SecondaryRoleIDs) > accountroleconstants.MaxSecondaryRoles {
 		return dto.Replace{}, repo.ErrInvalidAssignment
 	}
 	primary, err := NormalizeID(request.PrimaryRoleID)

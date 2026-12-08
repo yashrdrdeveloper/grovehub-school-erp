@@ -11,6 +11,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/approval"
 	"grovehub/services/identity/internal/app/repository/approval/constants"
 	searchconfig "grovehub/services/identity/internal/app/repository/approval/helpers/search"
+	queryconstants "grovehub/services/identity/internal/app/repository/constants/query"
 )
 
 func (reader *Reader) Search(ctx context.Context, visibility approval.Visibility, query coresearch.Query[string]) (coresearch.QueryResult[dto.Summary], error) {
@@ -28,7 +29,7 @@ func (reader *Reader) Search(ctx context.Context, visibility approval.Visibility
 			return coresearch.QueryResult[dto.Summary]{}, err
 		}
 		var count int64
-		if err := countDB.Select(constants.CountProjection).Limit(-1).Offset(-1).Count(&count).Error; err != nil {
+		if err := countDB.Select(constants.CountProjection).Limit(queryconstants.GORMUnpaginatedValue).Offset(queryconstants.GORMUnpaginatedValue).Count(&count).Error; err != nil {
 			return coresearch.QueryResult[dto.Summary]{}, err
 		}
 		total = &count

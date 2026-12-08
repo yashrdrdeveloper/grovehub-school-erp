@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	errorconstants "grovehub/services/identity/internal/app/constants/error"
 
 	constants "grovehub/services/identity/internal/app/constants/authentication"
 	dto "grovehub/services/identity/internal/app/dto/invitation"
@@ -25,7 +26,7 @@ func New(key []byte) codec.Codec {
 
 func (ciphertext *Codec) Encrypt(accountID string, content dto.Content) ([]byte, []byte, error) {
 	if ciphertext == nil || len(ciphertext.key) != constants.EncryptionKeyBytes {
-		return nil, nil, errors.New("invitation encryption unavailable")
+		return nil, nil, errors.New(errorconstants.InvitationEncryptionUnavailableMessage)
 	}
 	plain, err := json.Marshal(content)
 	if err != nil {
@@ -48,7 +49,7 @@ func (ciphertext *Codec) Encrypt(accountID string, content dto.Content) ([]byte,
 
 func (ciphertext *Codec) Decrypt(invitation entity.Invitation) (dto.Content, error) {
 	if ciphertext == nil || len(ciphertext.key) != constants.EncryptionKeyBytes {
-		return dto.Content{}, errors.New("mail encryption key unavailable")
+		return dto.Content{}, errors.New(errorconstants.MailEncryptionKeyUnavailableMessage)
 	}
 	block, err := aes.NewCipher(ciphertext.key)
 	if err != nil {
@@ -59,7 +60,7 @@ func (ciphertext *Codec) Decrypt(invitation entity.Invitation) (dto.Content, err
 		return dto.Content{}, err
 	}
 	if len(invitation.Nonce) != aead.NonceSize() {
-		return dto.Content{}, errors.New("invalid invitation nonce")
+		return dto.Content{}, errors.New(errorconstants.InvalidInvitationNonceMessage)
 	}
 	plain, err := aead.Open(nil, invitation.Nonce, invitation.Ciphertext, []byte(invitation.AccountID))
 	if err != nil {
@@ -67,7 +68,7 @@ func (ciphertext *Codec) Decrypt(invitation entity.Invitation) (dto.Content, err
 	}
 	var data dto.Content
 	if err := json.Unmarshal(plain, &data); err != nil {
-		return dto.Content{}, errors.New("invalid invitation content")
+		return dto.Content{}, errors.New(errorconstants.InvalidInvitationContentMessage)
 	}
 	return data, nil
 }

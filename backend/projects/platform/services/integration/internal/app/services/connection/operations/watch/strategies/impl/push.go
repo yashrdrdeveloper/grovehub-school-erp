@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	corepipeline "grovehub/libs/core/pipeline"
 	providerconstants "grovehub/services/integration/internal/app/constants/provider"
@@ -52,7 +53,7 @@ func (s *watchStrategy) publishPush(ctx context.Context, state *flows.Push) core
 			continue
 		}
 		if s.events == nil {
-			return corepipeline.Fail[struct{}](errors.New("integration messaging is unavailable"))
+			return corepipeline.Fail[struct{}](errors.New(errorconstants.IntegrationMessagingIsUnavailableMessage))
 		}
 		payload := mailboxevents.Payload{
 			Provider:     providerconstants.Gmail,

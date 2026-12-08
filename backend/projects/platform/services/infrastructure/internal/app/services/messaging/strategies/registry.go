@@ -2,6 +2,7 @@ package strategies
 
 import (
 	"fmt"
+	errorconstants "grovehub/services/infrastructure/internal/app/constants/error"
 	"sync"
 )
 
@@ -28,7 +29,7 @@ func (registry *Registry[T]) Resolve(key string) (T, error) {
 	value, ok := registry.strategies[key]
 	if !ok {
 		var zero T
-		return zero, fmt.Errorf("strategy %q is not registered", key)
+		return zero, fmt.Errorf(errorconstants.UnregisteredMessagingStrategyFormat, key)
 	}
 
 	return value, nil

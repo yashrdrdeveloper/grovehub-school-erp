@@ -1,5 +1,9 @@
 package constants
 
+import "time"
+
+const ClaimLeaseDuration = 45 * time.Second
+
 const (
 	Claim = `
 		UPDATE identity.invitations

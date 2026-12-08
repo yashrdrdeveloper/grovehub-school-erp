@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -31,8 +32,11 @@ import (
 	mailcontract "grovehub/services/integration/client/mail"
 	clientprincipal "grovehub/services/integration/client/principal"
 	bootstrap "grovehub/services/integration/internal/app/bootstrap"
+	bootstrapconstants "grovehub/services/integration/internal/app/bootstrap/constants"
 	mailclientimpl "grovehub/services/integration/internal/app/client/mail/impl"
 	integrationconfig "grovehub/services/integration/internal/app/config"
+	integrationconstants "grovehub/services/integration/internal/app/constants"
+	authorizationconstants "grovehub/services/integration/internal/app/constants/authorization"
 	connectionprotected "grovehub/services/integration/internal/app/controller/connection/protected"
 	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
 	mailcontroller "grovehub/services/integration/internal/app/controller/mail/restricted"
@@ -96,25 +100,25 @@ var _ bootstrap.Runtime = (*runtime)(nil)
 
 func (b *builder) Build() (bootstrap.Runtime, error) {
 	if b.db == nil {
-		return nil, errors.New("integration bootstrap requires a database")
+		return nil, errors.New(errorconstants.IntegrationBootstrapRequiresADatabaseMessage)
 	}
 	if b.messaging == nil {
-		return nil, errors.New("integration bootstrap requires Infrastructure messaging")
+		return nil, errors.New(errorconstants.IntegrationBootstrapRequiresInfrastructureMessagingMessage)
 	}
 	if b.eventStore == nil {
-		return nil, errors.New("integration bootstrap requires an Infrastructure event store")
+		return nil, errors.New(errorconstants.IntegrationBootstrapRequiresAnInfrastructureEventStoreMessage)
 	}
 	if b.identity == nil {
-		return nil, errors.New("integration bootstrap requires Identity session verification")
+		return nil, errors.New(errorconstants.IntegrationBootstrapRequiresIdentitySessionVerificationMessage)
 	}
 	if b.registry == nil || b.registry.Authorization() == nil || b.registry.TenantState() == nil {
-		return nil, errors.New("integration bootstrap requires Registry authorization and tenant state")
+		return nil, errors.New(errorconstants.IntegrationBootstrapRequiresRegistryAuthorizationAndTenantStateMessage)
 	}
 	if b.logger == nil {
 		b.logger = slog.Default()
 	}
 	if b.devAuth.Enabled {
-		b.logger.Warn("Integration development authentication bypass enabled for loopback clients only; never enable in production")
+		b.logger.Warn(bootstrapconstants.DevelopmentAuthenticationWarning)
 	}
 	providers, err := b.newProviders()
 	if err != nil {
@@ -185,14 +189,14 @@ func (module *runtime) VerifyWorkload(ctx context.Context, request *http.Request
 	if ctx == nil || ctx.Err() != nil || request == nil || request.URL == nil ||
 		!module.webhookEnabled || module.webhookVerifier == nil ||
 		request.Method != http.MethodPost ||
-		request.URL.Path != "/integrations/restricted/webhooks/gmail" || request.URL.RawPath != "" ||
+		request.URL.Path != integrationconstants.GmailWebhookPath || request.URL.RawPath != "" ||
 		request.URL.RawQuery != "" || request.URL.ForceQuery ||
-		len(request.Header.Values("Cookie")) != 0 ||
-		len(request.Header.Values("X-GH-Identity-Proof")) != 0 ||
-		len(request.Header.Values("X-GH-Project-ID")) != 0 {
-		return nil, errors.New("unrecognized restricted workload")
+		len(request.Header.Values(integrationconstants.CookieHeader)) != 0 ||
+		len(request.Header.Values(integrationconstants.IdentityProofHeader)) != 0 ||
+		len(request.Header.Values(integrationconstants.ProjectIDHeader)) != 0 {
+		return nil, errors.New(errorconstants.UnrecognizedRestrictedWorkloadMessage)
 	}
-	if err := module.webhookVerifier.Verify(ctx, request.Header.Get("Authorization")); err != nil {
+	if err := module.webhookVerifier.Verify(ctx, request.Header.Get(integrationconstants.AuthorizationHeader)); err != nil {
 		return nil, err
 	}
 	return ctx, nil
@@ -208,7 +212,7 @@ func (module *runtime) verifyRouteWorkload(ctx context.Context, request *http.Re
 	if request.URL.RawPath != "" || request.URL.ForceQuery {
 		return nil, coregateway.ErrWorkloadDenied
 	}
-	if policy.Capability == "integration.oauth.callback" {
+	if policy.Capability == authorizationconstants.OAuthCallbackCapability {
 		return module.verifyOAuthCallback(ctx, request)
 	}
 	if policy.Capability == "integration.mail.reconciliation.read" {
@@ -302,37 +306,37 @@ func (module *runtime) verifyActorWorkload(ctx context.Context, request *http.Re
 
 func (module *runtime) verifyOAuthCallback(ctx context.Context, request *http.Request) (context.Context, error) {
 	if request.Method != http.MethodGet || request.URL.RawPath != "" ||
-		(request.Pattern != "GET /integrations/public/connections/oauth/{provider}/callback" &&
-			request.Pattern != "GET /integrations/restricted/connections/oauth/{provider}/callback") ||
-		(request.URL.Path != "/integrations/public/connections/oauth/gmail/callback" &&
-			request.URL.Path != "/integrations/public/connections/oauth/outlook/callback" &&
-			request.URL.Path != "/integrations/restricted/connections/oauth/gmail/callback" &&
-			request.URL.Path != "/integrations/restricted/connections/oauth/outlook/callback") {
+		(request.Pattern != integrationconstants.OAuthPublicCallbackRoutePattern &&
+			request.Pattern != integrationconstants.OAuthRestrictedCallbackRoutePattern) ||
+		(request.URL.Path != integrationconstants.OAuthPublicGmailCallbackPath &&
+			request.URL.Path != integrationconstants.OAuthPublicOutlookCallbackPath &&
+			request.URL.Path != integrationconstants.OAuthRestrictedGmailCallbackPath &&
+			request.URL.Path != integrationconstants.OAuthRestrictedOutlookCallbackPath) {
 		return nil, coregateway.ErrWorkloadDenied
 	}
 	query, err := url.ParseQuery(request.URL.RawQuery)
-	if err != nil || len(query) != 2 || len(query["code"]) != 1 || len(query["state"]) != 1 ||
-		len(query.Get("code")) == 0 || len(query.Get("code")) > 4096 {
+	if err != nil || len(query) != integrationconstants.OAuthCallbackQueryParameterCount || len(query[integrationconstants.OAuthCodeQuery]) != integrationconstants.OAuthSingleQueryValueCount || len(query[integrationconstants.OAuthStateQuery]) != integrationconstants.OAuthSingleQueryValueCount ||
+		len(query.Get(integrationconstants.OAuthCodeQuery)) == 0 || len(query.Get(integrationconstants.OAuthCodeQuery)) > integrationconstants.OAuthCallbackCodeMaximumBytes {
 		return nil, coregateway.ErrWorkloadDenied
 	}
-	state, err := base64.RawURLEncoding.Strict().DecodeString(query.Get("state"))
-	if err != nil || len(state) != 32 {
+	state, err := base64.RawURLEncoding.Strict().DecodeString(query.Get(integrationconstants.OAuthStateQuery))
+	if err != nil || len(state) != integrationconstants.OAuthCallbackStateBytes {
 		return nil, coregateway.ErrWorkloadDenied
 	}
-	project, ok := delegation.SingleSecret(request.Header.Values("X-GH-Project-ID"))
+	project, ok := delegation.SingleSecret(request.Header.Values(integrationconstants.ProjectIDHeader))
 	if !ok || utils.ValidateUUID(project) != nil {
 		return nil, coregateway.ErrWorkloadDenied
 	}
 	target := scope.Target{Level: scope.Project, ProjectID: project}
-	verified, err := authorization.AuthorizeHTTP(ctx, request, module.registry, authorization.HTTPPolicy{Target: target, Capability: "integration.oauth.callback"})
+	verified, err := authorization.AuthorizeHTTP(ctx, request, module.registry, authorization.HTTPPolicy{Target: target, Capability: authorizationconstants.OAuthCallbackCapability})
 	if err != nil {
 		return nil, coregateway.ErrWorkloadDenied
 	}
-	execution, err := scope.Require(verified, target, "integration.oauth.callback")
+	execution, err := scope.Require(verified, target, authorizationconstants.OAuthCallbackCapability)
 	if err != nil || execution.CallerProjectID != project {
 		return nil, coregateway.ErrWorkloadDenied
 	}
-	request.Header.Del("X-GH-Project-ID")
+	request.Header.Del(integrationconstants.ProjectIDHeader)
 	return verified, nil
 }
 

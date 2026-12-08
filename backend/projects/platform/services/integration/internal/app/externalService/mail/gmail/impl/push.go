@@ -9,15 +9,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	"io"
 	"math/big"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
-)
 
-const jwksEndpoint = "https://www.googleapis.com/oauth2/v3/certs"
+	gmailconstants "grovehub/services/integration/internal/app/externalService/mail/gmail/constants"
+)
 
 type PushVerifier struct {
 	audience, email string
@@ -42,11 +43,11 @@ func DecodePush(body io.Reader) (PushNotification, error) {
 			Data string `json:"data"`
 		} `json:"message"`
 	}
-	if err := json.NewDecoder(io.LimitReader(body, 32768)).Decode(&envelope); err != nil {
+	if err := json.NewDecoder(io.LimitReader(body, gmailconstants.MaximumPushBodyBytes)).Decode(&envelope); err != nil {
 		return PushNotification{}, err
 	}
 	if len(envelope.Message.Data) == 0 || len(envelope.Message.Data) > 8192 {
-		return PushNotification{}, errors.New("invalid Pub/Sub payload")
+		return PushNotification{}, errors.New(errorconstants.InvalidPUBSUBPayloadMessage)
 	}
 	raw, err := base64.StdEncoding.DecodeString(envelope.Message.Data)
 	if err != nil {
@@ -61,18 +62,18 @@ func DecodePush(body io.Reader) (PushNotification, error) {
 	}
 	data.EmailAddress = strings.ToLower(strings.TrimSpace(data.EmailAddress))
 	if data.EmailAddress == "" || data.HistoryID == "" {
-		return data, errors.New("missing Gmail push fields")
+		return data, errors.New(errorconstants.MissingGMAILPushFieldsMessage)
 	}
 	return data, nil
 }
 
 func (v *PushVerifier) Verify(ctx context.Context, authorization string) error {
 	if v == nil || v.audience == "" || v.email == "" || !strings.HasPrefix(authorization, "Bearer ") {
-		return errors.New("push token unavailable")
+		return errors.New(errorconstants.PushTokenUnavailableMessage)
 	}
 	parts := strings.Split(strings.TrimPrefix(authorization, "Bearer "), ".")
 	if len(parts) != 3 {
-		return errors.New("malformed JWT")
+		return errors.New(errorconstants.MalformedJWTMessage)
 	}
 	headerBytes, err := base64.RawURLEncoding.DecodeString(parts[0])
 	if err != nil {
@@ -86,7 +87,7 @@ func (v *PushVerifier) Verify(ctx context.Context, authorization string) error {
 		return err
 	}
 	if header.Alg != "RS256" || header.Kid == "" {
-		return errors.New("invalid signing algorithm")
+		return errors.New(errorconstants.InvalidSigningAlgorithmMessage)
 	}
 	keys, err := v.publicKeys(ctx)
 	if err != nil {
@@ -94,7 +95,7 @@ func (v *PushVerifier) Verify(ctx context.Context, authorization string) error {
 	}
 	key, ok := keys[header.Kid]
 	if !ok {
-		return errors.New("unknown signing key")
+		return errors.New(errorconstants.UnknownSigningKeyMessage)
 	}
 	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
 	if err != nil {
@@ -102,7 +103,7 @@ func (v *PushVerifier) Verify(ctx context.Context, authorization string) error {
 	}
 	digest := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
 	if rsa.VerifyPKCS1v15(key, crypto.SHA256, digest[:], signature) != nil {
-		return errors.New("invalid token signature")
+		return errors.New(errorconstants.InvalidTokenSignatureMessage)
 	}
 	body, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
@@ -124,7 +125,7 @@ func (v *PushVerifier) Verify(ctx context.Context, authorization string) error {
 	if (claims.Iss != "https://accounts.google.com" && claims.Iss != "accounts.google.com") ||
 		claims.Aud != v.audience || !strings.EqualFold(claims.Email, v.email) || !claims.Verified ||
 		claims.Exp <= now || claims.Iat <= 0 || claims.Iat > now+60 || claims.Nbf > now {
-		return errors.New("invalid signed Pub/Sub identity claims")
+		return errors.New(errorconstants.InvalidSignedPUBSUBIdentityClaimsMessage)
 	}
 	return nil
 }
@@ -135,7 +136,7 @@ func (v *PushVerifier) publicKeys(ctx context.Context) (map[string]*rsa.PublicKe
 	if time.Now().Before(v.expiry) && len(v.keys) > 0 {
 		return v.keys, nil
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, jwksEndpoint, nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, gmailconstants.JWKSURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +146,7 @@ func (v *PushVerifier) publicKeys(ctx context.Context) (map[string]*rsa.PublicKe
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Google JWKS unavailable (%d)", response.StatusCode)
+		return nil, fmt.Errorf(errorconstants.GoogleJWKSUnavailableHTTPFormat, response.StatusCode)
 	}
 	var doc struct {
 		Keys []struct {
@@ -182,7 +183,7 @@ func (v *PushVerifier) publicKeys(ctx context.Context) (map[string]*rsa.PublicKe
 		keys[entry.Kid] = &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: exp}
 	}
 	if len(keys) == 0 {
-		return nil, errors.New("Google JWKS contains no usable keys")
+		return nil, errors.New(errorconstants.GoogleJWKSContainsNoUsableKeysMessage)
 	}
 	v.keys = keys
 	v.expiry = time.Now().Add(time.Hour)

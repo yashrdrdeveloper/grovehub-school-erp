@@ -5,6 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
+	bootstrapconstants "grovehub/launcher/internal/src/bootstrap/constants"
 	bootstrapimpl "grovehub/launcher/internal/src/bootstrap/impl"
 	"grovehub/libs/platform/command"
 )
@@ -46,6 +47,6 @@ func (p *postgres) Audit(ctx context.Context, shared *gorm.DB) (*gorm.DB, func()
 
 func (p *postgres) CurrentName(ctx context.Context, db *gorm.DB) (string, error) {
 	var current string
-	err := db.WithContext(ctx).Raw("SELECT current_database()").Scan(&current).Error
+	err := db.WithContext(ctx).Raw(bootstrapconstants.CurrentDatabaseQuery).Scan(&current).Error
 	return current, err
 }

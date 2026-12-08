@@ -8,5 +8,6 @@ const (
 	AllowedOrigin   = "IDENTITY_ALLOWED_ORIGIN"
 	RBACMode        = "IDENTITY_RBAC_MODE"
 	StrictRBAC      = "strict"
+	DatabaseURL     = "DATABASE_URL"
 	KeySize         = 32
 )

@@ -10,6 +10,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
+	queryconstants "grovehub/services/identity/internal/app/repository/constants/query"
 	"grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/role/constants"
 	searchconfig "grovehub/services/identity/internal/app/repository/role/helpers/search"
@@ -34,7 +35,7 @@ func (repository *Repository) Search(ctx context.Context, tenantID string, query
 			return coresearch.QueryResult[role.Detail]{}, err
 		}
 		var count int64
-		if err := countDB.Select(constants.SearchCount).Limit(-1).Offset(-1).Count(&count).Error; err != nil {
+		if err := countDB.Select(constants.SearchCount).Limit(queryconstants.GORMUnpaginatedValue).Offset(queryconstants.GORMUnpaginatedValue).Count(&count).Error; err != nil {
 			return coresearch.QueryResult[role.Detail]{}, err
 		}
 		legacyTotal = &count

@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 
+	outlookconstants "grovehub/services/integration/internal/app/externalService/mail/outlook/constants"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
@@ -159,7 +160,7 @@ func (c *Client) Delta(ctx context.Context, accessToken, cursor string) (DeltaPa
 
 // Allow only a signed-in user's mailbox-folder delta path. Microsoft Graph
 // can substitute the folder ID for the "inbox" well-known name in nextLink.
-var deltaResourcePath = regexp.MustCompile(`(?i)^/v1[.]0/me/mailfolders(?:/[^/]{1,512}|[(]'[^/]{1,512}'[)])/messages/delta$`)
+var deltaResourcePath = regexp.MustCompile(outlookconstants.DeltaResourcePathPattern)
 
 func allowedDeltaPath(path string) bool {
 	return deltaResourcePath.MatchString(path)

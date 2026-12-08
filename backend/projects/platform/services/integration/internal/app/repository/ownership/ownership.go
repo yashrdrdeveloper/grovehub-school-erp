@@ -5,6 +5,7 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
+	authorizationconstants "grovehub/services/integration/internal/app/constants/authorization"
 )
 
 // Check resolves the immutable Registry ownership for scoped operations.
@@ -32,7 +33,7 @@ func Check(ctx context.Context, tenantID string, allowCallback bool) error {
 				return scope.ErrDenied
 			}
 		case scope.Project:
-			if !allowCallback || execution.Capability != "integration.oauth.callback" ||
+			if !allowCallback || execution.Capability != authorizationconstants.OAuthCallbackCapability ||
 				execution.PrincipalType != scope.Workload || execution.CallerProjectID != execution.Target.ProjectID {
 				return scope.ErrDenied
 			}

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	mail "grovehub/services/identity/internal/app/services/registration/operations/register/helpers"
+	mail "grovehub/services/identity/internal/app/services/registration/operations/invitation/helpers"
 )
 
 func TestRegistrationMailHTMLIsSafe(t *testing.T) {

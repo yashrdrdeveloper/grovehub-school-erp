@@ -8,19 +8,20 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/client/projectcatalog"
+	projectcatalogconstants "grovehub/services/identity/internal/app/validators/projectcatalog/constants"
 )
 
-var codePattern = regexp.MustCompile(codeExpression)
+var codePattern = regexp.MustCompile(projectcatalogconstants.CodeExpression)
 
 func valid(code, module, name string) bool {
 	return codePattern.MatchString(code) && codePattern.MatchString(module) &&
-		utils.IsNotEqual(module, reservedModule) && !strings.HasPrefix(code, reservedCodePrefix) &&
+		utils.IsNotEqual(module, projectcatalogconstants.ReservedModule) && !strings.HasPrefix(code, projectcatalogconstants.ReservedCodePrefix) &&
 		utils.IsNotEmpty(name) && utils.IsEqual(strings.TrimSpace(name), name) && utf8.ValidString(name) &&
-		utf8.RuneCountInString(name) <= maxDisplayNameLength && !strings.ContainsRune(name, 0)
+		utf8.RuneCountInString(name) <= projectcatalogconstants.MaxDisplayNameLength && !strings.ContainsRune(name, 0)
 }
 
 func qualified(projectID, code string) string {
-	return projectCodePrefix + strings.ToUpper(strings.ReplaceAll(projectID, "-", "")) + "_" + code
+	return projectcatalogconstants.ProjectCodePrefix + strings.ToUpper(strings.ReplaceAll(projectID, "-", "")) + "_" + code
 }
 
 func Batch(projectID string, request projectcatalog.Request) (projectcatalog.Request, error) {

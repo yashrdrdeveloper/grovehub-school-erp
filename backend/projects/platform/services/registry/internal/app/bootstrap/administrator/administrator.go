@@ -3,6 +3,7 @@ package administrator
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/registry/internal/app/constants/error"
 	"time"
 
 	"gorm.io/gorm"
@@ -12,12 +13,13 @@ import (
 	capability "grovehub/services/registry/internal/app/constants/authorization"
 	status "grovehub/services/registry/internal/app/constants/domain"
 
+	"grovehub/services/registry/internal/app/bootstrap/administrator/constants"
 	dto "grovehub/services/registry/internal/app/dto/workload"
 	"grovehub/services/registry/internal/app/entity"
 	validator "grovehub/services/registry/internal/app/validators/workload"
 )
 
-var ErrAlreadyInitialized = errors.New("registry workloads already initialized")
+var ErrAlreadyInitialized = errors.New(errorconstants.RegistryWorkloadsAlreadyInitializedMessage)
 
 // Input contains public credential material only. The private key stays with
 // the administrator workload and never enters the Registry database.
@@ -34,7 +36,7 @@ type Input struct {
 // It is not a runtime authorization fallback or an HTTP endpoint.
 func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 	if ctx == nil || ctx.Err() != nil || db == nil {
-		return "", errors.New("registry database and live context required")
+		return "", errors.New(errorconstants.RegistryDatabaseAndLiveContextRequiredMessage)
 	}
 
 	now := time.Now().UTC()
@@ -55,7 +57,7 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 		return "", err
 	}
 	if input.ValidFrom.After(now) {
-		return "", errors.New("administrator key must already be valid")
+		return "", errors.New(errorconstants.AdministratorKeyMustAlreadyBeValidMessage)
 	}
 
 	workloadID, err := id.NewUUIDv7()
@@ -65,12 +67,12 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 
 	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Serialize initialization with other initializers and workload writes.
-		if err := tx.Exec("LOCK TABLE registry.workloads IN SHARE ROW EXCLUSIVE MODE").Error; err != nil {
+		if err := tx.Exec(constants.LockWorkloadTable).Error; err != nil {
 			return err
 		}
 
 		var count int64
-		if err := tx.Table("registry.workloads").Count(&count).Error; err != nil {
+		if err := tx.Table(constants.WorkloadTable).Count(&count).Error; err != nil {
 			return err
 		}
 		if count != 0 {
@@ -79,7 +81,7 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 
 		createdAt := time.Now().UTC()
 		if !input.ValidUntil.After(createdAt) {
-			return errors.New("administrator key expired during initialization")
+			return errors.New(errorconstants.AdministratorKeyExpiredDuringInitializationMessage)
 		}
 
 		workload := entity.Workload{
@@ -91,7 +93,7 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 			CreatedAt:  createdAt,
 			UpdatedAt:  createdAt,
 		}
-		if err := tx.Table("registry.workloads").Create(&workload).Error; err != nil {
+		if err := tx.Table(constants.WorkloadTable).Create(&workload).Error; err != nil {
 			return err
 		}
 
@@ -103,7 +105,7 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 			ValidUntil: input.ValidUntil.UTC(),
 			CreatedAt:  createdAt,
 		}
-		if err := tx.Table("registry.workload_keys").Create(&key).Error; err != nil {
+		if err := tx.Table(constants.WorkloadKeyTable).Create(&key).Error; err != nil {
 			return err
 		}
 
@@ -122,7 +124,7 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 				Capability: name,
 				CreatedAt:  createdAt,
 			}
-			if err := tx.Table("registry.workload_grants").Create(&grant).Error; err != nil {
+			if err := tx.Table(constants.WorkloadGrantTable).Create(&grant).Error; err != nil {
 				return err
 			}
 		}

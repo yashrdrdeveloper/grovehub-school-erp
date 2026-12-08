@@ -6,6 +6,7 @@ import (
 
 	"grovehub/libs/platform/command"
 	"grovehub/services/identity/internal/app/services/rbacprovision/operations/cli"
+	cliconstants "grovehub/services/identity/internal/app/services/rbacprovision/operations/cli/constants"
 )
 
 type Runner func([]string, io.Writer, io.Writer) error
@@ -25,7 +26,7 @@ func NewWithRunner(run Runner) command.Command {
 
 func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 	if err := s.run(args, output, diagnostics); err != nil {
-		_, _ = fmt.Fprintln(diagnostics, "identity-rbac-provision:", err)
+		_, _ = fmt.Fprintln(diagnostics, cliconstants.DiagnosticPrefix, err)
 		return 1
 	}
 

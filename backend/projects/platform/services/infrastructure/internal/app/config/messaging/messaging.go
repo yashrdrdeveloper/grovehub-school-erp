@@ -7,9 +7,11 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"grovehub/services/infrastructure/internal/app/config/messaging/constants"
 )
 
-const ProviderNATS = DefaultProvider
+const ProviderNATS = constants.DefaultProvider
 
 type Messaging struct {
 	Provider         string
@@ -24,39 +26,39 @@ type Messaging struct {
 // FromEnv loads runtime transport configuration without any fixed broker
 // address or durable/group names embedded in Go application defaults.
 func FromEnv() Messaging {
-	provider := strings.TrimSpace(os.Getenv(ProviderEnvironmentKey))
+	provider := strings.TrimSpace(os.Getenv(constants.ProviderEnvironmentKey))
 	if provider == "" {
 		provider = ProviderNATS
 	}
 	return Messaging{
 		Provider:         provider,
-		NATSURL:          strings.TrimSpace(os.Getenv(NATSURLEnvironmentKey)),
-		QueueGroupPrefix: strings.TrimSpace(os.Getenv(NATSQueueGroupPrefixEnvKey)),
-		DurablePrefix:    strings.TrimSpace(os.Getenv(NATSDurablePrefixEnvironmentKey)),
-		CloseTimeout:     DefaultCloseTimeout,
-		AckWaitTimeout:   DefaultAckWaitTimeout,
-		SubscribeTimeout: DefaultSubscribeTimeout,
+		NATSURL:          strings.TrimSpace(os.Getenv(constants.NATSURLEnvironmentKey)),
+		QueueGroupPrefix: strings.TrimSpace(os.Getenv(constants.NATSQueueGroupPrefixEnvKey)),
+		DurablePrefix:    strings.TrimSpace(os.Getenv(constants.NATSDurablePrefixEnvironmentKey)),
+		CloseTimeout:     constants.DefaultCloseTimeout,
+		AckWaitTimeout:   constants.DefaultAckWaitTimeout,
+		SubscribeTimeout: constants.DefaultSubscribeTimeout,
 	}
 }
 
 func (config Messaging) Validate() error {
 	if strings.TrimSpace(config.Provider) == "" {
-		return errors.New(RequiredProviderMessage)
+		return errors.New(constants.RequiredProviderMessage)
 	}
 	if config.Provider != ProviderNATS {
 		return nil
 	} // Registry validates supported providers.
 	if config.NATSURL == "" {
-		return errors.New(RequiredNATSURLMessage)
+		return errors.New(constants.RequiredNATSURLMessage)
 	}
 	if err := validateBrokerURL(config.NATSURL); err != nil {
 		return err
 	}
 	if config.QueueGroupPrefix == "" {
-		return errors.New(RequiredQueueGroupPrefixMessage)
+		return errors.New(constants.RequiredQueueGroupPrefixMessage)
 	}
 	if config.DurablePrefix == "" {
-		return errors.New(RequiredDurablePrefixMessage)
+		return errors.New(constants.RequiredDurablePrefixMessage)
 	}
 	return nil
 }
@@ -66,23 +68,23 @@ func (config Messaging) Validate() error {
 func validateBrokerURL(raw string) error {
 	parsed, err := url.Parse(raw)
 	if err != nil || parsed.Hostname() == "" ||
-		(parsed.Scheme != NATSScheme && parsed.Scheme != TLSScheme) ||
+		(parsed.Scheme != constants.NATSScheme && parsed.Scheme != constants.TLSScheme) ||
 		parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" ||
 		parsed.ForceQuery {
-		return errors.New(InvalidNATSURLMessage)
+		return errors.New(constants.InvalidNATSURLMessage)
 	}
 	if parsed.User == nil || parsed.User.Username() == "" {
-		return errors.New(NATSCredentialsMessage)
+		return errors.New(constants.NATSCredentialsMessage)
 	}
 	password, present := parsed.User.Password()
 	if !present || password == "" {
-		return errors.New(NATSPasswordMessage)
+		return errors.New(constants.NATSPasswordMessage)
 	}
 	host := parsed.Hostname()
 	ip := net.ParseIP(host)
-	if parsed.Scheme != TLSScheme && !strings.EqualFold(host, LoopbackHostname) &&
+	if parsed.Scheme != constants.TLSScheme && !strings.EqualFold(host, constants.LoopbackHostname) &&
 		(ip == nil || !ip.IsLoopback()) {
-		return errors.New(NATSTLSMessage)
+		return errors.New(constants.NATSTLSMessage)
 	}
 	return nil
 }

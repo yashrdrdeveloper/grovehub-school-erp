@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	errorconstants "grovehub/services/identity/internal/app/constants/error"
 	"strconv"
 	"time"
 
@@ -33,12 +34,12 @@ func (repository *Repository) record(ctx context.Context, entry entity.Invitatio
 	// Do not block suppression of an obsolete job or assign a fabricated tenant.
 	if utils.IsNull(owner.TenantID) || utils.IsEmpty(*owner.TenantID) {
 		if utils.IsEqual(operation, eventconstants.Queued) {
-			return errors.New("invitation audit requires tenant scope")
+			return errors.New(errorconstants.InvitationAuditRequiresTenantScopeMessage)
 		}
 		return nil
 	}
 	if utils.IsNull(repository.audit) {
-		return errors.New("invitation audit producer unavailable")
+		return errors.New(errorconstants.InvitationAuditProducerUnavailableMessage)
 	}
 	ctx, err := execution.AccountOperation(ctx, owner.TenantID, executionconstants.InvitationAudit)
 	if err != nil {

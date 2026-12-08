@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/identity/internal/app/constants/error"
 
 	"gorm.io/gorm"
 
@@ -24,10 +25,10 @@ func NewTenantSessions(db *gorm.DB) session.ReconciliationStore {
 // sessions. The worker wraps at the end so failed tenants are retried.
 func (r *TenantSessions) ListTenants(ctx context.Context, after string, limit int) ([]string, error) {
 	if utils.IsNull(ctx) || utils.IsNull(r) || utils.IsNull(r.db) {
-		return nil, errors.New("tenant reconciliation database unavailable")
+		return nil, errors.New(errorconstants.TenantReconciliationDatabaseUnavailableMessage)
 	}
 	if limit < 1 || limit > constants.ReconciliationMaxBatchSize {
-		return nil, errors.New("invalid tenant batch size")
+		return nil, errors.New(errorconstants.InvalidTenantBatchSizeMessage)
 	}
 	var tenants []string
 	err := r.db.WithContext(ctx).Raw(queries.ListTenants, after, limit).Scan(&tenants).Error
@@ -38,10 +39,10 @@ func (r *TenantSessions) ListTenants(ctx context.Context, after string, limit in
 // after a delayed registry response. A repeated call is a no-op.
 func (r *TenantSessions) RevokeBefore(ctx context.Context, tenant string, generation int64) (int64, error) {
 	if utils.IsNull(ctx) || utils.IsNull(r) || utils.IsNull(r.db) {
-		return 0, errors.New("tenant reconciliation database unavailable")
+		return 0, errors.New(errorconstants.TenantReconciliationDatabaseUnavailableMessage)
 	}
 	if utils.IsEmpty(tenant) || generation < 1 {
-		return 0, errors.New("invalid tenant revocation cutoff")
+		return 0, errors.New(errorconstants.InvalidTenantRevocationCutoffMessage)
 	}
 	result := r.db.WithContext(ctx).Exec(queries.RevokeBefore, tenant, generation)
 	return result.RowsAffected, result.Error

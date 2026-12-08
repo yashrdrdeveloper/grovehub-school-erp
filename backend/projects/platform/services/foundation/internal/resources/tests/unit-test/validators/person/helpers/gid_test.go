@@ -10,10 +10,14 @@ import (
 
 // @Testing suite=FoundationPersonValidation
 func GIDSpecs() {
-	Describe("ValidateGID", func() {
-		It("accepts a valid UUIDv7", func() { Expect(validators.ValidateGID(ids.GID)).To(Succeed()) })
+	Describe("NormalizeGID", func() {
+		It("returns a valid UUIDv7 in canonical form", func() {
+			value, err := validators.NormalizeGID(ids.GID)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(value).To(Equal(ids.GID))
+		})
 		It("rejects an invalid identifier with a domain error", func() {
-			err := validators.ValidateGID("not-a-uuid")
+			_, err := validators.NormalizeGID("not-a-uuid")
 			Expect(err).To(HaveOccurred())
 			var typed *coreerrors.Error
 			Expect(err).To(BeAssignableToTypeOf(typed))

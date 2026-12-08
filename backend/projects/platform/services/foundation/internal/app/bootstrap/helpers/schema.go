@@ -23,7 +23,7 @@ func CheckSchema(ctx context.Context, checks contracts.SchemaChecks) error {
 		}
 
 		if err := check.Run(ctx); err != nil {
-			return fmt.Errorf("%w: %w", check.Err, err)
+			return fmt.Errorf(constants.SchemaCheckErrorFormat, check.Err, err)
 		}
 	}
 

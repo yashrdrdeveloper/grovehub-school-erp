@@ -9,12 +9,8 @@ import (
 	"grovehub/services/integration/internal/app/entity"
 	watchrepo "grovehub/services/integration/internal/app/repository/watch"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
+	watchconstants "grovehub/services/integration/internal/app/services/connection/operations/watch/constants"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/flows"
-)
-
-const (
-	renewalBatchSize = 100
-	renewalWindow    = 24 * time.Hour
 )
 
 // @ChainOfResponsibility
@@ -31,12 +27,12 @@ func (s *watchStrategy) RenewExpiring(ctx context.Context) error {
 }
 
 func (s *watchStrategy) loadRenewal(ctx context.Context, state *flows.Renewal) corepipeline.Outcome[struct{}] {
-	before := time.Now().UTC().Add(renewalWindow)
+	before := time.Now().UTC().Add(watchconstants.RenewalWindow)
 	var rows []entity.Connection
 	var err error
 	paged, ok := s.watchRepository.(watchrepo.PagedRepository)
 	if ok {
-		rows, err = paged.ExpiringWatchesAfter(ctx, before, s.renewalCursor, renewalBatchSize)
+		rows, err = paged.ExpiringWatchesAfter(ctx, before, s.renewalCursor, watchconstants.RenewalBatchSize)
 	} else {
 		rows, err = s.watchRepository.ExpiringWatches(ctx, before)
 	}
@@ -69,7 +65,7 @@ func (s *watchStrategy) renewWatches(ctx context.Context, state *flows.Renewal) 
 			failures = errors.Join(failures, err)
 		}
 	}
-	if state.Paged && len(state.Connections) < renewalBatchSize {
+	if state.Paged && len(state.Connections) < watchconstants.RenewalBatchSize {
 		s.renewalCursor = ""
 	}
 	if failures != nil {

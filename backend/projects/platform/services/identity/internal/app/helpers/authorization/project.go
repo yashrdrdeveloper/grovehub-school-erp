@@ -1,13 +1,14 @@
 package authorization
 
 import (
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
 )
 
-var projectCodePattern = regexp.MustCompile(`^PROJECT_([0-9A-F]{32})_[A-Z][A-Z0-9_]{0,63}$`)
+var projectCodePattern = regexp.MustCompile(authconstants.ProjectCodePattern)
 
 // ProjectCodeOwner extracts the namespace only. It never proves authorization.
 func ProjectCodeOwner(code string) string {

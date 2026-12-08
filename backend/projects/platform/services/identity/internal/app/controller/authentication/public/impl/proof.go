@@ -9,11 +9,11 @@ import (
 	"grovehub/services/identity/internal/app/controller/constants"
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
-	"grovehub/services/identity/internal/app/transport/cookies"
+	cookieconstants "grovehub/services/identity/internal/app/transport/cookies/constants"
 )
 
 func (controller *Controller) inspectProof(writer http.ResponseWriter, request *http.Request, prefix string, purpose string) {
-	writer.Header().Set(cookies.HeaderCacheControl, cookies.DirectiveNoStore)
+	writer.Header().Set(cookieconstants.HeaderCacheControl, cookieconstants.DirectiveNoStore)
 	corepipeline.RunStruct(writer, request, helpers.EmptyConfig[dto.EmptyRequest, dto.GrantResult](func(ctx context.Context, _ dto.EmptyRequest) (corepipeline.Result[dto.GrantResult], error) {
 		result, err := controller.service.InspectProof(ctx, controller.cookies.Proof(request, prefix), purpose)
 		if err != nil {

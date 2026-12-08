@@ -6,8 +6,9 @@ import (
 
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	roledto "grovehub/services/identity/internal/app/dto/role"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+	roleconstants "grovehub/services/identity/internal/app/validators/role/constants"
 )
 
 func NormalizeCreateDraft(request roledto.CreateDraft) (roledto.CreateDraft, error) {
@@ -16,7 +17,7 @@ func NormalizeCreateDraft(request roledto.CreateDraft) (roledto.CreateDraft, err
 	if utils.IsEmpty(request.Name) || !utf8.ValidString(request.Name) || !utf8.ValidString(request.Description) || strings.ContainsRune(request.Name, 0) || strings.ContainsRune(request.Description, 0) {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
-	if utf8.RuneCountInString(request.Name) > MaxNameLength || utf8.RuneCountInString(request.Description) > MaxDescriptionLength {
+	if utf8.RuneCountInString(request.Name) > roleconstants.MaxNameLength || utf8.RuneCountInString(request.Description) > roleconstants.MaxDescriptionLength {
 		return roledto.CreateDraft{}, ErrInvalidDraft
 	}
 	if utils.IsEmpty(request.Personas) || len(request.Personas) > authconstants.MaxPersonasPerRole {

@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
+	gmailconstants "grovehub/services/integration/internal/app/externalService/mail/gmail/constants"
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	mailhelpers "grovehub/services/integration/internal/app/providers/mailprovider/helpers"
@@ -68,7 +70,7 @@ func (c *Client) Profile(ctx context.Context, t Token) (MailProfile, error) {
 		return MailProfile{}, err
 	}
 	if profile.EmailAddress == "" || profile.HistoryID == "" {
-		return MailProfile{}, errors.New("gmail profile missing mailbox or history cursor")
+		return MailProfile{}, errors.New(errorconstants.GMAILProfileMissingMailboxOrHistoryCursorMessage)
 	}
 	return profile, nil
 }
@@ -80,31 +82,31 @@ func (c *Client) HistoryID(ctx context.Context, t Token) (string, error) {
 
 func (c *Client) Messages(ctx context.Context, t Token, page string) (MessagePage, error) {
 	var p MessagePage
-	query := url.Values{"maxResults": {"100"}}
+	query := url.Values{gmailconstants.MaximumResultsParameter: {gmailconstants.MaximumResultsPerPage}}
 	if page != "" {
-		query.Set("pageToken", page)
+		query.Set(gmailconstants.PageTokenParameter, page)
 	}
-	err := c.do(ctx, t, http.MethodGet, "/messages?"+query.Encode(), nil, &p)
+	err := c.do(ctx, t, http.MethodGet, gmailconstants.MessageResourcePath+"?"+query.Encode(), nil, &p)
 	return p, err
 }
 
 func (c *Client) MessageMetadata(ctx context.Context, t Token, id string) (Message, error) {
 	var m Message
 	// Full format is an ephemeral provider response, not an Integration record.
-	err := c.do(ctx, t, http.MethodGet, "/messages/"+url.PathEscape(id)+"?format=full", nil, &m)
+	err := c.do(ctx, t, http.MethodGet, gmailconstants.MessageResourcePath+"/"+url.PathEscape(id)+"?"+gmailconstants.FullMessageFormatParameter, nil, &m)
 	return m, err
 }
 
 func (c *Client) History(ctx context.Context, t Token, startID, page string) (HistoryPage, error) {
 	var p HistoryPage
 	if startID == "" {
-		return p, errors.New("missing Gmail startHistoryId")
+		return p, errors.New(errorconstants.MissingGMAILStartHistoryIdMessage)
 	}
-	query := url.Values{"startHistoryId": {startID}, "maxResults": {"100"}}
+	query := url.Values{gmailconstants.StartHistoryIDParameter: {startID}, gmailconstants.MaximumResultsParameter: {gmailconstants.MaximumResultsPerPage}}
 	if page != "" {
-		query.Set("pageToken", page)
+		query.Set(gmailconstants.PageTokenParameter, page)
 	}
-	path := "/history?" + query.Encode()
+	path := gmailconstants.HistoryResourcePath + "?" + query.Encode()
 	err := c.do(ctx, t, http.MethodGet, path, nil, &p)
 	if err != nil {
 		if providerhelpers.HTTPStatus(err) == http.StatusNotFound {
@@ -134,10 +136,10 @@ func (c *Client) Send(ctx context.Context, t Token, request maildto.Send) (SentM
 func (c *Client) SendRaw(ctx context.Context, t Token, raw string) (SentMessage, error) {
 	var sent SentMessage
 	if len(raw) == 0 || len(raw) > 8*1024*1024 {
-		return sent, errors.New("invalid raw email size")
+		return sent, errors.New(errorconstants.InvalidRawEmailSizeMessage)
 	}
 	if _, err := base64.RawURLEncoding.DecodeString(raw); err != nil {
-		return sent, errors.New("invalid base64url email")
+		return sent, errors.New(errorconstants.InvalidBase64urlEmailMessage)
 	}
 	err := c.do(ctx, t, http.MethodPost, "/messages/send", map[string]string{"raw": raw}, &sent)
 	return sent, err

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	gmailconstants "grovehub/services/integration/internal/app/externalService/mail/gmail/constants"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
@@ -92,7 +93,7 @@ func splitGmailAddresses(raw string) []string {
 func normalizeGmailMessage(m Message) maildto.Message {
 	out := maildto.Message{ID: m.ID, ThreadID: m.ThreadID, Snippet: m.Snippet, Labels: m.LabelIDs}
 	if m.InternalDate != "" {
-		if ms, err := strconv.ParseInt(m.InternalDate, 10, 64); err == nil {
+		if ms, err := strconv.ParseInt(m.InternalDate, gmailconstants.DecimalParseBase, gmailconstants.HistoryIdentifierBitSize); err == nil {
 			out.ReceivedAt = time.UnixMilli(ms).UTC().Format(time.RFC3339)
 		}
 	}

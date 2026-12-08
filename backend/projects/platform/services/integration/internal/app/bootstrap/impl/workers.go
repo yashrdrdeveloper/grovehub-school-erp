@@ -3,6 +3,8 @@ package impl
 import (
 	"context"
 	"time"
+
+	bootstrapconstants "grovehub/services/integration/internal/app/bootstrap/constants"
 )
 
 func (module *runtime) Start(parent context.Context) error {
@@ -23,12 +25,12 @@ func (module *runtime) Start(parent context.Context) error {
 func (module *runtime) renewWatches(ctx context.Context) {
 	defer close(module.done)
 	for ctx.Err() == nil {
-		renewalCtx, stopRenewal := context.WithTimeout(ctx, 4*time.Minute)
+		renewalCtx, stopRenewal := context.WithTimeout(ctx, bootstrapconstants.WatchRenewalTimeout)
 		if err := module.connections.RenewExpiring(renewalCtx); err != nil && ctx.Err() == nil {
-			module.logger.Warn("Integration watch renewal incomplete")
+			module.logger.Warn(bootstrapconstants.WatchRenewalIncompleteMessage)
 		}
 		stopRenewal()
-		timer := time.NewTimer(5 * time.Minute)
+		timer := time.NewTimer(bootstrapconstants.WatchRenewalInterval)
 		select {
 		case <-ctx.Done():
 			timer.Stop()

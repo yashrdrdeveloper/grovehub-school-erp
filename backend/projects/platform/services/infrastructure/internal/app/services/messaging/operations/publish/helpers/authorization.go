@@ -6,10 +6,11 @@ import (
 
 	"grovehub/libs/platform/scope"
 	client "grovehub/services/infrastructure/client/messaging"
+	messagingconstants "grovehub/services/infrastructure/client/messaging/constants"
 	ownership "grovehub/services/infrastructure/internal/app/repository/messaging/helpers"
 )
 
-var topicPattern = regexp.MustCompile("^[a-z][a-z0-9_]{0,127}$")
+var topicPattern = regexp.MustCompile(messagingconstants.TopicPattern)
 
 // Authorize requires an exact provider-owned topic capability. It does not
 // accept arbitrary NATS subjects, wildcards or caller-selected ownership.

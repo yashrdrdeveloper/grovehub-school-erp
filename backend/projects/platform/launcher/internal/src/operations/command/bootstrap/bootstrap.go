@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
+	bootstrapconstants "grovehub/launcher/internal/src/operations/command/bootstrap/constants"
 	commandconstants "grovehub/launcher/internal/src/operations/command/constants"
 	databaseimpl "grovehub/launcher/internal/src/operations/command/database/impl"
 	"grovehub/launcher/internal/src/operations/command/registry"
@@ -51,7 +52,7 @@ func NewWithServices(db command.Database[*gorm.DB], server command.Command, serv
 	for _, service := range services {
 		name := service.Name()
 		if name == "" || name == commandconstants.AllMigrationsTarget || names[name] {
-			return nil, fmt.Errorf(InvalidServiceBootstrapError, name)
+			return nil, fmt.Errorf(bootstrapconstants.InvalidServiceBootstrapError, name)
 		}
 		names[name] = true
 		migration := service.Migration()
@@ -61,7 +62,7 @@ func NewWithServices(db command.Database[*gorm.DB], server command.Command, serv
 
 		for name, strategy := range service.Commands(db) {
 			if _, exists := commands[name]; name == "" || strategy == nil || exists {
-				return nil, fmt.Errorf(InvalidCommandError, name)
+				return nil, fmt.Errorf(bootstrapconstants.InvalidCommandError, name)
 			}
 			commands[name] = strategy
 		}

@@ -20,6 +20,7 @@ import (
 	permissionclient "grovehub/services/identity/client/permissions"
 	"grovehub/services/identity/internal/app/bootstrap"
 	"grovehub/services/identity/internal/app/bootstrap/workers"
+	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	projectcatalog "grovehub/services/identity/internal/app/controller/projectcatalog/restricted"
 	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
 	identityroutes "grovehub/services/identity/internal/app/routes"
@@ -110,7 +111,7 @@ func (module *runtime) verifyRouteWorkload(ctx context.Context, request *http.Re
 	case string(scope.Platform):
 		target.Level = scope.Platform
 	case string(scope.Project):
-		project := request.Header.Values("X-GH-Project-ID")
+		project := request.Header.Values(authconstants.ProjectIDHeader)
 		if len(project) != 1 || project[0] == "" {
 			return nil, coregateway.ErrWorkloadDenied
 		}
@@ -119,62 +120,62 @@ func (module *runtime) verifyRouteWorkload(ctx context.Context, request *http.Re
 		return nil, coregateway.ErrWorkloadDenied
 	}
 	authorizationRequest := request
-	if policy.RequireIdentityProof || len(request.Header.Values("X-GH-Identity-Proof")) > 0 {
+	if policy.RequireIdentityProof || len(request.Header.Values(authconstants.IdentityProofHeader)) > 0 {
 		authorizationRequest = request.Clone(ctx)
-		proof := authorizationRequest.Header.Values("X-GH-Identity-Proof")
-		if len(proof) != 1 || proof[0] == "" || len(proof[0]) > 2048 || strings.ContainsAny(proof[0], " \t\r\n,;") {
+		proof := authorizationRequest.Header.Values(authconstants.IdentityProofHeader)
+		if len(proof) != 1 || proof[0] == "" || len(proof[0]) > authconstants.MaximumIdentityProofBytes || strings.ContainsAny(proof[0], " \t\r\n,;") {
 			return nil, coregateway.ErrWorkloadDenied
 		}
-		authorizationRequest.Header.Del("X-GH-Identity-Proof")
+		authorizationRequest.Header.Del(authconstants.IdentityProofHeader)
 	}
 	verified, err := authorization.AuthorizeHTTP(ctx, authorizationRequest, module.registry, authorization.HTTPPolicy{Target: target, Capability: policy.Capability})
 	if err != nil {
 		return nil, coregateway.ErrWorkloadDenied
 	}
-	request.Header.Del("X-GH-Project-ID")
+	request.Header.Del(authconstants.ProjectIDHeader)
 	return verified, nil
 }
 
 func (module *runtime) adaptIdentityProof(writer http.ResponseWriter, request *http.Request, policy platformbootstrap.RoutePolicy, ctx context.Context) bool {
 	if policy.IdentityProofTarget == "" || request == nil {
-		http.Error(writer, "identity proof target is not configured", http.StatusForbidden)
+		http.Error(writer, authconstants.InvalidProofTargetMessage, http.StatusForbidden)
 		return false
 	}
 	execution, ok := scope.From(ctx)
 	if !ok || execution.Capability != policy.Capability || string(execution.Target.Level) != policy.TargetScope {
-		http.Error(writer, "identity proof scope rejected", http.StatusForbidden)
+		http.Error(writer, authconstants.RejectedProofScopeMessage, http.StatusForbidden)
 		return false
 	}
-	values := request.Header.Values("X-GH-Identity-Proof")
-	if len(values) != 1 || values[0] == "" || len(values[0]) > 2048 || strings.ContainsAny(values[0], " \t\r\n,;") {
-		http.Error(writer, "identity proof rejected", http.StatusForbidden)
+	values := request.Header.Values(authconstants.IdentityProofHeader)
+	if len(values) != 1 || values[0] == "" || len(values[0]) > authconstants.MaximumIdentityProofBytes || strings.ContainsAny(values[0], " \t\r\n,;") {
+		http.Error(writer, authconstants.RejectedProofMessage, http.StatusForbidden)
 		return false
 	}
-	kind, value, found := strings.Cut(policy.IdentityProofTarget, ":")
+	kind, value, found := strings.Cut(policy.IdentityProofTarget, authconstants.ProofTokenSeparator)
 	if !found || value == "" {
-		http.Error(writer, "identity proof target is invalid", http.StatusForbidden)
+		http.Error(writer, authconstants.InvalidProofValueMessage, http.StatusForbidden)
 		return false
 	}
 	proof := values[0]
-	request.Header.Del("X-GH-Identity-Proof")
-	request.Header.Del("Cookie")
-	request.Header.Del("Authorization")
+	request.Header.Del(authconstants.IdentityProofHeader)
+	request.Header.Del(authconstants.CookieHeader)
+	request.Header.Del(authconstants.AuthorizationHeader)
 	switch kind {
-	case "COOKIE":
-		cookieName := map[string]string{"Refresh": session.RefreshCookie, "Reset": session.ResetCookie, "Setup": session.SetupCookie}[value]
+	case authconstants.ProofTargetCookie:
+		cookieName := map[string]string{authconstants.ProofKindRefresh: session.RefreshCookie, authconstants.ProofKindReset: session.ResetCookie, authconstants.ProofKindSetup: session.SetupCookie}[value]
 		if cookieName == "" {
-			http.Error(writer, "identity proof cookie is invalid", http.StatusForbidden)
+			http.Error(writer, authconstants.InvalidProofCookieMessage, http.StatusForbidden)
 			return false
 		}
 		request.AddCookie(&http.Cookie{Name: cookieName, Value: proof})
-	case "BEARER":
-		if value != "Recovery" && value != "Invitation" {
-			http.Error(writer, "identity proof scheme is invalid", http.StatusForbidden)
+	case authconstants.ProofTargetBearer:
+		if value != authconstants.ProofKindRecovery && value != authconstants.ProofKindInvitation {
+			http.Error(writer, authconstants.InvalidProofSchemeMessage, http.StatusForbidden)
 			return false
 		}
-		request.Header.Set("Authorization", value+" "+proof)
+		request.Header.Set(authconstants.AuthorizationHeader, value+authconstants.BearerSeparator+proof)
 	default:
-		http.Error(writer, "identity proof target is invalid", http.StatusForbidden)
+		http.Error(writer, authconstants.InvalidProofValueMessage, http.StatusForbidden)
 		return false
 	}
 	return true

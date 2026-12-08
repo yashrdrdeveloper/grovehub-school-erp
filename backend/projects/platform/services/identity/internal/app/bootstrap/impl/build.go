@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/identity/internal/app/constants/error"
 	"log/slog"
 
 	"gorm.io/gorm"
@@ -58,7 +59,7 @@ func New(input bootstrap.Dependencies) bootstrap.Builder {
 
 func (b *builder) Build() (bootstrap.Runtime, error) {
 	if b.registry == nil || b.registry.Authorization() == nil || b.registry.TenantState() == nil {
-		return nil, errors.New("identity bootstrap requires Registry authorization and tenant state")
+		return nil, errors.New(errorconstants.IdentityBootstrapRequiresRegistryAuthorizationAndTenantStateMessage)
 	}
 	if err := helpers.ValidateDependencies(b.db, b.foundation, b.integration, b.events, b.tenantState); err != nil {
 		return nil, err

@@ -14,8 +14,3 @@ func NormalizeGID(gid string) (string, error) {
 	}
 	return normalized, nil
 }
-
-func ValidateGID(gid string) error {
-	_, err := NormalizeGID(gid)
-	return err
-}

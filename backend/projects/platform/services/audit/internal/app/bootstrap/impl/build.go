@@ -3,7 +3,6 @@ package impl
 import (
 	"context"
 	"log/slog"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -13,6 +12,7 @@ import (
 	"grovehub/services/audit/internal/app/accessor/identity"
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
+	bootstrapconstants "grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
 	authorizationconstants "grovehub/services/audit/internal/app/constants/authorization"
 	"grovehub/services/audit/internal/app/constants/events"
@@ -49,13 +49,13 @@ func (b *builder) Build(ctx context.Context) (bootstrap.Runtime, error) {
 	if err := repositories.checkSchema(); err != nil {
 		return nil, err
 	}
-	registrationCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	registrationCtx, cancel := context.WithTimeout(ctx, bootstrapconstants.PermissionRegistrationTimeout)
 	defer cancel()
 	if _, err := b.identity.Register(registrationCtx, identity.Registration{
 		Module:   authorizationconstants.Module,
-		Features: []identity.FeatureDefinition{{Code: authorizationconstants.ActivityManagement, Name: "Audit activity"}},
+		Features: []identity.FeatureDefinition{{Code: authorizationconstants.ActivityManagement, Name: authorizationconstants.ActivityManagementName}},
 		Permissions: []identity.PermissionDefinition{{
-			Code: authorizationconstants.ActivityView, Name: "View tenant audit activity",
+			Code: authorizationconstants.ActivityView, Name: authorizationconstants.ActivityViewName,
 			Feature: authorizationconstants.ActivityManagement, Delegation: "TENANT_DELEGABLE",
 		}},
 	}); err != nil {

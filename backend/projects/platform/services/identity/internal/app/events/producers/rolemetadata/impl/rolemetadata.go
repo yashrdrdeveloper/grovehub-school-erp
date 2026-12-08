@@ -22,9 +22,6 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-const EventType = eventconstants.RoleMetadataChanged
-const Topic = eventconstants.RoleMetadataChangedTopic
-
 var ErrInvalid = errors.New("invalid role metadata audit transition")
 
 type Recorder struct {
@@ -53,7 +50,7 @@ func (recorder *Recorder) Record(ctx context.Context, before *resource.Snapshot,
 	if err != nil {
 		return err
 	}
-	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: uuid.NewString(), EventType: EventType, Version: 1, AggregateID: after.ID, OccurredAt: at}, data)
+	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: uuid.NewString(), EventType: eventconstants.RoleMetadataChanged, Version: 1, AggregateID: after.ID, OccurredAt: at}, data)
 	if utils.IsEmpty(envelope.CorrelationID) {
 		envelope.CorrelationID = envelope.EventID
 	}

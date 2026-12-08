@@ -15,7 +15,7 @@ import (
 
 const maxBatchSize = 100
 
-var ownedCode = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
+var ownedCode = regexp.MustCompile(authconstants.RegisteredCodePattern)
 
 func PrepareBatch(request registry.Request) (registryrepo.Batch, error) {
 	size := len(request.Features) + len(request.Permissions) + len(request.FeatureDefinitions) + len(request.PermissionDefinitions)

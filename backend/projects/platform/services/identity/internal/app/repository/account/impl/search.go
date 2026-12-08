@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/identity/internal/app/constants/error"
 	"strings"
 
 	"gorm.io/gorm"
@@ -13,6 +14,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/account/constants"
 	searchconfig "grovehub/services/identity/internal/app/repository/account/helpers/search"
+	queryconstants "grovehub/services/identity/internal/app/repository/constants/query"
 )
 
 // Search requires a tenant predicate before invoking the trusted search configuration.
@@ -22,7 +24,7 @@ func (repository *Repository) Search(ctx context.Context, tenantID string, query
 	}
 
 	if utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
-		return coresearch.QueryResult[entity.Account]{}, errors.New("account search requires tenant scope")
+		return coresearch.QueryResult[entity.Account]{}, errors.New(errorconstants.AccountSearchRequiresTenantScopeMessage)
 	}
 	if err := checkOwner(ctx, &tenantID); err != nil {
 		return coresearch.QueryResult[entity.Account]{}, err
@@ -47,7 +49,7 @@ func searchAccounts(db *gorm.DB, query coresearch.Query[string]) (coresearch.Que
 		return coresearch.QueryResult[entity.Account]{}, err
 	}
 	var total int64
-	if err := countDB.Model(&entity.Account{}).Select(constants.SearchCount).Limit(-1).Offset(-1).Count(&total).Error; err != nil {
+	if err := countDB.Model(&entity.Account{}).Select(constants.SearchCount).Limit(queryconstants.GORMUnpaginatedValue).Offset(queryconstants.GORMUnpaginatedValue).Count(&total).Error; err != nil {
 		return coresearch.QueryResult[entity.Account]{}, err
 	}
 	result, err := coresearch.Execute[string, entity.Account](db, query, searchconfig.AccountConfig)

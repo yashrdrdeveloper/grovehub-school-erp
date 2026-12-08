@@ -1,5 +1,7 @@
 package constants
 
+const InitialPolicyStepOrdinal = 1
+
 const LatestReceipt = `SELECT result::text FROM identity.approval_policy_receipts
 WHERE tenant_id = ? ORDER BY created_at DESC, receipt_id DESC LIMIT 1`
 

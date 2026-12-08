@@ -2,6 +2,9 @@ package constants
 
 const (
 	TextPlainMediaType       = "text/plain"
+	FormURLEncodedMediaType  = "application/x-www-form-urlencoded"
+	JSONMediaType            = "application/json"
+	BearerPrefix             = "Bearer "
 	TextHTMLMediaType        = "text/html"
 	MultipartAlternativeType = "multipart/alternative"
 	MultipartMixedType       = "multipart/mixed"
@@ -14,6 +17,7 @@ const (
 	CRLF                     = "\r\n"
 
 	HeaderFrom                    = "From"
+	HeaderAuthorization           = "Authorization"
 	HeaderTo                      = "To"
 	HeaderCC                      = "Cc"
 	HeaderBCC                     = "Bcc"

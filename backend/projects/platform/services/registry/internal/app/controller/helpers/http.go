@@ -30,7 +30,7 @@ func Authorize(ctx context.Context, r *http.Request, verifier authorization.Veri
 
 // Run verifies the route-owned policy before parsing the request or invoking a service.
 func Run[Q request.Contract, R any](w http.ResponseWriter, r *http.Request, verifier authorization.Verifier, policy Policy, config pipeline.StructConfig[Q, R]) {
-	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set(constants.CacheControlHeader, constants.NoStoreCacheControl)
 	ctx, cancel := context.WithTimeout(r.Context(), constants.RequestTimeout)
 	defer cancel()
 

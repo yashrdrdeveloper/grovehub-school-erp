@@ -8,6 +8,7 @@ import (
 	"errors"
 	inframessaging "grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/infrastructure/client/messaging/constants"
+	errorconstants "grovehub/services/infrastructure/internal/app/constants/error"
 	"regexp"
 	"time"
 
@@ -22,6 +23,7 @@ import (
 	infrastructureconfig "grovehub/services/infrastructure/internal/app/config/messaging"
 	messagingdto "grovehub/services/infrastructure/internal/app/dto/messaging"
 	natscontract "grovehub/services/infrastructure/internal/app/externalService/messaging/nats"
+	natsconstants "grovehub/services/infrastructure/internal/app/externalService/messaging/nats/constants"
 	messagingstrategies "grovehub/services/infrastructure/internal/app/services/messaging/strategies"
 )
 
@@ -30,7 +32,7 @@ import (
 
 const traceIDMetadataKey = "X-Trace-ID"
 
-var consumerGroupPattern = regexp.MustCompile("^[a-z][a-z0-9-]{0,31}$")
+var consumerGroupPattern = regexp.MustCompile(natsconstants.ConsumerGroupPattern)
 
 var _ natscontract.Service = (*Adapter)(nil)
 var _ messagingstrategies.Strategy = (*Adapter)(nil)
@@ -91,7 +93,7 @@ func (adapter *Adapter) Publish(
 ) error {
 	// JetStream deduplication is scoped by the complete durable event identity.
 	if metadata[constants.ScopeLevel] == "" || metadata[constants.EventID] == "" {
-		return errors.New("missing scoped event identity")
+		return errors.New(errorconstants.MissingScopedEventIdentityMessage)
 	}
 	key, err := json.Marshal([]string{metadata[constants.ScopeLevel], metadata[constants.ProjectID], metadata[constants.TenantID], metadata[constants.EventID]})
 	if err != nil {
@@ -122,7 +124,7 @@ func (adapter *Adapter) Consume(
 	subscriber := adapter.subscriber
 	if group := inframessaging.ConsumerGroup(ctx); group != "" {
 		if !consumerGroupPattern.MatchString(group) {
-			return errors.New("invalid consumer group")
+			return errors.New(errorconstants.InvalidConsumerGroupMessage)
 		}
 		config := adapter.subscriberConfig
 		config.QueueGroupPrefix += "-" + group
@@ -167,9 +169,9 @@ func (adapter *Adapter) Consume(
 // Health verifies authenticated JetStream access rather than a TCP listener.
 func (adapter *Adapter) Health(ctx context.Context) error {
 	if ctx == nil {
-		return errors.New("missing broker health context")
+		return errors.New(errorconstants.MissingBrokerHealthContextMessage)
 	}
-	probe, cancel := context.WithTimeout(ctx, 2*time.Second)
+	probe, cancel := context.WithTimeout(ctx, natsconstants.BrokerHealthTimeout)
 	defer cancel()
 	if err := probe.Err(); err != nil {
 		return err
@@ -177,15 +179,15 @@ func (adapter *Adapter) Health(ctx context.Context) error {
 	deadline, _ := probe.Deadline()
 	connection, err := nats.Connect(adapter.url, nats.Timeout(time.Until(deadline)), nats.NoReconnect())
 	if err != nil {
-		return errors.New("NATS authentication or connection unavailable")
+		return errors.New(errorconstants.NATSAuthenticationOrConnectionUnavailableMessage)
 	}
 	defer connection.Close()
 	stream, err := connection.JetStream()
 	if err != nil {
-		return errors.New("JetStream unavailable")
+		return errors.New(errorconstants.JetStreamUnavailableMessage)
 	}
 	if _, err := stream.AccountInfo(nats.Context(probe)); err != nil {
-		return errors.New("JetStream account unavailable")
+		return errors.New(errorconstants.JetStreamAccountUnavailableMessage)
 	}
 	return probe.Err()
 }

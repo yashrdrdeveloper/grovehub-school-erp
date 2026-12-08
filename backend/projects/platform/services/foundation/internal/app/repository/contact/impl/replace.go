@@ -61,5 +61,5 @@ func deleteStalePersonContacts(tx *gorm.DB, gid string, contacts []entity.Contac
 		return stale.Delete(&entity.Contact{}).Error
 	}
 	predicate, args := queryhelpers.ContactIdentityPredicate(contacts)
-	return stale.Where("NOT ("+predicate+")", args...).Delete(&entity.Contact{}).Error
+	return stale.Where(query.NotPrefix+predicate+query.PredicateSuffix, args...).Delete(&entity.Contact{}).Error
 }

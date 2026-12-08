@@ -3,6 +3,7 @@ package mailbox
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	"grovehub/services/integration/internal/app/accessor/infrastructure"
 	strategies "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/strategies"
@@ -21,7 +22,7 @@ func NewChangedPipeline(strategy strategies.ChangedStrategy, publisher infrastru
 
 func (pipeline *ChangedPipeline) Publish(ctx context.Context, payload Payload) error {
 	if pipeline == nil || pipeline.strategy == nil || pipeline.publisher == nil {
-		return errors.New("integration mailbox publisher is unavailable")
+		return errors.New(errorconstants.IntegrationMailboxPublisherIsUnavailableMessage)
 	}
 	topic, data, metadata, err := pipeline.strategy.Build(ctx, payload)
 	if err != nil {

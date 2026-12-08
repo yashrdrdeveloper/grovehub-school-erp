@@ -31,7 +31,7 @@ func HashPassword(password string) (string, error) {
 	)
 
 	return fmt.Sprintf(
-		"$%s$v=%d$m=%d,t=%d,p=%d$%s$%s",
+		constants.PasswordHashFormat,
 		constants.HashAlgorithm,
 		constants.HashVersion,
 		constants.HashMemory,

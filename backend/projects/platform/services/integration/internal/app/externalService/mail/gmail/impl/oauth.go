@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	"io"
 	"net/http"
@@ -15,12 +17,7 @@ import (
 	"time"
 
 	integrationconfig "grovehub/services/integration/internal/app/config"
-)
-
-const (
-	authURL  = "https://accounts.google.com/o/oauth2/v2/auth"
-	tokenURL = "https://oauth2.googleapis.com/token"
-	gmailAPI = "https://gmail.googleapis.com/gmail/v1/users/me"
+	gmailconstants "grovehub/services/integration/internal/app/externalService/mail/gmail/constants"
 )
 
 type Token = maildto.OAuthToken
@@ -28,7 +25,7 @@ type Token = maildto.OAuthToken
 type StatusError struct{ StatusCode int }
 
 func (e *StatusError) Error() string {
-	return fmt.Sprintf("gmail request failed (HTTP %d)", e.StatusCode)
+	return fmt.Sprintf(errorconstants.GmailRequestFailedHTTPFormat, e.StatusCode)
 }
 
 type Client struct {
@@ -50,7 +47,7 @@ func (c *Client) AuthorizationURL(state string) string {
 		"prompt":        {"consent"},
 		"state":         {state},
 	}
-	return authURL + "?" + query.Encode()
+	return gmailconstants.AuthorizationURL + "?" + query.Encode()
 }
 
 func (c *Client) Exchange(ctx context.Context, code string) (Token, error) {
@@ -76,25 +73,25 @@ func (c *Client) Refresh(ctx context.Context, token Token) (Token, error) {
 }
 
 func (c *Client) tokenRequest(ctx context.Context, v url.Values) (Token, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL, strings.NewReader(v.Encode()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, gmailconstants.TokenURL, strings.NewReader(v.Encode()))
 	if err != nil {
 		return Token{}, err
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set(mailconstants.HeaderContentType, mailconstants.FormURLEncodedMediaType)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return Token{}, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return Token{}, fmt.Errorf("google token exchange failed (HTTP %d)", resp.StatusCode)
+		return Token{}, fmt.Errorf(errorconstants.GoogleTokenExchangeFailedHTTPFormat, resp.StatusCode)
 	}
 	var token Token
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 32768)).Decode(&token); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, mailconstants.MaximumOAuthResponseBodyBytes)).Decode(&token); err != nil {
 		return Token{}, err
 	}
 	if token.AccessToken == "" {
-		return Token{}, errors.New("google did not provide access token")
+		return Token{}, errors.New(errorconstants.GoogleDidNotProvideAccessTokenMessage)
 	}
 	token.Expiry = time.Now().Add(time.Duration(token.ExpiresIn) * time.Second)
 	return token, nil
@@ -109,13 +106,13 @@ func (c *Client) do(ctx context.Context, token Token, method, path string, body 
 		}
 		reader = bytes.NewReader(payload)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, gmailAPI+path, reader)
+	req, err := http.NewRequestWithContext(ctx, method, gmailconstants.APIBaseURL+path, reader)
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+token.AccessToken)
+	req.Header.Set(mailconstants.HeaderAuthorization, mailconstants.BearerPrefix+token.AccessToken)
 	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set(mailconstants.HeaderContentType, mailconstants.JSONMediaType)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -140,7 +137,7 @@ func (c *Client) Mailbox(ctx context.Context, token Token) (string, error) {
 		return "", err
 	}
 	if response.EmailAddress == "" {
-		return "", errors.New("gmail returned empty email address")
+		return "", errors.New(errorconstants.GMAILReturnedEmptyEmailAddressMessage)
 	}
 	return strings.ToLower(response.EmailAddress), nil
 }

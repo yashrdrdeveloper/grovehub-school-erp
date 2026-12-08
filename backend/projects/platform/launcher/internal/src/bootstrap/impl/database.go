@@ -73,7 +73,7 @@ func (p PostgresPools) Service(ctx context.Context, service, dsn string) (*gorm.
 	expected := bootstrapconstants.ServiceRuntimeRolePrefix + service + bootstrapconstants.ServiceRuntimeRoleSuffix
 	if currentRole != expected {
 		_ = raw.Close()
-		return nil, nil, fmt.Errorf("%w: %s", ErrUnexpectedServiceDatabaseRole, expected)
+		return nil, nil, fmt.Errorf(bootstrapconstants.UnexpectedServiceDatabaseRoleErrorFormat, ErrUnexpectedServiceDatabaseRole, expected)
 	}
 	return db, raw, nil
 }

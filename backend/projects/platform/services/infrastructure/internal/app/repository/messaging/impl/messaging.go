@@ -15,6 +15,7 @@ import (
 	"grovehub/services/infrastructure/internal/app/entity"
 	mapper "grovehub/services/infrastructure/internal/app/mappers/messaging"
 	repository "grovehub/services/infrastructure/internal/app/repository/messaging"
+	repositoryconstants "grovehub/services/infrastructure/internal/app/repository/messaging/constants"
 	ownership "grovehub/services/infrastructure/internal/app/repository/messaging/helpers"
 	validator "grovehub/services/infrastructure/internal/app/validators/messaging"
 )
@@ -58,21 +59,21 @@ func (store *messagingRepository) Claim(ctx context.Context, limit int, lease ti
 		return nil, nil
 	}
 	if lease <= 0 {
-		lease = defaultClaimLease
+		lease = repositoryconstants.DefaultClaimLease
 	}
 	now := time.Now().UTC()
 	until := now.Add(lease)
 	var entries []entity.Messaging
 	err := store.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		table := entity.Messaging{}.TableName()
-		if err := tx.Table(table).Clauses(clause.Locking{Strength: lockStrengthUpdate, Options: lockOptionSkipLocked}).
-			Where(claimableEventsCondition, entity.MessagingPending, now, entity.MessagingSending, now).
-			Order(claimEventsOrder).Limit(limit).Find(&entries).Error; err != nil {
+		if err := tx.Table(table).Clauses(clause.Locking{Strength: repositoryconstants.LockStrengthUpdate, Options: repositoryconstants.LockOptionSkipLocked}).
+			Where(repositoryconstants.ClaimableEventsCondition, entity.MessagingPending, now, entity.MessagingSending, now).
+			Order(repositoryconstants.ClaimEventsOrder).Limit(limit).Find(&entries).Error; err != nil {
 			return err
 		}
 		for index := range entries {
 			if err := withIdentity(tx.Table(table), entries[index]).
-				Updates(map[string]any{statusColumn: entity.MessagingSending, leaseUntilColumn: until, attemptsColumn: gorm.Expr(attemptsIncrementExpression)}).Error; err != nil {
+				Updates(map[string]any{repositoryconstants.StatusColumn: entity.MessagingSending, repositoryconstants.LeaseUntilColumn: until, repositoryconstants.AttemptsColumn: gorm.Expr(repositoryconstants.AttemptsIncrementExpression)}).Error; err != nil {
 				return err
 			}
 			entries[index].Attempts++
@@ -86,7 +87,7 @@ func (store *messagingRepository) Claim(ctx context.Context, limit int, lease ti
 
 // withIdentity uses the complete durable event key for every mutation.
 func withIdentity(db *gorm.DB, entry entity.Messaging) *gorm.DB {
-	return db.Where(identityCondition,
+	return db.Where(repositoryconstants.IdentityCondition,
 		entry.ScopeLevel, entry.ProjectID, entry.TenantID, entry.EventID)
 }
 
@@ -96,28 +97,28 @@ func (store *messagingRepository) finish(ctx context.Context, entry entity.Messa
 		return errorcode.ErrInvalidStore
 	}
 	result := withIdentity(store.db.WithContext(ctx).Table(entity.Messaging{}.TableName()), entry).
-		Where(leaseOwnershipCondition, entity.MessagingSending, entry.Attempts, time.Now().UTC()).
+		Where(repositoryconstants.LeaseOwnershipCondition, entity.MessagingSending, entry.Attempts, time.Now().UTC()).
 		Updates(updates)
 	if result.Error != nil {
 		return result.Error
 	}
 	if result.RowsAffected != 1 {
-		return errors.New(leaseLostMessage)
+		return errors.New(repositoryconstants.LeaseLostMessage)
 	}
 	return nil
 }
 
 func (store *messagingRepository) MarkSent(ctx context.Context, entry entity.Messaging) error {
-	return store.finish(ctx, entry, map[string]any{statusColumn: entity.MessagingSent, leaseUntilColumn: nil, publishedAtColumn: time.Now().UTC()})
+	return store.finish(ctx, entry, map[string]any{repositoryconstants.StatusColumn: entity.MessagingSent, repositoryconstants.LeaseUntilColumn: nil, repositoryconstants.PublishedAtColumn: time.Now().UTC()})
 }
 
 func (store *messagingRepository) MarkRetry(ctx context.Context, entry entity.Messaging) error {
-	seconds := minimumRetryDelay
-	for index := 1; index < entry.Attempts && seconds < maximumRetryDelay; index++ {
-		seconds *= retryBackoffMultiplier
+	seconds := repositoryconstants.MinimumRetryDelay
+	for index := 1; index < entry.Attempts && seconds < repositoryconstants.MaximumRetryDelay; index++ {
+		seconds *= repositoryconstants.RetryBackoffMultiplier
 	}
-	next := time.Now().UTC().Add(time.Duration(seconds) * secondsPerRetryUnit)
-	return store.finish(ctx, entry, map[string]any{statusColumn: entity.MessagingPending, leaseUntilColumn: nil, nextAttemptAtColumn: next})
+	next := time.Now().UTC().Add(time.Duration(seconds) * repositoryconstants.SecondsPerRetryUnit)
+	return store.finish(ctx, entry, map[string]any{repositoryconstants.StatusColumn: entity.MessagingPending, repositoryconstants.LeaseUntilColumn: nil, repositoryconstants.NextAttemptAtColumn: next})
 }
 
 // PruneSent deletes only successfully published records older than the
@@ -130,11 +131,11 @@ func (store *messagingRepository) PruneSent(ctx context.Context, olderThan time.
 		return 0, nil
 	}
 	table := entity.Messaging{}.TableName()
-	ids := store.db.WithContext(ctx).Table(table).Select(sentEventProjection).
-		Where(sentEventAgeCondition, entity.MessagingSent, olderThan).
-		Order(sentEventOrder).Limit(limit)
-	result := store.db.WithContext(ctx).Table(table).Where(deleteSentIdentityCondition, ids).
-		Where(sentEventAgeCondition, entity.MessagingSent, olderThan).
+	ids := store.db.WithContext(ctx).Table(table).Select(repositoryconstants.SentEventProjection).
+		Where(repositoryconstants.SentEventAgeCondition, entity.MessagingSent, olderThan).
+		Order(repositoryconstants.SentEventOrder).Limit(limit)
+	result := store.db.WithContext(ctx).Table(table).Where(repositoryconstants.DeleteSentIdentityCondition, ids).
+		Where(repositoryconstants.SentEventAgeCondition, entity.MessagingSent, olderThan).
 		Delete(&entity.Messaging{})
 	return result.RowsAffected, result.Error
 }

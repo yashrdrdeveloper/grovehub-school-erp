@@ -18,7 +18,7 @@ func (repository *Repository) Claim(ctx context.Context, now time.Time) (entity.
 
 	var invitation entity.Invitation
 	err := coredatabase.RunTransaction(ctx, repository.db, func(tx context.Context) error {
-		result := coredatabase.TransactionDB(tx, repository.db).Raw(queries.Claim, now.Add(45*time.Second), now, now).Scan(&invitation)
+		result := coredatabase.TransactionDB(tx, repository.db).Raw(queries.Claim, now.Add(queries.ClaimLeaseDuration), now, now).Scan(&invitation)
 
 		if result.Error != nil || utils.IsEmpty(invitation.ID) {
 			return result.Error

@@ -5,6 +5,13 @@ import lifecycle "grovehub/services/identity/internal/app/constants/domain"
 const InvitationQueued = "QUEUED"
 
 const (
+	ErrorMetadataFieldKey = "field"
+	InvalidUsernameField  = "username"
+	ConflictResourceKey   = "resource"
+	AccountResource       = "account"
+)
+
+const (
 	PasswordReset         = "PASSWORD_RESET"
 	PasswordChanged       = "PASSWORD_CHANGED"
 	LoggedOut             = "LOGGED_OUT"

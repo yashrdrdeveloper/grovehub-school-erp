@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	"strings"
 	"time"
 
@@ -102,7 +103,7 @@ func (s *testStrategy) executeProbe(ctx context.Context, state *flows.RunTest) c
 		return corepipeline.Next[connectiondto.ConnectionTest]()
 	}
 	if token.AccessToken == "" {
-		state.ProbeError = errors.New("provider token missing")
+		state.ProbeError = errors.New(errorconstants.ProviderTokenMissingMessage)
 		return corepipeline.Next[connectiondto.ConnectionTest]()
 	}
 	if err := connectionhelpers.RequireSameGeneration(ctx, state.Connection.TenantID, state.Generation); err != nil {

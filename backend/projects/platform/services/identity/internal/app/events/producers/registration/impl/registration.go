@@ -15,9 +15,6 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/account"
 )
 
-const EventType = eventconstants.RegistrationChanged
-const Topic = eventconstants.RegistrationChangedTopic
-
 type Producer struct {
 	store auditproducer.Producer
 }
@@ -35,7 +32,7 @@ func (producer *Producer) Enqueue(ctx context.Context, registration repo.Registr
 	if err != nil {
 		return err
 	}
-	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: registration.EventID, EventType: EventType, Version: 1, AggregateID: registration.AccountID, OccurredAt: registration.At}, data)
+	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: registration.EventID, EventType: eventconstants.RegistrationChanged, Version: 1, AggregateID: registration.AccountID, OccurredAt: registration.At}, data)
 	if envelope.CorrelationID == "" {
 		envelope.CorrelationID = envelope.EventID
 	}

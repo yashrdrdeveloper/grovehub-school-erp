@@ -25,3 +25,9 @@ const TenantState = `SELECT (p.status = 'ACTIVE' AND t.status = 'ACTIVE') AS act
 FROM registry.tenants t
 JOIN registry.projects p ON p.project_id = t.project_id
 WHERE t.project_id = ? AND t.tenant_id = ?`
+
+const TenantStateByTenant = `SELECT t.project_id::text AS project_id, t.session_generation AS generation,
+	(p.status = 'ACTIVE' AND t.status = 'ACTIVE') AS active
+FROM registry.tenants t
+JOIN registry.projects p ON p.project_id = t.project_id
+WHERE t.tenant_id = ?`

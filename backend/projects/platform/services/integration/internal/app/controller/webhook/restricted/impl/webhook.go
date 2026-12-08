@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"grovehub/libs/platform/scope"
+	integrationconstants "grovehub/services/integration/internal/app/constants"
 	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 
 	coreerrors "grovehub/libs/core/errors"
@@ -40,7 +41,7 @@ func (c *Controller) GmailPush(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusServiceUnavailable, integrationerrors.NotReady)
 		return
 	}
-	if err := c.verifier.Verify(r.Context(), r.Header.Get("Authorization")); err != nil {
+	if err := c.verifier.Verify(r.Context(), r.Header.Get(integrationconstants.AuthorizationHeader)); err != nil {
 		writeError(w, r, http.StatusUnauthorized, integrationerrors.Forbidden)
 		return
 	}

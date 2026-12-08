@@ -7,6 +7,11 @@ var ErrRequired = errors.New("identity schema migrations required")
 const ExistsQuery = "SELECT to_regclass(?) IS NOT NULL"
 
 const (
+	RequiredTableCheckErrorFormat   = "%w: %s: %w"
+	MissingRequiredTableErrorFormat = "%w: %s"
+)
+
+const (
 	AccountsTable                           = "identity.accounts"
 	PasswordCredentialsTable                = "identity.password_credentials"
 	SessionsTable                           = "identity.sessions"

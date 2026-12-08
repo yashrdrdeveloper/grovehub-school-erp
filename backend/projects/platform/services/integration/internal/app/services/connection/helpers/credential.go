@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
@@ -13,7 +14,7 @@ type TokenCipher struct{ key []byte }
 
 func NewTokenCipher(key []byte) (TokenCipher, error) {
 	if len(key) != 32 {
-		return TokenCipher{}, errors.New("integration encryption key must have 32 bytes")
+		return TokenCipher{}, errors.New(errorconstants.IntegrationEncryptionKeyMustHave32BytesMessage)
 	}
 	return TokenCipher{key: append([]byte(nil), key...)}, nil
 }
@@ -49,7 +50,7 @@ func (c TokenCipher) Open(ciphertext []byte) (maildto.OAuthToken, error) {
 		return token, err
 	}
 	if len(ciphertext) < gcm.NonceSize() {
-		return token, errors.New("invalid credential ciphertext")
+		return token, errors.New(errorconstants.InvalidCredentialCiphertextMessage)
 	}
 	payload, err := gcm.Open(nil, ciphertext[:gcm.NonceSize()], ciphertext[gcm.NonceSize():], nil)
 	if err != nil {

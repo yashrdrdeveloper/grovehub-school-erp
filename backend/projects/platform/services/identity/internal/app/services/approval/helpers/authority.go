@@ -9,11 +9,12 @@ import (
 
 	"grovehub/libs/core/utils"
 	approvalconstants "grovehub/services/identity/internal/app/constants/approval"
-	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	accountvalidator "grovehub/services/identity/internal/app/validators/accountrole"
+	accountroleconstants "grovehub/services/identity/internal/app/validators/accountrole/constants"
 )
 
 func NormalizePermissions(intent dto.PermissionIntent) (dto.PermissionIntent, error) {
@@ -32,7 +33,7 @@ func NormalizePermissions(intent dto.PermissionIntent) (dto.PermissionIntent, er
 
 func NormalizeAssignment(intent dto.AssignmentIntent) (dto.AssignmentIntent, error) {
 	id, err := NormalizeID(intent.AccountID)
-	if err != nil || len(intent.RoleVersions) < 1 || len(intent.RoleVersions) > 2*(1+accountvalidator.MaxSecondaryRoles) {
+	if err != nil || len(intent.RoleVersions) < 1 || len(intent.RoleVersions) > 2*(1+accountroleconstants.MaxSecondaryRoles) {
 		return dto.AssignmentIntent{}, repo.ErrInvalid
 	}
 	replacement, err := accountvalidator.NormalizeReplace(AssignmentReplacement(intent))

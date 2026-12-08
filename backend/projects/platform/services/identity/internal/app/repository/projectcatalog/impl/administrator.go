@@ -14,7 +14,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
-	accountvalidator "grovehub/services/identity/internal/app/validators/accountrole"
+	accountroleconstants "grovehub/services/identity/internal/app/validators/accountrole/constants"
 )
 
 func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, request projectcatalog.ProvisionRequest) error {
@@ -48,7 +48,7 @@ func (r *provisioner) checkAdministrator(ctx context.Context, db *gorm.DB, reque
 	if err := db.Raw(constants.AssignmentCounts, request.TenantID, request.AccountID).Scan(&counts).Error; err != nil {
 		return err
 	}
-	if utils.IsNotEqual(counts.PrimaryCount, 1) || counts.SecondaryCount >= accountvalidator.MaxSecondaryRoles {
+	if utils.IsNotEqual(counts.PrimaryCount, 1) || counts.SecondaryCount >= accountroleconstants.MaxSecondaryRoles {
 		return projectcatalog.ErrConflict
 	}
 	return nil

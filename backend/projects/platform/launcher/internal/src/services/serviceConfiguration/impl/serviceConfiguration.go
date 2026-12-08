@@ -77,7 +77,7 @@ func (service *serviceConfiguration) VerifyWorkload(ctx context.Context, request
 }
 
 func (service *serviceConfiguration) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
-	writer.Header().Set("Content-Type", "application/json")
+	writer.Header().Set(launchconstants.ContentTypeHeader, launchconstants.JSONContentType)
 	writer.Header().Set(launchconstants.CacheControlHeader, launchconstants.NoStoreCacheControl)
 	writer.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(writer).Encode(service.GetAll())

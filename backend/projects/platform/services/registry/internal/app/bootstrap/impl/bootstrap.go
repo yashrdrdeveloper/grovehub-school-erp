@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	errorconstants "grovehub/services/registry/internal/app/constants/error"
 	"strings"
 
 	platformbootstrap "grovehub/libs/platform/bootstrap"
@@ -51,7 +52,7 @@ func (r *runtime) TenantStateLookup() session.TenantStateLookup { return r.tenan
 
 func (r *runtime) RegisterCapabilities(ctx context.Context, definitions []platformbootstrap.CapabilityDefinition) error {
 	if r == nil || r.capabilityProvisioner == nil {
-		return errors.New("registry capability provisioning unavailable")
+		return errors.New(errorconstants.RegistryCapabilityProvisioningUnavailableMessage)
 	}
 	return r.capabilityProvisioner.ProvisionBootstrap(ctx, definitions)
 }
@@ -66,7 +67,7 @@ func (*runtime) Close(context.Context) error { return nil }
 
 func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 	if input.DB == nil || strings.TrimSpace(input.Audience) == "" || strings.TrimSpace(input.Audience) != input.Audience {
-		return nil, errors.New("registry database and deployment audience required")
+		return nil, errors.New(errorconstants.RegistryDatabaseAndDeploymentAudienceRequiredMessage)
 	}
 
 	verifier := authorizationservice.NewAuthorizationService(

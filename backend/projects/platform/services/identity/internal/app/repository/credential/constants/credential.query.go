@@ -1,8 +1,9 @@
 package constants
 
 const (
-	Find   = "account_id = ?"
-	Update = "account_id = ? AND version = ?"
+	Find                     = "account_id = ?"
+	Update                   = "account_id = ? AND version = ?"
+	VersionPredecessorOffset = 1
 )
 
 const (

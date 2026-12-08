@@ -10,15 +10,8 @@ import (
 
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	cookies "grovehub/services/identity/internal/app/transport/cookies"
+	cookieconstants "grovehub/services/identity/internal/app/transport/cookies/constants"
 	"grovehub/services/identity/internal/app/transport/cookies/helpers"
-)
-
-const (
-	AccessCookie  = cookies.AccessCookie
-	RefreshCookie = cookies.RefreshCookie
-	CSRFName      = cookies.CSRFName
-	ResetCookie   = cookies.ResetCookie
-	SetupCookie   = cookies.SetupCookie
 )
 
 type Manager struct{}
@@ -31,18 +24,18 @@ func New() cookies.Manager {
 
 func (*Manager) Issue(writer http.ResponseWriter, access string, refresh string, csrf string) {
 	http.SetCookie(writer, &http.Cookie{
-		Name:     AccessCookie,
+		Name:     cookies.AccessCookie,
 		Value:    access,
-		Path:     cookies.SessionPath,
+		Path:     cookieconstants.SessionPath,
 		MaxAge:   authconstants.AccessMaxAge,
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
 	http.SetCookie(writer, &http.Cookie{
-		Name:     RefreshCookie,
+		Name:     cookies.RefreshCookie,
 		Value:    refresh,
-		Path:     cookies.RefreshPath,
+		Path:     cookieconstants.RefreshPath,
 		MaxAge:   authconstants.RefreshMaxAge,
 		Secure:   true,
 		HttpOnly: true,
@@ -51,7 +44,7 @@ func (*Manager) Issue(writer http.ResponseWriter, access string, refresh string,
 	if utils.IsNotEmpty(csrf) {
 		helpers.WriteCSRF(writer, csrf, authconstants.RefreshMaxAge)
 	}
-	writer.Header().Set(cookies.HeaderCacheControl, cookies.DirectiveNoStore)
+	writer.Header().Set(cookieconstants.HeaderCacheControl, cookieconstants.DirectiveNoStore)
 }
 
 func (*Manager) ClearSession(writer http.ResponseWriter) {
@@ -59,21 +52,21 @@ func (*Manager) ClearSession(writer http.ResponseWriter) {
 		name string
 		path string
 	}{
-		{AccessCookie, cookies.SessionPath},
-		{RefreshCookie, cookies.RefreshPath},
-		{CSRFName, cookies.SessionPath},
+		{cookies.AccessCookie, cookieconstants.SessionPath},
+		{cookies.RefreshCookie, cookieconstants.RefreshPath},
+		{cookies.CSRFName, cookieconstants.SessionPath},
 	}
 	for _, cookie := range paths {
 		http.SetCookie(writer, &http.Cookie{
 			Name:     cookie.name,
 			Path:     cookie.path,
-			MaxAge:   -1,
+			MaxAge:   cookieconstants.ExpiredCookieMaxAge,
 			Secure:   true,
-			HttpOnly: utils.IsNotEqual(cookie.name, CSRFName),
+			HttpOnly: utils.IsNotEqual(cookie.name, cookies.CSRFName),
 			SameSite: http.SameSiteStrictMode,
 		})
 	}
-	writer.Header().Set(cookies.HeaderCacheControl, cookies.DirectiveNoStore)
+	writer.Header().Set(cookieconstants.HeaderCacheControl, cookieconstants.DirectiveNoStore)
 }
 
 func (*Manager) Read(request *http.Request, name string) string {
@@ -89,30 +82,30 @@ func (*Manager) SetGrant(writer http.ResponseWriter, name string, path string, v
 		Name:     name,
 		Path:     path,
 		Value:    value,
-		MaxAge:   cookies.GrantMaxAge,
+		MaxAge:   cookieconstants.GrantMaxAge,
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
 	})
-	writer.Header().Set(cookies.HeaderCacheControl, cookies.DirectiveNoStore)
+	writer.Header().Set(cookieconstants.HeaderCacheControl, cookieconstants.DirectiveNoStore)
 }
 
 func (m *Manager) ClearGrant(writer http.ResponseWriter, name string, path string) {
 	http.SetCookie(writer, &http.Cookie{
 		Name:     name,
 		Path:     path,
-		MaxAge:   -1,
+		MaxAge:   cookieconstants.ExpiredCookieMaxAge,
 		Secure:   true,
 		HttpOnly: true,
 		SameSite: http.SameSiteStrictMode,
 	})
-	writer.Header().Set(cookies.HeaderCacheControl, cookies.DirectiveNoStore)
+	writer.Header().Set(cookieconstants.HeaderCacheControl, cookieconstants.DirectiveNoStore)
 }
 
 func (*Manager) Proof(request *http.Request, prefix string) string {
-	authorization := request.Header.Get(cookies.HeaderAuthorization)
-	if !strings.HasPrefix(authorization, prefix+cookies.ProofSeparator) {
+	authorization := request.Header.Get(cookieconstants.HeaderAuthorization)
+	if !strings.HasPrefix(authorization, prefix+cookieconstants.ProofSeparator) {
 		return ""
 	}
-	return strings.TrimPrefix(authorization, prefix+cookies.ProofSeparator)
+	return strings.TrimPrefix(authorization, prefix+cookieconstants.ProofSeparator)
 }

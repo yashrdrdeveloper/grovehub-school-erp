@@ -7,6 +7,7 @@ import (
 
 	auth "grovehub/services/identity/internal/app/constants/authentication"
 	"grovehub/services/identity/internal/app/transport/cookies"
+	cookieconstants "grovehub/services/identity/internal/app/transport/cookies/constants"
 	"grovehub/services/identity/internal/app/transport/cookies/impl"
 )
 
@@ -24,9 +25,9 @@ func TestSessionCookieLifecycle(t *testing.T) {
 			t.Fatalf("unexpected issuance: %v", got)
 		}
 		expected := []http.Cookie{
-			{Name: cookies.AccessCookie, Value: "access-proof", Path: cookies.SessionPath, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: auth.AccessMaxAge},
-			{Name: cookies.RefreshCookie, Value: "refresh-proof", Path: cookies.RefreshPath, Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: auth.RefreshMaxAge},
-			{Name: cookies.CSRFName, Value: csrf, Path: cookies.SessionPath, Secure: true, SameSite: http.SameSiteStrictMode, MaxAge: auth.RefreshMaxAge},
+			{Name: cookies.AccessCookie, Value: "access-proof", Path: cookieconstants.SessionPath, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: auth.AccessMaxAge},
+			{Name: cookies.RefreshCookie, Value: "refresh-proof", Path: cookieconstants.RefreshPath, Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: auth.RefreshMaxAge},
+			{Name: cookies.CSRFName, Value: csrf, Path: cookieconstants.SessionPath, Secure: true, SameSite: http.SameSiteStrictMode, MaxAge: auth.RefreshMaxAge},
 		}
 		request := httptest.NewRequest(http.MethodGet, "/", nil)
 		for i, cookie := range got {
@@ -43,13 +44,13 @@ func TestSessionCookieLifecycle(t *testing.T) {
 	rec := httptest.NewRecorder()
 	manager.ClearSession(rec)
 	got := rec.Result().Cookies()
-	if len(got) != 3 || rec.Header().Get("Cache-Control") != "no-store" {
+	if len(got) != 3 || rec.Header().Get(cookieconstants.HeaderCacheControl) != cookieconstants.DirectiveNoStore {
 		t.Fatalf("unexpected clearing response: %v", got)
 	}
 	for i, name := range []string{cookies.AccessCookie, cookies.RefreshCookie, cookies.CSRFName} {
-		path := cookies.SessionPath
+		path := cookieconstants.SessionPath
 		if name == cookies.RefreshCookie {
-			path = cookies.RefreshPath
+			path = cookieconstants.RefreshPath
 		}
 		assertCookie(t, got[i], http.Cookie{Name: name, Path: path, Secure: true, HttpOnly: name != cookies.CSRFName, SameSite: http.SameSiteStrictMode, MaxAge: -1})
 	}
@@ -58,8 +59,8 @@ func TestSessionCookieLifecycle(t *testing.T) {
 func TestGrantCookieLifecycle(t *testing.T) {
 	manager := impl.New()
 	for _, grant := range []struct{ name, path string }{
-		{cookies.ResetCookie, cookies.ResetGrantPath},
-		{cookies.SetupCookie, cookies.SetupGrantPath},
+		{cookies.ResetCookie, cookieconstants.ResetGrantPath},
+		{cookies.SetupCookie, cookieconstants.SetupGrantPath},
 	} {
 		rec := httptest.NewRecorder()
 		manager.SetGrant(rec, grant.name, grant.path, "grant-proof")
@@ -67,7 +68,7 @@ func TestGrantCookieLifecycle(t *testing.T) {
 		if len(got) != 1 || rec.Header().Get("Cache-Control") != "no-store" {
 			t.Fatal("grant issuance requires exactly one non-cacheable cookie")
 		}
-		assertCookie(t, got[0], http.Cookie{Name: grant.name, Path: grant.path, Value: "grant-proof", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: cookies.GrantMaxAge})
+		assertCookie(t, got[0], http.Cookie{Name: grant.name, Path: grant.path, Value: "grant-proof", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: cookieconstants.GrantMaxAge})
 		rec = httptest.NewRecorder()
 		manager.ClearGrant(rec, grant.name, grant.path)
 		got = rec.Result().Cookies()

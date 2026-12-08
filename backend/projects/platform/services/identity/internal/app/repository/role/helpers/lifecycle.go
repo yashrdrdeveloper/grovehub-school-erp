@@ -38,14 +38,6 @@ func NormalizeTransition(request role.Transition) (role.Transition, error) {
 	return request, nil
 }
 
-// CheckActivation supports the offline platform-catalog bootstrap only.
-func CheckActivation(db *gorm.DB, detail role.Detail, codes []authconstants.PermissionCode) error {
-	return checkActivation(db, detail, codes, func() error {
-		_, err := ResolvePermissionIDs(db, codes)
-		return err
-	})
-}
-
 func CheckTenantActivation(ctx context.Context, db *gorm.DB, detail role.Detail, codes []authconstants.PermissionCode) error {
 	return checkActivation(db, detail, codes, func() error {
 		_, err := ResolveTenantPermissionIDs(ctx, db, detail.Role.TenantID, codes)

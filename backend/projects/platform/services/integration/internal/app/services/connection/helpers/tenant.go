@@ -5,6 +5,7 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
+	authorizationconstants "grovehub/services/integration/internal/app/constants/authorization"
 )
 
 type tenantStateKey struct{}
@@ -96,7 +97,7 @@ func RequireOAuthCallbackGeneration(ctx context.Context, tenant string, issuedPr
 		return RequireSameGeneration(ctx, tenant, issuedGeneration)
 	}
 	if scope.ValidateExecution(execution) != nil || execution.Target.Level != scope.Project ||
-		execution.PrincipalType != scope.Workload || execution.Capability != "integration.oauth.callback" ||
+		execution.PrincipalType != scope.Workload || execution.Capability != authorizationconstants.OAuthCallbackCapability ||
 		execution.CallerProjectID != execution.Target.ProjectID || issuedProject == nil ||
 		*issuedProject != execution.Target.ProjectID || issuedGeneration < 1 {
 		return ErrConnectionInactive

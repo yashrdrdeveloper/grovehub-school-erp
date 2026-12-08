@@ -10,6 +10,7 @@ import (
 	configconstants "grovehub/launcher/internal/src/config/constants"
 	launchconstants "grovehub/launcher/internal/src/constants"
 	commandconstants "grovehub/launcher/internal/src/operations/command/constants"
+	serveconstants "grovehub/launcher/internal/src/strategies/serve/constants"
 	coretelemetry "grovehub/libs/core/telemetry"
 	"grovehub/libs/platform/command"
 )
@@ -39,7 +40,7 @@ func NewWithDependencies(dependencies Dependencies) command.Command {
 
 func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 	if len(args) != 0 {
-		_, _ = fmt.Fprintln(diagnostics, usageMessage)
+		_, _ = fmt.Fprintln(diagnostics, serveconstants.UsageMessage)
 		return commandconstants.ExitUsage
 	}
 
@@ -51,12 +52,12 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 
 	shutdownTelemetry := s.dependencies.Initialize(context.Background(), logger)
 	defer func() {
-		ctx, cancel := context.WithTimeout(context.Background(), telemetryShutdownTimeout)
+		ctx, cancel := context.WithTimeout(context.Background(), serveconstants.TelemetryShutdownTimeout)
 		defer cancel()
 
 		if err := shutdownTelemetry(ctx); err != nil {
 			logger.Error(
-				telemetryShutdownMessage,
+				serveconstants.TelemetryShutdownMessage,
 				launchconstants.ServiceLogKey, coretelemetry.ServiceLauncherEdge.Name,
 				launchconstants.ErrorLogKey, err,
 			)
@@ -64,15 +65,15 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 	}()
 
 	logger.Info(
-		startingMessage,
+		serveconstants.StartingMessage,
 		launchconstants.ServiceLogKey, coretelemetry.ServiceLauncherEdge.Name,
 		launchconstants.ServiceKeyLogKey, coretelemetry.ServiceLauncherEdge.Key,
-		launchconstants.PhaseLogKey, launcherPhase,
+		launchconstants.PhaseLogKey, serveconstants.LauncherPhase,
 	)
 
 	if err := s.dependencies.Run(logger); err != nil {
 		logger.Error(
-			stoppedWithErrorMessage,
+			serveconstants.StoppedWithErrorMessage,
 			launchconstants.ServiceLogKey, coretelemetry.ServiceLauncherEdge.Name,
 			launchconstants.ErrorLogKey, err,
 		)

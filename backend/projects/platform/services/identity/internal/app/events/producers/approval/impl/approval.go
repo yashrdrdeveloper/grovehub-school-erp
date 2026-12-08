@@ -20,9 +20,6 @@ import (
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-const EventType = eventconstants.ApprovalChanged
-const Topic = eventconstants.ApprovalChangedTopic
-
 var ErrUnavailable = producer.ErrUnavailable
 
 type Recorder struct {
@@ -67,7 +64,7 @@ func (recorder *Recorder) Record(ctx context.Context, operation string, before *
 	if err != nil {
 		return err
 	}
-	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: eventID.String(), EventType: EventType, Version: 1, AggregateID: after.RequestID, OccurredAt: after.UpdatedAt, CausationID: after.RequestID}, data)
+	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: eventID.String(), EventType: eventconstants.ApprovalChanged, Version: 1, AggregateID: after.RequestID, OccurredAt: after.UpdatedAt, CausationID: after.RequestID}, data)
 	if utils.IsEmpty(envelope.CorrelationID) {
 		envelope.CorrelationID = after.RequestID
 	}

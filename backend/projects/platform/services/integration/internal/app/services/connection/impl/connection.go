@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	eventproducer "grovehub/services/integration/internal/app/events/producers/connection"
@@ -63,7 +64,7 @@ var _ connectionservices.ConnectionService = (*ConnectionService)(nil)
 
 func (s *ConnectionService) SendSystemMail(ctx context.Context, tenant string, input connectiondto.SystemMailRequest) (connectiondto.SystemMailReceipt, error) {
 	if len(input.Recipients) == 0 || input.Subject == "" || (input.HTMLBody == "" && input.TextBody == "") {
-		return connectiondto.SystemMailReceipt{}, errors.New("invalid system mail request")
+		return connectiondto.SystemMailReceipt{}, errors.New(errorconstants.InvalidSystemMailRequestMessage)
 	}
 	body := struct {
 		HTML string `json:"html,omitempty"`

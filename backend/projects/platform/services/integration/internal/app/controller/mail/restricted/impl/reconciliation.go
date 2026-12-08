@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"time"
 
 	corehttp "grovehub/libs/core/http"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/integration/client/mail"
+	integrationconstants "grovehub/services/integration/internal/app/constants"
+	communicationconstants "grovehub/services/integration/internal/app/constants/communication"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
 	"grovehub/services/integration/internal/app/controller/mail/restricted"
 )
@@ -22,19 +23,19 @@ func New(client mail.Client) restricted.MailReconciliationController {
 }
 
 func (c *controller) Search(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set(integrationconstants.CacheControlHeader, integrationconstants.NoStoreCacheControl)
 	execution, err := scope.Require(r.Context(), scope.Target{Level: scope.Platform}, mail.ReconciliationScope)
 	if err != nil || execution.PrincipalType != scope.Workload || execution.CallerProjectID != "" {
 		_ = corehttp.WriteErrorContext(r.Context(), w, http.StatusForbidden, integrationerrors.Forbidden)
 		return
 	}
 	var in mail.SearchRequest
-	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	r.Body = http.MaxBytesReader(w, r.Body, communicationconstants.MaximumRequestBodyBytes)
 	if err := corehttp.DecodeStrictJSON(r, &in); err != nil {
 		_ = corehttp.WriteErrorContext(r.Context(), w, http.StatusBadRequest, integrationerrors.Invalid)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), communicationconstants.SearchTimeout)
 	defer cancel()
 	if c.client == nil {
 		w.WriteHeader(http.StatusServiceUnavailable)

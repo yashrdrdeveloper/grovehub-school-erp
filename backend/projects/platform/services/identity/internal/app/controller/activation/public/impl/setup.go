@@ -8,6 +8,7 @@ import (
 	"grovehub/services/identity/internal/app/controller/helpers"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/transport/cookies"
+	cookieconstants "grovehub/services/identity/internal/app/transport/cookies/constants"
 )
 
 func (controller *Controller) Setup(writer http.ResponseWriter, request *http.Request) {
@@ -16,7 +17,7 @@ func (controller *Controller) Setup(writer http.ResponseWriter, request *http.Re
 		if err != nil {
 			return corepipeline.Result[dto.SetupResult]{}, helpers.Map(err)
 		}
-		controller.cookies.ClearGrant(writer, cookies.SetupCookie, cookies.SetupGrantPath)
+		controller.cookies.ClearGrant(writer, cookies.SetupCookie, cookieconstants.SetupGrantPath)
 		return corepipeline.OK(result), nil
 	}))
 }

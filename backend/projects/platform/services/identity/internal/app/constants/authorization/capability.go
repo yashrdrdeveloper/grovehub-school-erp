@@ -1,5 +1,7 @@
 package authorization
 
+const RegisteredCodePattern = `^[A-Z][A-Z0-9_]{0,63}$`
+
 // Action keys are the stable discovery response contract.
 const (
 	ActionAccountSearch            = "accountSearch"

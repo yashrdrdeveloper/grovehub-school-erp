@@ -6,6 +6,9 @@ const (
 	CookieHeader        = "Cookie"
 	IdentityProofHeader = "X-GH-Identity-Proof"
 	ProjectIDHeader     = "X-GH-Project-ID"
+	FallbackRoutePath   = "/"
+	JSONContentType     = "application/json"
+	ContentTypeHeader   = "Content-Type"
 )
 
 const (

@@ -8,11 +8,10 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/services/approval/operations/cutover"
+	cutoverconstants "grovehub/services/identity/internal/app/services/approval/operations/cutover/constants"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
-
-const RecentAuthenticationWindow = 5 * time.Minute
 
 type Gate struct {
 	lookup session.TenantStateLookup
@@ -65,5 +64,5 @@ func (gate *Gate) Require(ctx context.Context) error {
 	if actor.AuthenticatedAt.IsZero() || actor.AuthenticatedAt.After(time.Now().UTC()) {
 		return principal.ErrRecentAuthenticationRequired
 	}
-	return principal.Recent(ctx, RecentAuthenticationWindow)
+	return principal.Recent(ctx, cutoverconstants.RecentAuthenticationWindow)
 }

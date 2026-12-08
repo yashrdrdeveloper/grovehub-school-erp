@@ -38,7 +38,7 @@ func RecordRejectedLogin(ctx context.Context, accounts accountrepo.Reader, locke
 		return audit.RecordRejectedLogin(tx, tenant, current.AccountID)
 	})
 	if err != nil {
-		slog.WarnContext(ctx, "authentication failure audit unavailable", "operation", eventconstants.LoginFailed)
+		slog.WarnContext(ctx, authconstants.AuthenticationFailureAuditUnavailableMessage, authconstants.RejectedAuditOperationLogKey, eventconstants.LoginFailed)
 	}
 }
 
@@ -64,6 +64,6 @@ func RecordRejectedReauthentication(ctx context.Context, accounts accountrepo.Re
 		return RecordActivity(tx, audit, actor.TenantID, actor.AccountID, eventconstants.ReauthenticationFailed)
 	})
 	if err != nil {
-		slog.WarnContext(ctx, "authentication failure audit unavailable", "operation", eventconstants.ReauthenticationFailed)
+		slog.WarnContext(ctx, authconstants.AuthenticationFailureAuditUnavailableMessage, authconstants.RejectedAuditOperationLogKey, eventconstants.ReauthenticationFailed)
 	}
 }

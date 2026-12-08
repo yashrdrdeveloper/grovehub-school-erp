@@ -44,7 +44,7 @@ func activate(db *gorm.DB, manifest approvalpolicy.Manifest, revision approvalpo
 		return approvalpolicy.Activated{}, err
 	}
 	for index, step := range revision.Steps {
-		if err := db.Exec(constants.InsertStep, manifest.TenantID, next.PolicyID, index+1, step.Permission, step.RoleID).Error; err != nil {
+		if err := db.Exec(constants.InsertStep, manifest.TenantID, next.PolicyID, index+constants.InitialPolicyStepOrdinal, step.Permission, step.RoleID).Error; err != nil {
 			return approvalpolicy.Activated{}, err
 		}
 	}

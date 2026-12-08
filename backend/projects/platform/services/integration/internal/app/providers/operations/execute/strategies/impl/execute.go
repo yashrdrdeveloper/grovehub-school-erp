@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	contracts "grovehub/services/integration/internal/app/providers/contracts"
 	dto "grovehub/services/integration/internal/app/providers/dto"
 	helpers "grovehub/services/integration/internal/app/providers/helpers"
@@ -28,7 +29,7 @@ func (r *actionRegistry) Register(provider string, action dto.Action, handler co
 		r.handlers[provider] = make(map[dto.Action]contracts.ActionHandler)
 	}
 	if _, exists := r.handlers[provider][action]; exists {
-		return fmt.Errorf("%w: %s %s", helpers.ErrDuplicateProvider, provider, action)
+		return fmt.Errorf(errorconstants.DuplicateProviderActionFormat, helpers.ErrDuplicateProvider, provider, action)
 	}
 	r.handlers[provider][action] = handler
 	return nil

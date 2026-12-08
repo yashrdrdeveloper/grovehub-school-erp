@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	"github.com/google/uuid"
 
@@ -33,11 +34,11 @@ func (s *actionStrategy) prepareMail(ctx context.Context, state *flows.SystemMai
 		return corepipeline.Next[any]()
 	}
 	if err := json.Unmarshal(raw, &state.DeliveryID); err != nil {
-		return corepipeline.Fail[any](errors.New("invalid mail delivery identifier"))
+		return corepipeline.Fail[any](errors.New(errorconstants.InvalidMailDeliveryIdentifierMessage))
 	}
 	parsed, err := uuid.Parse(state.DeliveryID)
 	if err != nil || parsed == uuid.Nil || parsed.String() != state.DeliveryID || s.delivery == nil {
-		return corepipeline.Fail[any](errors.New("mail delivery deduplication unavailable or invalid identifier"))
+		return corepipeline.Fail[any](errors.New(errorconstants.MailDeliveryDeduplicationUnavailableOrInvalidIdentifierMessage))
 	}
 	delete(fields, "deliveryId")
 	state.Input, err = json.Marshal(fields)

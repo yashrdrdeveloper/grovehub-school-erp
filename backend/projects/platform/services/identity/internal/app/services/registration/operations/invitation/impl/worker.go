@@ -16,9 +16,9 @@ import (
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	invitationcontract "grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	mailhelpers "grovehub/services/identity/internal/app/services/registration/operations/invitation/helpers"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation/internal/codec"
 	codecimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/internal/codec/impl"
-	mailhelpers "grovehub/services/identity/internal/app/services/registration/operations/register/helpers"
 )
 
 type Worker struct {

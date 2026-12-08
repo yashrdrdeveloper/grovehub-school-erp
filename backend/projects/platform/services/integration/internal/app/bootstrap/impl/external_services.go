@@ -1,6 +1,7 @@
 package impl
 
 import (
+	bootstrapconstants "grovehub/services/integration/internal/app/bootstrap/constants"
 	config "grovehub/services/integration/internal/app/config"
 	configimpl "grovehub/services/integration/internal/app/config/impl"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
@@ -26,12 +27,12 @@ func (b *builder) newProviders() (providerDependencies, error) {
 	key, keyErr := loader.CredentialKey()
 	var gmailClient *gmail.Client
 	if keyErr != nil {
-		b.logger.Warn("integration encryption key not configured; OAuth providers disabled")
+		b.logger.Warn(bootstrapconstants.EncryptionKeyUnavailableWarning)
 	}
 	if gmailErr == nil && keyErr == nil {
 		gmailClient = gmail.NewClient(gmailConfig)
 	} else {
-		b.logger.Warn("gmail provider not configured; OAuth and tests disabled")
+		b.logger.Warn(bootstrapconstants.GmailProviderUnavailableWarning)
 	}
 
 	outlookConfig, outlookErr := loader.Outlook()
@@ -39,7 +40,7 @@ func (b *builder) newProviders() (providerDependencies, error) {
 	if outlookErr == nil && keyErr == nil {
 		outlookClient = outlook.NewClient(outlookConfig)
 	} else {
-		b.logger.Warn("Outlook OAuth not configured; Outlook actions disabled")
+		b.logger.Warn(bootstrapconstants.OutlookProviderUnavailableWarning)
 	}
 
 	runtime, err := mailfactory.NewFactory().Build(gmail.NewStrategy(gmailClient), outlook.NewStrategy(outlookClient))

@@ -10,6 +10,7 @@ import (
 	client "grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/infrastructure/internal/app/entity"
 	repository "grovehub/services/infrastructure/internal/app/repository/messaging"
+	dispatchconstants "grovehub/services/infrastructure/internal/app/services/messaging/operations/dispatch/constants"
 )
 
 // Dispatcher reliably publishes an event at least once. Consumers must
@@ -28,7 +29,7 @@ func NewDispatcher(store repository.Repository, publisher client.Publisher, logg
 }
 
 func (dispatcher *Dispatcher) Dispatch(ctx context.Context) error {
-	entries, err := dispatcher.store.Claim(ctx, dispatchBatchSize, dispatchLease)
+	entries, err := dispatcher.store.Claim(ctx, dispatchconstants.DispatchBatchSize, dispatchconstants.DispatchLease)
 	if err != nil {
 		return err
 	}
@@ -45,12 +46,12 @@ func (dispatcher *Dispatcher) deliver(ctx context.Context, entry entity.Messagin
 	metadata := map[string]string{}
 	err := json.Unmarshal(entry.Metadata, &metadata)
 	if err == nil {
-		publishCtx, cancel := context.WithTimeout(ctx, brokerPublishTimeout)
+		publishCtx, cancel := context.WithTimeout(ctx, dispatchconstants.BrokerPublishTimeout)
 		err = dispatcher.publisher.Publish(publishCtx, entry.Topic, entry.Payload, metadata)
 		cancel()
 	}
 	if err != nil {
-		dispatcher.logger.ErrorContext(ctx, deliveryFailureMessage, eventIDLogKey, entry.EventID, attemptLogKey, entry.Attempts, errorLogKey, err)
+		dispatcher.logger.ErrorContext(ctx, dispatchconstants.DeliveryFailureMessage, dispatchconstants.EventIDLogKey, entry.EventID, dispatchconstants.AttemptLogKey, entry.Attempts, dispatchconstants.ErrorLogKey, err)
 		if retryErr := dispatcher.store.MarkRetry(ctx, entry); retryErr != nil {
 			return errors.Join(err, retryErr)
 		}
@@ -63,20 +64,20 @@ func (dispatcher *Dispatcher) deliver(ctx context.Context, entry entity.Messagin
 // Pending/retrying events are never deleted and backoff remains durable.
 func (dispatcher *Dispatcher) Run(ctx context.Context, interval time.Duration) {
 	if interval <= 0 {
-		interval = defaultDispatchInterval
+		interval = dispatchconstants.DefaultDispatchInterval
 	}
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
-	nextPrune := time.Now().UTC().Add(pruneCheckInterval)
+	nextPrune := time.Now().UTC().Add(dispatchconstants.PruneCheckInterval)
 	for {
 		if err := dispatcher.Dispatch(ctx); err != nil && ctx.Err() == nil {
-			dispatcher.logger.ErrorContext(ctx, deliveryBatchFailureMessage, errorLogKey, err)
+			dispatcher.logger.ErrorContext(ctx, dispatchconstants.DeliveryBatchFailureMessage, dispatchconstants.ErrorLogKey, err)
 		}
 		if !time.Now().UTC().Before(nextPrune) && ctx.Err() == nil {
-			if _, err := dispatcher.store.PruneSent(ctx, time.Now().UTC().Add(-sentEventRetention), pruneBatchSize); err != nil {
-				dispatcher.logger.ErrorContext(ctx, retentionPruneFailureMessage, errorLogKey, err)
+			if _, err := dispatcher.store.PruneSent(ctx, time.Now().UTC().Add(-dispatchconstants.SentEventRetention), dispatchconstants.PruneBatchSize); err != nil {
+				dispatcher.logger.ErrorContext(ctx, dispatchconstants.RetentionPruneFailureMessage, dispatchconstants.ErrorLogKey, err)
 			}
-			nextPrune = time.Now().UTC().Add(pruneCheckInterval)
+			nextPrune = time.Now().UTC().Add(dispatchconstants.PruneCheckInterval)
 		}
 		select {
 		case <-ctx.Done():

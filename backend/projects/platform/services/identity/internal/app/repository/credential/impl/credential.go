@@ -53,7 +53,7 @@ func (repository *Repository) Update(ctx context.Context, credential entity.Pass
 
 	result := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.PasswordCredential{}).
-		Where(queries.Update, credential.AccountID, credential.Version-1).
+		Where(queries.Update, credential.AccountID, credential.Version-queries.VersionPredecessorOffset).
 		Updates(map[string]any{
 			queries.ColumnPasswordHash:      credential.PasswordHash,
 			queries.ColumnPasswordChangedAt: credential.PasswordChangedAt,

@@ -13,6 +13,7 @@ import (
 	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/repository/ownership"
+	queryconstants "grovehub/services/integration/internal/app/repository/watch/constants"
 
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 	"grovehub/services/integration/internal/app/entity"
@@ -25,8 +26,8 @@ func (r *WatchRepository) SaveWatch(ctx context.Context, connectionID, historyID
 	return coredatabase.RunTransaction(ctx, r.db, func(tx context.Context) error {
 		db := coredatabase.TransactionDB(tx, r.db)
 		var connection entity.Connection
-		err := db.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("id = ? AND provider = ? AND status = ?", connectionID, providerconstants.Gmail, entity.StatusActive).
+		err := db.Clauses(clause.Locking{Strength: queryconstants.LockUpdate}).
+			Where(queryconstants.ActiveGmailConnection, connectionID, providerconstants.Gmail, entity.StatusActive).
 			Take(&connection).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return integrationrepository.ErrConnectionNotFound

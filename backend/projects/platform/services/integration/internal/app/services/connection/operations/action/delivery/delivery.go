@@ -5,10 +5,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"time"
+	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	client "grovehub/services/integration/client/connection"
 	"grovehub/services/integration/internal/app/repository/maildelivery"
+	constants "grovehub/services/integration/internal/app/services/connection/operations/action/delivery/constants"
 )
 
 type Dispatcher struct{ repository maildelivery.Repository }
@@ -38,7 +39,7 @@ func (dispatcher *Dispatcher) Replay(ctx context.Context, tenantID string, deliv
 
 func (dispatcher *Dispatcher) Dispatch(ctx context.Context, tenantID string, deliveryID string, input []byte, send func() (any, error)) (any, error) {
 	if tenantID == "" || deliveryID == "" || send == nil {
-		return nil, errors.New("invalid mail dispatch")
+		return nil, errors.New(errorconstants.InvalidMailDispatchMessage)
 	}
 	hash := digest(input)
 	reserved, err := dispatcher.repository.Reserve(ctx, tenantID, deliveryID, hash)
@@ -61,7 +62,7 @@ func (dispatcher *Dispatcher) Dispatch(ctx context.Context, tenantID string, del
 		return nil, client.ErrMailDeliveryUncertain
 	}
 	// Caller cancellation after provider acceptance must not undo the durable receipt.
-	receiptCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	receiptCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), constants.ReceiptAcceptanceTimeout)
 	defer cancel()
 	if err := dispatcher.repository.Accept(receiptCtx, tenantID, deliveryID, hash); err != nil {
 		return nil, client.ErrMailDeliveryUncertain

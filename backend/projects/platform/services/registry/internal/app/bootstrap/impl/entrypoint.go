@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	errorconstants "grovehub/services/registry/internal/app/constants/error"
 
 	"gorm.io/gorm"
 
@@ -25,12 +26,12 @@ func NewOperatorBootstrap() platformbootstrap.Service[*gorm.DB] {
 
 func runMigration(ctx context.Context, db *gorm.DB) error {
 	if db == nil {
-		return errors.New("registry migrations require a database")
+		return errors.New(errorconstants.RegistryMigrationsRequireADatabaseMessage)
 	}
 
 	sqlDB, err := db.DB()
 	if err != nil {
-		return fmt.Errorf("access Registry migration database: %w", err)
+		return fmt.Errorf(errorconstants.AccessRegistryMigrationDatabaseFormat, err)
 	}
 
 	return migrations.Migrate(ctx, sqlDB)

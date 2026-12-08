@@ -9,6 +9,7 @@ import (
 
 	"grovehub/libs/platform/command"
 	admin "grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision"
+	adminconstants "grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision/constants"
 )
 
 type Runner func([]string, io.Reader, io.Writer, io.Writer) error
@@ -38,7 +39,7 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 			return 0
 		}
 
-		_, _ = fmt.Fprintln(diagnostics, "bootstrap-admin:", err)
+		_, _ = fmt.Fprintln(diagnostics, adminconstants.DiagnosticPrefix, err)
 		return 1
 	}
 

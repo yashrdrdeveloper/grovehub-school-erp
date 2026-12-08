@@ -15,12 +15,13 @@ import (
 	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/capability"
 	capabilityservice "grovehub/services/registry/internal/app/services/capability"
+	capabilityconstants "grovehub/services/registry/internal/app/services/capability/constants"
 )
 
 var (
-	ErrInvalidRegistration = errors.New(InvalidCapabilityRegistrationMessage)
-	ErrRegistrationDenied  = errors.New(CapabilityRegistrationDeniedMessage)
-	validCode              = regexp.MustCompile(CapabilityCodePattern)
+	ErrInvalidRegistration = errors.New(capabilityconstants.InvalidCapabilityRegistrationMessage)
+	ErrRegistrationDenied  = errors.New(capabilityconstants.CapabilityRegistrationDeniedMessage)
+	validCode              = regexp.MustCompile(capabilityconstants.CapabilityCodePattern)
 )
 
 type Service struct{ repository capability.Repository }
@@ -32,7 +33,7 @@ func New(repository capability.Repository) capabilityservice.Service {
 }
 
 func (s *Service) Register(ctx context.Context, input dto.RegisterInput) (int, error) {
-	if s == nil || s.repository == nil || ctx == nil || ctx.Err() != nil || len(input.Capabilities) == 0 || len(input.Capabilities) > MaximumRegisteredCapabilities {
+	if s == nil || s.repository == nil || ctx == nil || ctx.Err() != nil || len(input.Capabilities) == 0 || len(input.Capabilities) > capabilityconstants.MaximumRegisteredCapabilities {
 		return 0, ErrInvalidRegistration
 	}
 	execution, err := scope.Require(ctx, scope.Target{Level: scope.Platform}, registrycapability.CapabilityRegister)
@@ -44,11 +45,11 @@ func (s *Service) Register(ctx context.Context, input dto.RegisterInput) (int, e
 	seen := make(map[string]struct{}, len(input.Capabilities))
 	for _, definition := range input.Capabilities {
 		code := definition.Code
-		if !validCode.MatchString(code) || strings.HasPrefix(code, RegistryCapabilityNamespacePrefix) ||
+		if !validCode.MatchString(code) || strings.HasPrefix(code, capabilityconstants.RegistryCapabilityNamespacePrefix) ||
 			(definition.Scope != scope.Platform && definition.Scope != scope.Project && definition.Scope != scope.Tenant) {
 			return 0, ErrInvalidRegistration
 		}
-		key := code + CapabilityScopeKeySeparator + string(definition.Scope)
+		key := code + capabilityconstants.CapabilityScopeKeySeparator + string(definition.Scope)
 		if _, exists := seen[key]; exists {
 			return 0, ErrInvalidRegistration
 		}
@@ -67,7 +68,7 @@ func (s *Service) ProvisionBootstrap(ctx context.Context, definitions []platform
 	values := make([]entity.Capability, 0, len(definitions))
 	seen := make(map[string]struct{}, len(definitions))
 	for _, definition := range definitions {
-		if strings.HasPrefix(definition.Code, RegistryCapabilityNamespacePrefix) {
+		if strings.HasPrefix(definition.Code, capabilityconstants.RegistryCapabilityNamespacePrefix) {
 			continue
 		}
 		level := scope.Level(definition.Scope)

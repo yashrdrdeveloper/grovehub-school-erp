@@ -41,10 +41,10 @@ func Check(ctx context.Context, db *gorm.DB) error {
 	} {
 		var exists bool
 		if err := db.WithContext(ctx).Raw(constants.ExistsQuery, table).Scan(&exists).Error; err != nil {
-			return fmt.Errorf("%w: %s: %w", constants.ErrRequired, table, err)
+			return fmt.Errorf(constants.RequiredTableCheckErrorFormat, constants.ErrRequired, table, err)
 		}
 		if !exists {
-			return fmt.Errorf("%w: %s", constants.ErrRequired, table)
+			return fmt.Errorf(constants.MissingRequiredTableErrorFormat, constants.ErrRequired, table)
 		}
 	}
 	return nil
