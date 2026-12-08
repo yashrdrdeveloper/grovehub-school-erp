@@ -32,3 +32,7 @@ type AuditEvent struct {
 	OccurredAt time.Time       `json:"occurredAt"`
 	Payload    json.RawMessage `json:"payload"`
 }
+
+type Count struct {
+	Pending int64 `json:"pending"`
+}

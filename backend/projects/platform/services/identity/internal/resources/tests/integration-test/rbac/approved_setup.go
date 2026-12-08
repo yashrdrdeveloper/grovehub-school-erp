@@ -28,7 +28,6 @@ import (
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	assignmentdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	invitationdto "grovehub/services/identity/internal/app/dto/invitation"
 	"grovehub/services/identity/internal/app/entity"
 	accountproducer "grovehub/services/identity/internal/app/events/producers/account/impl"
 	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval/impl"
@@ -63,6 +62,7 @@ import (
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
+	invitationservice "grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	invitationimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/impl"
 	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"
 	"grovehub/services/identity/internal/app/services/registry"
@@ -143,7 +143,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	plain, err := aead.Open(nil, mail.Nonce, mail.Ciphertext, []byte(accountID))
 	Expect(err).NotTo(HaveOccurred())
-	var content invitationdto.Content
+	var content invitationservice.Content
 	Expect(json.Unmarshal(plain, &content)).To(Succeed())
 	link, err := url.Parse(content.URL)
 	Expect(err).NotTo(HaveOccurred())
@@ -409,7 +409,7 @@ func invitationProof(mail entity.Invitation, key []byte) string {
 	Expect(err).NotTo(HaveOccurred())
 	plain, err := aead.Open(nil, mail.Nonce, mail.Ciphertext, []byte(mail.AccountID))
 	Expect(err).NotTo(HaveOccurred())
-	var content invitationdto.Content
+	var content invitationservice.Content
 	Expect(json.Unmarshal(plain, &content)).To(Succeed())
 	link, err := url.Parse(content.URL)
 	Expect(err).NotTo(HaveOccurred())

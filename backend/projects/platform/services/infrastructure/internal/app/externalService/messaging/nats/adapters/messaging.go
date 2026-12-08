@@ -21,7 +21,6 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	infrastructureconfig "grovehub/services/infrastructure/internal/app/config/messaging"
-	messagingdto "grovehub/services/infrastructure/internal/app/dto/messaging"
 	natscontract "grovehub/services/infrastructure/internal/app/externalService/messaging/nats"
 	natsconstants "grovehub/services/infrastructure/internal/app/externalService/messaging/nats/constants"
 	messagingstrategies "grovehub/services/infrastructure/internal/app/services/messaging/strategies"
@@ -119,7 +118,7 @@ func (adapter *Adapter) Publish(
 func (adapter *Adapter) Consume(
 	ctx context.Context,
 	topic string,
-	handler messagingdto.MessageHandler,
+	handler inframessaging.Handler,
 ) error {
 	subscriber := adapter.subscriber
 	if group := inframessaging.ConsumerGroup(ctx); group != "" {
@@ -150,7 +149,7 @@ func (adapter *Adapter) Consume(
 			propagation.MapCarrier(msg.Metadata),
 		)
 
-		err := handler(messageContext, messagingdto.Message{
+		err := handler(messageContext, inframessaging.Message{
 			ID:       msg.UUID,
 			Payload:  append([]byte(nil), msg.Payload...),
 			Metadata: cloneMetadata(msg.Metadata),

@@ -39,6 +39,12 @@ type SetupStatusResult struct {
 	ExpiresIn int  `json:"expiresIn"`
 }
 
+// ResendResult preserves the existing invitation response wire contract.
+type ResendResult struct {
+	AccountID        string `json:"accountId"`
+	InvitationStatus string `json:"invitationStatus"`
+}
+
 // PersonProfile is intentionally limited to names and the authorized account's
 // person reference. Global contacts and other memberships are not exposed.
 type PersonProfile struct {
@@ -46,4 +52,10 @@ type PersonProfile struct {
 	FirstName  string `json:"firstName"`
 	MiddleName string `json:"middleName,omitempty"`
 	LastName   string `json:"lastName"`
+}
+
+// Role describes an assignable operational role, not an access permission.
+type Role struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }

@@ -5,10 +5,6 @@ import (
 	"grovehub/libs/core/search"
 )
 
-type ByID struct {
-	RequestID string `path:"requestId" json:"requestId"`
-}
-
 type GetRequest struct {
 	request.Request
 	// @Valid
@@ -23,10 +19,6 @@ type SearchRequest struct {
 
 type CountRequest struct {
 	request.Request
-}
-
-type Count struct {
-	Pending int64 `json:"pending"`
 }
 
 type LifecycleRequest struct {
@@ -47,21 +39,12 @@ type AssignmentRequest struct {
 	RequestBody CreateAssignment `validate:"valid"`
 }
 
-type DecisionBody struct {
-	Version int64  `json:"version"`
-	Comment string `json:"comment"`
-}
-
 type DecisionRequest struct {
 	request.Request
 	// @Valid
 	Params ByID `validate:"valid"`
 	// @Valid
 	RequestBody DecisionBody `validate:"valid"`
-}
-
-type VersionBody struct {
-	Version int64 `json:"version"`
 }
 
 type VersionRequest struct {

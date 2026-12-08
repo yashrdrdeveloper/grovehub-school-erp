@@ -4,6 +4,7 @@ import (
 	"grovehub/libs/platform/scope"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
+	mapperinput "grovehub/services/audit/internal/app/mappers/receipt/input"
 )
 
 // @Mapper ReceiptMapper
@@ -20,7 +21,7 @@ type ReceiptMapper interface {
 	// @Mapping PreviousVersion=value.Input.PreviousVersion
 	// @Mapping CorrelationID=value.Input.CorrelationID
 	// @Mapping OccurredAt=mapper.normalizeOccurredAt(value.Input.OccurredAt)
-	MapEntity(value dto.EntityInput) entity.MutationReceipt
+	MapEntity(value mapperinput.EntityInput) entity.MutationReceipt
 
 	// @Mapping ProjectID=value.ProjectID
 	// @Mapping TenantID=value.TenantID

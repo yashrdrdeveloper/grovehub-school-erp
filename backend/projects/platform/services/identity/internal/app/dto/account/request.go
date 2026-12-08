@@ -22,3 +22,8 @@ type Update struct {
 type Setup struct {
 	Password string `json:"password"`
 }
+
+type RoleAssignment struct {
+	PrimaryRoleID    string   `json:"primaryRoleId"`
+	SecondaryRoleIDs []string `json:"secondaryRoleIds"`
+}

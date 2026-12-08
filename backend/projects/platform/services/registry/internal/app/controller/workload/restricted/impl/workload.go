@@ -11,6 +11,7 @@ import (
 	"grovehub/services/registry/internal/app/controller/helpers"
 	"grovehub/services/registry/internal/app/controller/workload/restricted"
 	dto "grovehub/services/registry/internal/app/dto/workload"
+	workloadmapper "grovehub/services/registry/internal/app/mappers/workload"
 	"grovehub/services/registry/internal/app/services/workload"
 )
 
@@ -28,7 +29,7 @@ func (c *Controller) Get(w http.ResponseWriter, r *http.Request) {
 	helpers.Run(w, r, c.verifier, policy, pipeline.StructConfig[dto.GetRequest, dto.Response]{
 		Service: func(ctx context.Context, input dto.GetRequest) (pipeline.Result[dto.Response], error) {
 			value, err := c.service.Get(ctx, input.Params.WorkloadID)
-			return pipeline.OK(dto.FromEntity(value)), err
+			return pipeline.OK(workloadmapper.ToResponse(value)), err
 		},
 	})
 }
@@ -38,7 +39,7 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 	helpers.Run(w, r, c.verifier, policy, pipeline.StructConfig[dto.CreateRequest, dto.Response]{
 		Service: func(ctx context.Context, input dto.CreateRequest) (pipeline.Result[dto.Response], error) {
 			value, err := c.service.Create(ctx, input.RequestBody)
-			return pipeline.Created(dto.FromEntity(value)), err
+			return pipeline.Created(workloadmapper.ToResponse(value)), err
 		},
 	})
 }
@@ -48,7 +49,7 @@ func (c *Controller) ChangeStatus(w http.ResponseWriter, r *http.Request) {
 	helpers.Run(w, r, c.verifier, policy, pipeline.StructConfig[dto.StatusRequest, dto.Response]{
 		Service: func(ctx context.Context, input dto.StatusRequest) (pipeline.Result[dto.Response], error) {
 			value, err := c.service.ChangeStatus(ctx, input.Params.WorkloadID, input.RequestBody)
-			return pipeline.OK(dto.FromEntity(value)), err
+			return pipeline.OK(workloadmapper.ToResponse(value)), err
 		},
 	})
 }

@@ -4,7 +4,6 @@ import (
 	"time"
 
 	status "grovehub/services/registry/internal/app/constants/domain"
-	"grovehub/services/registry/internal/app/entity"
 )
 
 type Response struct {
@@ -18,15 +17,6 @@ type Response struct {
 	UpdatedAt  time.Time     `json:"updatedAt"`
 }
 
-func FromEntity(value entity.Workload) Response {
-	return Response{
-		WorkloadID: value.WorkloadID,
-		ProjectID: value.ProjectID,
-		Subject: value.Subject,
-		Issuer: value.Issuer,
-		Status: value.Status,
-		Version: value.Version,
-		CreatedAt: value.CreatedAt,
-		UpdatedAt: value.UpdatedAt,
-	}
+type GrantResponse struct {
+	GrantID string `json:"grantId"`
 }

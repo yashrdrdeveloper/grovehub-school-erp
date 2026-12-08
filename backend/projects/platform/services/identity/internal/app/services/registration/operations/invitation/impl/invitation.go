@@ -13,7 +13,6 @@ import (
 	"grovehub/services/identity/internal/app/config"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 
-	dto "grovehub/services/identity/internal/app/dto/invitation"
 	"grovehub/services/identity/internal/app/entity"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation"
 	passwordtokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
@@ -111,7 +110,7 @@ func (service *Service) Queue(ctx context.Context, account entity.Account, purpo
 
 	// A fragment avoids sending the secret in the initial HTTP GET URL.
 	link.Fragment = authconstants.ProofFragment + "=" + url.QueryEscape(token)
-	mail := dto.Content{
+	mail := invitationcontract.Content{
 		Title:       authconstants.SetupTitle,
 		Name:        name,
 		Description: authconstants.SetupDescription,

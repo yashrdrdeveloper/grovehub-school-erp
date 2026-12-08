@@ -9,6 +9,7 @@ import (
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/mappers/helpers"
 	"grovehub/services/audit/internal/app/mappers/receipt"
+	mapperinput "grovehub/services/audit/internal/app/mappers/receipt/input"
 )
 
 type ReceiptMapper struct{}
@@ -20,7 +21,7 @@ func NewReceiptMapper() receipt.ReceiptMapper {
 }
 
 func (mapper *ReceiptMapper) ToEntity(target scope.Target, workloadID string, input dto.Input) entity.MutationReceipt {
-	return mapper.MapEntity(dto.EntityInput{
+	return mapper.MapEntity(mapperinput.EntityInput{
 		ProjectID:  target.ProjectID,
 		TenantID:   target.TenantID,
 		WorkloadID: workloadID,

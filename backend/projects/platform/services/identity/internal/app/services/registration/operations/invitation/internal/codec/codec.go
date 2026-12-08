@@ -1,11 +1,11 @@
 package codec
 
 import (
-	dto "grovehub/services/identity/internal/app/dto/invitation"
 	"grovehub/services/identity/internal/app/entity"
+	invitationservice "grovehub/services/identity/internal/app/services/registration/operations/invitation"
 )
 
 type Codec interface {
-	Encrypt(accountID string, content dto.Content) ([]byte, []byte, error)
-	Decrypt(invitation entity.Invitation) (dto.Content, error)
+	Encrypt(accountID string, content invitationservice.Content) ([]byte, []byte, error)
+	Decrypt(value entity.Invitation) (invitationservice.Content, error)
 }

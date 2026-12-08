@@ -10,6 +10,7 @@ import (
 
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators"
 )
 
 type ActionHandler struct {
@@ -102,7 +103,7 @@ func (h *ActionHandler) Execute(ctx context.Context, session providerdto.Session
 		if err := providerhelpers.DecodeStrictActionInput(input, &request); err != nil {
 			return nil, err
 		}
-		if err := request.Validate(); err != nil {
+		if err := mailvalidators.ValidateSend(request); err != nil {
 			return nil, providerhelpers.ErrInvalidActionInput
 		}
 		return h.client.Send(ctx, session.AccessToken, request)

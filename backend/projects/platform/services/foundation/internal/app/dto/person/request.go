@@ -37,6 +37,7 @@ type CreatePerson struct {
 // registration. Foundation owns the matching and create-on-miss behavior.
 type ResolvePerson struct {
 	// @NotBlank
+	// @Size max=254
 	Email string `json:"email" validate:"notblank,maxrunes=254"`
 	// @Valid
 	Names PersonNames `json:"names" validate:"valid"`

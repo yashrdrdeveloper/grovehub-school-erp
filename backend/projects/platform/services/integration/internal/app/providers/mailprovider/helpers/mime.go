@@ -14,12 +14,13 @@ import (
 
 	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators"
 )
 
 func checkSender(sender string) error {
 	parsed, err := mail.ParseAddress(sender)
 	if err != nil || parsed.Address != sender || strings.ContainsAny(sender, "\r\n") {
-		return maildto.ErrInvalidMail
+		return mailvalidators.ErrInvalidMail
 	}
 	return nil
 }
@@ -75,7 +76,7 @@ func mimeBody(s maildto.Send) (string, []byte, error) {
 // BuildMIME serializes a structured mail request to RFC 5322/MIME bytes.
 // Providers encode the resulting bytes according to their own API protocols.
 func BuildMIME(sender string, s maildto.Send) ([]byte, error) {
-	if err := s.Validate(); err != nil {
+	if err := mailvalidators.ValidateSend(s); err != nil {
 		return nil, err
 	}
 	if err := checkSender(sender); err != nil {

@@ -13,6 +13,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators"
 )
 
 var _ = Describe("Provider-neutral mail MIME codec", func() {
@@ -68,13 +69,13 @@ var _ = Describe("Provider-neutral mail MIME codec", func() {
 		Expect(err).NotTo(HaveOccurred())
 		invalid := valid
 		invalid.To = []string{"a@example.com\r\nBcc:bad@example.com"}
-		Expect(invalid.Validate()).To(HaveOccurred())
+		Expect(mailvalidators.ValidateSend(invalid)).To(HaveOccurred())
 		invalid = valid
 		invalid.Subject = "Hello\nBcc:bad@example.com"
-		Expect(invalid.Validate()).To(HaveOccurred())
+		Expect(mailvalidators.ValidateSend(invalid)).To(HaveOccurred())
 		invalid = valid
 		invalid.Attachments = []maildto.Attachment{{Filename: "a.txt", ContentType: "text/plain", ContentBase64: "not-base64"}}
-		Expect(invalid.Validate()).To(HaveOccurred())
+		Expect(mailvalidators.ValidateSend(invalid)).To(HaveOccurred())
 		_, err = mailhelpers.BuildMIME("spoof@example.com\r\nBcc:bad@example.com", valid)
 		Expect(err).To(HaveOccurred())
 	})

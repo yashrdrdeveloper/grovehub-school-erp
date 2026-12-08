@@ -10,7 +10,6 @@ import (
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 
-	dto "grovehub/services/identity/internal/app/dto/invitation"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
@@ -21,7 +20,7 @@ import (
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation/helpers"
 )
 
-func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invitation entity.Invitation, data dto.Content) (string, error) {
+func (worker *Worker) suppressionReason(ctx context.Context, tenant string, invitation entity.Invitation, data invitationcontract.Content) (string, error) {
 	account, err := worker.accounts.FindByID(ctx, invitation.AccountID)
 	if errors.Is(err, accountrepo.ErrNotFound) {
 		return authconstants.AccountIneligible, nil

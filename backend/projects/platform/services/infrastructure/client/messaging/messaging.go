@@ -12,12 +12,23 @@ import (
 	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
 )
 
+// Message is a transport-neutral broker delivery. Payload and metadata are
+// opaque broker values; this type is not an HTTP response DTO.
+type Message struct {
+	ID       string
+	Payload  []byte
+	Metadata map[string]string
+}
+
+// Handler processes one broker delivery and returns its acknowledgement result.
+type Handler func(context.Context, Message) error
+
+// MessageHandler preserves the established client contract name.
+type MessageHandler = Handler
+
 type (
 	Config         = config.Messaging
 	Event          = coreevents.Event
-	Message        = dto.Message
-	Handler        = dto.Handler
-	MessageHandler = dto.MessageHandler
 	ReplaySource   = coreevents.ReplaySource
 	PublishOptions = dto.PublishOptions
 )

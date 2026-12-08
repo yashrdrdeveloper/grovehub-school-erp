@@ -3,6 +3,7 @@ package projectactivity
 import (
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/entity"
+	mapperinput "grovehub/services/audit/internal/app/mappers/projectactivity/input"
 )
 
 // @Mapper ProjectActivityMapper
@@ -17,7 +18,7 @@ type ProjectActivityMapper interface {
 	// @Mapping Operation=value.Input.Operation
 	// @Mapping OccurredAt=mapper.normalizeOccurredAt(value.Input.OccurredAt)
 	// @Mapping CorrelationID=value.Input.CorrelationID
-	MapEntity(value dto.EntityInput) entity.ProjectActivity
+	MapEntity(value mapperinput.EntityInput) entity.ProjectActivity
 	ToResponse(value entity.ProjectActivity) dto.Response
 
 	// @Mapping EventID=value.EventID
