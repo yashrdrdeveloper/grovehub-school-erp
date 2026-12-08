@@ -4,6 +4,7 @@ package impl
 import (
 	"context"
 	"errors"
+	coreannotation "grovehub/libs/core/annotation"
 	messagingconstants "grovehub/services/infrastructure/internal/app/constants/domain"
 	"time"
 
@@ -38,10 +39,12 @@ func (store *messagingRepository) Enqueue(ctx context.Context, event dto.Event) 
 	if store.db == nil || store.validator == nil || store.mapper == nil {
 		return errorcode.ErrInvalidStore
 	}
-	if err := store.validator.ValidateEvent(event); err != nil {
+	validated, err := coreannotation.Process(event, store.validator.EventRules())
+	if err != nil {
 		return err
 	}
-	event, err := ownership.BindExecution(ctx, event)
+	event = validated
+	event, err = ownership.BindExecution(ctx, event)
 	if err != nil {
 		return err
 	}

@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"encoding/json"
+	coreannotation "grovehub/libs/core/annotation"
 	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
@@ -10,7 +11,7 @@ import (
 
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
-	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators"
+	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators/send/impl"
 )
 
 type ActionHandler struct {
@@ -97,7 +98,8 @@ func (h *ActionHandler) Execute(ctx context.Context, session providerdto.Session
 		if err := providerhelpers.DecodeStrictActionInput(input, &request); err != nil {
 			return nil, err
 		}
-		if err := mailvalidators.ValidateSend(request); err != nil {
+		request, err := coreannotation.Process(request, mailvalidators.NewMailSendValidator().SendRules())
+		if err != nil {
 			return nil, providerhelpers.ErrInvalidActionInput
 		}
 		return h.client.Send(ctx, token, request)

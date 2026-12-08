@@ -7,8 +7,8 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/entity"
+	apperrors "grovehub/services/audit/internal/app/errors"
 	"grovehub/services/audit/internal/app/events/identity"
-	validator "grovehub/services/audit/internal/app/validators/events"
 )
 
 func optionalID(value string) *string {
@@ -24,12 +24,12 @@ func optionalID(value string) *string {
 func finalizeProjection(entry entity.Activity, keyFields []any, semanticFields ...any) (entity.Activity, error) {
 	key, err := json.Marshal(keyFields)
 	if err != nil {
-		return entity.Activity{}, validator.ErrInvalidEvent
+		return entity.Activity{}, apperrors.ErrInvalidEvent
 	}
 
 	semantic, err := json.Marshal(append([]any{string(key)}, semanticFields...))
 	if err != nil {
-		return entity.Activity{}, validator.ErrInvalidEvent
+		return entity.Activity{}, apperrors.ErrInvalidEvent
 	}
 
 	digest := sha256.Sum256(semantic)

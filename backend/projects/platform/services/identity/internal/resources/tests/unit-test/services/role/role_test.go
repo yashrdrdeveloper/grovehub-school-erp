@@ -15,12 +15,12 @@ import (
 
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
+	apperrors "grovehub/services/identity/internal/app/errors"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/authorization"
 	roleservice "grovehub/services/identity/internal/app/services/role"
 	"grovehub/services/identity/internal/app/services/security/principal"
-	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
 
 const actorID = "11111111-1111-4111-8111-111111111111"
@@ -158,7 +158,7 @@ var _ = Describe("CreateDraft", func() {
 		Expect(err).To(MatchError(authorization.ErrForbidden))
 		auth.err = nil
 		_, err = service.CreateDraft(ctx, roledto.CreateDraft{})
-		Expect(err).To(MatchError(rolevalidator.ErrInvalidDraft))
+		Expect(err).To(MatchError(apperrors.ErrInvalidRoleDraft))
 		Expect(repo.calls).To(BeZero())
 	})
 	It("does not return a result on a persistence failure", func() {
@@ -189,7 +189,7 @@ var _ = Describe("Get", func() {
 		Expect(err).To(MatchError(authorization.ErrForbidden))
 		auth.err = nil
 		_, err = service.Get(ctx, "bad")
-		Expect(err).To(MatchError(rolevalidator.ErrInvalidID))
+		Expect(err).To(MatchError(apperrors.ErrInvalidRoleID))
 		Expect(repo.calls).To(BeZero())
 	})
 	It("preserves a tenant-scoped not found error", func() {
@@ -219,7 +219,7 @@ var _ = Describe("UpdateMetadata", func() {
 		auth.err = nil
 		request.Version = 0
 		_, err = service.UpdateMetadata(ctx, roleID, request)
-		Expect(err).To(MatchError(rolevalidator.ErrInvalidVersion))
+		Expect(err).To(MatchError(apperrors.ErrInvalidRoleVersion))
 		Expect(repo.calls).To(BeZero())
 	})
 	It("returns no success response on a stale write", func() {
@@ -246,7 +246,7 @@ var _ = Describe("Search", func() {
 		Expect(err).To(MatchError(authorization.ErrForbidden))
 		auth.err = nil
 		_, err = service.Search(ctx, coresearch.Request{Filters: []coresearch.Filter{{Field: "tenantId", Operator: coresearch.OperatorEquals, Values: []string{"school-b"}}}})
-		Expect(err).To(MatchError(rolevalidator.ErrInvalidSearch))
+		Expect(err).To(MatchError(apperrors.ErrInvalidRoleSearch))
 		Expect(repo.calls).To(BeZero())
 	})
 })

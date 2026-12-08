@@ -19,5 +19,5 @@ var _ = Describe("CheckValidationTags", func() {
 			return
 		}
 		Expect(err).To(HaveOccurred())
-	}, Entry("size valid", "@Size max=4", "`validate:\"maxrunes=4\"`", true), Entry("size absent", "@Size max=4", "", false), Entry("size negative", "@Size max=-1", "", false), Entry("nonnull", "@NonNull", "`validate:\"nonnull\"`", true))
+	}, Entry("size valid", "@Size max=4", "`validate:\"maxrunes=4\"`", true), Entry("size absent", "@Size max=4", "", false), Entry("size negative", "@Size max=-1", "", false), Entry("nonnull", "@NonNull", "`validate:\"nonnull\"`", true), Entry("notempty", "@NotEmpty", "`validate:\"notempty\"`", true), Entry("notempty absent", "@NotEmpty", "", false))
 })

@@ -6,7 +6,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
-	validator "grovehub/services/audit/internal/app/validators/events"
+	apperrors "grovehub/services/audit/internal/app/errors"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 	validatorimpl "grovehub/services/audit/internal/app/validators/events/impl"
 )
@@ -26,13 +26,13 @@ func DeliveryType(metadata map[string]string) string {
 
 func Project(ctx context.Context, kind string, raw []byte) (entity.Activity, error) {
 	if utils.IsNull(ctx) {
-		return entity.Activity{}, validator.ErrInvalidEvent
+		return entity.Activity{}, apperrors.ErrInvalidEvent
 	}
 	if err := ctx.Err(); err != nil {
 		return entity.Activity{}, err
 	}
 	if kind != events.ActivityOccurred {
-		return entity.Activity{}, validator.ErrInvalidEvent
+		return entity.Activity{}, apperrors.ErrInvalidEvent
 	}
 	return projectOccurrence(raw)
 }

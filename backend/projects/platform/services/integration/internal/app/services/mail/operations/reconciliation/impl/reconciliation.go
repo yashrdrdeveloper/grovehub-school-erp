@@ -3,36 +3,32 @@ package impl
 import (
 	"context"
 	"errors"
+	coreannotation "grovehub/libs/core/annotation"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
-	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"grovehub/services/integration/client/mail"
-	communicationconstants "grovehub/services/integration/internal/app/constants/communication"
 	"grovehub/services/integration/internal/app/services/mail/operations/reconciliation"
+	mailvalidator "grovehub/services/integration/internal/app/validators/mailreconciliation"
+	mailvalidatorimpl "grovehub/services/integration/internal/app/validators/mailreconciliation/impl"
 )
 
 type operation struct {
-	receipts reconciliation.ReceiptReader
-	snapshot reconciliation.Snapshot
+	validator mailvalidator.Validator
+	receipts  reconciliation.ReceiptReader
+	snapshot  reconciliation.Snapshot
 }
 
 func New(receipts reconciliation.ReceiptReader, snapshot reconciliation.Snapshot) reconciliation.Operation {
-	return &operation{receipts: receipts, snapshot: snapshot}
+	return &operation{validator: mailvalidatorimpl.NewMailReconciliationValidator(), receipts: receipts, snapshot: snapshot}
 }
 
 func (o *operation) Search(ctx context.Context, in mail.SearchRequest) (mail.Report, error) {
-	if in.TenantID == "" || strings.TrimSpace(in.TenantID) != in.TenantID || in.Limit < communicationconstants.MinimumReceiptPageSize || in.Limit > communicationconstants.MaximumReceiptPageSize {
-		return mail.Report{}, mail.ErrInvalidScope
+	validated, err := coreannotation.Process(in, o.validator.SearchRules())
+	if err != nil {
+		return mail.Report{}, err
 	}
-	if in.After == "" {
-		in.After = uuid.Nil.String()
-	}
-	id, err := uuid.Parse(in.After)
-	if err != nil || id.String() != in.After {
-		return mail.Report{}, mail.ErrInvalidScope
-	}
+	in = validated
 	if o.receipts == nil || o.snapshot == nil {
 		return mail.Report{}, errors.New(errorconstants.ReconciliationUnavailableMessage)
 	}

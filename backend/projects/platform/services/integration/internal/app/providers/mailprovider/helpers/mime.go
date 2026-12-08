@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"fmt"
+	coreannotation "grovehub/libs/core/annotation"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -12,15 +13,16 @@ import (
 	"net/textproto"
 	"strings"
 
+	apperrors "grovehub/services/integration/internal/app/errors"
 	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
-	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators"
+	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators/send/impl"
 )
 
 func checkSender(sender string) error {
 	parsed, err := mail.ParseAddress(sender)
 	if err != nil || parsed.Address != sender || strings.ContainsAny(sender, "\r\n") {
-		return mailvalidators.ErrInvalidMail
+		return apperrors.ErrInvalidMail
 	}
 	return nil
 }
@@ -76,7 +78,7 @@ func mimeBody(s maildto.Send) (string, []byte, error) {
 // BuildMIME serializes a structured mail request to RFC 5322/MIME bytes.
 // Providers encode the resulting bytes according to their own API protocols.
 func BuildMIME(sender string, s maildto.Send) ([]byte, error) {
-	if err := mailvalidators.ValidateSend(s); err != nil {
+	if _, err := coreannotation.Process(s, mailvalidators.NewMailSendValidator().SendRules()); err != nil {
 		return nil, err
 	}
 	if err := checkSender(sender); err != nil {

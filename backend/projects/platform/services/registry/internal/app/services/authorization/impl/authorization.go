@@ -12,7 +12,7 @@ import (
 	repository "grovehub/services/registry/internal/app/repository/authorization"
 	"grovehub/services/registry/internal/app/services/authorization"
 	"grovehub/services/registry/internal/app/services/authorization/helpers"
-	validator "grovehub/services/registry/internal/app/validators/workload"
+	validationhelpers "grovehub/services/registry/internal/app/validators/workload/helpers"
 )
 
 // @Service
@@ -27,10 +27,10 @@ func NewAuthorizationService(repo repository.AuthorizationRepository, audience s
 
 func (s *AuthorizationService) Verify(ctx context.Context, request platformauthorization.Request) (context.Context, error) {
 	if ctx == nil || ctx.Err() != nil || s.audience == "" || s.repository == nil ||
-		scope.ValidateTarget(request.Target) != nil || validator.ValidateIdentifier(request.Capability) != nil ||
+		scope.ValidateTarget(request.Target) != nil || validationhelpers.ValidateIdentifier(request.Capability) != nil ||
 		request.Method == "" || request.RequestURI == "" ||
-		(request.Target.ProjectID != "" && validator.ValidateID(request.Target.ProjectID) != nil) ||
-		(request.Target.TenantID != "" && validator.ValidateID(request.Target.TenantID) != nil) {
+		(request.Target.ProjectID != "" && validationhelpers.ValidateID(request.Target.ProjectID) != nil) ||
+		(request.Target.TenantID != "" && validationhelpers.ValidateID(request.Target.TenantID) != nil) {
 		return nil, scope.ErrDenied
 	}
 	keyID, ok := helpers.KeyID(request.Token)
@@ -38,8 +38,8 @@ func (s *AuthorizationService) Verify(ctx context.Context, request platformautho
 		return nil, scope.ErrDenied
 	}
 	value, err := s.repository.Resolve(ctx, keyID, request.Target, request.Capability, request.AllowInactiveTarget)
-	if err != nil || validator.ValidateID(value.WorkloadID) != nil ||
-		(value.CallerProjectID != "" && validator.ValidateID(value.CallerProjectID) != nil) ||
+	if err != nil || validationhelpers.ValidateID(value.WorkloadID) != nil ||
+		(value.CallerProjectID != "" && validationhelpers.ValidateID(value.CallerProjectID) != nil) ||
 		len(value.PublicKey) != ed25519.PublicKeySize ||
 		(request.RequireDelegation && (!value.AllowDelegation || request.Target.Level == scope.Platform)) {
 		return nil, scope.ErrDenied
@@ -48,9 +48,9 @@ func (s *AuthorizationService) Verify(ctx context.Context, request platformautho
 	credentials := coregateway.Ed25519Credentials{Keys: map[string]coregateway.TrustedWorkloadKey{
 		keyID: {
 			PublicKey: ed25519.PublicKey(value.PublicKey),
-			Issuer: value.Issuer,
-			Subject: value.Subject,
-			Scopes: []string{request.Capability},
+			Issuer:    value.Issuer,
+			Subject:   value.Subject,
+			Scopes:    []string{request.Capability},
 		},
 	}}
 	claims, err := credentials.VerifyCredential(ctx, request.Token)
@@ -69,13 +69,13 @@ func (s *AuthorizationService) Verify(ctx context.Context, request platformautho
 	return scope.WithVerifiedExecution(ctx, scope.Execution{
 		Target: request.Target, Capability: request.Capability,
 		CallerProjectID: value.CallerProjectID,
-		PrincipalType: scope.Workload, PrincipalID: value.WorkloadID, WorkloadID: value.WorkloadID,
+		PrincipalType:   scope.Workload, PrincipalID: value.WorkloadID, WorkloadID: value.WorkloadID,
 	})
 }
 
 func (s *AuthorizationService) TenantState(ctx context.Context, projectID, tenantID string) (client.TenantState, error) {
 	if ctx == nil || ctx.Err() != nil || s.repository == nil ||
-		validator.ValidateID(projectID) != nil || validator.ValidateID(tenantID) != nil {
+		validationhelpers.ValidateID(projectID) != nil || validationhelpers.ValidateID(tenantID) != nil {
 		return client.TenantState{}, scope.ErrDenied
 	}
 	value, err := s.repository.TenantState(ctx, projectID, tenantID)

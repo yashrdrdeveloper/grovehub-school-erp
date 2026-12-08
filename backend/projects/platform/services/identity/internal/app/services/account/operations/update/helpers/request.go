@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
@@ -20,9 +21,9 @@ func NormalizeRequest(accountID string, request dto.Update, validation validator
 	if utils.IsNotNull(request.RoleAssignment) || utils.IsNull(request.Username) || utils.IsNull(request.Version) || *request.Version < 1 || utils.IsEqual(*request.Version, int64(math.MaxInt64)) {
 		return uuid.Nil, "", repo.ErrConflict
 	}
-	username, err := validation.NormalizeUsername(*request.Username)
+	request, err = coreannotation.Process(request, validation.UpdateRules())
 	if err != nil {
 		return uuid.Nil, "", err
 	}
-	return id, username, nil
+	return id, *request.Username, nil
 }

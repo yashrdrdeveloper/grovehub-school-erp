@@ -9,7 +9,7 @@ import (
 
 	coreevents "grovehub/libs/core/events"
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
-	validator "grovehub/services/audit/internal/app/validators/events"
+	apperrors "grovehub/services/audit/internal/app/errors"
 	validatorimpl "grovehub/services/audit/internal/app/validators/events/impl"
 )
 
@@ -47,11 +47,11 @@ func TestOccurrenceVersionIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := validatorimpl.New().Occurrence(raw); !errors.Is(err, validator.ErrInvalidEvent) {
+	if _, err := validatorimpl.New().Occurrence(raw); !errors.Is(err, apperrors.ErrInvalidEvent) {
 		t.Fatalf("invalid deterministic ID accepted: %v", err)
 	}
 
-	if _, err := validatorimpl.New().Occurrence([]byte("bad JSON")); !errors.Is(err, validator.ErrInvalidEvent) {
+	if _, err := validatorimpl.New().Occurrence([]byte("bad JSON")); !errors.Is(err, apperrors.ErrInvalidEvent) {
 		t.Fatalf("malformed payload accepted: %v", err)
 	}
 }
@@ -67,7 +67,7 @@ func TestOccurrenceRejectsNonObjectOrOversizedGenericData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := validatorimpl.New().Occurrence(raw); !errors.Is(err, validator.ErrInvalidEvent) {
+	if _, err := validatorimpl.New().Occurrence(raw); !errors.Is(err, apperrors.ErrInvalidEvent) {
 		t.Fatalf("non-object data accepted: %v", err)
 	}
 	data.Data = json.RawMessage(`{"large":"` + strings.Repeat("x", 512*1024) + `"}`)
@@ -76,7 +76,7 @@ func TestOccurrenceRejectsNonObjectOrOversizedGenericData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := validatorimpl.New().Occurrence(raw); !errors.Is(err, validator.ErrInvalidEvent) {
+	if _, err := validatorimpl.New().Occurrence(raw); !errors.Is(err, apperrors.ErrInvalidEvent) {
 		t.Fatalf("oversized generic data accepted: %v", err)
 	}
 }

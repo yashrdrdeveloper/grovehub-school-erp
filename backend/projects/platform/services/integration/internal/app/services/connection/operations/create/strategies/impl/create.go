@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	coreannotation "grovehub/libs/core/annotation"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 
@@ -39,7 +40,8 @@ func (s *createStrategy) Execute(ctx context.Context, tenantID string, input con
 }
 
 func (s *createStrategy) validate(_ context.Context, state *flows.Create) corepipeline.Outcome[connectiondto.Connection] {
-	if err := s.validator.ValidateCreate(state.TenantID, state.Input); err != nil {
+	_, err := coreannotation.Process(connectionvalidator.CreateInput{TenantID: state.TenantID, Request: state.Input}, s.validator.CreateRules())
+	if err != nil {
 		return corepipeline.Fail[connectiondto.Connection](err)
 	}
 	return corepipeline.Next[connectiondto.Connection]()

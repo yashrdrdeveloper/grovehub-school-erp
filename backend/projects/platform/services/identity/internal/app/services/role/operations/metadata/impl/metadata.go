@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/role"
@@ -64,7 +65,7 @@ func (service *Operation) write(ctx context.Context, code authconstants.Permissi
 func (service *Operation) CreateDraft(ctx context.Context, request dto.CreateDraft) (dto.Detail, error) {
 	var result dto.Detail
 	err := service.write(ctx, authconstants.RoleCreate, func(tx context.Context, actor principal.Principal) error {
-		normalized, err := service.validator.NormalizeCreateDraft(request)
+		normalized, err := coreannotation.Process(request, service.validator.CreateDraftRules())
 		if err != nil {
 			return err
 		}
@@ -92,7 +93,7 @@ func (service *Operation) UpdateMetadata(ctx context.Context, roleID string, req
 		if err != nil {
 			return err
 		}
-		normalized, err := service.validator.NormalizeUpdateMetadata(request)
+		normalized, err := coreannotation.Process(request, service.validator.UpdateMetadataRules())
 		if err != nil {
 			return err
 		}

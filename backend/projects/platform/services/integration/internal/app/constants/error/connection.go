@@ -1,5 +1,7 @@
 package errorcode
 
+import "errors"
+
 const (
 	InvalidConnectionMessage  = "invalid integration connection"
 	ConnectionNotReadyMessage = "provider authorization is not implemented"
@@ -8,3 +10,5 @@ const (
 	ConnectionInactiveMessage = "connection not active"
 	PushUnavailableMessage    = "Gmail Pub/Sub push is not configured"
 )
+
+var ErrInvalidConnection = errors.New(InvalidConnectionMessage)

@@ -10,17 +10,17 @@ import (
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/helpers"
-	validation "grovehub/services/identity/internal/app/validators/projectcatalog"
+	validation "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
 // SetEntitlement is a separately authorized project provisioning operation.
 // Registry ownership and active generation are resolved independently of input.
 func (r *lifecycle) SetEntitlement(ctx context.Context, request projectcatalog.EntitlementRequest) (projectcatalog.EntitlementResult, error) {
-	projectID, err := validation.OwnerFor(ctx, projectcatalog.EntitlementCapability)
+	projectID, err := validation.NewProjectCatalogValidator().OwnerFor(ctx, projectcatalog.EntitlementCapability)
 	if err != nil {
 		return projectcatalog.EntitlementResult{}, err
 	}
-	request, err = validation.Entitlement(projectID, request)
+	request, err = validation.NewProjectCatalogValidator().Entitlement(projectID, request)
 	if err != nil {
 		return projectcatalog.EntitlementResult{}, err
 	}

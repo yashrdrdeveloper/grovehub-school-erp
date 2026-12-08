@@ -3,13 +3,18 @@ package impl
 import (
 	"strings"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coreutils "grovehub/libs/core/utils"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/validators/account/constants"
 	searchhelpers "grovehub/services/identity/internal/app/validators/account/helpers"
 )
 
-func (Validator) NormalizeCreate(request accountdto.Create) (accountdto.Create, error) {
+func (Validator) CreateRules() coreannotation.ValidationRules[accountdto.Create] {
+	return coreannotation.ValidationRules[accountdto.Create]{Normalize: normalizeCreate}
+}
+
+func normalizeCreate(request accountdto.Create) (accountdto.Create, error) {
 	email, err := coreutils.NormalizeEmail(request.Email)
 	if err != nil {
 		return request, constants.ErrInvalidEmail

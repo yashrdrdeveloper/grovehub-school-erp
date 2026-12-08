@@ -12,7 +12,7 @@ import (
 
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	repo "grovehub/services/identity/internal/app/repository/approval"
-	policyvalidation "grovehub/services/identity/internal/app/validators/approval"
+	policyvalidation "grovehub/services/identity/internal/app/validators/approval/helpers"
 )
 
 func NormalizeID(value string) (string, error) {

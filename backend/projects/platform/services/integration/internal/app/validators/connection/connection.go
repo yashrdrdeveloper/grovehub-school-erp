@@ -1,9 +1,24 @@
 package connection
 
-import dto "grovehub/services/integration/internal/app/dto/connection"
+import (
+	coreannotation "grovehub/libs/core/annotation"
+	dto "grovehub/services/integration/internal/app/dto/connection"
+)
+
+// PairInput combines trusted tenant scope with a resource identifier at the
+// Integration service boundary.
+type PairInput struct {
+	TenantID   string
+	ResourceID string
+}
+
+type CreateInput struct {
+	TenantID string
+	Request  dto.CreateConnection
+}
 
 // ConnectionValidator validates immutable request IDs and creation input.
 type ConnectionValidator interface {
-	ValidateCreate(tenantID string, request dto.CreateConnection) error
-	ValidatePair(tenantID string, resourceID string) error
+	CreateRules() coreannotation.ValidationRules[CreateInput]
+	PairRules() coreannotation.ValidationRules[PairInput]
 }

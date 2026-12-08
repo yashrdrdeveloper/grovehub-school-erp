@@ -3,6 +3,7 @@ package impl_test
 import (
 	"context"
 	"errors"
+	coreannotation "grovehub/libs/core/annotation"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"reflect"
 	"testing"
@@ -43,9 +44,11 @@ type validation struct {
 	f *fixture
 }
 
-func (v validation) ValidateCreate(tenant string, input dto.CreateConnection) error {
-	v.f.tenant, v.f.input = tenant, input
-	return v.f.step("validate")
+func (v validation) CreateRules() coreannotation.ValidationRules[validator.CreateInput] {
+	return coreannotation.ValidationRules[validator.CreateInput]{Validate: func(input validator.CreateInput) error {
+		v.f.tenant, v.f.input = input.TenantID, input.Request
+		return v.f.step("validate")
+	}}
 }
 
 type provider struct{}

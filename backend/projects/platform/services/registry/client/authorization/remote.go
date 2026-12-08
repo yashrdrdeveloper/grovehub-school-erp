@@ -9,7 +9,7 @@ import (
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
 	capability "grovehub/services/registry/internal/app/constants/authorization"
-	validator "grovehub/services/registry/internal/app/validators/workload"
+	validator "grovehub/services/registry/internal/app/validators/workload/helpers"
 )
 
 // RemoteConfig is owned by the calling workload. Registry never receives
@@ -84,12 +84,12 @@ func routeClaims(r *http.Request) (coregateway.WorkloadClaims, error) {
 			continue
 		}
 		return coregateway.WorkloadClaims{
-			Scopes: []string{policy.capability},
-			TargetScope: string(target.Level),
+			Scopes:          []string{policy.capability},
+			TargetScope:     string(target.Level),
 			TargetProjectID: target.ProjectID,
-			TargetTenantID: target.TenantID,
-			RequestMethod: r.Method,
-			RequestURI: r.URL.RequestURI(),
+			TargetTenantID:  target.TenantID,
+			RequestMethod:   r.Method,
+			RequestURI:      r.URL.RequestURI(),
 		}, nil
 	}
 	return coregateway.WorkloadClaims{}, scope.ErrDenied

@@ -16,7 +16,7 @@ var (
 
 type Step struct {
 	Permission authconstants.PermissionCode `json:"permissionCode"`
-	RoleID     *string         `json:"roleId,omitempty"`
+	RoleID     *string                      `json:"roleId,omitempty"`
 }
 
 type Revision struct {

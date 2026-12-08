@@ -30,7 +30,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registry"
 	readhelpers "grovehub/services/identity/internal/app/services/role/operations/read/helpers"
-	rolevalidator "grovehub/services/identity/internal/app/validators/role"
+	rolevalidator "grovehub/services/identity/internal/app/validators/role/impl"
 	"grovehub/services/identity/internal/resources/migrations"
 	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 )
@@ -143,7 +143,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 			Sort:     []coresearch.Sort{{Field: searchfield.Name, Direction: coresearch.DirectionAscending}, {Field: searchfield.CreatedAt, Direction: coresearch.DirectionDescending}},
 			Filters:  []coresearch.Filter{{Field: searchfield.Personas, Operator: coresearch.OperatorEquals, Values: []string{"TEACHER"}}},
 		}
-		query, err := rolevalidator.NormalizeSearch(requestSearch)
+		query, err := rolevalidator.NewRoleValidator().NormalizeSearch(requestSearch)
 		Expect(err).NotTo(HaveOccurred())
 		pageRows, err := roles.Search(ctx, "school-a", query)
 		Expect(err).NotTo(HaveOccurred())
@@ -156,7 +156,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(page.PageInfo.NextCursor).NotTo(BeEmpty())
 		requestSearch.PageInfo.PageNumber = 2
 		requestSearch.PageInfo.Cursor = page.PageInfo.NextCursor
-		query, err = rolevalidator.NormalizeSearch(requestSearch)
+		query, err = rolevalidator.NewRoleValidator().NormalizeSearch(requestSearch)
 		Expect(err).NotTo(HaveOccurred())
 		pageRows, err = roles.Search(ctx, "school-a", query)
 		Expect(err).NotTo(HaveOccurred())
@@ -165,7 +165,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(pageRows.Items[0].Role.Name).To(Equal("Zulu Teacher"))
 		Expect(pageRows.HasNext).To(BeFalse())
 		requestSearch.PageInfo = coresearch.PageRequest{Rows: 25}
-		query, err = rolevalidator.NormalizeSearch(requestSearch)
+		query, err = rolevalidator.NewRoleValidator().NormalizeSearch(requestSearch)
 		Expect(err).NotTo(HaveOccurred())
 		pageRows, err = roles.Search(ctx, "school-b", query)
 		Expect(err).NotTo(HaveOccurred())

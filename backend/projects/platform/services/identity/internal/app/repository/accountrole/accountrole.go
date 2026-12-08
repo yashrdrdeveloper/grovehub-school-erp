@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	domainconstants "grovehub/services/identity/internal/app/constants/domain"
+	apperrors "grovehub/services/identity/internal/app/errors"
 
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
@@ -11,7 +12,7 @@ import (
 var (
 	ErrScopeRequired     = errors.New("account role lookup requires tenant scope")
 	ErrNotFound          = errors.New("account or role not found")
-	ErrInvalidAssignment = errors.New("invalid account role assignment")
+	ErrInvalidAssignment = apperrors.ErrInvalidAssignment
 	ErrIneligible        = errors.New("account or role is ineligible for assignment")
 	ErrVersionConflict   = errors.New("account role assignment version conflict")
 )

@@ -4,19 +4,20 @@ import (
 	"context"
 	"time"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/id"
 	"grovehub/libs/platform/scope"
 	capability "grovehub/services/registry/internal/app/constants/authorization"
-	definitions "grovehub/services/registry/internal/app/constants/error"
 	status "grovehub/services/registry/internal/app/constants/domain"
+	definitions "grovehub/services/registry/internal/app/constants/error"
 
 	dto "grovehub/services/registry/internal/app/dto/project"
 	"grovehub/services/registry/internal/app/entity"
 	repository "grovehub/services/registry/internal/app/repository/project"
 	"grovehub/services/registry/internal/app/services/helpers"
 	"grovehub/services/registry/internal/app/services/project"
-	validator "grovehub/services/registry/internal/app/validators/project"
+	validator "grovehub/services/registry/internal/app/validators/project/impl"
 )
 
 // @Service
@@ -29,7 +30,7 @@ func NewProjectService(repo repository.ProjectRepository) project.ProjectService
 }
 
 func (s *ProjectService) Get(ctx context.Context, projectID string) (entity.Project, error) {
-	if err := validator.Validate(projectID); err != nil {
+	if _, err := coreannotation.Process(dto.GetRequest{Params: dto.Params{ProjectID: projectID}}, validator.NewProjectValidator().GetRules()); err != nil {
 		return entity.Project{}, err
 	}
 	target := scope.Target{Level: scope.Project, ProjectID: projectID}
@@ -41,9 +42,11 @@ func (s *ProjectService) Get(ctx context.Context, projectID string) (entity.Proj
 }
 
 func (s *ProjectService) Create(ctx context.Context, input dto.CreateInput) (entity.Project, error) {
-	if err := validator.ValidateCreate(input); err != nil {
+	request, err := coreannotation.Process(dto.CreateRequest{RequestBody: input}, validator.NewProjectValidator().CreateRules())
+	if err != nil {
 		return entity.Project{}, err
 	}
+	input = request.RequestBody
 	target := scope.Target{Level: scope.Platform}
 	if _, err := scope.Require(ctx, target, capability.ProjectCreate); err != nil {
 		return entity.Project{}, coreerrors.Wrap(definitions.Forbidden, err)
@@ -55,10 +58,10 @@ func (s *ProjectService) Create(ctx context.Context, input dto.CreateInput) (ent
 	now := time.Now().UTC()
 	value := entity.Project{
 		ProjectID: gid,
-		Code: input.Code,
-		Name: input.Name,
-		Status: status.Disabled,
-		Version: status.InitialVersion,
+		Code:      input.Code,
+		Name:      input.Name,
+		Status:    status.Disabled,
+		Version:   status.InitialVersion,
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
@@ -67,9 +70,11 @@ func (s *ProjectService) Create(ctx context.Context, input dto.CreateInput) (ent
 }
 
 func (s *ProjectService) ChangeStatus(ctx context.Context, projectID string, input dto.StatusInput) (entity.Project, error) {
-	if err := validator.ValidateStatus(projectID, input); err != nil {
+	request, err := coreannotation.Process(dto.StatusRequest{Params: dto.Params{ProjectID: projectID}, RequestBody: input}, validator.NewProjectValidator().StatusRules())
+	if err != nil {
 		return entity.Project{}, err
 	}
+	input = request.RequestBody
 	target := scope.Target{Level: scope.Project, ProjectID: projectID}
 	if _, err := scope.Require(ctx, target, capability.ProjectStatus); err != nil {
 		return entity.Project{}, coreerrors.Wrap(definitions.Forbidden, err)

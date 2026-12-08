@@ -6,12 +6,13 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
-	rolevalidator "grovehub/services/identity/internal/app/validators/role"
+	apperrors "grovehub/services/identity/internal/app/errors"
+	rolevalidator "grovehub/services/identity/internal/app/validators/role/impl"
 )
 
 var _ = Describe("NormalizeSearch", func() {
 	It("normalizes numbered pages and ordered filters", func() {
-		query, err := rolevalidator.NormalizeSearch(coresearch.Request{
+		query, err := rolevalidator.NewRoleValidator().NormalizeSearch(coresearch.Request{
 			PageInfo: coresearch.PageRequest{PageNumber: 2, RowSize: 10},
 			Sort:     []coresearch.Sort{{Field: searchfield.Name, Direction: coresearch.DirectionAscending}, {Field: searchfield.CreatedAt, Direction: coresearch.DirectionDescending}},
 			Filters:  []coresearch.Filter{{Field: searchfield.Status, Operator: coresearch.OperatorEquals, Values: []string{"inactive"}}},
@@ -29,8 +30,8 @@ var _ = Describe("NormalizeSearch", func() {
 			{PageInfo: coresearch.PageRequest{RowSize: 101}},
 			{PageInfo: coresearch.PageRequest{Cursor: "bad"}},
 		} {
-			_, err := rolevalidator.NormalizeSearch(request)
-			Expect(err).To(MatchError(rolevalidator.ErrInvalidSearch))
+			_, err := rolevalidator.NewRoleValidator().NormalizeSearch(request)
+			Expect(err).To(MatchError(apperrors.ErrInvalidRoleSearch))
 		}
 	})
 })

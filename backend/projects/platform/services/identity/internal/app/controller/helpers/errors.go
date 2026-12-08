@@ -8,6 +8,7 @@ import (
 	platformsession "grovehub/libs/platform/session"
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	constants "grovehub/services/identity/internal/app/controller/constants"
+	apperrors "grovehub/services/identity/internal/app/errors"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountrole "grovehub/services/identity/internal/app/repository/accountrole"
 	approvalrepo "grovehub/services/identity/internal/app/repository/approval"
@@ -30,7 +31,6 @@ import (
 	"grovehub/services/identity/internal/app/services/security"
 	principal "grovehub/services/identity/internal/app/services/security/principal"
 	accountvalidation "grovehub/services/identity/internal/app/validators/account/constants"
-	rolevalidator "grovehub/services/identity/internal/app/validators/role"
 )
 
 // Map translates domain failures into a stable, safe HTTP error envelope.
@@ -64,7 +64,7 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.RBACNotFound)
 	case errors.Is(err, rolerepo.ErrConflict), errors.Is(err, rolerepo.ErrVersionConflict), errors.Is(err, approvalrepo.ErrConflict), errors.Is(err, accountrole.ErrVersionConflict), errors.Is(err, accountrole.ErrIneligible):
 		return coreerrors.NewError(definitions.RBACConflict)
-	case errors.Is(err, rolerepo.ErrInvalidDraft), errors.Is(err, rolevalidator.ErrInvalidDraft), errors.Is(err, rolevalidator.ErrInvalidID), errors.Is(err, rolevalidator.ErrInvalidVersion), errors.Is(err, rolevalidator.ErrInvalidSearch), errors.Is(err, approvalrepo.ErrInvalid), errors.Is(err, accountrole.ErrInvalidAssignment), errors.Is(err, delegation.ErrInvalidSet):
+	case errors.Is(err, rolerepo.ErrInvalidDraft), errors.Is(err, apperrors.ErrInvalidRoleDraft), errors.Is(err, apperrors.ErrInvalidRoleID), errors.Is(err, apperrors.ErrInvalidRoleVersion), errors.Is(err, apperrors.ErrInvalidRoleSearch), errors.Is(err, approvalrepo.ErrInvalid), errors.Is(err, accountrole.ErrInvalidAssignment), errors.Is(err, delegation.ErrInvalidSet):
 		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, accountvalidation.ErrInvalidUsername):
 		return coreerrors.NewErrorWithMetadata(definitions.InvalidRequest, map[string]any{constants.ErrorMetadataFieldKey: constants.InvalidUsernameField})

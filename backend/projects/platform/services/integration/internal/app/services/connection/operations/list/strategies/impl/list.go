@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
@@ -33,7 +34,8 @@ func (s *listStrategy) Execute(ctx context.Context, tenantID, ownerGID string) (
 }
 
 func (s *listStrategy) validate(_ context.Context, state *flows.List) corepipeline.Outcome[[]connectiondto.Connection] {
-	if err := s.validator.ValidatePair(state.TenantID, state.OwnerGID); err != nil {
+	_, err := coreannotation.Process(connectionvalidator.PairInput{TenantID: state.TenantID, ResourceID: state.OwnerGID}, s.validator.PairRules())
+	if err != nil {
 		return corepipeline.Fail[[]connectiondto.Connection](err)
 	}
 	return corepipeline.Next[[]connectiondto.Connection]()

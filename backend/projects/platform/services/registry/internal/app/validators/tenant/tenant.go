@@ -1,38 +1,12 @@
 package tenant
 
 import (
-	"math"
-	
-	coreerrors "grovehub/libs/core/errors"
-	"grovehub/libs/core/utils"
-
-	definitions "grovehub/services/registry/internal/app/constants/error"
-	status "grovehub/services/registry/internal/app/constants/domain"
-
+	coreannotation "grovehub/libs/core/annotation"
 	dto "grovehub/services/registry/internal/app/dto/tenant"
 )
 
-func Validate(projectID, tenantID string) error {
-	if utils.ValidateUUID(projectID) != nil || utils.ValidateUUID(tenantID) != nil {
-		return coreerrors.NewError(definitions.Invalid)
-	}
-	return nil
-}
-
-func ValidateCreate(projectID string, input dto.CreateInput) error {
-	reference, err := utils.NormalizeText(input.ExternalReference, status.MaxReferenceBytes)
-	if utils.ValidateUUID(projectID) != nil || err != nil || reference == "" || reference != input.ExternalReference {
-		return coreerrors.NewError(definitions.Invalid)
-	}
-	return nil
-}
-
-func ValidateStatus(projectID, tenantID string, input dto.StatusInput) error {
-	if err := Validate(projectID, tenantID); err != nil {
-		return err
-	}
-	if input.ExpectedVersion < 1 || input.ExpectedVersion == math.MaxInt64 || (input.Status != status.Active && input.Status != status.Disabled) {
-		return coreerrors.NewError(definitions.Invalid)
-	}
-	return nil
+type Validator interface {
+	GetRules() coreannotation.ValidationRules[dto.GetRequest]
+	CreateRules() coreannotation.ValidationRules[dto.CreateRequest]
+	StatusRules() coreannotation.ValidationRules[dto.StatusRequest]
 }

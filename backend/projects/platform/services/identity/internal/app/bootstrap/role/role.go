@@ -26,7 +26,7 @@ type Dependencies struct {
 // authority locker, draft inspector and audit recorder.
 func New(input Dependencies) role.Service {
 	mapper := mapperimpl.New()
-	validator := validatorimpl.New()
+	validator := validatorimpl.NewRoleValidator()
 	return roleimpl.New(
 		metadataimpl.New(input.Repository, input.Authorizer, input.Locker, input.Inspector, input.Recorder, mapper, validator),
 		readimpl.New(input.Repository, input.Authorizer, mapper, validator),

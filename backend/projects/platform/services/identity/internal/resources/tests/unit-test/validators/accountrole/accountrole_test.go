@@ -5,10 +5,11 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	coreannotation "grovehub/libs/core/annotation"
+	apperrors "grovehub/services/identity/internal/app/errors"
 
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
-	repo "grovehub/services/identity/internal/app/repository/accountrole"
-	validator "grovehub/services/identity/internal/app/validators/accountrole"
+	validator "grovehub/services/identity/internal/app/validators/accountrole/impl"
 )
 
 func TestAccountRoleValidator(t *testing.T) {
@@ -21,16 +22,17 @@ const secondary = "22222222-2222-4222-8222-222222222222"
 
 var _ = Describe("NormalizeReplace", func() {
 	It("requires one primary and rejects duplicate assignments", func() {
-		_, err := validator.NormalizeReplace(dto.Replace{Version: 1, PrimaryRoleID: primary, SecondaryRoleIDs: []string{primary}})
-		Expect(err).To(MatchError(repo.ErrInvalidAssignment))
-		_, err = validator.NormalizeReplace(dto.Replace{Version: 1, PrimaryRoleID: primary, SecondaryRoleIDs: []string{secondary, secondary}})
-		Expect(err).To(MatchError(repo.ErrInvalidAssignment))
-		_, err = validator.NormalizeReplace(dto.Replace{Version: 1})
-		Expect(err).To(MatchError(repo.ErrInvalidAssignment))
+		v := validator.NewAccountRoleValidator()
+		_, err := coreannotation.Process(dto.Replace{Version: 1, PrimaryRoleID: primary, SecondaryRoleIDs: []string{primary}}, v.ReplaceRules())
+		Expect(err).To(MatchError(apperrors.ErrInvalidAssignment))
+		_, err = coreannotation.Process(dto.Replace{Version: 1, PrimaryRoleID: primary, SecondaryRoleIDs: []string{secondary, secondary}}, v.ReplaceRules())
+		Expect(err).To(MatchError(apperrors.ErrInvalidAssignment))
+		_, err = coreannotation.Process(dto.Replace{Version: 1}, v.ReplaceRules())
+		Expect(err).To(MatchError(apperrors.ErrInvalidAssignment))
 	})
 	It("returns normalized UUIDs without changing the caller input", func() {
 		request := dto.Replace{Version: 2, PrimaryRoleID: primary, SecondaryRoleIDs: []string{secondary}}
-		result, err := validator.NormalizeReplace(request)
+		result, err := coreannotation.Process(request, validator.NewAccountRoleValidator().ReplaceRules())
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result).To(Equal(request))
 		result.SecondaryRoleIDs[0] = primary

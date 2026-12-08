@@ -9,16 +9,16 @@ import (
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
-	validation "grovehub/services/identity/internal/app/validators/projectcatalog"
+	validation "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
 // Activate never assigns a role or enables a tenant entitlement.
 func (r *lifecycle) Activate(ctx context.Context, request projectcatalog.ActivationRequest) (projectcatalog.ActivationResult, error) {
-	projectID, err := validation.OwnerFor(ctx, projectcatalog.ActivationCapability)
+	projectID, err := validation.NewProjectCatalogValidator().OwnerFor(ctx, projectcatalog.ActivationCapability)
 	if err != nil {
 		return projectcatalog.ActivationResult{}, err
 	}
-	batch, err := validation.Activation(projectID, request)
+	batch, err := validation.NewProjectCatalogValidator().Activation(projectID, request)
 	if err != nil {
 		return projectcatalog.ActivationResult{}, err
 	}

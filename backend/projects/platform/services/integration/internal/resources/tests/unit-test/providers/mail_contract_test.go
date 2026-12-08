@@ -3,6 +3,7 @@ package providers_test
 import (
 	"bytes"
 	"encoding/base64"
+	coreannotation "grovehub/libs/core/annotation"
 	mailhelpers "grovehub/services/integration/internal/app/providers/mailprovider/helpers"
 	"io"
 	"mime"
@@ -13,7 +14,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
-	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators"
+	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators/send/impl"
 )
 
 var _ = Describe("Provider-neutral mail MIME codec", func() {
@@ -69,13 +70,16 @@ var _ = Describe("Provider-neutral mail MIME codec", func() {
 		Expect(err).NotTo(HaveOccurred())
 		invalid := valid
 		invalid.To = []string{"a@example.com\r\nBcc:bad@example.com"}
-		Expect(mailvalidators.ValidateSend(invalid)).To(HaveOccurred())
+		_, err = coreannotation.Process(invalid, mailvalidators.NewMailSendValidator().SendRules())
+		Expect(err).To(HaveOccurred())
 		invalid = valid
 		invalid.Subject = "Hello\nBcc:bad@example.com"
-		Expect(mailvalidators.ValidateSend(invalid)).To(HaveOccurred())
+		_, err = coreannotation.Process(invalid, mailvalidators.NewMailSendValidator().SendRules())
+		Expect(err).To(HaveOccurred())
 		invalid = valid
 		invalid.Attachments = []maildto.Attachment{{Filename: "a.txt", ContentType: "text/plain", ContentBase64: "not-base64"}}
-		Expect(mailvalidators.ValidateSend(invalid)).To(HaveOccurred())
+		_, err = coreannotation.Process(invalid, mailvalidators.NewMailSendValidator().SendRules())
+		Expect(err).To(HaveOccurred())
 		_, err = mailhelpers.BuildMIME("spoof@example.com\r\nBcc:bad@example.com", valid)
 		Expect(err).To(HaveOccurred())
 	})

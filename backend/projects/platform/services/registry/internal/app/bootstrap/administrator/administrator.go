@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/id"
 	"grovehub/libs/platform/scope"
 	capability "grovehub/services/registry/internal/app/constants/authorization"
@@ -16,7 +17,7 @@ import (
 	"grovehub/services/registry/internal/app/bootstrap/administrator/constants"
 	dto "grovehub/services/registry/internal/app/dto/workload"
 	"grovehub/services/registry/internal/app/entity"
-	validator "grovehub/services/registry/internal/app/validators/workload"
+	validator "grovehub/services/registry/internal/app/validators/workload/impl"
 )
 
 var ErrAlreadyInitialized = errors.New(errorconstants.RegistryWorkloadsAlreadyInitializedMessage)
@@ -40,22 +41,29 @@ func Initialize(ctx context.Context, db *gorm.DB, input Input) (string, error) {
 	}
 
 	now := time.Now().UTC()
-	if err := validator.ValidateCreate(dto.CreateInput{
+	createRequest, err := coreannotation.Process(dto.CreateRequest{RequestBody: dto.CreateInput{
 		Issuer:  input.Issuer,
 		Subject: input.Subject,
-	}); err != nil {
+	}}, validator.NewWorkloadValidator().CreateRules())
+	if err != nil {
 		return "", err
 	}
 
-	publicKey, err := validator.ValidateKey(dto.KeyInput{
+	keyRequest, err := coreannotation.Process(dto.KeyInput{
 		KeyID:      input.KeyID,
 		PublicKey:  input.PublicKey,
 		ValidFrom:  input.ValidFrom,
 		ValidUntil: input.ValidUntil,
-	}, now)
+	}, validator.NewWorkloadValidator().KeyRules(now))
 	if err != nil {
 		return "", err
 	}
+	publicKey, err := validator.NewWorkloadValidator().DecodePublicKey(keyRequest)
+	if err != nil {
+		return "", err
+	}
+	input.Issuer = createRequest.RequestBody.Issuer
+	input.Subject = createRequest.RequestBody.Subject
 	if input.ValidFrom.After(now) {
 		return "", errors.New(errorconstants.AdministratorKeyMustAlreadyBeValidMessage)
 	}

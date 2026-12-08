@@ -10,7 +10,7 @@ import (
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
 	repo "grovehub/services/identity/internal/app/repository/projectcatalog"
-	validation "grovehub/services/identity/internal/app/validators/projectcatalog"
+	validation "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
 type repository struct {
@@ -31,11 +31,11 @@ type definition struct {
 }
 
 func (r *repository) Register(ctx context.Context, request projectcatalog.Request) (projectcatalog.Result, error) {
-	projectID, err := validation.Owner(ctx)
+	projectID, err := validation.NewProjectCatalogValidator().Owner(ctx)
 	if err != nil {
 		return projectcatalog.Result{}, err
 	}
-	batch, err := validation.Batch(projectID, request)
+	batch, err := validation.NewProjectCatalogValidator().Batch(projectID, request)
 	if err != nil {
 		return projectcatalog.Result{}, err
 	}

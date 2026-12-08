@@ -71,6 +71,8 @@ func validationRule(path string, directive contract.Directive) (string, error) {
 	switch directive.Name {
 	case "Valid":
 		return "valid", nil
+	case "NotEmpty":
+		return "notempty", nil
 	case "NotBlank":
 		return "notblank", nil
 	case "NotNull", "NonNull":

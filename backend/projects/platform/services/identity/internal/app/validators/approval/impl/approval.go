@@ -3,6 +3,7 @@ package impl
 import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/services/identity/internal/app/validators/approval"
+	"grovehub/services/identity/internal/app/validators/approval/helpers"
 )
 
 // @Validator
@@ -15,5 +16,5 @@ func New() approval.Validator {
 }
 
 func (*Validator) NormalizeSearch(request coresearch.Request) (coresearch.Query[string], error) {
-	return approval.NormalizeSearch(request)
+	return helpers.NormalizeSearch(request)
 }

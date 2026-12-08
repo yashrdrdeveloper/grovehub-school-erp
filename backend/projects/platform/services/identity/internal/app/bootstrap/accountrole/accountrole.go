@@ -12,7 +12,7 @@ import (
 
 // New composes the account-role service using independently testable operations.
 func New(repository repo.Repository, authorizer authorization.Service) accountrole.Service {
-	validator := validatorimpl.New()
+	validator := validatorimpl.NewAccountRoleValidator()
 	return serviceimpl.New(
 		getimpl.New(repository, authorizer, validator),
 		previewimpl.New(repository, authorizer, validator),

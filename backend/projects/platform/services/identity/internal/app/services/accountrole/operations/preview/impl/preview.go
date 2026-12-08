@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
@@ -46,14 +47,11 @@ func (service *Operation) Execute(ctx context.Context, accountID string, request
 	if !slices.Contains(effective, authconstants.AccountRoleAssign) {
 		return dto.Preview{}, authorization.ErrForbidden
 	}
-	id, err := service.validator.NormalizeID(accountID)
+	validated, err := coreannotation.Process(dto.PreviewRequest{Params: dto.ByID{AccountID: accountID}, RequestBody: request}, service.validator.PreviewRules())
 	if err != nil {
 		return dto.Preview{}, err
 	}
-	request, err = service.validator.NormalizeReplace(request)
-	if err != nil {
-		return dto.Preview{}, err
-	}
+	id, request := validated.Params.AccountID, validated.RequestBody
 	current, err := service.repository.Find(ctx, actor.TenantID, id)
 	if err != nil {
 		return dto.Preview{}, err

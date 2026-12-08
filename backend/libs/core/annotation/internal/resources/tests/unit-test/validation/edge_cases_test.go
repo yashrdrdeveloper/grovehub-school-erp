@@ -2,6 +2,7 @@ package validation_test
 
 import (
 	"errors"
+	"math"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -144,5 +145,26 @@ var _ = Describe("DTO validation edge cases", func() {
 		} {
 			Expect(validation.Validate(value.input)).To(MatchError(ContainSubstring(value.message)))
 		}
+	})
+	It("compares integer bounds without float precision loss", func() {
+		type signed struct {
+			Value int64 `validate:"max=9223372036854775807"`
+		}
+		type unsigned struct {
+			Value uint64 `validate:"min=18446744073709551615"`
+		}
+		Expect(validation.Validate(signed{Value: math.MaxInt64})).To(Succeed())
+		Expect(validation.Validate(signed{Value: math.MaxInt64 - 1})).To(Succeed())
+		Expect(validation.Validate(unsigned{Value: math.MaxUint64})).To(Succeed())
+		Expect(validation.Validate(unsigned{Value: math.MaxUint64 - 1})).To(MatchError("Value violates min"))
+		Expect(validation.Validate(struct {
+			Value int64 `validate:"max=9223372036854775808"`
+		}{Value: math.MaxInt64})).To(MatchError(ContainSubstring("invalid numeric constraint")))
+		Expect(validation.Validate(struct {
+			Value uint64 `validate:"min=-1"`
+		}{Value: 0})).To(MatchError(ContainSubstring("invalid numeric constraint")))
+		Expect(validation.Validate(struct {
+			Value float64 `validate:"max=2.5"`
+		}{Value: 2.5})).To(Succeed())
 	})
 })

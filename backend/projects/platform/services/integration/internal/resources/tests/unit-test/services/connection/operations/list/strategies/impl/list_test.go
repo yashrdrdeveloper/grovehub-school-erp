@@ -3,6 +3,7 @@ package impl_test
 import (
 	"context"
 	"errors"
+	coreannotation "grovehub/libs/core/annotation"
 	"reflect"
 	"testing"
 
@@ -27,12 +28,14 @@ type validation struct {
 	f *fixture
 }
 
-func (v validation) ValidatePair(tenantID, resourceID string) error {
-	v.f.calls = append(v.f.calls, "validate:"+tenantID+":"+resourceID)
-	if v.f.failure == "validate" {
-		return v.f.err
-	}
-	return nil
+func (v validation) PairRules() coreannotation.ValidationRules[validator.PairInput] {
+	return coreannotation.ValidationRules[validator.PairInput]{Validate: func(input validator.PairInput) error {
+		v.f.calls = append(v.f.calls, "validate:"+input.TenantID+":"+input.ResourceID)
+		if v.f.failure == "validate" {
+			return v.f.err
+		}
+		return nil
+	}}
 }
 
 type store struct {

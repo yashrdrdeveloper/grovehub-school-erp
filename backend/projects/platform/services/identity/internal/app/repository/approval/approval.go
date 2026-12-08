@@ -3,6 +3,7 @@ package approval
 import (
 	"context"
 	"errors"
+	apperrors "grovehub/services/identity/internal/app/errors"
 	"time"
 
 	"grovehub/services/identity/internal/app/constants/approval"
@@ -12,9 +13,9 @@ import (
 
 var (
 	ErrNotFound = errors.New("approval request not found")
-	ErrPolicy   = errors.New("no valid active approval policy")
+	ErrPolicy   = apperrors.ErrInvalidApprovalPolicy
 	ErrConflict = errors.New("approval request conflict")
-	ErrInvalid  = errors.New("invalid approval request")
+	ErrInvalid  = apperrors.ErrInvalidApprovalRequest
 )
 
 type Step struct {

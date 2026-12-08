@@ -8,7 +8,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/constants"
 	"grovehub/services/identity/internal/app/repository/approvalpolicy/helpers"
-	policyvalidation "grovehub/services/identity/internal/app/validators/approval"
+	policyvalidation "grovehub/services/identity/internal/app/validators/approval/helpers"
 )
 
 func requireRevision(db *gorm.DB, tenantID string, revision approvalpolicy.Activated) error {

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coresearch "grovehub/libs/core/search"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
@@ -15,14 +16,18 @@ import (
 
 func TestAccountUsernamePolicy(t *testing.T) {
 	rules := validator.New()
-	username, err := rules.NormalizeUsername(" John.Doe ")
-	if err != nil || username != "john.doe" {
+	username := " John.Doe "
+	request, err := coreannotation.Process(accountdto.Update{Username: &username, Version: version(2)}, rules.UpdateRules())
+	if err != nil || *request.Username != "john.doe" {
 		t.Fatal("username normalization failed", err)
 	}
-	if _, err := rules.NormalizeUsername("bad username"); err == nil {
+	username = "bad username"
+	if _, err := coreannotation.Process(accountdto.Update{Username: &username, Version: version(2)}, rules.UpdateRules()); err == nil {
 		t.Fatal("space should be rejected")
 	}
 }
+
+func version(value int64) *int64 { return &value }
 
 func TestAccountSearchRejectsUntrustedFields(t *testing.T) {
 	rules := validator.New()

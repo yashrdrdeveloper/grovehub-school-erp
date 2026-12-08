@@ -282,26 +282,45 @@ func validateField(value reflect.Value, path, rules string) error {
 
 func validateNumber(value reflect.Value, path, rule string) error {
 	parts := strings.SplitN(rule, "=", 2)
-	limit, err := strconv.ParseFloat(parts[1], 64)
-	if err != nil {
+	if len(parts) != 2 || (parts[0] != "min" && parts[0] != "max") {
 		return fmt.Errorf("%s: invalid numeric constraint %q", path, rule)
 	}
-	var number float64
 	switch value.Kind() {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-		number = float64(value.Int())
+		limit, err := strconv.ParseInt(parts[1], 10, value.Type().Bits())
+		if err != nil {
+			return fmt.Errorf("%s: invalid numeric constraint %q", path, rule)
+		}
+		if parts[0] == "min" && value.Int() < limit {
+			return Error{Field: path, Rule: "min"}
+		}
+		if parts[0] == "max" && value.Int() > limit {
+			return Error{Field: path, Rule: "max"}
+		}
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		number = float64(value.Uint())
+		limit, err := strconv.ParseUint(parts[1], 10, value.Type().Bits())
+		if err != nil {
+			return fmt.Errorf("%s: invalid numeric constraint %q", path, rule)
+		}
+		if parts[0] == "min" && value.Uint() < limit {
+			return Error{Field: path, Rule: "min"}
+		}
+		if parts[0] == "max" && value.Uint() > limit {
+			return Error{Field: path, Rule: "max"}
+		}
 	case reflect.Float32, reflect.Float64:
-		number = value.Float()
+		limit, err := strconv.ParseFloat(parts[1], value.Type().Bits())
+		if err != nil {
+			return fmt.Errorf("%s: invalid numeric constraint %q", path, rule)
+		}
+		if parts[0] == "min" && value.Float() < limit {
+			return Error{Field: path, Rule: "min"}
+		}
+		if parts[0] == "max" && value.Float() > limit {
+			return Error{Field: path, Rule: "max"}
+		}
 	default:
 		return fmt.Errorf("%s: numeric constraint on unsupported type", path)
-	}
-	if parts[0] == "min" && number < limit {
-		return Error{Field: path, Rule: "min"}
-	}
-	if parts[0] == "max" && number > limit {
-		return Error{Field: path, Rule: "max"}
 	}
 	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	coreannotation "grovehub/libs/core/annotation"
 	idempotency "grovehub/libs/core/idempotency"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/account"
@@ -17,7 +18,7 @@ func NormalizePending(request dto.Create, key string, normalizer validator.Valid
 	if request.RoleAssignment != nil || utils.IsNull(normalizer) {
 		return dto.Create{}, "", "", repo.ErrConflict
 	}
-	normalized, err := normalizer.NormalizeCreate(request)
+	normalized, err := coreannotation.Process(request, normalizer.CreateRules())
 	if err != nil {
 		return dto.Create{}, "", "", err
 	}

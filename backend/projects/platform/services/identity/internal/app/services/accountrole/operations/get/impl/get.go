@@ -3,8 +3,10 @@ package impl
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/services/accountrole/operations/get"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -38,9 +40,9 @@ func (service *Operation) Execute(ctx context.Context, accountID string) (repo.A
 	if err := service.authorizer.Require(ctx, authconstants.AccountRoleView); err != nil {
 		return repo.Assignment{}, err
 	}
-	id, err := service.validator.NormalizeID(accountID)
+	validated, err := coreannotation.Process(dto.GetRequest{Params: dto.ByID{AccountID: accountID}}, service.validator.GetRules())
 	if err != nil {
 		return repo.Assignment{}, err
 	}
-	return service.repository.Find(ctx, actor.TenantID, id)
+	return service.repository.Find(ctx, actor.TenantID, validated.Params.AccountID)
 }

@@ -5,7 +5,7 @@ import (
 
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
-	"grovehub/services/audit/internal/app/validators/events"
+	apperrors "grovehub/services/audit/internal/app/errors"
 	"grovehub/services/audit/internal/app/validators/events/constants"
 )
 
@@ -17,7 +17,7 @@ func DecodeEnvelope[T any](raw []byte, expectedType string) (coreevents.Envelope
 		event.EventType != expectedType || event.Version != constants.EnvelopeVersion ||
 		utils.IsInvalidUUID(event.ProjectID) || utils.IsInvalidUUID(event.EventID) ||
 		utils.IsInvalidUUID(event.AggregateID) || event.OccurredAt.IsZero() {
-		return event, events.ErrInvalidEvent
+		return event, apperrors.ErrInvalidEvent
 	}
 	return event, nil
 }
