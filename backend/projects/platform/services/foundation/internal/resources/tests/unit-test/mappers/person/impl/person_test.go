@@ -15,10 +15,6 @@ import (
 // @Testing suite=FoundationPersonMapper
 func MapperSpecs() {
 	Describe("PersonMapper", func() {
-		It("extracts GID from request params", func() {
-			m := mapper.NewPersonMapper()
-			Expect(m.ToPersonGID(dto.PersonByGID{GID: ids.GID})).To(Equal(ids.GID))
-		})
 		It("returns strongly typed error metadata", func() {
 			m := mapper.NewPersonMapper()
 			Expect(m.ToPersonErrorMetadata(ids.GID)).To(Equal(dto.PersonErrorMetadata{GID: ids.GID}))

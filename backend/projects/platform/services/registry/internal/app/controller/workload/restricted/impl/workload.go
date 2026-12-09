@@ -18,10 +18,11 @@ import (
 type Controller struct {
 	service  workload.WorkloadService
 	verifier authorization.Verifier
+	mapper   workloadmapper.Mapper
 }
 
-func New(service workload.WorkloadService, verifier authorization.Verifier) restricted.WorkloadController {
-	return &Controller{service: service, verifier: verifier}
+func New(service workload.WorkloadService, verifier authorization.Verifier, mapper workloadmapper.Mapper) restricted.WorkloadController {
+	return &Controller{service: service, verifier: verifier, mapper: mapper}
 }
 
 func (c *Controller) Get(w http.ResponseWriter, r *http.Request) {
@@ -29,7 +30,7 @@ func (c *Controller) Get(w http.ResponseWriter, r *http.Request) {
 	helpers.Run(w, r, c.verifier, policy, pipeline.StructConfig[dto.GetRequest, dto.Response]{
 		Service: func(ctx context.Context, input dto.GetRequest) (pipeline.Result[dto.Response], error) {
 			value, err := c.service.Get(ctx, input.Params.WorkloadID)
-			return pipeline.OK(workloadmapper.ToResponse(value)), err
+			return pipeline.OK(c.mapper.ToResponse(value)), err
 		},
 	})
 }
@@ -39,7 +40,7 @@ func (c *Controller) Create(w http.ResponseWriter, r *http.Request) {
 	helpers.Run(w, r, c.verifier, policy, pipeline.StructConfig[dto.CreateRequest, dto.Response]{
 		Service: func(ctx context.Context, input dto.CreateRequest) (pipeline.Result[dto.Response], error) {
 			value, err := c.service.Create(ctx, input.RequestBody)
-			return pipeline.Created(workloadmapper.ToResponse(value)), err
+			return pipeline.Created(c.mapper.ToResponse(value)), err
 		},
 	})
 }
@@ -49,7 +50,7 @@ func (c *Controller) ChangeStatus(w http.ResponseWriter, r *http.Request) {
 	helpers.Run(w, r, c.verifier, policy, pipeline.StructConfig[dto.StatusRequest, dto.Response]{
 		Service: func(ctx context.Context, input dto.StatusRequest) (pipeline.Result[dto.Response], error) {
 			value, err := c.service.ChangeStatus(ctx, input.Params.WorkloadID, input.RequestBody)
-			return pipeline.OK(workloadmapper.ToResponse(value)), err
+			return pipeline.OK(c.mapper.ToResponse(value)), err
 		},
 	})
 }

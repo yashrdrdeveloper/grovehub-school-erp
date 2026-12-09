@@ -22,6 +22,10 @@ type Mapper interface {
 	ToSummary(request entity.ApprovalRequest) dto.Summary
 
 	// ToDetail is used after scoped visibility and intent verification.
+	// @Mapping Summary=mapper.ToSummary(request)
+	// @Mapping PolicyID=request.PolicyID
+	// @Mapping Intent=append([]byte(nil), request.Payload...)
+	// @Mapping Reason=request.Reason
 	ToDetail(request entity.ApprovalRequest) dto.Detail
 
 	// ToSnapshot projects only the approval event state.

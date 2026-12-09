@@ -5,12 +5,13 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path/filepath"
 	"strings"
 
 	"grovehub/libs/core/annotation/internal/src/helpers/layout"
 )
 
-func destinationType(backend, modulePath string, imports []layout.ImportBinding, expr ast.Expr) ([]string, error) {
+func destinationType(backend, modulePath, service string, imports []layout.ImportBinding, expr ast.Expr) ([]string, error) {
 	sel, ok := expr.(*ast.SelectorExpr)
 	if !ok {
 		return nil, fmt.Errorf("mapped return type must be an imported DTO struct")
@@ -26,8 +27,9 @@ func destinationType(backend, modulePath string, imports []layout.ImportBinding,
 			break
 		}
 	}
-	if !strings.HasPrefix(importPath, modulePath+"/services/") {
-		return nil, fmt.Errorf("destination %s is not a service DTO import", alias.Name)
+	servicePrefix := modulePath + "/services/" + service + "/"
+	if service == "" || !strings.HasPrefix(importPath, servicePrefix) {
+		return nil, fmt.Errorf("destination %s is not owned by mapper service %q", alias.Name, service)
 	}
 	dir, err := layout.ResolveImport(backend, modulePath, importPath)
 	if err != nil {
@@ -59,11 +61,28 @@ func destinationType(backend, modulePath string, imports []layout.ImportBinding,
 					return nil, fmt.Errorf("destination %s is not a struct", sel.Sel.Name)
 				}
 				fields := make([]string, 0, len(typ.Fields.List))
+				seen := make(map[string]struct{}, len(typ.Fields.List))
 				for _, field := range typ.Fields.List {
 					if len(field.Names) == 0 {
-						return nil, fmt.Errorf("embedded fields are forbidden")
+						name, err := embeddedFieldName(field.Type)
+						if err != nil {
+							return nil, err
+						}
+						if !token.IsExported(name) {
+							return nil, fmt.Errorf("embedded destination field %s is not exported", name)
+						}
+						if _, duplicate := seen[name]; duplicate {
+							return nil, fmt.Errorf("duplicate destination field %s", name)
+						}
+						seen[name] = struct{}{}
+						fields = append(fields, name)
+						continue
 					}
 					for _, name := range field.Names {
+						if _, duplicate := seen[name.Name]; duplicate {
+							return nil, fmt.Errorf("duplicate destination field %s", name.Name)
+						}
+						seen[name.Name] = struct{}{}
 						fields = append(fields, name.Name)
 					}
 				}
@@ -72,4 +91,33 @@ func destinationType(backend, modulePath string, imports []layout.ImportBinding,
 		}
 	}
 	return nil, fmt.Errorf("destination struct %s not found in %s", sel.Sel.Name, dir)
+}
+
+// embeddedFieldName returns the legal keyed-literal field for a named
+// embedded struct. Pointer and generic embeddings are rejected as unsupported.
+func embeddedFieldName(expr ast.Expr) (string, error) {
+	switch value := expr.(type) {
+	case *ast.Ident:
+		return value.Name, nil
+	case *ast.SelectorExpr:
+		if _, ok := value.X.(*ast.Ident); !ok {
+			return "", fmt.Errorf("unsupported embedded destination field")
+		}
+		return value.Sel.Name, nil
+	default:
+		return "", fmt.Errorf("unsupported embedded destination field")
+	}
+}
+
+func mapperService(backend, dir string) (string, error) {
+	servicesRoot := filepath.Join(backend, "services")
+	relative, err := filepath.Rel(servicesRoot, dir)
+	if err != nil || !filepath.IsLocal(relative) {
+		return "", fmt.Errorf("mapper resource %s is outside services", dir)
+	}
+	parts := strings.Split(relative, string(filepath.Separator))
+	if len(parts) < 2 || parts[0] == "" || parts[0] == "." {
+		return "", fmt.Errorf("cannot determine mapper service for %s", dir)
+	}
+	return parts[0], nil
 }

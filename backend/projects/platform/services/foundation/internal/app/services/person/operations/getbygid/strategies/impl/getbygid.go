@@ -25,7 +25,7 @@ func New(persons personrepository.PersonRepository, contacts contactrepository.C
 }
 
 func (strategy *Getter) Execute(ctx context.Context, request persondto.GetPersonByGIDRequest) (persondto.Person, error) {
-	person, contacts, err := personhelpers.ReadPerson(ctx, strategy.mapper.ToPersonGID(request.Params), strategy.persons, strategy.contacts, strategy.mapper)
+	person, contacts, err := personhelpers.ReadPerson(ctx, request.Params.GID, strategy.persons, strategy.contacts, strategy.mapper)
 	if err != nil {
 		return persondto.Person{}, err
 	}

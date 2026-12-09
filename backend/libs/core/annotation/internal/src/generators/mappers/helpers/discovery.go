@@ -18,6 +18,10 @@ func DiscoverWithRenderer(backend, modulePath, dir string, render layout.Rendere
 	if err != nil {
 		return mappingGroup{}, false, err
 	}
+	service, err := mapperService(backend, dir)
+	if err != nil {
+		return mappingGroup{}, false, err
+	}
 	var result mappingGroup
 	found := false
 	for _, filePath := range files {
@@ -51,7 +55,7 @@ func DiscoverWithRenderer(backend, modulePath, dir string, render layout.Rendere
 					continue
 				}
 				if found {
-					return result, false, fmt.Errorf("one @Mapper interface per service is supported")
+					return result, false, fmt.Errorf("one @Mapper interface per resource package is supported")
 				}
 				if !token.IsIdentifier(receiver) {
 					return result, false, fmt.Errorf("invalid @Mapper receiver %q", receiver)
@@ -74,7 +78,7 @@ func DiscoverWithRenderer(backend, modulePath, dir string, render layout.Rendere
 					if !ok || fn.Params == nil || len(fn.Params.List) != 1 || len(fn.Params.List[0].Names) != 1 || fn.Results == nil || len(fn.Results.List) != 1 {
 						return result, false, fmt.Errorf("%s: @Mapping requires one named input and one struct result", member.Names[0].Name)
 					}
-					destination, err := destinationType(backend, modulePath, source.Imports, fn.Results.List[0].Type)
+					destination, err := destinationType(backend, modulePath, service, source.Imports, fn.Results.List[0].Type)
 					if err != nil {
 						return result, false, fmt.Errorf("%s: %w", member.Names[0].Name, err)
 					}

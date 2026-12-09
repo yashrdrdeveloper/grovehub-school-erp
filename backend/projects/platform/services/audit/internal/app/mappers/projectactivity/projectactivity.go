@@ -19,6 +19,9 @@ type ProjectActivityMapper interface {
 	// @Mapping OccurredAt=mapper.normalizeOccurredAt(value.Input.OccurredAt)
 	// @Mapping CorrelationID=value.Input.CorrelationID
 	MapEntity(value mapperinput.EntityInput) entity.ProjectActivity
+	// @Mapping Input=mapper.ToInput(value)
+	// @Mapping ProjectID=value.ProjectID
+	// @Mapping WorkloadID=value.WorkloadID
 	ToResponse(value entity.ProjectActivity) dto.Response
 
 	// @Mapping EventID=value.EventID

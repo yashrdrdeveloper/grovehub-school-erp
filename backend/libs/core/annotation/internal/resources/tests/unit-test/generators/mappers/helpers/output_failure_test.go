@@ -15,8 +15,8 @@ var _ = Describe("Generated output persistence", func() {
 	It("preserves deterministic output and reports invalid output destinations", func() {
 		root := GinkgoT().TempDir()
 		fixture.Write(root, "services/demo/dto/output.go", "package dto\ntype Output struct{Name string}")
-		fixture.Write(root, "mappers/source.go", "package mappers\nimport dto \"example.com/project/services/demo/dto\"\n// @Mapper impl\ntype Mapper interface {\n// @Mapping Name=input\nMap(input string) dto.Output\n}")
-		group, found, err := helpers.Discover(root, "example.com/project", filepath.Join(root, "mappers"))
+		fixture.Write(root, "services/demo/mappers/source.go", "package mappers\nimport dto \"example.com/project/services/demo/dto\"\n// @Mapper impl\ntype Mapper interface {\n// @Mapping Name=input\nMap(input string) dto.Output\n}")
+		group, found, err := helpers.Discover(root, "example.com/project", filepath.Join(root, "services", "demo", "mappers"))
 		Expect(found).To(BeTrue())
 		Expect(err).NotTo(HaveOccurred())
 		save := func(path string) error { return helpers.Write(group, path) }

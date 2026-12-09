@@ -18,6 +18,9 @@ import (
 	tenantcontrollerimpl "grovehub/services/registry/internal/app/controller/tenant/restricted/impl"
 	workloadcontroller "grovehub/services/registry/internal/app/controller/workload/restricted"
 	workloadcontrollerimpl "grovehub/services/registry/internal/app/controller/workload/restricted/impl"
+	projectmapperimpl "grovehub/services/registry/internal/app/mappers/project/impl"
+	tenantmapperimpl "grovehub/services/registry/internal/app/mappers/tenant/impl"
+	workloadmapperimpl "grovehub/services/registry/internal/app/mappers/workload/impl"
 	authorizationrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
 	capabilityrepo "grovehub/services/registry/internal/app/repository/capability/impl"
 	grantrepo "grovehub/services/registry/internal/app/repository/grant/impl"
@@ -86,9 +89,9 @@ func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 	return &runtime{
 		authorization:         verifier,
 		tenantState:           NewTenantStateLookup(input.DB),
-		projects:              projectcontrollerimpl.New(projects, verifier),
-		tenants:               tenantcontrollerimpl.New(tenants, verifier),
-		workloads:             workloadcontrollerimpl.New(workloads, verifier),
+		projects:              projectcontrollerimpl.New(projects, verifier, projectmapperimpl.NewProjectMapper()),
+		tenants:               tenantcontrollerimpl.New(tenants, verifier, tenantmapperimpl.NewTenantMapper()),
+		workloads:             workloadcontrollerimpl.New(workloads, verifier, workloadmapperimpl.NewWorkloadMapper()),
 		capabilities:          capabilitycontrollerimpl.New(capabilities, verifier),
 		capabilityProvisioner: capabilities,
 	}, nil

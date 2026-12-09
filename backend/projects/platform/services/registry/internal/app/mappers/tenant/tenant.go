@@ -1,19 +1,19 @@
 package tenant
 
 import (
-	"grovehub/services/registry/internal/app/dto/tenant"
+	dto "grovehub/services/registry/internal/app/dto/tenant"
 	"grovehub/services/registry/internal/app/entity"
 )
 
-func ToResponse(value entity.Tenant) tenant.Response {
-	return tenant.Response{
-		ProjectID:         value.ProjectID,
-		TenantID:          value.TenantID,
-		ExternalReference: value.ExternalReference,
-		SessionGeneration: value.SessionGeneration,
-		Status:            value.Status,
-		Version:           value.Version,
-		CreatedAt:         value.CreatedAt,
-		UpdatedAt:         value.UpdatedAt,
-	}
+// @Mapper TenantMapper
+type Mapper interface {
+	// @Mapping ProjectID=value.ProjectID
+	// @Mapping TenantID=value.TenantID
+	// @Mapping ExternalReference=value.ExternalReference
+	// @Mapping SessionGeneration=value.SessionGeneration
+	// @Mapping Status=value.Status
+	// @Mapping Version=value.Version
+	// @Mapping CreatedAt=value.CreatedAt
+	// @Mapping UpdatedAt=value.UpdatedAt
+	ToResponse(value entity.Tenant) dto.Response
 }

@@ -1,19 +1,19 @@
 package workload
 
 import (
-	"grovehub/services/registry/internal/app/dto/workload"
+	dto "grovehub/services/registry/internal/app/dto/workload"
 	"grovehub/services/registry/internal/app/entity"
 )
 
-func ToResponse(value entity.Workload) workload.Response {
-	return workload.Response{
-		WorkloadID: value.WorkloadID,
-		ProjectID:  value.ProjectID,
-		Subject:    value.Subject,
-		Issuer:     value.Issuer,
-		Status:     value.Status,
-		Version:    value.Version,
-		CreatedAt:  value.CreatedAt,
-		UpdatedAt:  value.UpdatedAt,
-	}
+// @Mapper WorkloadMapper
+type Mapper interface {
+	// @Mapping WorkloadID=value.WorkloadID
+	// @Mapping ProjectID=value.ProjectID
+	// @Mapping Subject=value.Subject
+	// @Mapping Issuer=value.Issuer
+	// @Mapping Status=value.Status
+	// @Mapping Version=value.Version
+	// @Mapping CreatedAt=value.CreatedAt
+	// @Mapping UpdatedAt=value.UpdatedAt
+	ToResponse(value entity.Workload) dto.Response
 }

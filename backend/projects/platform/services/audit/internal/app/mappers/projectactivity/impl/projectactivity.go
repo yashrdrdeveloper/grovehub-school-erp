@@ -26,14 +26,6 @@ func (mapper *ProjectActivityMapper) ToEntity(projectID, workloadID string, inpu
 	})
 }
 
-func (mapper *ProjectActivityMapper) ToResponse(value entity.ProjectActivity) dto.Response {
-	return dto.Response{
-		ProjectID:  value.ProjectID,
-		WorkloadID: value.WorkloadID,
-		Input:      mapper.ToInput(value),
-	}
-}
-
-func (mapper *ProjectActivityMapper) normalizeOccurredAt(value time.Time) time.Time {
+func (*ProjectActivityMapper) normalizeOccurredAt(value time.Time) time.Time {
 	return helpers.NormalizeOccurredAt(value)
 }

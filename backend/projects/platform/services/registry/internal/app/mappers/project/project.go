@@ -1,18 +1,18 @@
 package project
 
 import (
-	"grovehub/services/registry/internal/app/dto/project"
+	dto "grovehub/services/registry/internal/app/dto/project"
 	"grovehub/services/registry/internal/app/entity"
 )
 
-func ToResponse(value entity.Project) project.Response {
-	return project.Response{
-		ProjectID: value.ProjectID,
-		Code:      value.Code,
-		Name:      value.Name,
-		Status:    value.Status,
-		Version:   value.Version,
-		CreatedAt: value.CreatedAt,
-		UpdatedAt: value.UpdatedAt,
-	}
+// @Mapper ProjectMapper
+type Mapper interface {
+	// @Mapping ProjectID=value.ProjectID
+	// @Mapping Code=value.Code
+	// @Mapping Name=value.Name
+	// @Mapping Status=value.Status
+	// @Mapping Version=value.Version
+	// @Mapping CreatedAt=value.CreatedAt
+	// @Mapping UpdatedAt=value.UpdatedAt
+	ToResponse(value entity.Project) dto.Response
 }

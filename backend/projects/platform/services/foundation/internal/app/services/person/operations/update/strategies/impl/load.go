@@ -10,7 +10,7 @@ import (
 )
 
 func (strategy *Updater) Load(ctx context.Context, state *updateflow.Update) corepipeline.Outcome[persondto.Person] {
-	state.GID = strategy.mapper.ToPersonGID(state.Request.Params)
+	state.GID = state.Request.Params.GID
 	person, contacts, err := personhelpers.ReadPerson(ctx, state.GID, strategy.persons, strategy.contacts, strategy.mapper)
 	if err != nil {
 		return corepipeline.Fail[persondto.Person](err)

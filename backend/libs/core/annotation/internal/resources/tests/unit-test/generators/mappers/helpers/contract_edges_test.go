@@ -33,7 +33,7 @@ var _ = Describe("Mapper contract validation", func() {
 			{"// @Mapper impl\ntype Mapper interface{\n// @Mapping Name=(\nMap(name string) dto.Record }", "invalid Go mapping expression"},
 			{"// @Mapper impl\ntype Mapper interface{\n// @Mapping Name=name\nMap(string) dto.Record }", "requires one named input"},
 			{"// @Mapper impl\ntype Mapper interface{\n// @Mapping Name=name\nMap(name string) Record }", "must be an imported DTO struct"},
-			{"// @Mapper impl\ntype Mapper interface{\n// @Mapping Name=name\nMap(name string) other.Record }", "not a service DTO import"},
+			{"// @Mapper impl\ntype Mapper interface{\n// @Mapping Name=name\nMap(name string) other.Record }", "not owned by mapper service"},
 			{"// @Mapper impl\ntype Mapper interface{\n// @Mapping Other=name\nMap(name string) dto.Record }", "unmapped destination field"},
 			{"// @Mapper impl\ntype Mapper interface{\n// @Mapping Name=name\n// @Mapping Other=name\nMap(name string) dto.Record }", "mapped 2 fields"},
 		} {
@@ -46,7 +46,7 @@ var _ = Describe("Mapper contract validation", func() {
 		source := "// @Mapper impl\ntype Mapper interface{\n// @Mapping Name=name\nMap(name string) dto.Record }"
 		for _, test := range []struct{ destination, reason string }{
 			{"type Record string", "not a struct"},
-			{"type Record struct{ Embedded }", "embedded fields are forbidden"},
+			{"type Embedded struct{}; type Record struct{ *Embedded }", "unsupported embedded destination field"},
 			{"type Other struct{}", "destination struct Record not found"},
 			{"func broken(", "expected"},
 		} {

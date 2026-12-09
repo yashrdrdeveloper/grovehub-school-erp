@@ -29,10 +29,10 @@ func (mapper *ReceiptMapper) ToEntity(target scope.Target, workloadID string, in
 	})
 }
 
-func (mapper *ReceiptMapper) formatPreviousVersion(value int64) string {
+func (*ReceiptMapper) formatPreviousVersion(value int64) string {
 	return strconv.FormatInt(value, 10)
 }
 
-func (mapper *ReceiptMapper) normalizeOccurredAt(value time.Time) time.Time {
+func (*ReceiptMapper) normalizeOccurredAt(value time.Time) time.Time {
 	return helpers.NormalizeOccurredAt(value)
 }
