@@ -5,11 +5,13 @@ import (
 
 	"gorm.io/gorm"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coredb "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
 	repo "grovehub/services/identity/internal/app/repository/projectcatalog"
+	projectcatalogvalidator "grovehub/services/identity/internal/app/validators/projectcatalog"
 	validation "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
@@ -35,10 +37,11 @@ func (r *repository) Register(ctx context.Context, request projectcatalog.Reques
 	if err != nil {
 		return projectcatalog.Result{}, err
 	}
-	batch, err := validation.NewProjectCatalogValidator().Batch(projectID, request)
+	input, err := coreannotation.Process(projectcatalogvalidator.BatchInput{ProjectID: projectID, Request: request}, validation.NewProjectCatalogValidator().BatchRules())
 	if err != nil {
 		return projectcatalog.Result{}, err
 	}
+	batch := input.Request
 	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return projectcatalog.Result{}, coredb.ErrMissingDatabase
 	}

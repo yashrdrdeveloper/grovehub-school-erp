@@ -8,7 +8,6 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -20,10 +19,6 @@ func (strategy *Effect) prepareAssignment(ctx context.Context, actor principal.P
 	}
 	var intent dto.AssignmentIntent
 	if err := json.Unmarshal(request.Payload, &intent); err != nil {
-		return nil, err
-	}
-	intent, err := helpers.NormalizeAssignment(intent)
-	if err != nil {
 		return nil, err
 	}
 	if err := validate.Assignment(ctx, strategy.assignments, strategy.authorizer, actor.TenantID, intent); err != nil {

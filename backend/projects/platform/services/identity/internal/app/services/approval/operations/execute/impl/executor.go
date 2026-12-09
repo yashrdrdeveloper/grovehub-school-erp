@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
+	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/events/producers/resource"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
@@ -22,6 +24,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
+	validator "grovehub/services/identity/internal/app/validators/approval"
 )
 
 // @Service
@@ -34,12 +37,13 @@ type Executor struct {
 	snapshot   snapshot.Reader
 	reviewers  reviewers.Validator
 	audit      resource.Recorder
+	validator  validator.Validator
 }
 
 var _ approval.Executor = (*Executor)(nil)
 
 // New constructs the transactional effect executor. HTTP callers must use the tenant cutover gate.
-func New(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, strategy strategies.Effect, reader snapshot.Reader, validator reviewers.Validator, audit resource.Recorder) approval.Executor {
+func New(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, strategy strategies.Effect, reader snapshot.Reader, reviewer reviewers.Validator, audit resource.Recorder, validation validator.Validator) approval.Executor {
 	return &Executor{
 		repository: repository,
 		locker:     locker,
@@ -47,15 +51,16 @@ func New(repository repo.Repository, locker authority.Locker, guard authority.Gu
 		readiness:  readiness,
 		strategy:   strategy,
 		snapshot:   reader,
-		reviewers:  validator,
+		reviewers:  reviewer,
 		audit:      audit,
+		validator:  validation,
 	}
 }
 
 func (executor *Executor) available() bool {
 	return utils.IsNotNull(executor) && utils.IsNotNull(executor.repository) && utils.IsNotNull(executor.locker) &&
 		utils.IsNotNull(executor.strategy) && utils.IsNotNull(executor.snapshot) && utils.IsNotNull(executor.reviewers) &&
-		utils.IsNotNull(executor.guard) && utils.IsNotNull(executor.readiness) && utils.IsNotNull(executor.audit)
+		utils.IsNotNull(executor.guard) && utils.IsNotNull(executor.readiness) && utils.IsNotNull(executor.audit) && utils.IsNotNull(executor.validator)
 }
 
 func (executor *Executor) Execute(ctx context.Context, requestID string, version int64) (entity.ApprovalRequest, error) {
@@ -70,10 +75,11 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 	if !executor.available() {
 		return entity.ApprovalRequest{}, authorization.ErrUnavailable
 	}
-	id, err := helpers.NormalizeID(requestID)
+	input, err := coreannotation.Process(dto.VersionRequest{Params: dto.ByID{RequestID: requestID}, RequestBody: dto.VersionBody{Version: version}}, executor.validator.VersionRules())
 	if err != nil || version < 1 {
 		return entity.ApprovalRequest{}, repo.ErrInvalid
 	}
+	id := input.Params.RequestID
 	var updated entity.ApprovalRequest
 	err = executor.locker.Run(ctx, actor.TenantID, func(tx context.Context) error {
 		current, err := executor.repository.Lock(tx, actor.TenantID, id)
@@ -83,9 +89,11 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 		if utils.IsNotEqual(current.TenantID, actor.TenantID) || utils.IsNotEqual(current.RequestID, id) || utils.IsNotEqual(current.RequesterID, actor.AccountID) {
 			return state.ErrForbidden
 		}
-		if err := helpers.VerifyIntent(current); err != nil {
+		normalized, err := helpers.NormalizeIntent(current)
+		if err != nil {
 			return err
 		}
+		current = normalized
 		// An already-applied request is a receipt, not a second mutation.
 		if utils.IsEqual(current.Status, kind.Applied) {
 			updated = current

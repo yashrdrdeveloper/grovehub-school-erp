@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 
@@ -15,6 +16,7 @@ import (
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
 	"grovehub/services/identity/internal/app/services/registration/operations/resend"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	accountvalidator "grovehub/services/identity/internal/app/validators/account"
 )
 
 // @Service
@@ -27,6 +29,7 @@ type AccountService struct {
 	status       setupstatus.Operation
 	policy       routepolicy.Authorizer
 	update       update.Operation
+	validator    accountvalidator.Validator
 }
 
 var _ account.Service = (*AccountService)(nil)
@@ -40,6 +43,7 @@ type Operations struct {
 	Setup        setup.Operation
 	SetupStatus  setupstatus.Operation
 	Update       update.Operation
+	Validator    accountvalidator.Validator
 }
 
 func NewService(input Operations) account.Service {
@@ -52,6 +56,7 @@ func NewService(input Operations) account.Service {
 		setup:        input.Setup,
 		status:       input.SetupStatus,
 		update:       input.Update,
+		validator:    input.Validator,
 	}
 }
 
@@ -112,10 +117,14 @@ func (service *AccountService) Get(ctx context.Context, id string) (dto.Account,
 	if err := service.authorize(ctx, routepolicy.AccountGet); err != nil {
 		return dto.Account{}, err
 	}
-	if utils.IsNull(service.reader) {
+	if utils.IsNull(service.reader) || utils.IsNull(service.validator) {
 		return dto.Account{}, authorization.ErrUnavailable
 	}
-	return service.reader.Get(ctx, id)
+	request, err := coreannotation.Process(dto.GetRequest{Params: dto.ByID{AccountID: id}}, service.validator.GetRules())
+	if err != nil {
+		return dto.Account{}, err
+	}
+	return service.reader.Get(ctx, request.Params.AccountID)
 }
 
 func (service *AccountService) Search(ctx context.Context, request coresearch.Request) (coresearch.Result[dto.Account], error) {

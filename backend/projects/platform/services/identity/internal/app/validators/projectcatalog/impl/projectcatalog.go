@@ -3,7 +3,7 @@ package impl
 import (
 	"context"
 
-	"grovehub/services/identity/client/projectcatalog"
+	coreannotation "grovehub/libs/core/annotation"
 	contract "grovehub/services/identity/internal/app/validators/projectcatalog"
 	"grovehub/services/identity/internal/app/validators/projectcatalog/helpers"
 )
@@ -19,15 +19,15 @@ func (*ProjectCatalogValidator) Owner(ctx context.Context) (string, error) { ret
 func (*ProjectCatalogValidator) OwnerFor(ctx context.Context, capability string) (string, error) {
 	return helpers.OwnerFor(ctx, capability)
 }
-func (*ProjectCatalogValidator) Batch(projectID string, request projectcatalog.Request) (projectcatalog.Request, error) {
-	return helpers.Batch(projectID, request)
+func (*ProjectCatalogValidator) BatchRules() coreannotation.ValidationRules[contract.BatchInput] {
+	return coreannotation.ValidationRules[contract.BatchInput]{Normalize: helpers.NormalizeBatch}
 }
-func (*ProjectCatalogValidator) Activation(projectID string, request projectcatalog.ActivationRequest) (projectcatalog.ActivationRequest, error) {
-	return helpers.Activation(projectID, request)
+func (*ProjectCatalogValidator) ActivationRules() coreannotation.ValidationRules[contract.ActivationInput] {
+	return coreannotation.ValidationRules[contract.ActivationInput]{Normalize: helpers.NormalizeActivation}
 }
-func (*ProjectCatalogValidator) Entitlement(projectID string, request projectcatalog.EntitlementRequest) (projectcatalog.EntitlementRequest, error) {
-	return helpers.Entitlement(projectID, request)
+func (*ProjectCatalogValidator) EntitlementRules() coreannotation.ValidationRules[contract.EntitlementInput] {
+	return coreannotation.ValidationRules[contract.EntitlementInput]{Normalize: helpers.NormalizeEntitlement}
 }
-func (*ProjectCatalogValidator) Provision(projectID string, request projectcatalog.ProvisionRequest) (projectcatalog.ProvisionRequest, error) {
-	return helpers.Provision(projectID, request)
+func (*ProjectCatalogValidator) ProvisionRules() coreannotation.ValidationRules[contract.ProvisionInput] {
+	return coreannotation.ValidationRules[contract.ProvisionInput]{Normalize: helpers.NormalizeProvision}
 }

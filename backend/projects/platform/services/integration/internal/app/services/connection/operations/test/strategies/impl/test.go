@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
@@ -24,6 +24,7 @@ import (
 	oauth "grovehub/services/integration/internal/app/services/connection/operations/oauth"
 	"grovehub/services/integration/internal/app/services/connection/operations/test/flows"
 	teststrategies "grovehub/services/integration/internal/app/services/connection/operations/test/strategies"
+	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
 )
 
 // @Strategy
@@ -32,12 +33,13 @@ type testStrategy struct {
 	repository connectionrepo.ConnectionRepository
 	actions    providercontracts.ActionRegistry
 	tokens     oauth.TokenProvider
+	validator  connectionvalidator.ConnectionValidator
 }
 
 var _ teststrategies.Strategy = (*testStrategy)(nil)
 
-func New(repository connectionrepo.ConnectionRepository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper) teststrategies.Strategy {
-	return &testStrategy{repository: repository, actions: actions, tokens: tokens, mapper: eventMapper}
+func New(repository connectionrepo.ConnectionRepository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper, validator connectionvalidator.ConnectionValidator) teststrategies.Strategy {
+	return &testStrategy{repository: repository, actions: actions, tokens: tokens, mapper: eventMapper, validator: validator}
 }
 
 // @ChainOfResponsibility
@@ -57,7 +59,6 @@ func (s *testStrategy) loadConnection(ctx context.Context, state *flows.RunTest)
 }
 
 func (s *testStrategy) prepareTest(ctx context.Context, state *flows.RunTest) corepipeline.Outcome[connectiondto.ConnectionTest] {
-	state.Direction = strings.ToUpper(strings.TrimSpace(state.Direction))
 	if state.Connection.Status != connectionconstants.Active || state.Connection.ExternalID == nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](connectionhelpers.ErrConnectionInactive)
 	}
@@ -65,10 +66,12 @@ func (s *testStrategy) prepareTest(ctx context.Context, state *flows.RunTest) co
 	if err != nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](err)
 	}
-	action, err := connectionhelpers.ProbeAction(state.Direction)
+	input, err := coreannotation.Process(connectionvalidator.TestInput{TenantID: state.TenantID, ResourceID: state.ID, Direction: state.Direction}, s.validator.TestRules())
 	if err != nil {
-		return corepipeline.Fail[connectiondto.ConnectionTest](connectionhelpers.ErrInvalidConnection)
+		return corepipeline.Fail[connectiondto.ConnectionTest](err)
 	}
+	state.Direction = input.Direction
+	action := connectionhelpers.ProbeAction(state.Direction)
 	state.Generation = generation
 	state.Action = action
 	state.Test = entity.ConnectionTest{
@@ -142,6 +145,9 @@ func (s *testStrategy) ListTests(ctx context.Context, tenantID, id string) ([]co
 
 func (s *testStrategy) authorizeList(ctx context.Context, state *flows.ListTests) corepipeline.Outcome[[]connectiondto.ConnectionTest] {
 	if _, err := s.repository.Get(ctx, state.TenantID, state.ID); err != nil {
+		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
+	}
+	if _, err := coreannotation.Process(connectionvalidator.PairInput{TenantID: state.TenantID, ResourceID: state.ID}, s.validator.ListTestsRules()); err != nil {
 		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
 	}
 	return corepipeline.Next[[]connectiondto.ConnectionTest]()

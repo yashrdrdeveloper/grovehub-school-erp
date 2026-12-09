@@ -3,12 +3,14 @@ package impl
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coredb "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/identity/client/projectcatalog"
 	authority "grovehub/services/identity/internal/app/repository/authority/constants"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
+	projectcatalogvalidator "grovehub/services/identity/internal/app/validators/projectcatalog"
 	validation "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
@@ -18,10 +20,11 @@ func (r *lifecycle) Activate(ctx context.Context, request projectcatalog.Activat
 	if err != nil {
 		return projectcatalog.ActivationResult{}, err
 	}
-	batch, err := validation.NewProjectCatalogValidator().Activation(projectID, request)
+	input, err := coreannotation.Process(projectcatalogvalidator.ActivationInput{ProjectID: projectID, Request: request}, validation.NewProjectCatalogValidator().ActivationRules())
 	if err != nil {
 		return projectcatalog.ActivationResult{}, err
 	}
+	batch := input.Request
 	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return projectcatalog.ActivationResult{}, coredb.ErrMissingDatabase
 	}

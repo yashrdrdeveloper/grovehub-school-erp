@@ -15,6 +15,7 @@ import (
 	snapshotimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/internal/snapshot/impl"
 	strategyimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/internal/strategies/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )
 
 type Dependencies struct {
@@ -41,5 +42,6 @@ func New(input Dependencies) approval.Executor {
 		snapshotimpl.New(input.Roles, input.Assignments),
 		reviewerimpl.New(input.Repository, input.Snapshots),
 		input.Effects.Audit,
+		validatorimpl.New(),
 	)
 }

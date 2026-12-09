@@ -4,15 +4,36 @@ package projectcatalog
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/services/identity/client/projectcatalog"
 )
+
+type BatchInput struct {
+	ProjectID string
+	Request   projectcatalog.Request
+}
+
+type ActivationInput struct {
+	ProjectID string
+	Request   projectcatalog.ActivationRequest
+}
+
+type EntitlementInput struct {
+	ProjectID string
+	Request   projectcatalog.EntitlementRequest
+}
+
+type ProvisionInput struct {
+	ProjectID string
+	Request   projectcatalog.ProvisionRequest
+}
 
 // Validator validates project catalog inputs and resolves trusted workload ownership.
 type Validator interface {
 	Owner(ctx context.Context) (string, error)
 	OwnerFor(ctx context.Context, capability string) (string, error)
-	Batch(projectID string, request projectcatalog.Request) (projectcatalog.Request, error)
-	Activation(projectID string, request projectcatalog.ActivationRequest) (projectcatalog.ActivationRequest, error)
-	Entitlement(projectID string, request projectcatalog.EntitlementRequest) (projectcatalog.EntitlementRequest, error)
-	Provision(projectID string, request projectcatalog.ProvisionRequest) (projectcatalog.ProvisionRequest, error)
+	BatchRules() coreannotation.ValidationRules[BatchInput]
+	ActivationRules() coreannotation.ValidationRules[ActivationInput]
+	EntitlementRules() coreannotation.ValidationRules[EntitlementInput]
+	ProvisionRules() coreannotation.ValidationRules[ProvisionInput]
 }

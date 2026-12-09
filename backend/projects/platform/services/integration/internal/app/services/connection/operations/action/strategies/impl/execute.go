@@ -7,11 +7,13 @@ import (
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/flows"
+	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
 )
 
 func (s *actionStrategy) ExecuteAction(ctx context.Context, tenantID, connectionID string, action providerdto.Action, input json.RawMessage) (any, error) {
@@ -40,6 +42,11 @@ func (s *actionStrategy) loadAction(ctx context.Context, state *flows.Action) co
 	if s.actions == nil || len(s.actions.Actions(connection.Provider)) == 0 {
 		return corepipeline.Fail[any](providerhelpers.ErrProviderUnavailable)
 	}
+	input, err := coreannotation.Process(connectionvalidator.ActionInput{TenantID: state.TenantID, ResourceID: state.ConnectionID, Action: state.Action}, s.validator.ActionRules())
+	if err != nil {
+		return corepipeline.Fail[any](err)
+	}
+	state.Action = input.Action
 	state.Connection = connection
 	state.Generation = generation
 	return corepipeline.Next[any]()

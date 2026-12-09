@@ -40,3 +40,21 @@ func ValidateUpdatePersonRequest(request persondto.UpdatePersonRequest) error {
 	}
 	return ValidateContacts(*contacts.Value)
 }
+
+func NormalizeGetPersonRequest(request persondto.GetPersonByGIDRequest) (persondto.GetPersonByGIDRequest, error) {
+	gid, err := NormalizeGID(request.Params.GID)
+	if err != nil {
+		return persondto.GetPersonByGIDRequest{}, err
+	}
+	request.Params.GID = gid
+	return request, nil
+}
+
+func NormalizeDeactivatePersonRequest(request persondto.DeactivatePersonRequest) (persondto.DeactivatePersonRequest, error) {
+	gid, err := NormalizeGID(request.Params.GID)
+	if err != nil {
+		return persondto.DeactivatePersonRequest{}, err
+	}
+	request.Params.GID = gid
+	return request, nil
+}

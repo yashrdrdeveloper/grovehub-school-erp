@@ -4,38 +4,42 @@ import (
 	"context"
 	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	domainconstants "grovehub/services/identity/internal/app/constants/domain"
-	"strings"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
+	authdto "grovehub/services/identity/internal/app/dto/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/authority"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/authentication/operations/forgot"
 	"grovehub/services/identity/internal/app/services/registration"
+	authvalidator "grovehub/services/identity/internal/app/validators/authentication"
 )
 
 type Service struct {
 	accounts    accountrepo.Repository
 	locker      authority.Locker
 	invitations registration.InvitationSender
+	validator   authvalidator.Validator
 }
 
 var _ forgot.Operation = (*Service)(nil)
 
-func New(accounts accountrepo.Repository, locker authority.Locker, invitations registration.InvitationSender) forgot.Operation {
-	return &Service{accounts: accounts, locker: locker, invitations: invitations}
+func New(accounts accountrepo.Repository, locker authority.Locker, invitations registration.InvitationSender, validator authvalidator.Validator) forgot.Operation {
+	return &Service{accounts: accounts, locker: locker, invitations: invitations, validator: validator}
 }
 
 func (operation *Service) Execute(ctx context.Context, email string) error {
-	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.accounts) || utils.IsNull(operation.locker) || utils.IsNull(operation.invitations) {
+	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.accounts) || utils.IsNull(operation.locker) || utils.IsNull(operation.invitations) || utils.IsNull(operation.validator) {
 		return nil
 	}
 
-	email = strings.ToLower(strings.TrimSpace(email))
-	if !strings.Contains(email, "@") {
+	input, err := coreannotation.Process(authdto.ForgotPassword{Email: email}, operation.validator.ForgotRules())
+	if err != nil {
 		return nil
 	}
+	email = input.Email
 	account, err := operation.accounts.FindByEmail(ctx, email)
 	if err != nil || utils.IsNotEqual(account.Status, domainconstants.Active) || utils.IsNull(account.TenantID) || utils.IsEmpty(*account.TenantID) || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {
 		return nil

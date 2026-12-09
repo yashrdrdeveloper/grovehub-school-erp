@@ -13,6 +13,17 @@ CORE_DIR="${2:-${CORE_DIR}}"
 BACKEND_DIR="$(cd -- "$BACKEND_DIR" && pwd)"
 CORE_DIR="$(cd -- "$CORE_DIR" && pwd)"
 
+# Publish generated sources and the overlay as one readable snapshot. The
+# Platform dependency checker shares this lock while loading test packages.
+LOCK_DIR="${BACKEND_DIR}/.annotation-generation.lock"
+until mkdir "${LOCK_DIR}" 2>/dev/null; do
+  sleep 0.1
+done
+cleanup_lock() { rmdir "${LOCK_DIR}" 2>/dev/null || true; }
+trap cleanup_lock EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 # A clean checkout needs module checksums for generated mocks and unit-only
 # dependencies (GoMock, sqlmock, etc.) before running annotation generators
 # or instrumentation. Go does not discover all generated source imports during

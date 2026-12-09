@@ -8,6 +8,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/client/projectcatalog"
+	projectcatalogvalidator "grovehub/services/identity/internal/app/validators/projectcatalog"
 	projectcatalogconstants "grovehub/services/identity/internal/app/validators/projectcatalog/constants"
 )
 
@@ -54,4 +55,13 @@ func Batch(projectID string, request projectcatalog.Request) (projectcatalog.Req
 	slices.SortFunc(result.Features, func(a, b projectcatalog.Feature) int { return strings.Compare(a.Code, b.Code) })
 	slices.SortFunc(result.Permissions, func(a, b projectcatalog.Permission) int { return strings.Compare(a.Code, b.Code) })
 	return result, nil
+}
+
+func NormalizeBatch(input projectcatalogvalidator.BatchInput) (projectcatalogvalidator.BatchInput, error) {
+	request, err := Batch(input.ProjectID, input.Request)
+	if err != nil {
+		return projectcatalogvalidator.BatchInput{}, err
+	}
+	input.Request = request
+	return input, nil
 }

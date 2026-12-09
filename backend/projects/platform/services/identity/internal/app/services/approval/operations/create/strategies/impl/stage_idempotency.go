@@ -23,7 +23,7 @@ func (strategy *Creation) Idempotency(ctx context.Context, flow *flows.Create) c
 		if utils.IsNotEqual(existing.RequestType, flow.RequestType) || utils.IsNotEqual(existing.PayloadSHA256, flow.Digest) || utils.IsNotEqual(existing.Reason, flow.Reason) {
 			return corepipeline.Fail[entity.ApprovalRequest](repo.ErrConflict)
 		}
-		if err := helpers.VerifyIntent(existing); err != nil {
+		if _, err := helpers.NormalizeIntent(existing); err != nil {
 			return corepipeline.Fail[entity.ApprovalRequest](err)
 		}
 		return corepipeline.Return(existing, false)

@@ -2,16 +2,16 @@ package account
 
 import (
 	"context"
-	"errors"
 
 	coresearch "grovehub/libs/core/search"
 	"grovehub/services/identity/internal/app/entity"
+	apperrors "grovehub/services/identity/internal/app/errors"
 )
 
 var (
-	ErrNotFound        = errors.New("account not found")
-	ErrConflict        = errors.New("account conflict")
-	ErrVersionConflict = errors.New("account version conflict")
+	ErrNotFound        = apperrors.ErrAccountNotFound
+	ErrConflict        = apperrors.ErrAccountConflict
+	ErrVersionConflict = apperrors.ErrAccountVersionConflict
 )
 
 // @Repository entity=Account

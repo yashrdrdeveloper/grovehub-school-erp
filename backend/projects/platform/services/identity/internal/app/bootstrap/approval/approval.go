@@ -17,6 +17,7 @@ import (
 	decisionimpl "grovehub/services/identity/internal/app/services/approval/operations/decision/impl"
 	transitionimpl "grovehub/services/identity/internal/app/services/approval/operations/transition/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )
 
 type Dependencies struct {
@@ -39,8 +40,8 @@ func New(input Dependencies) (approval.Service, error) {
 	creation := chainimpl.New(input.Locker, strategyimpl.New(input.Repository, input.Authorizer))
 	transition := transitionimpl.New(input.Repository, input.Locker)
 	return approvalimpl.New(
-		createimpl.New(creation, input.Authorizer, input.Accounts, input.Roles, input.Assignments),
-		decisionimpl.New(input.Repository, transition, input.Snapshots),
-		cancelimpl.New(input.Repository, transition, input.Snapshots),
+		createimpl.New(creation, input.Authorizer, input.Accounts, input.Roles, input.Assignments, validatorimpl.New()),
+		decisionimpl.New(input.Repository, transition, input.Snapshots, validatorimpl.New()),
+		cancelimpl.New(input.Repository, transition, input.Snapshots, validatorimpl.New()),
 	), nil
 }

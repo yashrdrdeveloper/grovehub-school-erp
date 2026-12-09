@@ -12,3 +12,4 @@ const (
 )
 
 var ErrInvalidConnection = errors.New(InvalidConnectionMessage)
+var ErrOAuthInvalid = errors.New(OAuthInvalidMessage)

@@ -7,12 +7,14 @@ import (
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/platform/scope"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/flows"
+	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
 )
 
 // @ChainOfResponsibility
@@ -33,6 +35,11 @@ func (s *oauthStrategy) loadBegin(ctx context.Context, state *flows.Begin) corep
 	if connection.TenantID != state.TenantID {
 		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthInvalid)
 	}
+	input, err := coreannotation.Process(connectionvalidator.PairInput{TenantID: state.TenantID, ResourceID: state.ID}, s.validator.BeginOAuthRules())
+	if err != nil {
+		return corepipeline.Fail[connectiondto.OAuthStart](err)
+	}
+	state.TenantID, state.ID = input.TenantID, input.ResourceID
 	state.Connection = connection
 	return corepipeline.Next[connectiondto.OAuthStart]()
 }

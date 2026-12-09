@@ -91,15 +91,15 @@ func NewConnectionService(repository connectionrepo.ConnectionRepository, watchR
 		return nil, err
 	}
 
-	oauthOperation := oauth.New(oauthimpl.New(repository, oauthRegistry, cipher))
+	oauthOperation := oauth.New(oauthimpl.New(repository, oauthRegistry, cipher, validator))
 	return &ConnectionService{
 		CreateOperation:     create.New(createimpl.New(repository, registry, validator, mapper)),
 		GetOperation:        get.New(getimpl.New(repository, validator, mapper)),
 		ListOperation:       list.New(listimpl.New(repository, validator, mapper)),
 		DisconnectOperation: disconnect.New(disconnectimpl.New(repository, validator, mapper)),
 		OAuthOperation:      oauthOperation,
-		ActionOperation:     action.New(actionimpl.New(repository, actions, oauthOperation, dispatchers...)),
-		TestOperation:       test.New(testimpl.New(repository, actions, oauthOperation, mapper)),
-		WatchOperation:      watch.New(watchimpl.New(repository, watchRepository, gmailClient, pushTopic, producer, oauthOperation)),
+		ActionOperation:     action.New(actionimpl.New(repository, actions, oauthOperation, validator, dispatchers...)),
+		TestOperation:       test.New(testimpl.New(repository, actions, oauthOperation, mapper, validator)),
+		WatchOperation:      watch.New(watchimpl.New(repository, watchRepository, gmailClient, pushTopic, producer, oauthOperation, validator)),
 	}, nil
 }

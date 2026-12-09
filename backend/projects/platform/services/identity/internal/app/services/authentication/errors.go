@@ -1,9 +1,13 @@
 package authentication
 
-import "errors"
+import (
+	"errors"
+
+	apperrors "grovehub/services/identity/internal/app/errors"
+)
 
 var (
-	ErrInvalidCredentials        = errors.New("invalid credentials")
+	ErrInvalidCredentials        = apperrors.ErrInvalidCredentials
 	ErrInvalidRefreshToken       = errors.New("invalid refresh token")
 	ErrInvalidProofPurpose       = errors.New("invalid proof purpose")
 	ErrInvalidProof              = errors.New("invalid proof")

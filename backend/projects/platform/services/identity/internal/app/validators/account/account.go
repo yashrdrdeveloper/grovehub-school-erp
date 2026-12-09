@@ -11,5 +11,6 @@ import (
 type Validator interface {
 	CreateRules() coreannotation.ValidationRules[accountdto.Create]
 	UpdateRules() coreannotation.ValidationRules[accountdto.Update]
+	GetRules() coreannotation.ValidationRules[accountdto.GetRequest]
 	Search(request coresearch.Request) (coresearch.Query[string], error)
 }

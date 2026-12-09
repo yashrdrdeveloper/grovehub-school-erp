@@ -15,6 +15,7 @@ import (
 	repository "grovehub/services/integration/internal/app/repository/connection"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/test/strategies/impl"
+	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
 
 type probeStore struct {
@@ -26,7 +27,7 @@ type probeStore struct {
 }
 
 func (s *probeStore) Get(_ context.Context, tenant, id string) (entity.Connection, error) {
-	if tenant != "tenant" || id != "connection" {
+	if tenant != "123e4567-e89b-42d3-a456-426614174000" || id != "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa" {
 		return entity.Connection{}, errors.New("incorrect scope")
 	}
 	return s.connection, s.getErr
@@ -87,7 +88,7 @@ func TestRunTestChainFailures(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &probeStore{
-				connection: entity.Connection{ID: "connection", TenantID: "tenant", Provider: "provider", Status: tc.status, ExternalID: &mailbox},
+				connection: entity.Connection{ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000", Provider: "provider", Status: tc.status, ExternalID: &mailbox},
 				getErr:     tc.getErr, saveErr: tc.saveErr,
 			}
 			tokens := &probeTokens{err: tc.tokenErr}
@@ -101,13 +102,13 @@ func TestRunTestChainFailures(t *testing.T) {
 				})
 				actions = unreachableRegistry{}
 			}
-			result, err := impl.New(store, actions, tokens, probeMapper{}).RunTest(ctx, "tenant", "connection", tc.direction)
+			result, err := impl.New(store, actions, tokens, probeMapper{}, validatorimpl.NewConnectionValidator()).RunTest(ctx, "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", tc.direction)
 			if !errors.Is(err, tc.wantErr) || tokens.calls != tc.wantCalls || len(store.saved) != tc.wantSaves {
 				t.Fatalf("unexpected outcome: err=%v token calls=%d saved=%d", err, tokens.calls, len(store.saved))
 			}
 			if tc.wantSaves == 1 {
 				row := store.saved[0]
-				if row.Status != constants.TestFailed || row.Detail != "Provider connection test failed; upstream details redacted" || row.ConnectionID != "connection" || row.ID == "" || row.CompletedAt.Before(row.StartedAt) {
+				if row.Status != constants.TestFailed || row.Detail != "Provider connection test failed; upstream details redacted" || row.ConnectionID != "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa" || row.ID == "" || row.CompletedAt.Before(row.StartedAt) {
 					t.Fatalf("unexpected persisted test: %+v", row)
 				}
 				if tc.wantErr == nil && (result.ID != row.ID || result.Detail != row.Detail) {

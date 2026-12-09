@@ -7,6 +7,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/client/projectcatalog"
+	projectcatalogvalidator "grovehub/services/identity/internal/app/validators/projectcatalog"
 )
 
 func Provision(projectID string, request projectcatalog.ProvisionRequest) (projectcatalog.ProvisionRequest, error) {
@@ -26,4 +27,13 @@ func Provision(projectID string, request projectcatalog.ProvisionRequest) (proje
 	}
 	request.Permissions = codes
 	return request, nil
+}
+
+func NormalizeProvision(input projectcatalogvalidator.ProvisionInput) (projectcatalogvalidator.ProvisionInput, error) {
+	request, err := Provision(input.ProjectID, input.Request)
+	if err != nil {
+		return projectcatalogvalidator.ProvisionInput{}, err
+	}
+	input.Request = request
+	return input, nil
 }

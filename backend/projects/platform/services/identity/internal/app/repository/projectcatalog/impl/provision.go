@@ -5,6 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coredb "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
@@ -14,6 +15,7 @@ import (
 	"grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/helpers"
 	rolehelpers "grovehub/services/identity/internal/app/repository/role/helpers"
+	projectcatalogvalidator "grovehub/services/identity/internal/app/validators/projectcatalog"
 	validation "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
@@ -37,10 +39,11 @@ func (r *provisioner) Provision(ctx context.Context, request projectcatalog.Prov
 	if err != nil {
 		return projectcatalog.ProvisionResult{}, err
 	}
-	request, err = validation.NewProjectCatalogValidator().Provision(projectID, request)
+	input, err := coreannotation.Process(projectcatalogvalidator.ProvisionInput{ProjectID: projectID, Request: request}, validation.NewProjectCatalogValidator().ProvisionRules())
 	if err != nil {
 		return projectcatalog.ProvisionResult{}, err
 	}
+	request = input.Request
 	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return projectcatalog.ProvisionResult{}, coredb.ErrMissingDatabase
 	}

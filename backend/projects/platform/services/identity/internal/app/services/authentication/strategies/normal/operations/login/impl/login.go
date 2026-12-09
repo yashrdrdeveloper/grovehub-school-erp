@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	domainconstants "grovehub/services/identity/internal/app/constants/domain"
-	"strings"
 	"time"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coreid "grovehub/libs/core/id"
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
@@ -19,28 +19,32 @@ import (
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login"
 	credential "grovehub/services/identity/internal/app/services/credential"
+	authvalidator "grovehub/services/identity/internal/app/validators/authentication"
 )
 
 type LoginOperation struct {
 	accounts    accountrepo.Repository
 	sessions    sessionrepo.Repository
 	credentials credential.Service
+	validator   authvalidator.Validator
 }
 
 var _ login.Operation = (*LoginOperation)(nil)
 
-func New(accounts accountrepo.Repository, sessions sessionrepo.Repository, credentials credential.Service) login.Operation {
-	return &LoginOperation{accounts: accounts, sessions: sessions, credentials: credentials}
+func New(accounts accountrepo.Repository, sessions sessionrepo.Repository, credentials credential.Service, validator authvalidator.Validator) login.Operation {
+	return &LoginOperation{accounts: accounts, sessions: sessions, credentials: credentials, validator: validator}
 }
 
 func (operation *LoginOperation) Execute(ctx context.Context, input authdto.Login, userAgent string) (auth.SessionResult, error) {
-	if utils.IsNull(operation.accounts) || utils.IsNull(operation.sessions) || utils.IsNull(operation.credentials) {
+	if utils.IsNull(operation.accounts) || utils.IsNull(operation.sessions) || utils.IsNull(operation.credentials) || utils.IsNull(operation.validator) {
 		return auth.SessionResult{}, auth.ErrInvalidCredentials
 	}
-	identifier := strings.ToLower(strings.TrimSpace(input.Identifier))
-	if utils.IsEmpty(identifier) || utils.IsEmpty(input.Password) || !strings.Contains(identifier, "@") {
-		return auth.SessionResult{}, auth.ErrInvalidCredentials
+	validated, err := coreannotation.Process(input, operation.validator.LoginRules())
+	if err != nil {
+		return auth.SessionResult{}, err
 	}
+	input = validated
+	identifier := input.Identifier
 
 	account, err := operation.accounts.FindByEmail(ctx, identifier)
 	if err != nil || utils.IsNotEqual(account.Status, domainconstants.Active) || secrets.CheckProjectAccount(ctx, account.TenantID) != nil {

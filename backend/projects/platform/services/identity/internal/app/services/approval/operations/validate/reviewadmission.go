@@ -23,5 +23,6 @@ func ReviewAdmission(ctx context.Context, repository repo.Repository, snapshots 
 	if err := Reviewer(ctx, snapshots, actor, step); err != nil {
 		return err
 	}
-	return helpers.VerifyIntent(current)
+	_, validationErr := helpers.NormalizeIntent(current)
+	return validationErr
 }

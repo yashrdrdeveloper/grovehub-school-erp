@@ -14,6 +14,7 @@ import (
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
+	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
 
 type tenantOAuthRepository struct {
@@ -98,17 +99,17 @@ func TestTenantOAuthGeneration(t *testing.T) {
 		{name: "generation changes during provider exchange", changeDuringExchange: true, exchanges: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: domainconstants.PendingSetup}}
+			repo := &tenantOAuthRepository{connection: entity.Connection{ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000", Provider: "GMAIL", Status: domainconstants.PendingSetup}}
 			provider := &tenantOAuthProvider{}
 			cipher, err := helpers.NewTokenCipher(make([]byte, 32))
 			if err != nil {
 				t.Fatal(err)
 			}
-			operation := impl.New(repo, tenantOAuthRegistry{provider: provider}, cipher)
+			operation := impl.New(repo, tenantOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
 			generation := int64(1)
 			active, available := true, true
 			ctx := schoolgateway.WithTenantCheck(context.Background(), func(_ context.Context, tenant string) (int64, error) {
-				if tenant != "school" {
+				if tenant != "123e4567-e89b-42d3-a456-426614174000" {
 					t.Fatal("unexpected tenant", tenant)
 				}
 				if !active || !available {
@@ -120,7 +121,7 @@ func TestTenantOAuthGeneration(t *testing.T) {
 			if tc.legacy {
 				beginCtx = context.Background()
 			}
-			start, err := operation.BeginOAuth(beginCtx, "school", "connection")
+			start, err := operation.BeginOAuth(beginCtx, "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -162,15 +163,15 @@ func TestTenantOAuthGeneration(t *testing.T) {
 }
 
 func TestTenantOAuthBeginDeniesStaleActor(t *testing.T) {
-	repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: domainconstants.PendingSetup}}
+	repo := &tenantOAuthRepository{connection: entity.Connection{ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000", Provider: "GMAIL", Status: domainconstants.PendingSetup}}
 	cipher, err := helpers.NewTokenCipher(make([]byte, 32))
 	if err != nil {
 		t.Fatal(err)
 	}
-	operation := impl.New(repo, tenantOAuthRegistry{provider: &tenantOAuthProvider{}}, cipher)
+	operation := impl.New(repo, tenantOAuthRegistry{provider: &tenantOAuthProvider{}}, cipher, validatorimpl.NewConnectionValidator())
 	ctx := schoolgateway.WithTenantCheck(context.Background(), func(context.Context, string) (int64, error) { return 2, nil })
-	ctx = schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: "account", SessionID: "session", TenantID: "school", SessionGeneration: 1})
-	if _, err := operation.BeginOAuth(ctx, "school", "connection"); !errors.Is(err, helpers.ErrOAuthInvalid) {
+	ctx = schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: "account", SessionID: "session", TenantID: "123e4567-e89b-42d3-a456-426614174000", SessionGeneration: 1})
+	if _, err := operation.BeginOAuth(ctx, "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"); !errors.Is(err, helpers.ErrOAuthInvalid) {
 		t.Fatal("stale actor accepted", err)
 	}
 	if repo.state.Hash != "" {
@@ -222,27 +223,27 @@ func TestProviderTokenTenantLifecycle(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			repo := &tenantOAuthRepository{connection: entity.Connection{ID: "connection", TenantID: "school", Provider: "GMAIL", Status: domainconstants.Active}, encrypted: encrypted}
+			repo := &tenantOAuthRepository{connection: entity.Connection{ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000", Provider: "GMAIL", Status: domainconstants.Active}, encrypted: encrypted}
 			generation := int64(2)
 			provider := &tenantOAuthProvider{}
 			if tc.changeDuringRefresh {
 				provider.onRefresh = func() { generation++ }
 			}
-			operation := impl.New(repo, tenantOAuthRegistry{provider: provider}, cipher)
+			operation := impl.New(repo, tenantOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
 			ctx := helpers.WithTenantState(context.Background(), func(_ context.Context, tenant string) (schoolgateway.TenantState, error) {
-				if tenant != "school" {
+				if tenant != "123e4567-e89b-42d3-a456-426614174000" {
 					t.Fatal("untrusted tenant", tenant)
 				}
 				return schoolgateway.TenantState{Generation: generation, Active: !tc.disabled}, nil
 			})
 			if tc.staleActor {
-				ctx = schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: "account", SessionID: "session", TenantID: "school", SessionGeneration: 1})
+				ctx = schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: "account", SessionID: "session", TenantID: "123e4567-e89b-42d3-a456-426614174000", SessionGeneration: 1})
 			}
 			providerID := "GMAIL"
 			if tc.wrongProvider {
 				providerID = "OUTLOOK"
 			}
-			token, err := operation.ValidProviderToken(ctx, "connection", providerID)
+			token, err := operation.ValidProviderToken(ctx, "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", providerID)
 			if tc.allow {
 				if err != nil || token.AccessToken == "" {
 					t.Fatal("valid token denied", err)

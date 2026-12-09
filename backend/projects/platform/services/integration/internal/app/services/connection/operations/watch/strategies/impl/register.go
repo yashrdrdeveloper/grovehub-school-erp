@@ -4,11 +4,13 @@ import (
 	"context"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/flows"
+	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
 )
 
 // @ChainOfResponsibility
@@ -31,6 +33,9 @@ func (s *watchStrategy) loadWatch(ctx context.Context, state *flows.Watch) corep
 	}
 	generation, err := connectionhelpers.RequireTenantGeneration(ctx, connection.TenantID)
 	if err != nil {
+		return corepipeline.Fail[connectiondto.Watch](err)
+	}
+	if _, err := coreannotation.Process(connectionvalidator.PairInput{TenantID: state.TenantID, ResourceID: state.ID}, s.validator.WatchRules()); err != nil {
 		return corepipeline.Fail[connectiondto.Watch](err)
 	}
 	state.Connection = connection

@@ -5,61 +5,72 @@ import (
 	"encoding/json"
 	"io"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
-	kind "grovehub/services/identity/internal/app/constants/approval"
+	approval "grovehub/services/identity/internal/app/constants/approval"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/approval"
+	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )
 
-// VerifyIntent decodes the typed persisted JSONB object and recomputes the
-// canonical digest. PostgreSQL JSONB may change key order or whitespace.
-func VerifyIntent(request entity.ApprovalRequest) error {
-	var digest string
+// NormalizeIntent strictly decodes persisted JSONB through the same typed rules
+// as incoming operations, verifies the canonical digest, and returns canonical
+// payload bytes for the executor to consume without repeating validation.
+func NormalizeIntent(request entity.ApprovalRequest) (entity.ApprovalRequest, error) {
+	validator := validatorimpl.New()
+	var (
+		payload []byte
+		digest  string
+	)
 	switch request.RequestType {
-	case kind.AccountLifecycleChange, kind.RoleLifecycleChange:
+	case approval.AccountLifecycleChange, approval.RoleLifecycleChange:
 		var intent dto.LifecycleIntent
 		if err := decode(request.Payload, &intent); err != nil {
-			return err
+			return entity.ApprovalRequest{}, err
 		}
-		_, _, _, actual, err := NormalizeLifecycle(dto.CreateLifecycle{Type: request.RequestType, Intent: intent, Reason: request.Reason, IdempotencyKey: request.IdempotencyKey})
+		input, err := coreannotation.Process(dto.CreateLifecycle{Type: request.RequestType, Intent: intent, Reason: request.Reason, IdempotencyKey: request.IdempotencyKey}, validator.LifecycleRules())
 		if err != nil {
-			return err
+			return entity.ApprovalRequest{}, err
 		}
-		digest = actual
-	case kind.RolePermissionChange:
+		payload, digest, err = EncodeIntent(input.Intent)
+		if err != nil {
+			return entity.ApprovalRequest{}, err
+		}
+	case approval.RolePermissionChange:
 		var intent dto.PermissionIntent
 		if err := decode(request.Payload, &intent); err != nil {
-			return err
+			return entity.ApprovalRequest{}, err
 		}
-		normalized, err := NormalizePermissions(intent)
+		input, err := coreannotation.Process(dto.CreatePermissions{Intent: intent, Reason: request.Reason, IdempotencyKey: request.IdempotencyKey}, validator.PermissionRules())
 		if err != nil {
-			return err
+			return entity.ApprovalRequest{}, err
 		}
-		_, digest, err = EncodeIntent(normalized)
+		payload, digest, err = EncodeIntent(input.Intent)
 		if err != nil {
-			return err
+			return entity.ApprovalRequest{}, err
 		}
-	case kind.RoleAssignmentChange:
+	case approval.RoleAssignmentChange:
 		var intent dto.AssignmentIntent
 		if err := decode(request.Payload, &intent); err != nil {
-			return err
+			return entity.ApprovalRequest{}, err
 		}
-		normalized, err := NormalizeAssignment(intent)
+		input, err := coreannotation.Process(dto.CreateAssignment{Intent: intent, Reason: request.Reason, IdempotencyKey: request.IdempotencyKey}, validator.AssignmentRules())
 		if err != nil {
-			return err
+			return entity.ApprovalRequest{}, err
 		}
-		_, digest, err = EncodeIntent(normalized)
+		payload, digest, err = EncodeIntent(input.Intent)
 		if err != nil {
-			return err
+			return entity.ApprovalRequest{}, err
 		}
 	default:
-		return repo.ErrInvalid
+		return entity.ApprovalRequest{}, repo.ErrInvalid
 	}
 	if utils.IsNotEqual(digest, request.PayloadSHA256) {
-		return repo.ErrConflict
+		return entity.ApprovalRequest{}, repo.ErrConflict
 	}
-	return nil
+	request.Payload = payload
+	return request, nil
 }
 
 func decode(payload []byte, target any) error {

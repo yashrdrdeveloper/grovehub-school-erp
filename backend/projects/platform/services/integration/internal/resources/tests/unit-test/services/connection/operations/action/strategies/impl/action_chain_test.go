@@ -50,7 +50,7 @@ func TestActionChainStopsBeforeAuthentication(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &actionChainStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Status: tc.status}, err: tc.repoErr}
-			service := impl.New(store, nil, nil)
+			service := impl.New(store, nil, nil, nil)
 			result, err := service.ExecuteAction(context.Background(), "tenant", "connection", mailconstants.MailSend, json.RawMessage("{}"))
 			if result != nil || !errors.Is(err, tc.wantErr) {
 				t.Fatalf("unexpected action result: %v, %v", result, err)
@@ -75,7 +75,7 @@ func TestSystemMailChainRejectsInvalidDeliveryBeforeLookup(t *testing.T) {
 	} {
 		t.Run(input, func(t *testing.T) {
 			store := &actionChainStore{}
-			result, err := impl.New(store, nil, nil).ExecuteSystemMail(context.Background(), "tenant", json.RawMessage(input))
+			result, err := impl.New(store, nil, nil, nil).ExecuteSystemMail(context.Background(), "tenant", json.RawMessage(input))
 			if result != nil || err == nil || store.senderCalls != 0 || store.getCalls != 0 {
 				t.Fatalf("invalid input reached sender lookup: %v, %v", result, err)
 			}
@@ -86,7 +86,7 @@ func TestSystemMailChainRejectsInvalidDeliveryBeforeLookup(t *testing.T) {
 func TestSystemMailChainPropagatesSenderLookupFailure(t *testing.T) {
 	injected := errors.New("sender unavailable")
 	store := &actionChainStore{err: injected}
-	result, err := impl.New(store, nil, nil).ExecuteSystemMail(context.Background(), "tenant", json.RawMessage("{}"))
+	result, err := impl.New(store, nil, nil, nil).ExecuteSystemMail(context.Background(), "tenant", json.RawMessage("{}"))
 	if result != nil || !errors.Is(err, injected) || store.senderCalls != 1 || store.getCalls != 0 {
 		t.Fatalf("unexpected mail result: %v, %v", result, err)
 	}

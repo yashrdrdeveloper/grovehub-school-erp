@@ -9,6 +9,7 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/services/account/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	validatorimpl "grovehub/services/identity/internal/app/validators/account/impl"
 )
 
 type readOperations struct {
@@ -34,8 +35,8 @@ func (readPolicy) Authorize(context.Context, string) error {
 func TestNormalizedAccountComposition(t *testing.T) {
 	ctx := context.Background()
 	reader := &readOperations{}
-	service := impl.NewService(impl.Operations{Reader: reader, Policy: readPolicy{}})
-	if _, err := service.Get(ctx, "account"); err != nil {
+	service := impl.NewService(impl.Operations{Reader: reader, Policy: readPolicy{}, Validator: validatorimpl.New()})
+	if _, err := service.Get(ctx, "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := service.Search(ctx, coresearch.Request{}); err != nil {
@@ -45,7 +46,7 @@ func TestNormalizedAccountComposition(t *testing.T) {
 		t.Fatal("read operations not dispatched")
 	}
 	for _, action := range []string{"activate", "suspend", "deactivate", "unknown"} {
-		if _, err := service.Transition(ctx, "account", action); !errors.Is(err, authorization.ErrForbidden) {
+		if _, err := service.Transition(ctx, "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", action); !errors.Is(err, authorization.ErrForbidden) {
 			t.Fatalf("direct lifecycle operation accepted: %s", action)
 		}
 	}

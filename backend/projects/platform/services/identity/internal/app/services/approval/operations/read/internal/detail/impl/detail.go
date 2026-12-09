@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"errors"
+	coreannotation "grovehub/libs/core/annotation"
 
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
@@ -12,26 +13,32 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/detail"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility"
 	"grovehub/services/identity/internal/app/services/authorization"
+	validator "grovehub/services/identity/internal/app/validators/approval"
 )
 
 type Operation struct {
 	reader     repo.Reader
 	visibility visibility.Runner
 	mapper     approvalmapper.Mapper
+	validator  validator.Validator
 }
 
 var _ detail.Operation = (*Operation)(nil)
 
-func New(reader repo.Reader, runner visibility.Runner, mapper approvalmapper.Mapper) detail.Operation {
-	return &Operation{reader: reader, visibility: runner, mapper: mapper}
+func New(reader repo.Reader, runner visibility.Runner, mapper approvalmapper.Mapper, validation validator.Validator) detail.Operation {
+	return &Operation{reader: reader, visibility: runner, mapper: mapper, validator: validation}
 }
 
 func (operation *Operation) Execute(ctx context.Context, requestID string) (dto.Detail, error) {
-	id, err := helpers.NormalizeID(requestID)
+	input, err := coreannotation.Process(dto.GetRequest{Params: dto.ByID{RequestID: requestID}}, operation.validator.GetRules())
 	if err != nil {
 		return dto.Detail{}, err
 	}
-	if utils.IsNull(operation) || utils.IsNull(operation.reader) || utils.IsNull(operation.visibility) || utils.IsNull(operation.mapper) {
+	id := input.Params.RequestID
+	if err != nil {
+		return dto.Detail{}, err
+	}
+	if utils.IsNull(operation) || utils.IsNull(operation.reader) || utils.IsNull(operation.visibility) || utils.IsNull(operation.mapper) || utils.IsNull(operation.validator) {
 		return dto.Detail{}, authorization.ErrUnavailable
 	}
 
@@ -45,9 +52,11 @@ func (operation *Operation) Execute(ctx context.Context, requestID string) (dto.
 		if err != nil {
 			return err
 		}
-		if err := helpers.VerifyIntent(request); err != nil {
+		normalized, err := helpers.NormalizeIntent(request)
+		if err != nil {
 			return err
 		}
+		request = normalized
 		if scope.Inbox {
 			if err := helpers.ReviewerIndependent(request, scope.AccountID); err != nil {
 				return repo.ErrNotFound

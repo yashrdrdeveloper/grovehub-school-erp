@@ -31,6 +31,7 @@ import (
 	loginimpl "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login/impl"
 	"grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/registration"
+	validatorimpl "grovehub/services/identity/internal/app/validators/authentication/impl"
 )
 
 var ErrDependenciesRequired = errors.New("authentication dependencies required")
@@ -59,7 +60,8 @@ func New(input Dependencies) (auth.Service, error) {
 
 	proofs := recoveryproofimpl.New(input.Accounts, input.Tokens, input.Locker)
 	inspect := inspectimpl.New(input.Accounts, input.Tokens)
-	login := loginimpl.New(input.Accounts, input.Sessions, input.Credentials)
+	validator := validatorimpl.New()
+	login := loginimpl.New(input.Accounts, input.Sessions, input.Credentials, validator)
 	exchange := exchangeimpl.New(input.Accounts, input.Tokens, input.Unit)
 	reset := resetpasswordimpl.New(input.Accounts, input.Sessions, input.Tokens, input.Credentials, input.Unit)
 	reauthenticate := reauthenticateimpl.New(input.Sessions, input.Credentials)
@@ -72,7 +74,7 @@ func New(input Dependencies) (auth.Service, error) {
 		InspectProof:   inspectimpl.NewGuarded(inspect, proofs, input.SetupProofs, input.Tokens),
 		Login:          normal.New(loginimpl.NewGuarded(login, input.Accounts, input.Locker, input.Audit)),
 		Refresh:        refreshimpl.New(input.Accounts, input.Sessions),
-		Forgot:         forgotimpl.New(input.Accounts, input.Locker, input.Invitations),
+		Forgot:         forgotimpl.New(input.Accounts, input.Locker, input.Invitations, validator),
 		Exchange:       exchangeimpl.NewGuarded(exchange, proofs, input.SetupProofs),
 		ResetPassword:  resetpasswordimpl.NewGuarded(reset, proofs, input.Tokens, input.Audit),
 		Reauthenticate: reauthenticateimpl.NewGuarded(reauthenticate, input.Accounts, input.Locker, input.Audit),

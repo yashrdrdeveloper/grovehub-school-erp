@@ -18,7 +18,8 @@ func (strategy *Effect) prepareLifecycle(ctx context.Context, actor principal.Pr
 	if err := json.Unmarshal(request.Payload, &intent); err != nil {
 		return nil, err
 	}
-	normalized, code, _, _, err := helpers.NormalizeLifecycle(dto.CreateLifecycle{Type: request.RequestType, Intent: intent, Reason: request.Reason, IdempotencyKey: request.IdempotencyKey})
+	normalized := dto.CreateLifecycle{Type: request.RequestType, Intent: intent, Reason: request.Reason, IdempotencyKey: request.IdempotencyKey}
+	code, _, _, err := helpers.BuildLifecycle(normalized)
 	if err != nil {
 		return nil, err
 	}

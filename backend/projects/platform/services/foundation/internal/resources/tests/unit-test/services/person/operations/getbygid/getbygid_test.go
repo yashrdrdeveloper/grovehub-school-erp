@@ -7,6 +7,7 @@ import (
 	. "github.com/onsi/gomega"
 	"go.uber.org/mock/gomock"
 	read "grovehub/services/foundation/internal/app/services/person/operations/getbygid"
+	validator "grovehub/services/foundation/internal/app/validators/person/impl"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
 	mocks "grovehub/services/foundation/internal/resources/tests/mocks/person"
 )
@@ -17,7 +18,7 @@ func Specs() {
 		It("delegates a typed read request", func() {
 			s := mocks.NewMockGetByGIDStrategy(gomock.NewController(GinkgoT()))
 			s.EXPECT().Execute(gomock.Any(), fixtures.GetRequest()).Return(fixtures.Response(), nil)
-			result, err := read.New(s).GetByGID(context.Background(), fixtures.GetRequest())
+			result, err := read.New(s, validator.NewPersonValidator()).GetByGID(context.Background(), fixtures.GetRequest())
 			Expect(err).NotTo(HaveOccurred())
 			Expect(result).To(Equal(fixtures.Response()))
 		})
@@ -25,7 +26,7 @@ func Specs() {
 			s := mocks.NewMockGetByGIDStrategy(gomock.NewController(GinkgoT()))
 			failure := errors.New("no such person")
 			s.EXPECT().Execute(gomock.Any(), fixtures.GetRequest()).Return(fixtures.Response(), failure)
-			_, err := read.New(s).GetByGID(context.Background(), fixtures.GetRequest())
+			_, err := read.New(s, validator.NewPersonValidator()).GetByGID(context.Background(), fixtures.GetRequest())
 			Expect(err).To(MatchError(failure))
 		})
 	})

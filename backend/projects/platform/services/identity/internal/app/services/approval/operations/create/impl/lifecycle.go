@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
@@ -25,7 +26,11 @@ func (operation *Operation) CreateLifecycle(ctx context.Context, request dto.Cre
 	if !operation.available() {
 		return entity.ApprovalRequest{}, authorization.ErrUnavailable
 	}
-	request, code, payload, digest, err := helpers.NormalizeLifecycle(request)
+	request, err = coreannotation.Process(request, operation.validator.LifecycleRules())
+	if err != nil {
+		return entity.ApprovalRequest{}, err
+	}
+	code, payload, digest, err := helpers.BuildLifecycle(request)
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}

@@ -9,6 +9,7 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	dto "grovehub/services/foundation/internal/app/dto/person"
 	deactivate "grovehub/services/foundation/internal/app/services/person/operations/deactivate"
+	validator "grovehub/services/foundation/internal/app/validators/person/impl"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
 	mocks "grovehub/services/foundation/internal/resources/tests/mocks/person"
 )
@@ -27,7 +28,7 @@ func Specs() {
 				strategy.EXPECT().Prepare(gomock.Any(), gomock.Any()).Return(corepipeline.Next[dto.Person]()),
 				strategy.EXPECT().Persist(gomock.Any(), gomock.Any()).Return(corepipeline.Return(fixtures.Response(), false)),
 			)
-			p, err := deactivate.New(strategy).Deactivate(context.Background(), fixtures.DeactivateRequest())
+			p, err := deactivate.New(strategy, validator.NewPersonValidator()).Deactivate(context.Background(), fixtures.DeactivateRequest())
 			Expect(err).NotTo(HaveOccurred())
 			Expect(p).To(Equal(fixtures.Response()))
 		})
@@ -35,7 +36,7 @@ func Specs() {
 			failure := errors.New("not allowed")
 			strategy.EXPECT().Load(gomock.Any(), gomock.Any()).Return(corepipeline.Next[dto.Person]())
 			strategy.EXPECT().Prepare(gomock.Any(), gomock.Any()).Return(corepipeline.Fail[dto.Person](failure))
-			_, err := deactivate.New(strategy).Deactivate(context.Background(), fixtures.DeactivateRequest())
+			_, err := deactivate.New(strategy, validator.NewPersonValidator()).Deactivate(context.Background(), fixtures.DeactivateRequest())
 			Expect(err).To(MatchError(failure))
 		})
 	})

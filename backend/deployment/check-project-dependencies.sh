@@ -48,10 +48,20 @@ modules="$(go list -mod=mod -m -f '{{.Path}}' all)"
 check "$modules"
 flags=()
 if [[ "$module" == grovehub ]]; then
+  # Annotation generation replaces this directory tree as one snapshot. Wait
+  # until it is complete before resolving the generated test packages.
+  lock_dir="$(pwd)/.annotation-generation.lock"
+  until mkdir "$lock_dir" 2>/dev/null; do
+    sleep 0.1
+  done
+  cleanup_lock() { rmdir "$lock_dir" 2>/dev/null || true; }
+  trap cleanup_lock EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   test -s .generated/overlay.json
 fi
 if [[ -s .generated/overlay.json ]]; then
-  flags+=(-overlay=.generated/overlay.json)
+  flags+=(-overlay="$(pwd)/.generated/overlay.json")
 fi
 deps="$(go list -mod=mod "${flags[@]}" -deps -test -f '{{if .Module}}{{.Module.Path}}{{end}}' ./... | sort -u)"
 check "$deps"

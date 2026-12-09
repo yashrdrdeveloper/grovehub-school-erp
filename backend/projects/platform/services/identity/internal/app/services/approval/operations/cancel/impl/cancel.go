@@ -2,8 +2,10 @@ package impl
 
 import (
 	"context"
+	coreannotation "grovehub/libs/core/annotation"
 
 	"grovehub/libs/core/utils"
+	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	repo "grovehub/services/identity/internal/app/repository/approval"
 	authrepo "grovehub/services/identity/internal/app/repository/authorization"
@@ -14,23 +16,25 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
+	validator "grovehub/services/identity/internal/app/validators/approval"
 )
 
 type Operation struct {
 	repository repo.Repository
 	transition transition.Runner
 	snapshots  authrepo.Repository
+	validator  validator.Validator
 }
 
 var _ cancel.Operation = (*Operation)(nil)
 
-func New(repository repo.Repository, runner transition.Runner, snapshots authrepo.Repository) cancel.Operation {
-	return &Operation{repository: repository, transition: runner, snapshots: snapshots}
+func New(repository repo.Repository, runner transition.Runner, snapshots authrepo.Repository, validation validator.Validator) cancel.Operation {
+	return &Operation{repository: repository, transition: runner, snapshots: snapshots, validator: validation}
 }
 
 func (operation *Operation) available() bool {
 	return utils.IsNotNull(operation) && utils.IsNotNull(operation.repository) &&
-		utils.IsNotNull(operation.transition) && utils.IsNotNull(operation.snapshots)
+		utils.IsNotNull(operation.transition) && utils.IsNotNull(operation.snapshots) && utils.IsNotNull(operation.validator)
 }
 
 func (operation *Operation) Cancel(ctx context.Context, requestID string, version int64) (entity.ApprovalRequest, error) {
@@ -48,11 +52,15 @@ func (operation *Operation) Cancel(ctx context.Context, requestID string, versio
 		if err := validate.CancellationActor(tx, operation.snapshots, actor, current); err != nil {
 			return entity.ApprovalRequest{}, err
 		}
+		input, err := coreannotation.Process(dto.VersionRequest{Params: dto.ByID{RequestID: current.RequestID}, RequestBody: dto.VersionBody{Version: version}}, operation.validator.VersionRules())
+		if err != nil {
+			return entity.ApprovalRequest{}, err
+		}
 		now, err := operation.repository.Now(tx)
 		if err != nil {
 			return entity.ApprovalRequest{}, err
 		}
-		next, err := state.Cancel(helpers.Snapshot(current), state.Actor{TenantID: actor.TenantID, AccountID: actor.AccountID}, version, now)
+		next, err := state.Cancel(helpers.Snapshot(current), state.Actor{TenantID: actor.TenantID, AccountID: actor.AccountID}, input.RequestBody.Version, now)
 		if err != nil {
 			return entity.ApprovalRequest{}, err
 		}

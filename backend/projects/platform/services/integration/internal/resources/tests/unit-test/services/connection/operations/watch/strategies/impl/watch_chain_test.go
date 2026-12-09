@@ -47,7 +47,7 @@ func (s *watchChainStore) ExpiringWatches(_ context.Context, _ time.Time) ([]ent
 
 func TestWatchChainAuthorizationAndConfiguration(t *testing.T) {
 	ctx := context.Background()
-	service := impl.New(nil, nil, nil, "", nil, nil)
+	service := impl.New(nil, nil, nil, "", nil, nil, nil)
 	if _, err := service.Watch(ctx, "tenant", "connection"); !errors.Is(err, helpers.ErrPushUnavailable) {
 		t.Fatalf("unexpected watch error: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestWatchChainRejectsInvalidConnections(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := &watchChainConnectionStore{value: entity.Connection{Provider: tc.provider, Status: tc.status}, err: tc.err}
-			service := impl.New(store, nil, &gmail.Client{}, "topic", nil, nil)
+			service := impl.New(store, nil, &gmail.Client{}, "topic", nil, nil, nil)
 			if _, err := service.Watch(context.Background(), "tenant", "connection"); !errors.Is(err, tc.want) || store.calls != 1 {
 				t.Fatalf("unexpected watch outcome: %v, calls=%d", err, store.calls)
 			}
@@ -87,7 +87,7 @@ func TestWatchRenewalSkipsInactiveTenant(t *testing.T) {
 	ctx := helpers.WithTenantState(context.Background(), func(_ context.Context, _ string) (session.TenantState, error) {
 		return session.TenantState{Generation: 2, Active: false}, nil
 	})
-	service := impl.New(nil, store, &gmail.Client{}, "topic", nil, nil)
+	service := impl.New(nil, store, &gmail.Client{}, "topic", nil, nil, nil)
 	if err := service.RenewExpiring(ctx); err != nil || store.calls != 1 {
 		t.Fatalf("unexpected renewal result: %v, calls=%d", err, store.calls)
 	}
@@ -96,7 +96,7 @@ func TestWatchRenewalSkipsInactiveTenant(t *testing.T) {
 func TestWatchRenewalPropagatesRepositoryError(t *testing.T) {
 	injected := errors.New("watch repository failure")
 	store := &watchChainStore{err: injected}
-	service := impl.New(nil, store, &gmail.Client{}, "topic", nil, nil)
+	service := impl.New(nil, store, &gmail.Client{}, "topic", nil, nil, nil)
 	if err := service.RenewExpiring(context.Background()); !errors.Is(err, injected) {
 		t.Fatalf("unexpected renewal error: %v", err)
 	}

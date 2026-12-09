@@ -11,6 +11,7 @@ import (
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
 	repository "grovehub/services/integration/internal/app/repository/connection"
 	"grovehub/services/integration/internal/app/services/connection/operations/test/strategies/impl"
+	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
 
 type listTestsFixture struct {
@@ -58,14 +59,14 @@ func TestListTestsChain(t *testing.T) {
 		rows    []entity.ConnectionTest
 		calls   []string
 	}{
-		{"tenant authorization failure", "authorize", nil, []string{"authorize:tenant:connection"}},
-		{"repository failure", "load", nil, []string{"authorize:tenant:connection", "load:connection"}},
-		{"empty", "", nil, []string{"authorize:tenant:connection", "load:connection"}},
-		{"success", "", []entity.ConnectionTest{{ID: "first", ConnectionID: "connection"}, {ID: "second", ConnectionID: "connection"}}, []string{"authorize:tenant:connection", "load:connection", "map:first", "map:second"}},
+		{"tenant authorization failure", "authorize", nil, []string{"authorize:123e4567-e89b-42d3-a456-426614174000:0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"}},
+		{"repository failure", "load", nil, []string{"authorize:123e4567-e89b-42d3-a456-426614174000:0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", "load:0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"}},
+		{"empty", "", nil, []string{"authorize:123e4567-e89b-42d3-a456-426614174000:0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", "load:0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"}},
+		{"success", "", []entity.ConnectionTest{{ID: "first", ConnectionID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"}, {ID: "second", ConnectionID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"}}, []string{"authorize:123e4567-e89b-42d3-a456-426614174000:0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", "load:0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", "map:first", "map:second"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &listTestsFixture{failure: tc.failure, rows: tc.rows, err: errors.New("injected failure")}
-			result, err := impl.New(listTestsStore{f: f}, nil, nil, listTestsMapper{f: f}).ListTests(context.Background(), "tenant", "connection")
+			result, err := impl.New(listTestsStore{f: f}, nil, nil, listTestsMapper{f: f}, validatorimpl.NewConnectionValidator()).ListTests(context.Background(), "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa")
 			if !reflect.DeepEqual(f.calls, tc.calls) {
 				t.Fatalf("unexpected calls: %v", f.calls)
 			}

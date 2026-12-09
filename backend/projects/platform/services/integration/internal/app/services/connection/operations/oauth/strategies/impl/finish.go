@@ -6,11 +6,13 @@ import (
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 
+	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/flows"
+	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
 )
 
 // @ChainOfResponsibility
@@ -21,9 +23,11 @@ func (s *oauthStrategy) FinishOAuth(ctx context.Context, provider, code, rawStat
 }
 
 func (s *oauthStrategy) consumeState(ctx context.Context, state *flows.Finish) corepipeline.Outcome[connectiondto.OAuthCompletion] {
-	if state.Code == "" || len(state.State) < 40 {
-		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
+	validated, err := coreannotation.Process(connectionvalidator.OAuthFinishInput{Provider: state.Provider, Code: state.Code, State: state.State}, s.validator.FinishOAuthRules())
+	if err != nil {
+		return corepipeline.Fail[connectiondto.OAuthCompletion](err)
 	}
+	state.Provider, state.Code, state.State = validated.Provider, validated.Code, validated.State
 	oauthState, err := s.repository.ConsumeOAuthState(ctx, hashState(state.State), time.Now().UTC())
 	if err != nil {
 		if errors.Is(err, connectionrepo.ErrOAuthStateInvalid) {

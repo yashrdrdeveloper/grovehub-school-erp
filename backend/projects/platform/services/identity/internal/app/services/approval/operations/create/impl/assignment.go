@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
@@ -27,15 +28,11 @@ func (operation *Operation) CreateAssignment(ctx context.Context, request dto.Cr
 	if !operation.available() || utils.IsNull(operation.assignments) {
 		return entity.ApprovalRequest{}, authorization.ErrUnavailable
 	}
-	intent, err := helpers.NormalizeAssignment(request.Intent)
+	request, err = coreannotation.Process(request, operation.validator.AssignmentRules())
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}
-	reason, err := helpers.NormalizeReason(request.Reason, request.IdempotencyKey)
-	if err != nil {
-		return entity.ApprovalRequest{}, err
-	}
-	payload, digest, err := helpers.EncodeIntent(intent)
+	payload, digest, err := helpers.EncodeIntent(request.Intent)
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}
@@ -43,12 +40,12 @@ func (operation *Operation) CreateAssignment(ctx context.Context, request dto.Cr
 		Actor:          actor,
 		RequestType:    kind.RoleAssignmentChange,
 		Permission:     authconstants.AccountRoleAssign,
-		Reason:         reason,
+		Reason:         request.Reason,
 		IdempotencyKey: request.IdempotencyKey,
 		Payload:        payload,
 		Digest:         digest,
 		Validate: func(tx context.Context) error {
-			return validate.Assignment(tx, operation.assignments, operation.authorizer, actor.TenantID, intent)
+			return validate.Assignment(tx, operation.assignments, operation.authorizer, actor.TenantID, request.Intent)
 		},
 	})
 }

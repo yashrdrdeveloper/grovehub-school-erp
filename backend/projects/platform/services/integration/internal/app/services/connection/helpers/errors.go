@@ -9,7 +9,7 @@ var (
 	ErrInvalidConnection  = errorcode.ErrInvalidConnection
 	ErrConnectionNotReady = errors.New(errorcode.ConnectionNotReadyMessage)
 	ErrOAuthUnavailable   = errors.New(errorcode.OAuthUnavailableMessage)
-	ErrOAuthInvalid       = errors.New(errorcode.OAuthInvalidMessage)
+	ErrOAuthInvalid       = errorcode.ErrOAuthInvalid
 	ErrConnectionInactive = errors.New(errorcode.ConnectionInactiveMessage)
 	ErrPushUnavailable    = errors.New(errorcode.PushUnavailableMessage)
 )

@@ -91,5 +91,6 @@ func New(input Dependencies) (account.Service, error) {
 		Setup:        setupimpl.NewGuarded(setupimpl.NewNormalized(input.Accounts, input.Setup, input.Tokens, input.Credentials, input.Locker, input.Readiness, input.Assignments, input.Snapshots, input.Events), input.Proofs),
 		SetupStatus:  setupstatusimpl.New(input.Proofs),
 		Update:       updateimpl.NewNormalized(input.Accounts, input.Metadata, input.Assignments, input.Tokens, input.Locker, input.Readiness, input.Authorizer, input.Mapper, input.Validator, input.MetadataEvents),
+		Validator:    input.Validator,
 	}), nil
 }

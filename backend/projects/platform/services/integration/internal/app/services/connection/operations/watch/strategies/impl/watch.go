@@ -9,6 +9,7 @@ import (
 	watchrepo "grovehub/services/integration/internal/app/repository/watch"
 	oauth "grovehub/services/integration/internal/app/services/connection/operations/oauth"
 	watchstrategies "grovehub/services/integration/internal/app/services/connection/operations/watch/strategies"
+	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
 )
 
 // @Strategy
@@ -19,13 +20,14 @@ type watchStrategy struct {
 	pushTopic       string
 	events          changedproducer.ChangedProducer
 	tokens          oauth.TokenProvider
+	validator       connectionvalidator.ConnectionValidator
 	renewalMu       sync.Mutex
 	renewalCursor   string
 }
 
 var _ watchstrategies.Strategy = (*watchStrategy)(nil)
 
-func New(repository connectionrepo.ConnectionRepository, watches watchrepo.WatchRepository, gmailClient *gmail.Client, topic string, events changedproducer.ChangedProducer, tokens oauth.TokenProvider) watchstrategies.Strategy {
+func New(repository connectionrepo.ConnectionRepository, watches watchrepo.WatchRepository, gmailClient *gmail.Client, topic string, events changedproducer.ChangedProducer, tokens oauth.TokenProvider, validator connectionvalidator.ConnectionValidator) watchstrategies.Strategy {
 	return &watchStrategy{
 		repository:      repository,
 		watchRepository: watches,
@@ -33,6 +35,7 @@ func New(repository connectionrepo.ConnectionRepository, watches watchrepo.Watch
 		pushTopic:       topic,
 		events:          events,
 		tokens:          tokens,
+		validator:       validator,
 	}
 }
 

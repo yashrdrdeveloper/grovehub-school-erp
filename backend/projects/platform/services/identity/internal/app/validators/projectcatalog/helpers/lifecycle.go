@@ -7,6 +7,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/client/projectcatalog"
+	projectcatalogvalidator "grovehub/services/identity/internal/app/validators/projectcatalog"
 )
 
 func Activation(projectID string, request projectcatalog.ActivationRequest) (projectcatalog.ActivationRequest, error) {
@@ -47,4 +48,22 @@ func Entitlement(projectID string, request projectcatalog.EntitlementRequest) (p
 	}
 	request.FeatureCode = qualified(projectID, request.FeatureCode)
 	return request, nil
+}
+
+func NormalizeActivation(input projectcatalogvalidator.ActivationInput) (projectcatalogvalidator.ActivationInput, error) {
+	request, err := Activation(input.ProjectID, input.Request)
+	if err != nil {
+		return projectcatalogvalidator.ActivationInput{}, err
+	}
+	input.Request = request
+	return input, nil
+}
+
+func NormalizeEntitlement(input projectcatalogvalidator.EntitlementInput) (projectcatalogvalidator.EntitlementInput, error) {
+	request, err := Entitlement(input.ProjectID, input.Request)
+	if err != nil {
+		return projectcatalogvalidator.EntitlementInput{}, err
+	}
+	input.Request = request
+	return input, nil
 }

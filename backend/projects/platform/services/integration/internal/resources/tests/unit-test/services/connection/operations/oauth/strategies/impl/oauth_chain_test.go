@@ -17,6 +17,7 @@ import (
 	repository "grovehub/services/integration/internal/app/repository/connection"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/strategies/impl"
+	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
 
 type chainOAuthStore struct {
@@ -107,19 +108,19 @@ func TestOAuthStateChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := &chainOAuthStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Provider: "provider", Status: domainconstants.PendingSetup}}
+	store := &chainOAuthStore{connection: entity.Connection{ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000", Provider: "provider", Status: domainconstants.PendingSetup}}
 	provider := &chainOAuthProvider{token: maildto.OAuthToken{AccessToken: "access", RefreshToken: "refresh"}}
-	service := impl.New(store, chainOAuthRegistry{provider: provider}, cipher)
+	service := impl.New(store, chainOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
 	ctx := session.WithTenantCheck(context.Background(), func(_ context.Context, _ string) (int64, error) {
 		return 7, nil
 	})
-	start, err := service.BeginOAuth(ctx, "tenant", "connection")
+	start, err := service.BeginOAuth(ctx, "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa")
 	if err != nil {
 		t.Fatal(err)
 	}
 	raw := strings.TrimPrefix(start.AuthorizationURL, "https://example.test/?state=")
 	hash := sha256.Sum256([]byte(raw))
-	if len(raw) < 40 || store.state.Hash != hex.EncodeToString(hash[:]) || store.state.SessionGeneration != 7 || store.state.ConnectionID != "connection" || !store.state.ExpiresAt.After(time.Now()) {
+	if len(raw) < 40 || store.state.Hash != hex.EncodeToString(hash[:]) || store.state.SessionGeneration != 7 || store.state.ConnectionID != "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa" || !store.state.ExpiresAt.After(time.Now()) {
 		t.Fatalf("invalid persisted OAuth state")
 	}
 	finish, err := service.FinishOAuth(ctx, "provider", "code", raw)
@@ -150,9 +151,9 @@ func TestOAuthCredentialChain(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			store := &chainOAuthStore{connection: entity.Connection{ID: "connection", TenantID: "tenant", Provider: "provider", Status: domainconstants.Active}, credential: encrypted}
+			store := &chainOAuthStore{connection: entity.Connection{ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000", Provider: "provider", Status: domainconstants.Active}, credential: encrypted}
 			provider := &chainOAuthProvider{token: maildto.OAuthToken{AccessToken: "new", RefreshToken: "refresh"}}
-			result, err := impl.New(store, chainOAuthRegistry{provider: provider}, cipher).ValidProviderToken(context.Background(), "connection", "provider")
+			result, err := impl.New(store, chainOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator()).ValidProviderToken(context.Background(), "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", "provider")
 			if err != nil {
 				t.Fatal(err)
 			}

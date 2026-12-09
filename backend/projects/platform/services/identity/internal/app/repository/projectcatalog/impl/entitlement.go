@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 
+	coreannotation "grovehub/libs/core/annotation"
 	coredb "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
@@ -10,6 +11,7 @@ import (
 	"grovehub/services/identity/client/projectcatalog"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/constants"
 	"grovehub/services/identity/internal/app/repository/projectcatalog/helpers"
+	projectcatalogvalidator "grovehub/services/identity/internal/app/validators/projectcatalog"
 	validation "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
@@ -20,10 +22,11 @@ func (r *lifecycle) SetEntitlement(ctx context.Context, request projectcatalog.E
 	if err != nil {
 		return projectcatalog.EntitlementResult{}, err
 	}
-	request, err = validation.NewProjectCatalogValidator().Entitlement(projectID, request)
+	input, err := coreannotation.Process(projectcatalogvalidator.EntitlementInput{ProjectID: projectID, Request: request}, validation.NewProjectCatalogValidator().EntitlementRules())
 	if err != nil {
 		return projectcatalog.EntitlementResult{}, err
 	}
+	request = input.Request
 	if utils.IsNull(r) || utils.IsNull(r.db) {
 		return projectcatalog.EntitlementResult{}, coredb.ErrMissingDatabase
 	}

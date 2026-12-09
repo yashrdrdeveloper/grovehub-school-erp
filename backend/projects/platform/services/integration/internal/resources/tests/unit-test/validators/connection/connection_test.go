@@ -2,11 +2,13 @@ package connection_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	coreannotation "grovehub/libs/core/annotation"
 	errorcode "grovehub/services/integration/internal/app/constants/error"
 	dto "grovehub/services/integration/internal/app/dto/connection"
+	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	validator "grovehub/services/integration/internal/app/validators/connection"
 	impl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
@@ -41,5 +43,52 @@ func TestSchoolRegistryCanonicalUUID(t *testing.T) {
 	}
 	if _, err := coreannotation.Process(validator.PairInput{TenantID: school, ResourceID: school}, v.PairRules()); !errors.Is(err, errorcode.ErrInvalidConnection) {
 		t.Fatal("non-v7 resource accepted", err)
+	}
+}
+
+func TestOperationRules(t *testing.T) {
+	v := impl.NewConnectionValidator()
+	tenant := "11111111-1111-4111-8111-111111111111"
+	connectionID := "01a1b210-402c-7622-a33c-f82ceba26c7d"
+	t.Run("test direction canonicalization and rejection", func(t *testing.T) {
+		got, err := coreannotation.Process(validator.TestInput{TenantID: tenant, ResourceID: connectionID, Direction: " outbound "}, v.TestRules())
+		if err != nil || got.Direction != "OUTBOUND" {
+			t.Fatalf("unexpected test input: %#v, %v", got, err)
+		}
+		_, err = coreannotation.Process(validator.TestInput{TenantID: tenant, ResourceID: connectionID, Direction: "SIDEWAYS"}, v.TestRules())
+		if !errors.Is(err, errorcode.ErrInvalidConnection) {
+			t.Fatalf("invalid test direction accepted: %v", err)
+		}
+	})
+	t.Run("OAuth finish validates before consuming state", func(t *testing.T) {
+		input := validator.OAuthFinishInput{Provider: "GMAIL", Code: "code", State: "0123456789012345678901234567890123456789"}
+		if _, err := coreannotation.Process(input, v.FinishOAuthRules()); err != nil {
+			t.Fatal(err)
+		}
+		input.Code = ""
+		if _, err := coreannotation.Process(input, v.FinishOAuthRules()); !errors.Is(err, errorcode.ErrOAuthInvalid) {
+			t.Fatalf("empty OAuth code accepted: %v", err)
+		}
+	})
+	t.Run("action canonicalization preserves the existing byte limit", func(t *testing.T) {
+		got, err := coreannotation.Process(validator.ActionInput{TenantID: tenant, ResourceID: connectionID, Action: "  mail.send  "}, v.ActionRules())
+		if err != nil || got.Action != "mail.send" {
+			t.Fatalf("unexpected action: %#v, %v", got, err)
+		}
+		tooLong := validator.ActionInput{TenantID: tenant, ResourceID: connectionID, Action: providerdto.Action(strings.Repeat("a", 101))}
+		if _, err := coreannotation.Process(tooLong, v.ActionRules()); !errors.Is(err, errorcode.ErrInvalidConnection) {
+			t.Fatalf("overlong action accepted: %v", err)
+		}
+	})
+	for name, rules := range map[string]coreannotation.ValidationRules[validator.PairInput]{
+		"watch":       v.WatchRules(),
+		"list tests":  v.ListTestsRules(),
+		"begin OAuth": v.BeginOAuthRules(),
+	} {
+		t.Run(name+" uses typed ownership identifiers", func(t *testing.T) {
+			if _, err := coreannotation.Process(validator.PairInput{TenantID: tenant, ResourceID: connectionID}, rules); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

@@ -17,9 +17,10 @@ import (
 // New shares one authoritative visibility runner across all read operations.
 func New(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository, mapper approvalmapper.Mapper) approval.Reader {
 	runner := visibilityimpl.New(repository, locker, snapshots)
+	validation := validatorimpl.New()
 	return readerimpl.New(
-		detailimpl.New(reader, runner, mapper),
-		searchimpl.New(reader, runner, validatorimpl.New()),
+		detailimpl.New(reader, runner, mapper, validation),
+		searchimpl.New(reader, runner, validation),
 		countimpl.New(reader, runner),
 	)
 }
