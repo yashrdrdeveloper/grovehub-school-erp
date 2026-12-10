@@ -2,6 +2,7 @@ package invitation
 
 import (
 	"context"
+	"errors"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/platform/session"
@@ -14,6 +15,28 @@ import (
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
 	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
+)
+
+// Content is the encrypted rendering input used by the invitation delivery worker.
+type Content struct {
+	Title       string
+	Name        string
+	Description string
+	Button      string
+	URL         string
+	Minutes     int
+}
+
+var (
+	ErrDependenciesUnavailable    = errors.New("invitation dependencies unavailable")
+	ErrEncryptionUnavailable      = errors.New("invitation encryption unavailable")
+	ErrAccountScopeRequired       = errors.New("invitation requires a tenant-scoped account")
+	ErrInvalidPurpose             = errors.New("invalid invitation purpose")
+	ErrInvalidAccountState        = errors.New("invalid invitation account state")
+	ErrInvalidTrustedURL          = errors.New("invalid trusted reset/setup URL")
+	ErrWorkerUnavailable          = errors.New("invitation worker dependencies unavailable")
+	ErrTenantStateUnavailable     = errors.New("tenant state resolver unavailable")
+	ErrTenantOwnershipUnavailable = errors.New("tenant project ownership unavailable")
 )
 
 // WorkerRunner is the delivery contract consumed by runtime.

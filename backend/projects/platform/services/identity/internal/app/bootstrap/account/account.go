@@ -18,7 +18,7 @@ import (
 	accountcreateimpl "grovehub/services/identity/internal/app/services/account/operations/create/impl"
 	getimpl "grovehub/services/identity/internal/app/services/account/operations/get/impl"
 	accountresendimpl "grovehub/services/identity/internal/app/services/account/operations/resend/impl"
-	searchoperationimpl "grovehub/services/identity/internal/app/services/account/operations/search/impl"
+	searchoperation "grovehub/services/identity/internal/app/services/account/operations/search"
 	searchimpl "grovehub/services/identity/internal/app/services/account/operations/search/strategies/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
@@ -75,7 +75,7 @@ func New(input Dependencies) (account.Service, error) {
 
 	reads := accountimpl.New(
 		getimpl.New(input.Accounts, input.Mapper, input.Policy, input.Validator),
-		searchoperationimpl.New(searchimpl.New(input.Accounts, input.Mapper, input.Validator), input.Policy),
+		searchoperation.New(searchimpl.New(input.Accounts, input.Mapper, input.Validator), input.Policy),
 	)
 	registration := registrationbootstrap.New(registrationbootstrap.Dependencies{
 		Accounts:   input.RegistrationAccounts,

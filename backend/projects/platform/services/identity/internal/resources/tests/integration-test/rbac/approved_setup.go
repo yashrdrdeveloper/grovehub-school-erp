@@ -51,7 +51,8 @@ import (
 	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
 	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
-	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
+	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	replaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/strategies/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
@@ -120,7 +121,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	approved, err := service.Decide(reviewerCtx, dto.Review{RequestID: pending.RequestID, Version: pending.Version, Decision: kind.Approve})
 	Expect(err).NotTo(HaveOccurred())
-	effects := execute.Effects{Assignment: replace.New(guard, assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), permissionimpl.NewTenantCatalogReader(db)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents}
+	effects := execute.Effects{Assignment: replace.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), permissionimpl.NewTenantCatalogReader(db))), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents}
 	build := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roles, Assignments: assignments, Effects: effects})
 	}

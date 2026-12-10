@@ -2,45 +2,22 @@ package create
 
 import (
 	"context"
-	coreannotation "grovehub/libs/core/annotation"
-	coreerrors "grovehub/libs/core/errors"
-	"grovehub/libs/core/id"
-	"grovehub/libs/platform/scope"
-	capability "grovehub/services/registry/internal/app/constants/authorization"
-	status "grovehub/services/registry/internal/app/constants/domain"
-	definitions "grovehub/services/registry/internal/app/constants/error"
+	corepipeline "grovehub/libs/core/pipeline"
 	dto "grovehub/services/registry/internal/app/dto/project"
 	"grovehub/services/registry/internal/app/entity"
-	repository "grovehub/services/registry/internal/app/repository/project"
-	"grovehub/services/registry/internal/app/services/helpers"
-	validator "grovehub/services/registry/internal/app/validators/project"
-	"time"
+	"grovehub/services/registry/internal/app/services/project/operations/create/flows"
+	"grovehub/services/registry/internal/app/services/project/operations/create/strategies"
 )
 
-type CreateOperation struct {
-	repository repository.ProjectRepository
-	validator  validator.Validator
+type CreateOperation struct{ strategy strategies.CreateStrategy }
+
+func New(strategy strategies.CreateStrategy) *CreateOperation {
+	return &CreateOperation{strategy: strategy}
 }
 
-func New(repo repository.ProjectRepository, validate validator.Validator) *CreateOperation {
-	return &CreateOperation{repository: repo, validator: validate}
-}
-
+// @ChainOfResponsibility
 func (operation *CreateOperation) Create(ctx context.Context, input dto.CreateInput) (entity.Project, error) {
-	request, err := coreannotation.Process(dto.CreateRequest{RequestBody: input}, operation.validator.CreateRules())
-	if err != nil {
-		return entity.Project{}, err
-	}
-	input = request.RequestBody
-	if _, err := scope.Require(ctx, scope.Target{Level: scope.Platform}, capability.ProjectCreate); err != nil {
-		return entity.Project{}, coreerrors.Wrap(definitions.Forbidden, err)
-	}
-	gid, err := id.NewUUIDv7()
-	if err != nil {
-		return entity.Project{}, helpers.RepositoryError(err)
-	}
-	now := time.Now().UTC()
-	value := entity.Project{ProjectID: gid, Code: input.Code, Name: input.Name, Status: status.Disabled, Version: status.InitialVersion, CreatedAt: now, UpdatedAt: now}
-	result, err := operation.repository.Create(ctx, value)
-	return result, helpers.RepositoryError(err)
+	flow := flows.Create{Input: input}
+	result, _, err := corepipeline.RunService(ctx, &flow, operation.strategy.Validate, operation.strategy.Authorize, operation.strategy.Prepare, operation.strategy.Persist)
+	return result, err
 }

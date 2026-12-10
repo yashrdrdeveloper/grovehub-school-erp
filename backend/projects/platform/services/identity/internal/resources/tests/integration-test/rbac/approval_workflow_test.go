@@ -44,7 +44,8 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	rolepermissionrepo "grovehub/services/identity/internal/app/repository/rolepermission/impl"
 	tenantfeatureimpl "grovehub/services/identity/internal/app/repository/tenantfeature/impl"
-	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
+	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	replaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/strategies/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
@@ -369,7 +370,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	stateLocker := roleimpl.NewStateLocker(db)
 	roleAssignmentCounter := assignmentimpl.NewRoleAssignmentCounter(db)
 	tenantPermissions := permissionrepo.NewTenantCatalogReader(db)
-	effects := execute.Effects{Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents, Permissions: rolepermissions.New(roles, authimpl.New(snapshots), nil, guard, stateLocker, roleAssignmentCounter, tenantPermissions, rolepermissionrepo.New(db), roleimpl.NewDraftPermissionVersionWriter(db)), Assignment: replace.New(guard, assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), tenantPermissions), RoleLifecycle: lifecycle.New(guard, stateLocker, roles, roleAssignmentCounter, tenantPermissions, tenantfeatureimpl.NewReader(db), roleimpl.NewLifecycleWriter(db))}
+	effects := execute.Effects{Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents, Permissions: rolepermissions.New(roles, authimpl.New(snapshots), nil, guard, stateLocker, roleAssignmentCounter, tenantPermissions, rolepermissionrepo.New(db), roleimpl.NewDraftPermissionVersionWriter(db)), Assignment: replace.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), tenantPermissions)), RoleLifecycle: lifecycle.New(guard, stateLocker, roles, roleAssignmentCounter, tenantPermissions, tenantfeatureimpl.NewReader(db), roleimpl.NewLifecycleWriter(db))}
 	buildExecutor := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: requestRepository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roles, Assignments: assignments, Effects: effects})
 	}

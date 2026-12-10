@@ -22,6 +22,11 @@ func main() {
 	violations = append(violations, policyOwnershipViolations()...)
 	violations = append(violations, permissionOwnershipViolations()...)
 	violations = append(violations, registryCapabilityViolations()...)
+	violations = append(violations, operationRootViolations(root)...)
+	if validateOperationRoot("create", []string{"create.go"}) != "" ||
+		validateOperationRoot("create", []string{"create.go", "helpers.go"}) == "" {
+		violations = append(violations, "operation root checker self-test failed")
+	}
 	if !negativePolicyFixtureRejected() {
 		violations = append(violations, "architecture checker self-test did not reject the relocated identityPolicies fixture")
 	}
@@ -102,6 +107,67 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Println("[INFO] Platform service import boundaries passed")
+}
+
+func operationRootViolations(root string) []string {
+	var violations []string
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		normalized := filepath.ToSlash(path)
+		if entry.IsDir() && (strings.Contains(normalized, "/.generated/") || strings.Contains(normalized, "/internal/resources/tests/")) {
+			return filepath.SkipDir
+		}
+		if !entry.IsDir() || entry.Name() != "operations" {
+			return nil
+		}
+		serviceMarker := "/internal/app/services/"
+		resourcePath, ok := strings.CutPrefix(normalized, strings.SplitN(normalized, serviceMarker, 2)[0]+serviceMarker)
+		if !ok {
+			return nil
+		}
+		parts := strings.Split(resourcePath, "/")
+		if len(parts) != 2 || parts[1] != "operations" {
+			return nil
+		}
+		children, err := os.ReadDir(path)
+		if err != nil {
+			return err
+		}
+		for _, child := range children {
+			if !child.IsDir() {
+				continue
+			}
+			operationPath := filepath.Join(path, child.Name())
+			files, err := os.ReadDir(operationPath)
+			if err != nil {
+				return err
+			}
+			var goFiles []string
+			for _, file := range files {
+				if !file.IsDir() && strings.HasSuffix(file.Name(), ".go") && !strings.HasSuffix(file.Name(), "_test.go") {
+					goFiles = append(goFiles, file.Name())
+				}
+			}
+			if issue := validateOperationRoot(child.Name(), goFiles); issue != "" {
+				violations = append(violations, fmt.Sprintf("%s: %s", operationPath, issue))
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return append(violations, fmt.Sprintf("operation root scan failed: %v", err))
+	}
+	return violations
+}
+
+func validateOperationRoot(operation string, goFiles []string) string {
+	expected := operation + ".go"
+	if len(goFiles) != 1 || goFiles[0] != expected {
+		return fmt.Sprintf("expected exactly one root entry %q, found %v", expected, goFiles)
+	}
+	return ""
 }
 
 func permissionOwnershipViolations() []string {

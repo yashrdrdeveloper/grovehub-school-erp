@@ -7,6 +7,7 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
+	"grovehub/services/identity/internal/app/services/authorization/operations/protect"
 )
 
 type Guard struct {
@@ -14,9 +15,9 @@ type Guard struct {
 	reader authority.AdministratorReader
 }
 
-var _ authority.Guard = (*Guard)(nil)
+var _ protect.Operation = (*Guard)(nil)
 
-func New(locker authority.Locker, reader authority.AdministratorReader) authority.Guard {
+func New(locker authority.Locker, reader authority.AdministratorReader) protect.Operation {
 	return &Guard{locker: locker, reader: reader}
 }
 

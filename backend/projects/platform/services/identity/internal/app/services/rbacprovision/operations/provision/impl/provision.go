@@ -19,6 +19,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization/authority"
 	authorityqueries "grovehub/services/identity/internal/app/services/authorization/authority/constants/query"
 	"grovehub/services/identity/internal/app/services/rbacprovision"
+	provisioncontract "grovehub/services/identity/internal/app/services/rbacprovision/operations/provision"
 	rbacprovisionqueries "grovehub/services/identity/internal/app/services/rbacprovision/operations/provision/constants/query"
 	"grovehub/services/identity/internal/app/services/rbacprovision/operations/provision/helpers"
 	rolehelpers "grovehub/services/identity/internal/app/services/role/helpers"
@@ -43,9 +44,9 @@ type repository struct {
 	receiptReader     receiptrepo.Reader
 }
 
-var _ rbacprovision.Repository = (*repository)(nil)
+var _ provisioncontract.Operation = (*repository)(nil)
 
-func New(db *gorm.DB, administrators authority.AdministratorReader, features featurerepo.Repository, permissions permissionrepo.Repository, permissionCatalog permissionrepo.TenantCatalogReader, entitlements tenantfeaturerepo.Repository, roles rolerepo.ProvisioningRepository, personas rolepersonarepo.Repository, grants rolepermissionrepo.ProvisioningRepository, assignments accountrolerepo.ProvisioningRepository, accounts accountrepo.VersionWriter, accountLocks accountrepo.ProvisioningLocker, assignmentCount accountrolerepo.TenantCounter, roleCount rolerepo.TenantCounter, receipts receiptrepo.Repository, receiptReader receiptrepo.Reader) rbacprovision.Repository {
+func New(db *gorm.DB, administrators authority.AdministratorReader, features featurerepo.Repository, permissions permissionrepo.Repository, permissionCatalog permissionrepo.TenantCatalogReader, entitlements tenantfeaturerepo.Repository, roles rolerepo.ProvisioningRepository, personas rolepersonarepo.Repository, grants rolepermissionrepo.ProvisioningRepository, assignments accountrolerepo.ProvisioningRepository, accounts accountrepo.VersionWriter, accountLocks accountrepo.ProvisioningLocker, assignmentCount accountrolerepo.TenantCounter, roleCount rolerepo.TenantCounter, receipts receiptrepo.Repository, receiptReader receiptrepo.Reader) provisioncontract.Operation {
 	return &repository{db: db, administrators: administrators, features: features, permissions: permissions, permissionCatalog: permissionCatalog, entitlements: entitlements, roles: roles, personas: personas, grants: grants, assignments: assignments, accounts: accounts, accountLocks: accountLocks, assignmentCount: assignmentCount, roleCount: roleCount, receipts: receipts, receiptReader: receiptReader}
 }
 

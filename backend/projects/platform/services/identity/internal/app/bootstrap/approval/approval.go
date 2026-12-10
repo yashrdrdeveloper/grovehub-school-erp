@@ -12,7 +12,6 @@ import (
 	"grovehub/services/identity/internal/app/services/approval"
 	approvalimpl "grovehub/services/identity/internal/app/services/approval/impl"
 	cancelimpl "grovehub/services/identity/internal/app/services/approval/operations/cancel/impl"
-	chainimpl "grovehub/services/identity/internal/app/services/approval/operations/create/chain/impl"
 	createimpl "grovehub/services/identity/internal/app/services/approval/operations/create/impl"
 	strategyimpl "grovehub/services/identity/internal/app/services/approval/operations/create/strategies/impl"
 	decisionimpl "grovehub/services/identity/internal/app/services/approval/operations/decision/impl"
@@ -43,10 +42,9 @@ func New(input Dependencies) (approval.Service, error) {
 		return nil, authorization.ErrUnavailable
 	}
 
-	creation := chainimpl.New(input.Locker, strategyimpl.New(input.Repository, input.Authorizer, input.Steps, input.Events))
 	transition := transitionimpl.New(input.Repository, input.Locker, input.Events)
 	return approvalimpl.New(
-		createimpl.New(creation, input.Authorizer, input.Accounts, input.Roles, input.Assignments, validatorimpl.New()),
+		createimpl.New(input.Locker, strategyimpl.New(input.Repository, input.Authorizer, input.Steps, input.Events), input.Authorizer, input.Accounts, input.Roles, input.Assignments, validatorimpl.New()),
 		decisionimpl.New(input.Repository, transition, input.Snapshots, validatorimpl.New(), input.Decisions),
 		cancelimpl.New(input.Repository, transition, input.Snapshots, validatorimpl.New()),
 	), nil

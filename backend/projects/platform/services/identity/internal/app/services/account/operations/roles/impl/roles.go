@@ -9,6 +9,7 @@ import (
 	"grovehub/services/identity/internal/app/services/account/operations/roles"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
@@ -27,7 +28,7 @@ func (operation *Operation) Execute(ctx context.Context) ([]accountdto.Role, err
 	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.policy) {
 		return nil, authorization.ErrUnavailable
 	}
-	if err := operation.policy.Authorize(ctx, routepolicy.AccountRoles); err != nil {
+	if err := operation.policy.Authorize(ctx, routepolicyconstants.AccountRoles); err != nil {
 		return nil, err
 	}
 	actor, err := principal.RequireTenant(ctx)

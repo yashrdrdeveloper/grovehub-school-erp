@@ -15,7 +15,8 @@ import (
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	tenantfeature "grovehub/services/identity/internal/app/repository/tenantfeature"
 	transitionimpl "grovehub/services/identity/internal/app/services/account/operations/transition/impl"
-	replaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
+	replaceoperation "grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	replaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/strategies/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	cutoverimpl "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
@@ -80,7 +81,7 @@ func NewExecutor(input ExecutorDependencies) (approval.Executor, error) {
 		AccountLifecycle:  transitionimpl.NewNormalized(guard, input.Readiness, input.Authorizer, input.Accounts, input.Status, input.Assignments, input.Sessions, input.Mapper, input.Events),
 		RoleLifecycle:     lifecycleimpl.New(guard, input.RoleStates, input.Roles, input.RoleAssignmentCounter, input.TenantPermissions, input.TenantFeatures, input.RoleLifecycle),
 		Permissions:       permissionOperation,
-		Assignment:        replaceimpl.New(guard, input.Assignments, input.AccountAssignmentLock, input.RoleCandidateLock, input.AssignmentRows, input.AccountVersionWriter, input.TenantPermissions),
+		Assignment:        replaceoperation.New(guard, replaceimpl.New(input.Assignments, input.AccountAssignmentLock, input.RoleCandidateLock, input.AssignmentRows, input.AccountVersionWriter, input.TenantPermissions)),
 	}
 	executor := executebootstrap.New(executebootstrap.Dependencies{
 		Repository:  input.Repository,

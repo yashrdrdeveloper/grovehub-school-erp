@@ -8,6 +8,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	registrationresend "grovehub/services/identity/internal/app/services/registration/operations/resend"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
 )
 
 type Guarded struct {
@@ -26,7 +27,7 @@ func (operation *Guarded) Resend(ctx context.Context, id string) error {
 	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.policy) {
 		return authorization.ErrUnavailable
 	}
-	if err := operation.policy.Authorize(ctx, routepolicy.AccountResend); err != nil {
+	if err := operation.policy.Authorize(ctx, routepolicyconstants.AccountResend); err != nil {
 		return err
 	}
 	if utils.IsNull(operation.gate) {

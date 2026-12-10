@@ -17,6 +17,7 @@ import (
 	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
 	forgotimpl "grovehub/services/identity/internal/app/services/authentication/operations/forgot/impl"
 	inspectimpl "grovehub/services/identity/internal/app/services/authentication/operations/inspectproof/impl"
+	loginimpl "grovehub/services/identity/internal/app/services/authentication/operations/login/strategies/impl"
 	logoutimpl "grovehub/services/identity/internal/app/services/authentication/operations/logout/impl"
 	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
 	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"
@@ -26,8 +27,6 @@ import (
 	resetpasswordimpl "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword/impl"
 	revokesessionimpl "grovehub/services/identity/internal/app/services/authentication/operations/revokesession/impl"
 	sessionsimpl "grovehub/services/identity/internal/app/services/authentication/operations/sessions/impl"
-	normal "grovehub/services/identity/internal/app/services/authentication/strategies/normal"
-	loginimpl "grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login/impl"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/registration"
@@ -72,7 +71,7 @@ func New(input Dependencies) (auth.Service, error) {
 
 	return authimpl.New(authimpl.Operations{
 		InspectProof:   inspectimpl.NewGuarded(inspect, proofs, input.SetupProofs, input.Tokens),
-		Login:          normal.New(loginimpl.NewGuarded(login, input.Accounts, input.Locker, input.Audit)),
+		Login:          loginimpl.NewGuarded(login, input.Accounts, input.Locker, input.Audit),
 		Refresh:        refreshimpl.New(input.Accounts, input.Sessions),
 		Forgot:         forgotimpl.New(input.Accounts, input.Locker, input.Invitations, validator),
 		Exchange:       exchangeimpl.NewGuarded(exchange, proofs, input.SetupProofs),

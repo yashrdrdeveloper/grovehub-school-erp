@@ -12,7 +12,7 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/services/account/operations/personprofile"
 	"grovehub/services/identity/internal/app/services/authorization"
-	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
 )
 
 type Operation struct {
@@ -31,7 +31,7 @@ func (o *Operation) Execute(ctx context.Context, id string) (dto.PersonProfile, 
 	if utils.IsNull(ctx) || utils.IsNull(o) || utils.IsNull(o.accounts) || utils.IsNull(o.persons) || utils.IsNull(o.policy) {
 		return dto.PersonProfile{}, authorization.ErrUnavailable
 	}
-	if err := o.policy.Authorize(ctx, routepolicy.AccountPerson); err != nil {
+	if err := o.policy.Authorize(ctx, routepolicyconstants.AccountPerson); err != nil {
 		return dto.PersonProfile{}, err
 	}
 	actor, ok := session.PrincipalFrom(ctx)
@@ -65,7 +65,7 @@ func (o *Operation) Execute(ctx context.Context, id string) (dto.PersonProfile, 
 	}
 	// Recheck configured authorization after the cross-module call, and expose
 	// only the fields required for displaying the account holder's name.
-	if err := o.policy.Authorize(ctx, routepolicy.AccountPerson); err != nil {
+	if err := o.policy.Authorize(ctx, routepolicyconstants.AccountPerson); err != nil {
 		return dto.PersonProfile{}, err
 	}
 	return dto.PersonProfile{PersonGID: result.GID, FirstName: result.FirstName, MiddleName: result.MiddleName, LastName: result.LastName}, nil

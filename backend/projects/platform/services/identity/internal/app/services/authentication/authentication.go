@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	apperrors "grovehub/services/identity/internal/app/errors"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
+	apperrors "grovehub/services/identity/internal/app/errors"
 )
 
 var (

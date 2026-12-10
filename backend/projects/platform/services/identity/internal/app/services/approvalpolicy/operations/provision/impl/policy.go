@@ -16,6 +16,7 @@ import (
 	policysteprepo "grovehub/services/identity/internal/app/repository/approvalpolicystep"
 	policystepimpl "grovehub/services/identity/internal/app/repository/approvalpolicystep/impl"
 	"grovehub/services/identity/internal/app/services/approvalpolicy"
+	provisioncontract "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision"
 	approvalpolicyqueries "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/constants/query"
 	"grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/helpers"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
@@ -32,9 +33,9 @@ type Provisioner struct {
 	policies       policyrepo.Repository
 }
 
-var _ approvalpolicy.Provisioner = (*Provisioner)(nil)
+var _ provisioncontract.Operation = (*Provisioner)(nil)
 
-func New(db *gorm.DB, readiness rbacprovision.Readiness, administrators authority.AdministratorReader, policies policyrepo.Repository) approvalpolicy.Provisioner {
+func New(db *gorm.DB, readiness rbacprovision.Readiness, administrators authority.AdministratorReader, policies policyrepo.Repository) provisioncontract.Operation {
 	return &Provisioner{db: db, readiness: readiness, administrators: administrators, policies: policies, steps: policystepimpl.New(db), receipts: policyreceiptimpl.New(db)}
 }
 

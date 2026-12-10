@@ -11,6 +11,7 @@ import (
 	get "grovehub/services/identity/internal/app/services/account/operations/get"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	accountvalidator "grovehub/services/identity/internal/app/validators/account"
 )
@@ -32,7 +33,7 @@ func (op *Service) Execute(ctx context.Context, accountID string) (accountdto.Ac
 	if utils.IsNull(ctx) || utils.IsNull(op) || utils.IsNull(op.policy) || utils.IsNull(op.validator) {
 		return accountdto.Account{}, authorization.ErrUnavailable
 	}
-	if err := op.policy.Authorize(ctx, routepolicy.AccountGet); err != nil {
+	if err := op.policy.Authorize(ctx, routepolicyconstants.AccountGet); err != nil {
 		return accountdto.Account{}, err
 	}
 	request, err := coreannotation.Process(accountdto.GetRequest{Params: accountdto.ByID{AccountID: accountID}}, op.validator.GetRules())

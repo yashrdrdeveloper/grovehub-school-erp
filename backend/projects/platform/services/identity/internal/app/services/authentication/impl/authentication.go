@@ -12,6 +12,7 @@ import (
 	exchange "grovehub/services/identity/internal/app/services/authentication/operations/exchange"
 	forgot "grovehub/services/identity/internal/app/services/authentication/operations/forgot"
 	"grovehub/services/identity/internal/app/services/authentication/operations/inspectproof"
+	login "grovehub/services/identity/internal/app/services/authentication/operations/login"
 	logout "grovehub/services/identity/internal/app/services/authentication/operations/logout"
 	logoutall "grovehub/services/identity/internal/app/services/authentication/operations/logoutall"
 	me "grovehub/services/identity/internal/app/services/authentication/operations/me"
@@ -20,14 +21,13 @@ import (
 	resetpassword "grovehub/services/identity/internal/app/services/authentication/operations/resetpassword"
 	revokesession "grovehub/services/identity/internal/app/services/authentication/operations/revokesession"
 	sessions "grovehub/services/identity/internal/app/services/authentication/operations/sessions"
-	strategies "grovehub/services/identity/internal/app/services/authentication/strategies"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
 
 // @Service
 type Service struct {
 	inspectproof   inspectproof.Operation
-	login          strategies.LoginStrategy
+	login          login.Operation
 	refresh        refresh.Operation
 	forgot         forgot.Operation
 	exchange       exchange.Operation
@@ -46,7 +46,7 @@ var _ auth.Service = (*Service)(nil)
 // Operations contains the explicit dependencies supplied by the composition root.
 type Operations struct {
 	InspectProof   inspectproof.Operation
-	Login          strategies.LoginStrategy
+	Login          login.Operation
 	Refresh        refresh.Operation
 	Forgot         forgot.Operation
 	Exchange       exchange.Operation

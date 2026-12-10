@@ -27,7 +27,8 @@ import (
 	rolepersonaimpl "grovehub/services/identity/internal/app/repository/rolepersona/impl"
 	tenantfeatureimpl "grovehub/services/identity/internal/app/repository/tenantfeature/impl"
 	tenantrbacreceiptimpl "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt/impl"
-	assignmentreplace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
+	assignmentreplace "grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	assignmentreplaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/strategies/impl"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
 	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
@@ -152,7 +153,7 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 		PrimaryRoleID: before.PrimaryRoleID, SecondaryRoleIDs: []string{},
 		RoleVersions: []accountrolerepo.RoleVersion{{RoleID: grants, Version: 1}, {RoleID: assignments, Version: 1}},
 	}
-	replaceOperation := assignmentreplace.New(guard, accountroleimpl.New(db), accountread.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), accountroleimpl.NewAssignmentWriter(db), accountread.NewVersionWriter(db), catalogReader)
+	replaceOperation := assignmentreplace.New(guard, assignmentreplaceimpl.New(accountroleimpl.New(db), accountread.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), accountroleimpl.NewAssignmentWriter(db), accountread.NewVersionWriter(db), catalogReader))
 	_, err = replaceOperation.Execute(ctx, replacement)
 	Expect(err).To(MatchError(authority.ErrLastAdministrator))
 	after, err := assignmentsRepo.Find(ctx, tenant, survivor)

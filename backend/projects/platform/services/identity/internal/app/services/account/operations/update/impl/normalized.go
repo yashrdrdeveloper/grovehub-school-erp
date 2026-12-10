@@ -22,6 +22,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	validator "grovehub/services/identity/internal/app/validators/account"
 )
@@ -54,7 +55,7 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string, requ
 	if utils.IsNull(operation) || utils.IsNull(operation.policy) {
 		return dto.Account{}, authorization.ErrUnavailable
 	}
-	if err := operation.policy.Authorize(ctx, routepolicy.AccountUpdate); err != nil {
+	if err := operation.policy.Authorize(ctx, routepolicyconstants.AccountUpdate); err != nil {
 		return dto.Account{}, err
 	}
 	if utils.IsNull(operation.gate) {

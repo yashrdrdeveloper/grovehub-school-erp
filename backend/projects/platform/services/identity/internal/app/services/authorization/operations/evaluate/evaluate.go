@@ -9,6 +9,7 @@ import (
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate/helpers"
 	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
@@ -31,5 +32,5 @@ func AllowedFor(accountID string, tenantID string, requested authconstants.Permi
 		return false
 	}
 
-	return registeredAndEntitled(requested, snapshot) && heldByActiveRole(tenantID, requested, snapshot)
+	return helpers.RegisteredAndEntitled(requested, snapshot) && helpers.HeldByActiveRole(tenantID, requested, snapshot)
 }

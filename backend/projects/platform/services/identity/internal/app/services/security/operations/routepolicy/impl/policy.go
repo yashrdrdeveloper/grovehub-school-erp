@@ -7,6 +7,7 @@ import (
 	platformsession "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
@@ -33,7 +34,7 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 	if utils.IsNull(policy) {
 		return authorization.ErrUnavailable
 	}
-	rule, known := routepolicy.Lookup(pattern)
+	rule, known := routepolicyconstants.Lookup(pattern)
 	if !known {
 		return authorization.ErrForbidden
 	}
@@ -45,7 +46,7 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 	// All other protected operations, including in-process account clients and
 	// Audit authorization, must use the original session generation.
 	switch pattern {
-	case routepolicy.AuthLogout, routepolicy.AuthLogoutAll, routepolicy.AuthRevokeSession:
+	case routepolicyconstants.AuthLogout, routepolicyconstants.AuthLogoutAll, routepolicyconstants.AuthRevokeSession:
 		return nil
 	}
 	ctx = platformsession.WithTenantCheck(ctx, policy.tenantCheck)
@@ -63,9 +64,9 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 			return authorization.ErrForbidden
 		}
 		switch pattern {
-		case routepolicy.ApprovalExecute:
+		case routepolicyconstants.ApprovalExecute:
 			return policy.execution.Require(ctx)
-		case routepolicy.AccountCreate, routepolicy.AccountResend, routepolicy.AccountUpdate:
+		case routepolicyconstants.AccountCreate, routepolicyconstants.AccountResend, routepolicyconstants.AccountUpdate:
 			if err := policy.execution.Require(ctx); err != nil {
 				return err
 			}

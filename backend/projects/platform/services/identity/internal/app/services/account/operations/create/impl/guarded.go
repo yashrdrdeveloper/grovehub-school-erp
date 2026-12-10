@@ -9,6 +9,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
+	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
 )
 
 type Guarded struct {
@@ -27,7 +28,7 @@ func (operation *Guarded) Create(ctx context.Context, request dto.Create, key st
 	if utils.IsNull(ctx) || utils.IsNull(operation) || utils.IsNull(operation.policy) {
 		return dto.CreateResult{}, authorization.ErrUnavailable
 	}
-	if err := operation.policy.Authorize(ctx, routepolicy.AccountCreate); err != nil {
+	if err := operation.policy.Authorize(ctx, routepolicyconstants.AccountCreate); err != nil {
 		return dto.CreateResult{}, err
 	}
 	if utils.IsNull(operation.gate) {

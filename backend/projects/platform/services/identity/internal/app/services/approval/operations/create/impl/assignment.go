@@ -10,8 +10,8 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
+	"grovehub/services/identity/internal/app/services/approval/helpers/validation"
 	"grovehub/services/identity/internal/app/services/approval/operations/create/flows"
-	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
@@ -36,7 +36,7 @@ func (operation *Operation) CreateAssignment(ctx context.Context, request dto.Cr
 	if err != nil {
 		return entity.ApprovalRequest{}, err
 	}
-	return operation.chain.Run(ctx, flows.Create{
+	return operation.run(ctx, flows.Create{
 		Actor:          actor,
 		RequestType:    kind.RoleAssignmentChange,
 		Permission:     authconstants.AccountRoleAssign,
