@@ -24,11 +24,13 @@ import (
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity/impl"
 	helpers "grovehub/services/audit/internal/app/events/projection"
+	activitymapper "grovehub/services/audit/internal/app/mappers/activity/impl"
 	"grovehub/services/audit/internal/app/repository/activity"
 	repo "grovehub/services/audit/internal/app/repository/activity/impl"
 	eventreceiptrepo "grovehub/services/audit/internal/app/repository/eventreceipt/impl"
 	rejection "grovehub/services/audit/internal/app/repository/rejectedevent/impl"
 	service "grovehub/services/audit/internal/app/services/activity/impl"
+	activityvalidator "grovehub/services/audit/internal/app/validators/activity/impl"
 	"grovehub/services/infrastructure"
 	"grovehub/services/infrastructure/client/messaging"
 )
@@ -157,7 +159,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		t.Fatal("foreign project insert", err)
 	}
 	authCtx := session.WithPrincipal(ctx, session.Principal{ProjectID: projectID, TenantID: tenant, AccountID: account, SessionID: "verified"})
-	reader := service.New(repository, access{tenantDeny: true})
+	reader := service.New(repository, access{tenantDeny: true}, activityvalidator.New(), activitymapper.NewActivityMapper())
 	page, err := reader.Search(authCtx, dto.Search{Scope: "ME", Request: coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 1}}})
 	if err != nil || len(page.Items) != 1 || page.PageInfo.NextCursor == "" {
 		t.Fatalf("first page failed: %v", err)
@@ -175,7 +177,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if _, err := reader.Search(authCtx, dto.Search{}); err == nil {
 		t.Fatal("self-only principal can search tenant")
 	}
-	admin := service.New(repository, access{})
+	admin := service.New(repository, access{}, activityvalidator.New(), activitymapper.NewActivityMapper())
 	filtered, err := admin.Search(authCtx, dto.Search{Request: coresearch.Request{SearchText: "UPDATED", Filters: []coresearch.Filter{{Field: "assetId", Operator: coresearch.OperatorEquals, Values: []string{account}}}, Sort: []coresearch.Sort{{Field: "operation", Direction: coresearch.DirectionAscending}, {Field: "occurredAt", Direction: coresearch.DirectionAscending}}, PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 1}}})
 	if err != nil || len(filtered.Items) != 1 || filtered.Items[0].AuditID != first.AuditID || filtered.PageInfo.NextCursor == "" {
 		t.Fatalf("filtered sort failed: %v", err)
@@ -192,7 +194,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := db.Raw("SELECT EXISTS (SELECT 1 FROM audit.activities WHERE data::text LIKE '%never-store%')").Scan(&leaked).Error; err != nil || leaked {
 		t.Fatal("secret leaked into audit")
 	}
-	if _, err := service.New(repository, access{deny: true}).Search(authCtx, dto.Search{}); err == nil {
+	if _, err := service.New(repository, access{deny: true}, activityvalidator.New(), activitymapper.NewActivityMapper()).Search(authCtx, dto.Search{}); err == nil {
 		t.Fatal("unauthorized search")
 	}
 	if err := db.Exec("DELETE FROM audit.activities WHERE audit_id = ?", first.AuditID).Error; err == nil {

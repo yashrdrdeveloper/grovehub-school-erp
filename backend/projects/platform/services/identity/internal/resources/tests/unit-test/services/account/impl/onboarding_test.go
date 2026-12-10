@@ -9,7 +9,6 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/services/account/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	validatorimpl "grovehub/services/identity/internal/app/validators/account/impl"
 )
 
 type readOperations struct {
@@ -26,16 +25,10 @@ func (r *readOperations) Search(context.Context, coresearch.Request) (coresearch
 	return coresearch.Result[dto.Account]{}, nil
 }
 
-type readPolicy struct{}
-
-func (readPolicy) Authorize(context.Context, string) error {
-	return nil
-}
-
 func TestNormalizedAccountComposition(t *testing.T) {
 	ctx := context.Background()
 	reader := &readOperations{}
-	service := impl.NewService(impl.Operations{Reader: reader, Policy: readPolicy{}, Validator: validatorimpl.New()})
+	service := impl.NewService(impl.Operations{Reader: reader})
 	if _, err := service.Get(ctx, "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +43,7 @@ func TestNormalizedAccountComposition(t *testing.T) {
 			t.Fatalf("direct lifecycle operation accepted: %s", action)
 		}
 	}
-	missing := impl.NewService(impl.Operations{Policy: readPolicy{}})
+	missing := impl.NewService(impl.Operations{})
 	if _, err := missing.Get(ctx, "account"); !errors.Is(err, authorization.ErrUnavailable) {
 		t.Fatal("missing reader accepted")
 	}

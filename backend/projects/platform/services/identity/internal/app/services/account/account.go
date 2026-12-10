@@ -2,10 +2,14 @@ package account
 
 import (
 	"context"
+	"errors"
 
 	coresearch "grovehub/libs/core/search"
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 )
+
+// ErrInvalidStatusTransition identifies an unsupported account lifecycle change.
+var ErrInvalidStatusTransition = errors.New("invalid account status transition")
 
 // Reader is the read-only account service boundary.
 type Reader interface {

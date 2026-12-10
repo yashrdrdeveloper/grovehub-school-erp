@@ -3,7 +3,6 @@ package impl
 import (
 	"context"
 	"errors"
-	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/integration/internal/app/constants/authorization"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
@@ -102,7 +101,7 @@ func (s *oauthStrategy) activate(ctx context.Context, state *flows.Finish) corep
 	if connectionhelpers.RequireOAuthCallbackGeneration(ctx, state.Connection.TenantID, state.OAuthState.ProjectID, state.OAuthState.SessionGeneration) != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
 	}
-	err := coredatabase.RunTransaction(ctx, s.db, func(tx context.Context) error {
+	err := s.unit.Run(ctx, func(tx context.Context) error {
 		if err := s.repository.Activate(tx, state.Connection.ID, state.Provider, state.Mailbox); err != nil {
 			return err
 		}

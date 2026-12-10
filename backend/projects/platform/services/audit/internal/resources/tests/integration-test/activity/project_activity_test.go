@@ -15,9 +15,11 @@ import (
 	auditbootstrap "grovehub/services/audit/bootstrap"
 	capability "grovehub/services/audit/internal/app/constants/authorization"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
+	activitymapper "grovehub/services/audit/internal/app/mappers/projectactivity/impl"
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"
 	repoimpl "grovehub/services/audit/internal/app/repository/projectactivity/impl"
 	"grovehub/services/audit/internal/app/services/projectactivity/impl"
+	activityvalidator "grovehub/services/audit/internal/app/validators/projectactivity/impl"
 )
 
 func TestProjectActivityImmutableDelivery(t *testing.T) {
@@ -51,7 +53,7 @@ func TestProjectActivityImmutableDelivery(t *testing.T) {
 		}
 		return value
 	}
-	svc := impl.New(repoimpl.New(db))
+	svc := impl.New(repoimpl.New(db), activityvalidator.New(), activitymapper.NewProjectActivityMapper())
 	input := dto.Input{EventID: uuid.NewString(), ActorID: uuid.NewString(), ResourceID: uuid.NewString(), Operation: "REQUEST_APPROVED", OccurredAt: time.Now().UTC()}
 	write := auth(project, workload, capability.ProjectActivityWrite)
 	if err = svc.Write(write, project, input); err != nil {

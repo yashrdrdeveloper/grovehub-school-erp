@@ -33,7 +33,6 @@ import (
 	clientprincipal "grovehub/services/integration/client/principal"
 	bootstrap "grovehub/services/integration/internal/app/bootstrap"
 	bootstrapconstants "grovehub/services/integration/internal/app/bootstrap/constants"
-	mailclientimpl "grovehub/services/integration/internal/app/client/mail/impl"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 	integrationconstants "grovehub/services/integration/internal/app/constants"
 	authorizationconstants "grovehub/services/integration/internal/app/constants/authorization"
@@ -45,7 +44,6 @@ import (
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
 	"grovehub/services/integration/internal/app/routes"
 	connectionservice "grovehub/services/integration/internal/app/services/connection"
-	mailservice "grovehub/services/integration/internal/app/services/mail/impl"
 )
 
 type builder struct {
@@ -131,7 +129,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	}
 	connectionsPublic, connectionsProtected, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, providers.push)
 	client := b.newClient(connections, providerService)
-	mailClient := mailclientimpl.NewMailClient(mailservice.New(b.db))
+	mailClient := NewMailClient(b.db)
 	mailRoute := mailcontrollerimpl.New(mailClient)
 	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, mailClient: mailClient, webhookVerifier: gmail.NewPushVerifier(providers.push.Audience, providers.push.ServiceAccount), webhookEnabled: providers.push.Enabled(), connections: connections, renewalEnabled: providers.push.Enabled() && providers.gmail != nil, registry: b.registry.Authorization(), identity: b.identity}, nil
 }

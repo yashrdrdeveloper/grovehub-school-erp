@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"gorm.io/gorm"
 	coredatabase "grovehub/libs/core/database"
 
 	coreannotation "grovehub/libs/core/annotation"
@@ -22,7 +21,7 @@ import (
 
 // @Strategy
 type disconnectStrategy struct {
-	db          *gorm.DB
+	unit        coredatabase.UnitOfWork
 	events      infrastructure.EventStore
 	credentials oauthcredentialrepo.Repository
 	states      oauthstaterepo.Repository
@@ -33,8 +32,8 @@ type disconnectStrategy struct {
 
 var _ strategies.Strategy = (*disconnectStrategy)(nil)
 
-func New(db *gorm.DB, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, credentials oauthcredentialrepo.Repository, states oauthstaterepo.Repository, validator connectionvalidator.ConnectionValidator, eventMapper mapper.ConnectionMapper) strategies.Strategy {
-	return &disconnectStrategy{db: db, events: events, repository: repository, credentials: credentials, states: states, validator: validator, mapper: eventMapper}
+func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, credentials oauthcredentialrepo.Repository, states oauthstaterepo.Repository, validator connectionvalidator.ConnectionValidator, eventMapper mapper.ConnectionMapper) strategies.Strategy {
+	return &disconnectStrategy{unit: unit, events: events, repository: repository, credentials: credentials, states: states, validator: validator, mapper: eventMapper}
 }
 
 // @ChainOfResponsibility
@@ -57,7 +56,7 @@ func (s *disconnectStrategy) persist(ctx context.Context, state *flows.Disconnec
 		return corepipeline.Fail[connectiondto.Connection](err)
 	}
 	var connection entity.Connection
-	err := coredatabase.RunTransaction(ctx, s.db, func(tx context.Context) error {
+	err := s.unit.Run(ctx, func(tx context.Context) error {
 		var changed bool
 		var err error
 		connection, changed, err = s.repository.Disconnect(tx, state.TenantID, state.ID)

@@ -17,6 +17,7 @@ import (
 	tenantrepository "grovehub/services/registry/internal/app/repository/tenant"
 	projectservice "grovehub/services/registry/internal/app/services/project"
 	"grovehub/services/registry/internal/app/services/project/impl"
+	projectvalidator "grovehub/services/registry/internal/app/validators/project/impl"
 )
 
 type repository struct {
@@ -54,7 +55,7 @@ func (*tenantSessions) ChangeStatus(context.Context, string, string, int64, stat
 }
 
 func newService(repo *repository) projectservice.ProjectService {
-	return impl.NewProjectService(repo, &tenantSessions{}, unitOfWork{})
+	return impl.NewProjectService(repo, &tenantSessions{}, unitOfWork{}, projectvalidator.NewProjectValidator())
 }
 
 func (r *repository) Find(_ context.Context, projectID string) (entity.Project, error) {
@@ -130,7 +131,7 @@ func TestScopedWrites(t *testing.T) {
 
 	repo := &repository{}
 	sessions := &tenantSessions{}
-	service := impl.NewProjectService(repo, sessions, unitOfWork{})
+	service := impl.NewProjectService(repo, sessions, unitOfWork{}, projectvalidator.NewProjectValidator())
 	ctx := context.Background()
 	authorized := func(target scope.Target, operation string) context.Context {
 		t.Helper()

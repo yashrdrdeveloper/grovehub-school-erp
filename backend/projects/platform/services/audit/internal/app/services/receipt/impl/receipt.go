@@ -1,7 +1,7 @@
 package impl
 
 import (
-	mapperimpl "grovehub/services/audit/internal/app/mappers/receipt/impl"
+	mapper "grovehub/services/audit/internal/app/mappers/receipt"
 	repository "grovehub/services/audit/internal/app/repository/mutationreceipt"
 	"grovehub/services/audit/internal/app/services/receipt"
 	"grovehub/services/audit/internal/app/services/receipt/operations/get"
@@ -10,7 +10,7 @@ import (
 	searchimpl "grovehub/services/audit/internal/app/services/receipt/operations/search/strategies/impl"
 	"grovehub/services/audit/internal/app/services/receipt/operations/write"
 	writeimpl "grovehub/services/audit/internal/app/services/receipt/operations/write/strategies/impl"
-	validatorimpl "grovehub/services/audit/internal/app/validators/receipt/impl"
+	validator "grovehub/services/audit/internal/app/validators/receipt"
 )
 
 // @Service
@@ -22,10 +22,7 @@ type Service struct {
 
 var _ receipt.Service = (*Service)(nil)
 
-func New(repo repository.Repository) receipt.Service {
-	rules := validatorimpl.New()
-	mapping := mapperimpl.NewReceiptMapper()
-
+func New(repo repository.Repository, rules validator.ReceiptValidator, mapping mapper.ReceiptMapper) receipt.Service {
 	return &Service{
 		WriteOperation:  write.New(writeimpl.New(repo, rules, mapping)),
 		GetOperation:    get.New(getimpl.New(repo, rules, mapping)),

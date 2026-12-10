@@ -12,8 +12,10 @@ import (
 	capability "grovehub/services/audit/internal/app/constants/authorization"
 	dto "grovehub/services/audit/internal/app/dto/projectactivity"
 	"grovehub/services/audit/internal/app/entity"
+	activitymapper "grovehub/services/audit/internal/app/mappers/projectactivity/impl"
 	repository "grovehub/services/audit/internal/app/repository/projectactivity"
 	"grovehub/services/audit/internal/app/services/projectactivity/impl"
+	activityvalidator "grovehub/services/audit/internal/app/validators/projectactivity/impl"
 )
 
 const projectID = "e93696cc-15f0-4e06-9577-0d5cfc2a83c8"
@@ -60,7 +62,7 @@ func TestProjectActivityService(t *testing.T) {
 	write := execution(t, capability.ProjectActivityWrite, target)
 	read := execution(t, capability.ProjectActivityRead, target)
 	repo := &fakeRepository{}
-	svc := impl.New(repo)
+	svc := impl.New(repo, activityvalidator.New(), activitymapper.NewProjectActivityMapper())
 	input := dto.Input{EventID: eventID, ActorID: workloadID, ResourceID: eventID, Operation: "RESOURCE_UPDATED", OccurredAt: time.Now()}
 	if err := svc.Write(write, projectID, input); err != nil {
 		t.Fatal(err)

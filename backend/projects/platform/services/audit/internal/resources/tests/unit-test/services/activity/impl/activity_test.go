@@ -11,13 +11,19 @@ import (
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	"grovehub/services/audit/internal/app/entity"
+	activitymapper "grovehub/services/audit/internal/app/mappers/activity/impl"
 	"grovehub/services/audit/internal/app/services/activity"
 	"grovehub/services/audit/internal/app/services/activity/impl"
+	activityvalidator "grovehub/services/audit/internal/app/validators/activity/impl"
 )
 
 const project = "11111111-1111-4111-8111-111111111111"
 const tenant = "22222222-2222-4222-8222-222222222222"
 const account = "33333333-3333-4333-8333-333333333333"
+
+func newService(repo *repository, access *authorizer) activity.Service {
+	return impl.New(repo, access, activityvalidator.New(), activitymapper.NewActivityMapper())
+}
 
 type authorizer struct {
 	deny  bool
@@ -77,7 +83,7 @@ func TestAuditSearchAuthorization(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a := &authorizer{deny: tc.deny}
 			r := &repository{}
-			_, err := impl.New(r, a).Search(tc.ctx, dto.Search{Scope: tc.scope})
+			_, err := newService(r, a).Search(tc.ctx, dto.Search{Scope: tc.scope})
 			if !tc.allow {
 				if err != definitions.ErrForbidden || r.calls != 0 {
 					t.Fatalf("unauthorized search reached repository: %v", err)
@@ -100,7 +106,7 @@ func TestAuditSearchAuthorization(t *testing.T) {
 func TestAuditSearchPageAndErrors(t *testing.T) {
 	r := &repository{}
 	a := &authorizer{}
-	s := impl.New(r, a)
+	s := newService(r, a)
 	if _, err := s.Search(actorContext(), dto.Search{Scope: "invalid"}); err == nil || r.calls != 0 {
 		t.Fatal("invalid search reached storage")
 	}
@@ -127,7 +133,7 @@ func TestAuditSearchPageAndErrors(t *testing.T) {
 	if err != nil || page.PageInfo.NextCursor != "" {
 		t.Fatal("terminal page contains a continuation")
 	}
-	for _, unavailable := range []activity.Service{impl.New(nil, a), impl.New(r, nil)} {
+	for _, unavailable := range []activity.Service{newService(nil, a), newService(r, nil)} {
 		if _, err := unavailable.Search(actorContext(), input); err != definitions.ErrForbidden {
 			t.Fatal("missing dependency accepted")
 		}

@@ -15,6 +15,7 @@ import (
 	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/constants"
 	"grovehub/services/registry/internal/app/services/workload/impl"
+	workloadvalidator "grovehub/services/registry/internal/app/validators/workload/impl"
 )
 
 const workloadID = "30000000-0000-4000-8000-000000000001"
@@ -92,7 +93,7 @@ func authorize(t *testing.T, target scope.Target, operation string) context.Cont
 
 func TestWorkloadProvisioning(t *testing.T) {
 	w, k, g := &workloads{}, &keys{}, &grants{}
-	service := impl.NewWorkloadService(w, k, g)
+	service := impl.NewWorkloadService(w, k, g, workloadvalidator.NewWorkloadValidator())
 	platform := scope.Target{Level: scope.Platform}
 	project := scope.Target{Level: scope.Project, ProjectID: projectID}
 	owner := projectID
@@ -127,7 +128,7 @@ func TestWorkloadProvisioning(t *testing.T) {
 
 func TestKeyAndGrantProvisioning(t *testing.T) {
 	w, k, g := &workloads{}, &keys{}, &grants{}
-	service := impl.NewWorkloadService(w, k, g)
+	service := impl.NewWorkloadService(w, k, g, workloadvalidator.NewWorkloadValidator())
 	platform := scope.Target{Level: scope.Platform}
 	project := scope.Target{Level: scope.Project, ProjectID: projectID}
 	now := time.Now().UTC()

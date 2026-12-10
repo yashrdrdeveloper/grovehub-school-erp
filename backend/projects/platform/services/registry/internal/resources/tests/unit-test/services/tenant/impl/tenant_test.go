@@ -14,6 +14,7 @@ import (
 	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/constants"
 	"grovehub/services/registry/internal/app/services/tenant/impl"
+	tenantvalidator "grovehub/services/registry/internal/app/validators/tenant/impl"
 )
 
 type repository struct {
@@ -30,7 +31,7 @@ func TestScopedRead(t *testing.T) {
 	const projectID = "10000000-0000-4000-8000-000000000001"
 	const tenantID = "20000000-0000-4000-8000-000000000001"
 	repo := &repository{}
-	service := impl.NewTenantService(repo)
+	service := impl.NewTenantService(repo, tenantvalidator.NewTenantValidator())
 	ctx := context.Background()
 	assertStatus := func(err error, expected int) {
 		t.Helper()
@@ -98,7 +99,7 @@ func TestScopedWrites(t *testing.T) {
 	const projectID = "10000000-0000-4000-8000-000000000001"
 	const tenantID = "20000000-0000-4000-8000-000000000001"
 	repo := &repository{}
-	service := impl.NewTenantService(repo)
+	service := impl.NewTenantService(repo, tenantvalidator.NewTenantValidator())
 	ctx := context.Background()
 	authorized := func(target scope.Target, operation string) context.Context {
 		t.Helper()

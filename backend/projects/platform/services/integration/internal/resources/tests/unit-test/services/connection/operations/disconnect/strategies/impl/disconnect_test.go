@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/database"
+	coredatabase "grovehub/libs/core/database"
 	"reflect"
 	"testing"
 
@@ -100,7 +101,7 @@ func TestDisconnectConnectionChain(t *testing.T) {
 					mock.ExpectCommit()
 				}
 			}
-			out, err := impl.New(db, nil, store{f: f}, nil, nil, validation{f: f}, mapping{f: f}).Execute(ctx, "tenant", "resource")
+			out, err := impl.New(coredatabase.NewUnitOfWork(db), nil, store{f: f}, nil, nil, validation{f: f}, mapping{f: f}).Execute(ctx, "tenant", "resource")
 			if !reflect.DeepEqual(f.calls, tc.calls) {
 				t.Fatalf("unexpected call order: %v", f.calls)
 			}

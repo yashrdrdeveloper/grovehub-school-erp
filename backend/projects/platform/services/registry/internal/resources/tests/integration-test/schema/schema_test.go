@@ -30,6 +30,7 @@ import (
 	authorizationreadmodel "grovehub/services/registry/internal/app/services/authorization/readmodel"
 	authrepo "grovehub/services/registry/internal/app/services/authorization/readmodel/impl"
 	projectserviceimpl "grovehub/services/registry/internal/app/services/project/impl"
+	projectvalidator "grovehub/services/registry/internal/app/validators/project/impl"
 
 	"grovehub/services/registry/internal/resources/migrations"
 )
@@ -138,7 +139,7 @@ func TestRegistryConstraints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	projectService := projectserviceimpl.NewProjectService(projects, tenants, coredatabase.NewUnitOfWork(gormDB))
+	projectService := projectserviceimpl.NewProjectService(projects, tenants, coredatabase.NewUnitOfWork(gormDB), projectvalidator.NewProjectValidator())
 	activeProject, err := projectService.ChangeStatus(projectCtx, p1, projectdto.StatusInput{ExpectedVersion: 1, Status: status.Active})
 	if err != nil || activeProject.Status != status.Active || activeProject.Version != 2 {
 		t.Fatalf("project activation failed: %+v %v", activeProject, err)

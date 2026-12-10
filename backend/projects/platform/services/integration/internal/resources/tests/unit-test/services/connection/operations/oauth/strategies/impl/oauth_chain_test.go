@@ -8,6 +8,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	coredatabase "grovehub/libs/core/database"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"strings"
 	"testing"
@@ -161,7 +162,7 @@ func TestOAuthStateChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := impl.New(db, events{}, store, stateStore{store}, credentialStore{store}, chainOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
+	service := impl.New(coredatabase.NewUnitOfWork(db), events{}, store, stateStore{store}, credentialStore{store}, chainOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
 	ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{Target: scope.Target{Level: scope.Tenant, TenantID: store.connection.TenantID, ProjectID: "323e4567-e89b-42d3-a456-426614174000"}, Capability: "integration.connection.oauth", PrincipalType: scope.System, PrincipalID: "integration"})
 	if err != nil {
 		t.Fatal(err)

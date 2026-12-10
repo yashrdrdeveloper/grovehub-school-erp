@@ -14,13 +14,13 @@ type GetRequest struct {
 
 type StatusRequest struct {
 	request.Request
-	Params Params
+	Params      Params
 	RequestBody StatusInput
 }
 
 type KeyRequest struct {
 	request.Request
-	Params Params
+	Params      Params
 	RequestBody KeyInput
 }
 
@@ -31,7 +31,7 @@ type RevokeKeyRequest struct {
 
 type GrantRequest struct {
 	request.Request
-	Params Params
+	Params      Params
 	RequestBody GrantInput
 }
 

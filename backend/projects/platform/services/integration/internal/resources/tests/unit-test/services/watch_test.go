@@ -150,7 +150,7 @@ var _ = Describe("Provider push event ownership", func() {
 		messaging := &messagingFake{}
 		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), messaging))
 		service, err := integrationimpl.NewConnectionService(
-			nil, nil, &connectionRepositoryFake{}, &watchRepositoryFake{},
+			nil, nil, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), nil, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", producer, validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
 		)
 		Expect(err).NotTo(HaveOccurred())
@@ -182,7 +182,7 @@ var _ = Describe("Provider push event ownership", func() {
 		transport := &messagingFake{failure: sentinel}
 		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), transport))
 		service, err := integrationimpl.NewConnectionService(
-			nil, nil, &connectionRepositoryFake{}, &watchRepositoryFake{},
+			nil, nil, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
 			gmail.NewClient(integrationconfig.Gmail{}), nil,
 			[]byte("01234567890123456789012345678901"),
@@ -206,7 +206,7 @@ var _ = Describe("School lifecycle for provider push", func() {
 		transport := &messagingFake{}
 		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), transport))
 		service, err := integrationimpl.NewConnectionService(
-			nil, nil, &connectionRepositoryFake{}, &watchRepositoryFake{},
+			nil, nil, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
 			gmail.NewClient(integrationconfig.Gmail{}), nil,
 			[]byte("01234567890123456789012345678901"),

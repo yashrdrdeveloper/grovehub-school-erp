@@ -2,12 +2,12 @@ package impl
 
 import (
 	"grovehub/services/audit/internal/app/accessor/identity"
-	mapperimpl "grovehub/services/audit/internal/app/mappers/activity/impl"
+	mapper "grovehub/services/audit/internal/app/mappers/activity"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/activity"
 	"grovehub/services/audit/internal/app/services/activity/operations/search"
 	searchimpl "grovehub/services/audit/internal/app/services/activity/operations/search/strategies/impl"
-	validatorimpl "grovehub/services/audit/internal/app/validators/activity/impl"
+	validator "grovehub/services/audit/internal/app/validators/activity"
 )
 
 // @Service
@@ -17,10 +17,7 @@ type Service struct {
 
 var _ activity.Service = (*Service)(nil)
 
-func New(repository repo.Repository, access identity.Accessor) activity.Service {
-	rules := validatorimpl.New()
-	mapping := mapperimpl.NewActivityMapper()
-
+func New(repository repo.Repository, access identity.Accessor, rules validator.ActivityValidator, mapping mapper.ActivityMapper) activity.Service {
 	return &Service{
 		SearchOperation: search.New(searchimpl.New(repository, access, rules, mapping)),
 	}

@@ -7,9 +7,9 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/registry/internal/app/entity"
+	"grovehub/services/registry/internal/app/repository/helpers"
 	"grovehub/services/registry/internal/app/repository/workloadgrant"
 	queries "grovehub/services/registry/internal/app/repository/workloadgrant/constants/query"
-	"grovehub/services/registry/internal/app/repository/helpers"
 )
 
 type GrantRepository struct {

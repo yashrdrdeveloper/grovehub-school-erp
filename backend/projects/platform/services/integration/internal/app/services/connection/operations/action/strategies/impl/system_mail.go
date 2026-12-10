@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"gorm.io/gorm"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
+	sendermailrepo "grovehub/services/integration/internal/app/repository/systemmailsender"
 
 	"github.com/google/uuid"
 
@@ -70,7 +70,7 @@ func (s *actionStrategy) sendMail(ctx context.Context, state *flows.SystemMail) 
 		return corepipeline.Fail[any](err)
 	}
 	sender, err := s.senders.Get(ctx, state.TenantID)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
+	if errors.Is(err, sendermailrepo.ErrNotFound) {
 		return corepipeline.Fail[any](connectionrepo.ErrConnectionNotFound)
 	}
 	if err != nil {

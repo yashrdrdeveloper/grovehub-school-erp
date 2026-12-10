@@ -70,3 +70,26 @@ Cataloging a design-pattern annotation does not implement it.
 ## 5. Code smells and correction
 
 **Too many wrappers:** Collapse packages that only delegate without maintaining policy. **Too few boundaries:** Split HTTP, business, SQL and provider SDK concerns. **Shared helper dumpster:** Place each helper with its resource/operation; promote to core only for truly generic use. **Untracked worker:** Add lifecycle cancellation and joining. **Annotation-only transaction:** Add a real UnitOfWork and rollback test. **Routes as permission:** Add real auth/tenant middleware and ownership checks.
+
+## 6. Platform service composition
+
+Platform business capabilities use the same ownership model at resource and operation level:
+
+```text
+services/<resource>/
+├── <resource>.go                  # public service contract and contract types
+├── impl/<resource>.go             # @Service composition facade
+└── operations/<verb>/
+    ├── <verb>.go                  # operation contract and typed entry point
+    ├── flows/<verb>.go             # only for request-scoped multistep state
+    ├── helpers/                    # operation-owned calculations
+    └── strategies/
+        ├── strategy.go
+        └── impl/                   # operation-owned business stages
+```
+
+The resource facade assembles and exposes operations; it does not decide authorization, validate requests, prepare entities, coordinate workflow, write SQL, or prepare events. Keep a forwarding method only when the public contract or fail-closed behavior requires it. A simple read or one-step operation does not need a synthetic chain, strategy, or flow.
+
+Inject entity repositories, validators, mappers, accessors, providers and the Core `UnitOfWork` at composition time. Business operations coordinate those dependencies and own transaction boundaries; entity repositories own entity persistence. Do not construct repositories inside a service, retain a `*gorm.DB` in ordinary service workflows, or call one business service's private implementation from another. Cross-service calls use the owning service's typed accessor/client boundary.
+
+Use `corepipeline.RunService` and typed `corepipeline.Outcome` stages for meaningful ordered workflows. Put `@Service`, `@Operation`, `@Strategy`, and `@ChainOfResponsibility` annotations on the corresponding implementation/entry points and preserve generated build checks. Security and persistence-sensitive workflows must document stage order, error precedence, transaction scope, locking, idempotency and durable event behavior. Trusted authority locks, read models, transport adapters and database diagnostics remain specialized only when their ownership is explicit.

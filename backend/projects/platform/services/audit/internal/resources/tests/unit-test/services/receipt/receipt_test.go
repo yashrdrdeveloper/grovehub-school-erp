@@ -12,8 +12,10 @@ import (
 	capability "grovehub/services/audit/internal/app/constants/authorization"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
+	receiptmapper "grovehub/services/audit/internal/app/mappers/receipt/impl"
 	repository "grovehub/services/audit/internal/app/repository/mutationreceipt"
 	"grovehub/services/audit/internal/app/services/receipt/impl"
+	receiptvalidator "grovehub/services/audit/internal/app/validators/receipt/impl"
 )
 
 const (
@@ -68,7 +70,7 @@ func expectStatus(t *testing.T, err error, status int) {
 func TestScopedReceiptWriteAndRead(t *testing.T) {
 	target := scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID}
 	r := &repo{}
-	service := impl.New(r)
+	service := impl.New(r, receiptvalidator.New(), receiptmapper.NewReceiptMapper())
 	input := dto.Input{
 		ExecutionID: executionID, ResourceType: "configuration", ResourceID: "resource-1",
 		Operation: "UPDATE", PreviousVersion: 2, OccurredAt: time.Now(),
@@ -106,7 +108,7 @@ func TestScopedReceiptWriteAndRead(t *testing.T) {
 func TestScopedReceiptSearch(t *testing.T) {
 	target := scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID}
 	r := &repo{value: entity.MutationReceipt{ProjectID: projectID, TenantID: tenantID, ExecutionID: executionID}}
-	service := impl.New(r)
+	service := impl.New(r, receiptvalidator.New(), receiptmapper.NewReceiptMapper())
 	ctx := verified(t, target, capability.ReceiptRead)
 	input := dto.SearchInput{PageNumber: 1, RowSize: 10}
 	page, err := service.Search(ctx, target, input)

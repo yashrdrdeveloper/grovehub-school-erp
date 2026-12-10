@@ -10,10 +10,10 @@ import (
 	activityimpl "grovehub/services/audit/internal/app/repository/activity/impl"
 	eventreceipt "grovehub/services/audit/internal/app/repository/eventreceipt"
 	eventreceiptimpl "grovehub/services/audit/internal/app/repository/eventreceipt/impl"
-	projectactivity "grovehub/services/audit/internal/app/repository/projectactivity"
-	projectimpl "grovehub/services/audit/internal/app/repository/projectactivity/impl"
 	receipt "grovehub/services/audit/internal/app/repository/mutationreceipt"
 	receiptimpl "grovehub/services/audit/internal/app/repository/mutationreceipt/impl"
+	projectactivity "grovehub/services/audit/internal/app/repository/projectactivity"
+	projectimpl "grovehub/services/audit/internal/app/repository/projectactivity/impl"
 	rejection "grovehub/services/audit/internal/app/repository/rejectedevent"
 	rejectionimpl "grovehub/services/audit/internal/app/repository/rejectedevent/impl"
 )

@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"gorm.io/gorm"
 
 	coreannotation "grovehub/libs/core/annotation"
 	coredatabase "grovehub/libs/core/database"
@@ -34,7 +33,7 @@ import (
 
 // @Strategy
 type testStrategy struct {
-	db         *gorm.DB
+	unit       coredatabase.UnitOfWork
 	events     infrastructure.EventStore
 	tests      connectiontestrepo.Repository
 	mapper     mapper.ConnectionMapper
@@ -46,8 +45,8 @@ type testStrategy struct {
 
 var _ teststrategies.Strategy = (*testStrategy)(nil)
 
-func New(db *gorm.DB, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, tests connectiontestrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper, validator connectionvalidator.ConnectionValidator) teststrategies.Strategy {
-	return &testStrategy{db: db, events: events, repository: repository, tests: tests, actions: actions, tokens: tokens, mapper: eventMapper, validator: validator}
+func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, tests connectiontestrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper, validator connectionvalidator.ConnectionValidator) teststrategies.Strategy {
+	return &testStrategy{unit: unit, events: events, repository: repository, tests: tests, actions: actions, tokens: tokens, mapper: eventMapper, validator: validator}
 }
 
 // @ChainOfResponsibility
@@ -141,7 +140,7 @@ func (s *testStrategy) persistTest(ctx context.Context, state *flows.RunTest) co
 		state.Test.Detail = "Provider accepted self-addressed test message; delivery not confirmed"
 	}
 	state.Test.CompletedAt = time.Now().UTC()
-	err := coredatabase.RunTransaction(ctx, s.db, func(tx context.Context) error {
+	err := s.unit.Run(ctx, func(tx context.Context) error {
 		if err := s.tests.Create(tx, state.Test); err != nil {
 			return err
 		}

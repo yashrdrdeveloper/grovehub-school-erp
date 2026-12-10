@@ -6,6 +6,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	coredatabase "grovehub/libs/core/database"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/strategies/impl"
 	"testing"
@@ -159,7 +160,7 @@ func TestTenantOAuthGeneration(t *testing.T) {
 				mock.ExpectBegin()
 				mock.ExpectCommit()
 			}
-			operation := impl.New(db, events{}, repo, tenantStateStore{repo}, tenantCredentialStore{repo}, tenantOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
+			operation := impl.New(coredatabase.NewUnitOfWork(db), events{}, repo, tenantStateStore{repo}, tenantCredentialStore{repo}, tenantOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
 			generation := int64(1)
 			active, available := true, true
 			base, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{Target: scope.Target{Level: scope.Tenant, TenantID: "123e4567-e89b-42d3-a456-426614174000", ProjectID: "323e4567-e89b-42d3-a456-426614174000"}, Capability: "integration.connection.oauth", PrincipalType: scope.System, PrincipalID: "integration"})

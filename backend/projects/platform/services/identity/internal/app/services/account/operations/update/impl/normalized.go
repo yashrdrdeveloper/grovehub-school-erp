@@ -14,13 +14,14 @@ import (
 	mapper "grovehub/services/identity/internal/app/mappers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/services/account/helpers"
 	"grovehub/services/identity/internal/app/services/account/operations/update"
 	updatehelpers "grovehub/services/identity/internal/app/services/account/operations/update/helpers"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
+	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	validator "grovehub/services/identity/internal/app/validators/account"
 )
@@ -36,17 +37,31 @@ type Normalized struct {
 	mapper      mapper.Mapper
 	validator   validator.Validator
 	audit       accountmetadata.Recorder
+	policy      routepolicy.Authorizer
+	gate        routepolicy.ExecutionGate
 }
 
 var _ update.Operation = (*Normalized)(nil)
 
-func NewNormalized(accounts repo.Reader, writer repo.MetadataWriter, assignments accountrole.Repository, tokens tokens.Repository, locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, mapper mapper.Mapper, validator validator.Validator, audit accountmetadata.Recorder) update.Operation {
-	return &Normalized{accounts: accounts, writer: writer, assignments: assignments, tokens: tokens, locker: locker, readiness: readiness, authorizer: authorizer, mapper: mapper, validator: validator, audit: audit}
+func NewNormalized(accounts repo.Reader, writer repo.MetadataWriter, assignments accountrole.Repository, tokens tokens.Repository, locker authority.Locker, readiness approvalpolicy.Readiness, authorizer authorization.Service, mapper mapper.Mapper, validator validator.Validator, audit accountmetadata.Recorder, policy routepolicy.Authorizer, gate routepolicy.ExecutionGate) update.Operation {
+	return &Normalized{accounts: accounts, writer: writer, assignments: assignments, tokens: tokens, locker: locker, readiness: readiness, authorizer: authorizer, mapper: mapper, validator: validator, audit: audit, policy: policy, gate: gate}
 }
 
 func (operation *Normalized) Execute(ctx context.Context, accountID string, request dto.Update) (dto.Account, error) {
 	if utils.IsNull(ctx) {
 		return dto.Account{}, principal.ErrAuthenticationRequired
+	}
+	if utils.IsNull(operation) || utils.IsNull(operation.policy) {
+		return dto.Account{}, authorization.ErrUnavailable
+	}
+	if err := operation.policy.Authorize(ctx, routepolicy.AccountUpdate); err != nil {
+		return dto.Account{}, err
+	}
+	if utils.IsNull(operation.gate) {
+		return dto.Account{}, authorization.ErrForbidden
+	}
+	if err := operation.gate.Require(ctx); err != nil {
+		return dto.Account{}, err
 	}
 	actor, err := principal.RequireTenant(ctx)
 	if err != nil {

@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	coredatabase "grovehub/libs/core/database"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"grovehub/services/integration/internal/app/entity"
 	"time"
@@ -50,7 +49,7 @@ func (s *actionStrategy) validateSender(_ context.Context, state *flows.Configur
 
 func (s *actionStrategy) persistSender(ctx context.Context, state *flows.ConfigureSender) corepipeline.Outcome[struct{}] {
 	now := time.Now().UTC()
-	err := coredatabase.RunTransaction(ctx, s.db, func(tx context.Context) error {
+	err := s.unit.Run(ctx, func(tx context.Context) error {
 		if err := s.senders.Set(tx, entity.SystemMailSender{TenantID: state.TenantID, ConnectionID: state.ConnectionID, UpdatedAt: now}); err != nil {
 			return err
 		}

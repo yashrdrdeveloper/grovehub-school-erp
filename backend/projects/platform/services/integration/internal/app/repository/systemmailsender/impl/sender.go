@@ -23,7 +23,7 @@ func (repository *Repository) Get(ctx context.Context, tenantID string) (entity.
 	var sender entity.SystemMailSender
 	err := database.TransactionDB(ctx, repository.db).Where(query.Tenant, tenantID).Take(&sender).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return entity.SystemMailSender{}, gorm.ErrRecordNotFound
+		return entity.SystemMailSender{}, systemmailsender.ErrNotFound
 	}
 	return sender, err
 }

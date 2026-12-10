@@ -10,7 +10,6 @@ import (
 	"grovehub/services/integration/client/mail"
 	"grovehub/services/integration/internal/app/services/mail/operations/reconciliation"
 	mailvalidator "grovehub/services/integration/internal/app/validators/mailreconciliation"
-	mailvalidatorimpl "grovehub/services/integration/internal/app/validators/mailreconciliation/impl"
 )
 
 type operation struct {
@@ -19,8 +18,8 @@ type operation struct {
 	snapshot  reconciliation.Snapshot
 }
 
-func New(receipts reconciliation.ReceiptReader, snapshot reconciliation.Snapshot) reconciliation.Operation {
-	return &operation{validator: mailvalidatorimpl.NewMailReconciliationValidator(), receipts: receipts, snapshot: snapshot}
+func New(receipts reconciliation.ReceiptReader, snapshot reconciliation.Snapshot, validator mailvalidator.Validator) reconciliation.Operation {
+	return &operation{validator: validator, receipts: receipts, snapshot: snapshot}
 }
 
 func (o *operation) Search(ctx context.Context, in mail.SearchRequest) (mail.Report, error) {

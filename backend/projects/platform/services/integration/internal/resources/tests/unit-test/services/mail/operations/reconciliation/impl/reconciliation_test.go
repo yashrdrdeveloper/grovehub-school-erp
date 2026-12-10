@@ -10,6 +10,7 @@ import (
 	"grovehub/services/integration/client/mail"
 	"grovehub/services/integration/internal/app/repository/maildelivery"
 	"grovehub/services/integration/internal/app/services/mail/operations/reconciliation/impl"
+	mailreconciliation "grovehub/services/integration/internal/app/validators/mailreconciliation/impl"
 )
 
 type receipts struct {
@@ -42,7 +43,7 @@ func TestReceiptPages(t *testing.T) {
 		source.rows = append(source.rows, maildelivery.Receipt{DeliveryID: id(n), State: "ACCEPTED", AcceptedAt: &now})
 	}
 	snapshot := func(ctx context.Context, read func(context.Context, time.Time) error) error { return read(ctx, now) }
-	op := impl.New(source, snapshot)
+	op := impl.New(source, snapshot, mailreconciliation.NewMailReconciliationValidator())
 	first, err := op.Search(context.Background(), mail.SearchRequest{TenantID: "tenant", Limit: 2})
 	if err != nil || len(first.Receipts) != 2 || first.NextCursor != id(2) {
 		t.Fatalf("first page: %+v %v", first, err)
@@ -59,7 +60,7 @@ func TestReceiptPages(t *testing.T) {
 			t.Fatal(input, err)
 		}
 	}
-	failed := impl.New(receipts{err: errors.New("unavailable")}, snapshot)
+	failed := impl.New(receipts{err: errors.New("unavailable")}, snapshot, mailreconciliation.NewMailReconciliationValidator())
 	if report, err := failed.Search(context.Background(), mail.SearchRequest{TenantID: "tenant", Limit: 1}); err == nil || report.TenantID != "" {
 		t.Fatal(report, err)
 	}

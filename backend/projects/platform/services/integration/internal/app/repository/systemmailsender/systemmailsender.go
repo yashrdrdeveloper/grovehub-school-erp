@@ -2,8 +2,11 @@ package systemmailsender
 
 import (
 	"context"
+	"errors"
 	"grovehub/services/integration/internal/app/entity"
 )
+
+var ErrNotFound = errors.New("system mail sender not found")
 
 // @Repository entity=SystemMailSender
 type Repository interface {

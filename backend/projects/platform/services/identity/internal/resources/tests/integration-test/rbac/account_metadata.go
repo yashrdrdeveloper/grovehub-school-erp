@@ -24,13 +24,13 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
-	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	tokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	accountservice "grovehub/services/identity/internal/app/services/account/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/update"
 	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
+	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
 	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
@@ -48,12 +48,16 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	now := time.Now().UTC()
 	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{SessionGeneration: 1, TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
+	lookup := testTenantLookup(tenant)
+	requesterCtx = schoolgateway.WithTenantStateLookup(requesterCtx, lookup)
+	gate := cutover.New(lookup)
+	authorizer := authimpl.New(authrepo.New(db))
+	policy := routepolicy.NewWithExecution(authorizer, gate, schoolgateway.ActiveTenantCheck(lookup))
 	accounts := accountimpl.New(db)
 	tokens := tokenimpl.New(db)
 	locker := authorityimpl.New(db)
-	authorizer := authimpl.New(authrepo.New(db))
 	build := func(events messaging.EventStore) update.Operation {
-		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db)), authorizer, mapper.New(), validator.New(), eventimpl.New(identityevents.New(events)))
+		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db)), authorizer, mapper.New(), validator.New(), eventimpl.New(identityevents.New(events)), policy, gate)
 	}
 	operation := build(store)
 	before, err := accounts.FindByID(ctx, target)
@@ -72,12 +76,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	Expect(err).NotTo(HaveOccurred())
 	Expect(preserved).To(Equal(before))
 
-	lookup := testTenantLookup(tenant)
-	requesterCtx = schoolgateway.WithTenantStateLookup(requesterCtx, lookup)
-	gate := cutover.New(lookup)
 	service := accountservice.NewService(accountservice.Operations{
-		Policy: routepolicy.NewWithExecution(authorizer, gate, schoolgateway.ActiveTenantCheck(lookup)),
-		Gate:   gate,
 		Update: operation,
 	})
 	api := controller.New(service, nil, nil)

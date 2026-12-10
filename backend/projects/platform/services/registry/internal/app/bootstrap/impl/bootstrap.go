@@ -36,6 +36,9 @@ import (
 	projectservice "grovehub/services/registry/internal/app/services/project/impl"
 	tenantservice "grovehub/services/registry/internal/app/services/tenant/impl"
 	workloadservice "grovehub/services/registry/internal/app/services/workload/impl"
+	projectvalidator "grovehub/services/registry/internal/app/validators/project/impl"
+	tenantvalidator "grovehub/services/registry/internal/app/validators/tenant/impl"
+	workloadvalidator "grovehub/services/registry/internal/app/validators/workload/impl"
 )
 
 type runtime struct {
@@ -80,12 +83,13 @@ func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 	)
 	projectRepository := projectrepo.NewProjectRepository(input.DB)
 	tenantRepository := tenantrepo.NewTenantRepository(input.DB)
-	projects := projectservice.NewProjectService(projectRepository, tenantRepository, coredatabase.NewUnitOfWork(input.DB))
-	tenants := tenantservice.NewTenantService(tenantRepository)
+	projects := projectservice.NewProjectService(projectRepository, tenantRepository, coredatabase.NewUnitOfWork(input.DB), projectvalidator.NewProjectValidator())
+	tenants := tenantservice.NewTenantService(tenantRepository, tenantvalidator.NewTenantValidator())
 	workloads := workloadservice.NewWorkloadService(
 		workloadrepo.NewWorkloadRepository(input.DB),
 		keyrepo.NewKeyRepository(input.DB),
 		grantrepo.NewGrantRepository(input.DB),
+		workloadvalidator.NewWorkloadValidator(),
 	)
 	capabilities := capabilityservice.New(capabilityrepo.New(input.DB))
 

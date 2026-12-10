@@ -14,6 +14,6 @@ type CreateRequest struct {
 
 type StatusRequest struct {
 	request.Request
-	Params Params
+	Params      Params
 	RequestBody StatusInput
 }

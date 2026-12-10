@@ -11,8 +11,6 @@ import (
 	"gorm.io/gorm"
 	coredatabase "grovehub/libs/core/database"
 	mailclient "grovehub/services/integration/client/mail"
-	mailclientimpl "grovehub/services/integration/internal/app/client/mail/impl"
-	mailservice "grovehub/services/integration/internal/app/services/mail/impl"
 
 	"grovehub/libs/platform/authorization"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
@@ -57,7 +55,7 @@ func NewOperatorMailClient(ctx context.Context) (mailclient.Client, func(), erro
 		_ = raw.Close()
 		return nil, nil, errors.New(errorconstants.IntegrationDatabaseMustUseGrovehubIntegrationRuntimeMessage)
 	}
-	return mailclientimpl.NewMailClient(mailservice.New(db)), func() { _ = raw.Close() }, nil
+	return bootstrapimpl.NewMailClient(db), func() { _ = raw.Close() }, nil
 }
 
 // NewRegistryAccessor binds Registry's generic public contracts to

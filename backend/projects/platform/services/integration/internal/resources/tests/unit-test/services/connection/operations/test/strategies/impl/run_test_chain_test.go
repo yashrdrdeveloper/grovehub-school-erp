@@ -6,6 +6,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	coredatabase "grovehub/libs/core/database"
 	"testing"
 	"time"
 
@@ -148,7 +149,7 @@ func TestRunTestChainFailures(t *testing.T) {
 					return session.TenantState{ProjectID: "323e4567-e89b-42d3-a456-426614174000", Generation: 1, Active: true}, nil
 				})
 			}
-			result, err := impl.New(db, probeEvents{}, store, probeTestRepository{store}, actions, tokens, probeMapper{}, validatorimpl.NewConnectionValidator()).RunTest(ctx, "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", tc.direction)
+			result, err := impl.New(coredatabase.NewUnitOfWork(db), probeEvents{}, store, probeTestRepository{store}, actions, tokens, probeMapper{}, validatorimpl.NewConnectionValidator()).RunTest(ctx, "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", tc.direction)
 			if !errors.Is(err, tc.wantErr) || tokens.calls != tc.wantCalls || len(store.saved) != tc.wantSaves {
 				t.Fatalf("unexpected outcome: err=%v token calls=%d saved=%d", err, tokens.calls, len(store.saved))
 			}

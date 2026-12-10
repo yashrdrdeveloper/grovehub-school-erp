@@ -3,7 +3,7 @@ package impl
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"gorm.io/gorm"
+	coredatabase "grovehub/libs/core/database"
 	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 
 	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
@@ -18,7 +18,7 @@ import (
 // @Strategy
 type oauthStrategy struct {
 	repository  connectionrepo.ConnectionRepository
-	db          *gorm.DB
+	unit        coredatabase.UnitOfWork
 	events      infrastructure.EventStore
 	states      oauthstaterepo.Repository
 	credentials oauthcredentialrepo.Repository
@@ -29,8 +29,8 @@ type oauthStrategy struct {
 
 var _ strategies.Strategy = (*oauthStrategy)(nil)
 
-func New(db *gorm.DB, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, states oauthstaterepo.Repository, credentials oauthcredentialrepo.Repository, oauth mailcontracts.OAuthRegistry, cipher connectionhelpers.TokenCipher, validator connectionvalidator.ConnectionValidator) strategies.Strategy {
-	return &oauthStrategy{db: db, events: events, repository: repository, states: states, credentials: credentials, oauth: oauth, cipher: cipher, validator: validator}
+func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, states oauthstaterepo.Repository, credentials oauthcredentialrepo.Repository, oauth mailcontracts.OAuthRegistry, cipher connectionhelpers.TokenCipher, validator connectionvalidator.ConnectionValidator) strategies.Strategy {
+	return &oauthStrategy{unit: unit, events: events, repository: repository, states: states, credentials: credentials, oauth: oauth, cipher: cipher, validator: validator}
 }
 
 func hashState(raw string) string {

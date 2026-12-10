@@ -9,12 +9,12 @@ type GetRequest struct {
 
 type CreateRequest struct {
 	request.Request
-	Params ProjectParams
+	Params      ProjectParams
 	RequestBody CreateInput
 }
 
 type StatusRequest struct {
 	request.Request
-	Params Params
+	Params      Params
 	RequestBody StatusInput
 }

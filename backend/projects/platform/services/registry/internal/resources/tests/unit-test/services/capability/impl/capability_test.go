@@ -10,7 +10,8 @@ import (
 	registrycapability "grovehub/services/registry/internal/app/constants/authorization"
 	dto "grovehub/services/registry/internal/app/dto/capability"
 	repo "grovehub/services/registry/internal/app/repository/capability"
-	service "grovehub/services/registry/internal/app/services/capability/impl"
+	capabilityservice "grovehub/services/registry/internal/app/services/capability"
+	serviceimpl "grovehub/services/registry/internal/app/services/capability/impl"
 )
 
 type repository struct {
@@ -59,7 +60,7 @@ func authorizedContext(principal scope.PrincipalType, grant bool) context.Contex
 func TestRegisterBindsDefinitionsToVerifiedWorkloadWithoutGranting(t *testing.T) {
 	owner := "11111111-1111-4111-8111-111111111111"
 	store := &repository{}
-	result, err := service.New(store).Register(authorizedContext(scope.Workload, true), dto.RegisterInput{
+	result, err := serviceimpl.New(store).Register(authorizedContext(scope.Workload, true), dto.RegisterInput{
 		Capabilities: []dto.Definition{{Code: "foundation.persons.resolve", Scope: scope.Platform}},
 	})
 	if err != nil || result != 1 || len(store.values) != 1 || store.values[0].RegisteredByWorkload != owner {
@@ -73,7 +74,7 @@ func TestRegisterFailsClosedAndRejectsInvalidOrDuplicateDefinitions(t *testing.T
 		authorizedContext(scope.User, true),
 	} {
 		store := &repository{}
-		if _, err := service.New(store).Register(ctx, dto.RegisterInput{Capabilities: []dto.Definition{{Code: "service.read", Scope: scope.Project}}}); !errors.Is(err, service.ErrRegistrationDenied) {
+		if _, err := serviceimpl.New(store).Register(ctx, dto.RegisterInput{Capabilities: []dto.Definition{{Code: "service.read", Scope: scope.Project}}}); !errors.Is(err, capabilityservice.ErrRegistrationDenied) {
 			t.Fatalf("unauthorized registration accepted: %v", err)
 		}
 		if len(store.values) != 0 {
@@ -86,7 +87,7 @@ func TestRegisterFailsClosedAndRejectsInvalidOrDuplicateDefinitions(t *testing.T
 		{Capabilities: []dto.Definition{{Code: "bad", Scope: scope.Platform}}},
 		{Capabilities: []dto.Definition{{Code: "service.read", Scope: scope.Project}, {Code: "service.read", Scope: scope.Project}}},
 	} {
-		if _, err := service.New(&repository{}).Register(authorizedContext(scope.Workload, true), input); !errors.Is(err, service.ErrInvalidRegistration) {
+		if _, err := serviceimpl.New(&repository{}).Register(authorizedContext(scope.Workload, true), input); !errors.Is(err, capabilityservice.ErrInvalidRegistration) {
 			t.Fatalf("invalid registration accepted: %v", err)
 		}
 	}
@@ -96,14 +97,14 @@ func TestRegistrationRejectsNilWorkloadIdentity(t *testing.T) {
 	// A malformed workload execution cannot be marked verified; the service
 	// must deny an absent/unverified identity before reaching persistence.
 	ctx := context.Background()
-	if _, err := service.New(&repository{}).Register(ctx, dto.RegisterInput{Capabilities: []dto.Definition{{Code: "service.read", Scope: scope.Project}}}); !errors.Is(err, service.ErrRegistrationDenied) {
+	if _, err := serviceimpl.New(&repository{}).Register(ctx, dto.RegisterInput{Capabilities: []dto.Definition{{Code: "service.read", Scope: scope.Project}}}); !errors.Is(err, capabilityservice.ErrRegistrationDenied) {
 		t.Fatalf("missing workload identity accepted: %v", err)
 	}
 }
 
 func TestBootstrapProvisioningUsesOwnerDefinitionsWithoutGranting(t *testing.T) {
 	store := &repository{}
-	err := service.New(store).ProvisionBootstrap(context.Background(), []platformbootstrap.CapabilityDefinition{
+	err := serviceimpl.New(store).ProvisionBootstrap(context.Background(), []platformbootstrap.CapabilityDefinition{
 		{Code: "foundation.persons.resolve", Scope: "PLATFORM"},
 		{Code: "registry.capability.register", Scope: "PLATFORM"},
 	})

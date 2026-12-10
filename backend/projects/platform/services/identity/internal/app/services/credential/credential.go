@@ -1,6 +1,16 @@
 package credential
 
-import "context"
+import (
+	"context"
+	"errors"
+)
+
+var (
+	ErrInvalidPasswordLength = errors.New("invalid password length")
+	ErrAlreadyConfigured     = errors.New("password already configured")
+	ErrUnavailable           = errors.New("credential service unavailable")
+	ErrInvalidPasswordHash   = errors.New("invalid password hash")
+)
 
 type Service interface {
 	Set(context.Context, string, string) error

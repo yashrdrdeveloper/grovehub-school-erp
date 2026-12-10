@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 	coreannotation "grovehub/libs/core/annotation"
 	"grovehub/libs/core/database"
+	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
@@ -137,7 +138,7 @@ func TestConnectionCreationChain(t *testing.T) {
 					mock.ExpectCommit()
 				}
 			}
-			operation := impl.New(db, eventStore{}, store{f: f}, registry{f: f}, validation{f: f}, mapper.NewConnectionMapper())
+			operation := impl.New(coredatabase.NewUnitOfWork(db), eventStore{}, store{f: f}, registry{f: f}, validation{f: f}, mapper.NewConnectionMapper())
 			out, err := operation.Execute(ctx, tenantID, input)
 			if !reflect.DeepEqual(f.calls, tc.calls) || f.tenant != tenantID || f.input != input {
 				t.Fatalf("unexpected execution: %+v", f)

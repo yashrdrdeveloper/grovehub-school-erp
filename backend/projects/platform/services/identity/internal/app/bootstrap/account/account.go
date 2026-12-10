@@ -10,19 +10,21 @@ import (
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/invitation"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/repository/registrationreceipt"
 	"grovehub/services/identity/internal/app/services/account"
 	accountimpl "grovehub/services/identity/internal/app/services/account/impl"
+	accountcreateimpl "grovehub/services/identity/internal/app/services/account/operations/create/impl"
 	getimpl "grovehub/services/identity/internal/app/services/account/operations/get/impl"
+	accountresendimpl "grovehub/services/identity/internal/app/services/account/operations/resend/impl"
 	searchoperationimpl "grovehub/services/identity/internal/app/services/account/operations/search/impl"
 	searchimpl "grovehub/services/identity/internal/app/services/account/operations/search/strategies/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
 	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
 	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
 	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
@@ -72,8 +74,8 @@ func New(input Dependencies) (account.Service, error) {
 	}
 
 	reads := accountimpl.New(
-		getimpl.New(input.Accounts, input.Mapper),
-		searchoperationimpl.New(searchimpl.New(input.Accounts, input.Mapper, input.Validator)),
+		getimpl.New(input.Accounts, input.Mapper, input.Policy, input.Validator),
+		searchoperationimpl.New(searchimpl.New(input.Accounts, input.Mapper, input.Validator), input.Policy),
 	)
 	registration := registrationbootstrap.New(registrationbootstrap.Dependencies{
 		Accounts:   input.RegistrationAccounts,
@@ -86,14 +88,11 @@ func New(input Dependencies) (account.Service, error) {
 		Events:     input.RegistrationEvents,
 	})
 	return accountimpl.NewService(accountimpl.Operations{
-		Reader:       reads,
-		Policy:       input.Policy,
-		Gate:         input.Gate,
-		Registration: registration,
-		Resend:       resendimpl.NewNormalized(input.Locker, input.Readiness, input.Authorizer, input.Assignments, input.Invitations, input.Cooldown),
-		Setup:        setupimpl.NewGuarded(setupimpl.NewNormalized(input.Accounts, input.Setup, input.Tokens, input.Credentials, input.Locker, input.Readiness, input.Assignments, input.Snapshots, input.Events), input.Proofs),
-		SetupStatus:  setupstatusimpl.New(input.Proofs),
-		Update:       updateimpl.NewNormalized(input.Accounts, input.Metadata, input.Assignments, input.Tokens, input.Locker, input.Readiness, input.Authorizer, input.Mapper, input.Validator, input.MetadataEvents),
-		Validator:    input.Validator,
+		Reader:      reads,
+		Create:      accountcreateimpl.New(input.Policy, input.Gate, registration),
+		Resend:      accountresendimpl.New(input.Policy, input.Gate, resendimpl.NewNormalized(input.Locker, input.Readiness, input.Authorizer, input.Assignments, input.Invitations, input.Cooldown)),
+		Setup:       setupimpl.NewGuarded(setupimpl.NewNormalized(input.Accounts, input.Setup, input.Tokens, input.Credentials, input.Locker, input.Readiness, input.Assignments, input.Snapshots, input.Events), input.Proofs),
+		SetupStatus: setupstatusimpl.New(input.Proofs),
+		Update:      updateimpl.NewNormalized(input.Accounts, input.Metadata, input.Assignments, input.Tokens, input.Locker, input.Readiness, input.Authorizer, input.Mapper, input.Validator, input.MetadataEvents, input.Policy, input.Gate),
 	}), nil
 }

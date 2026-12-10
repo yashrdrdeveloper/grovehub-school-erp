@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"gorm.io/gorm"
 	coreannotation "grovehub/libs/core/annotation"
 	coredatabase "grovehub/libs/core/database"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
@@ -24,7 +23,7 @@ import (
 
 // @Strategy
 type createStrategy struct {
-	db         *gorm.DB
+	unit       coredatabase.UnitOfWork
 	events     infrastructure.EventStore
 	mapper     mapper.ConnectionMapper
 	validator  connectionvalidator.ConnectionValidator
@@ -34,8 +33,8 @@ type createStrategy struct {
 
 var _ strategies.Strategy = (*createStrategy)(nil)
 
-func New(db *gorm.DB, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, registry providercontracts.Registry, validator connectionvalidator.ConnectionValidator, eventMapper mapper.ConnectionMapper) strategies.Strategy {
-	return &createStrategy{db: db, events: events, repository: repository, registry: registry, validator: validator, mapper: eventMapper}
+func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, registry providercontracts.Registry, validator connectionvalidator.ConnectionValidator, eventMapper mapper.ConnectionMapper) strategies.Strategy {
+	return &createStrategy{unit: unit, events: events, repository: repository, registry: registry, validator: validator, mapper: eventMapper}
 }
 
 // @ChainOfResponsibility
@@ -81,7 +80,7 @@ func (s *createStrategy) persist(ctx context.Context, state *flows.Create) corep
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
 		return corepipeline.Fail[connectiondto.Connection](err)
 	}
-	err := coredatabase.RunTransaction(ctx, s.db, func(tx context.Context) error {
+	err := s.unit.Run(ctx, func(tx context.Context) error {
 		if err := s.repository.Create(tx, state.Connection); err != nil {
 			return err
 		}

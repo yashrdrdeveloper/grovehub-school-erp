@@ -6,10 +6,14 @@ import (
 	activitycontroller "grovehub/services/audit/internal/app/controller/activity/protected/impl"
 	projectcontroller "grovehub/services/audit/internal/app/controller/projectactivity/restricted/impl"
 	receiptcontroller "grovehub/services/audit/internal/app/controller/receipt/restricted/impl"
+	projectmapper "grovehub/services/audit/internal/app/mappers/projectactivity/impl"
+	receiptmapper "grovehub/services/audit/internal/app/mappers/receipt/impl"
 	"grovehub/services/audit/internal/app/routes"
 	activityservice "grovehub/services/audit/internal/app/services/activity"
 	projectservice "grovehub/services/audit/internal/app/services/projectactivity/impl"
 	receiptservice "grovehub/services/audit/internal/app/services/receipt/impl"
+	projectvalidator "grovehub/services/audit/internal/app/validators/projectactivity/impl"
+	receiptvalidator "grovehub/services/audit/internal/app/validators/receipt/impl"
 )
 
 func newActivityController(service activityservice.Service) protected.ActivityController {
@@ -18,7 +22,7 @@ func newActivityController(service activityservice.Service) protected.ActivityCo
 
 func newRestrictedControllers(repositories restrictedRepositories, verifier authorization.Verifier) routes.Controllers {
 	return routes.Controllers{
-		ProjectActivity: projectcontroller.New(projectservice.New(repositories.projectActivity), verifier),
-		Receipt:         receiptcontroller.New(receiptservice.New(repositories.receipt), verifier),
+		ProjectActivity: projectcontroller.New(projectservice.New(repositories.projectActivity, projectvalidator.New(), projectmapper.NewProjectActivityMapper()), verifier),
+		Receipt:         receiptcontroller.New(receiptservice.New(repositories.receipt, receiptvalidator.New(), receiptmapper.NewReceiptMapper()), verifier),
 	}
 }

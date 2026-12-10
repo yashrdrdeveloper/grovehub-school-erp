@@ -1,7 +1,7 @@
 package impl
 
 import (
-	"gorm.io/gorm"
+	coredatabase "grovehub/libs/core/database"
 	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
@@ -14,7 +14,7 @@ import (
 
 // @Strategy
 type actionStrategy struct {
-	db         *gorm.DB
+	unit       coredatabase.UnitOfWork
 	events     infrastructure.EventStore
 	senders    sendermailrepo.Repository
 	repository connectionrepo.ConnectionRepository
@@ -26,8 +26,8 @@ type actionStrategy struct {
 
 var _ actionstrategy.Strategy = (*actionStrategy)(nil)
 
-func New(db *gorm.DB, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, senders sendermailrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, validator connectionvalidator.ConnectionValidator, dispatchers ...*delivery.Dispatcher) actionstrategy.Strategy {
-	strategy := &actionStrategy{db: db, events: events, repository: repository, senders: senders, actions: actions, tokens: tokens, validator: validator}
+func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, senders sendermailrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, validator connectionvalidator.ConnectionValidator, dispatchers ...*delivery.Dispatcher) actionstrategy.Strategy {
+	strategy := &actionStrategy{unit: unit, events: events, repository: repository, senders: senders, actions: actions, tokens: tokens, validator: validator}
 	if len(dispatchers) > 0 {
 		strategy.delivery = dispatchers[0]
 	}

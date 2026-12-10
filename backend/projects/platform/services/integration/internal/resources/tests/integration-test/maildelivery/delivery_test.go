@@ -15,10 +15,9 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	client "grovehub/services/integration/client/connection"
 	"grovehub/services/integration/client/mail"
-	mailclientimpl "grovehub/services/integration/internal/app/client/mail/impl"
+	bootstrapimpl "grovehub/services/integration/internal/app/bootstrap/impl"
 	repository "grovehub/services/integration/internal/app/repository/maildelivery/impl"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/delivery"
-	mailservice "grovehub/services/integration/internal/app/services/mail/impl"
 	"grovehub/services/integration/internal/resources/migrations"
 )
 
@@ -86,7 +85,7 @@ func TestDurableDispatch(t *testing.T) {
 	}
 
 	// Integration returns only its own receipts; Identity owns reconciliation.
-	reader := mailclientimpl.NewMailClient(mailservice.New(db))
+	reader := bootstrapimpl.NewMailClient(db)
 	report, err := reader.Search(ctx, mail.SearchRequest{TenantID: tenant, Limit: 1})
 	if err != nil {
 		t.Fatal(err)
