@@ -10,7 +10,7 @@ import (
 	approval "grovehub/services/identity/internal/app/constants/approval"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )
 

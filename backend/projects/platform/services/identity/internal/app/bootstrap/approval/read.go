@@ -3,12 +3,12 @@ package approval
 import (
 	"grovehub/libs/core/utils"
 	mapperimpl "grovehub/services/identity/internal/app/mappers/approval/impl"
-	repo "grovehub/services/identity/internal/app/repository/approval"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/approval"
 	readbootstrap "grovehub/services/identity/internal/app/services/approval/operations/read/bootstrap"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 func NewReader(reader repo.Reader, repository repo.Repository, locker authority.Locker, snapshots authrepo.Repository) (approval.Reader, error) {

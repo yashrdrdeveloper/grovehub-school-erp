@@ -1,8 +1,8 @@
 package entity
 
 import (
-	"time"
 	"grovehub/libs/platform/scope"
+	"time"
 )
 
 // @Entity registry.workload_grants

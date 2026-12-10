@@ -14,6 +14,7 @@ type Registration struct {
 	RegisteredByWorkload string
 }
 
+// @Repository entity=Capability
 type Repository interface {
 	Register(context.Context, []Registration) (int, error)
 	RegisterBootstrap(context.Context, []Registration) (int, error)

@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"gorm.io/gorm"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
+	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	eventproducer "grovehub/services/integration/internal/app/events/producers/connection"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
@@ -15,7 +17,11 @@ import (
 	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
-	watchrepo "grovehub/services/integration/internal/app/repository/watch"
+	connectiontestimpl "grovehub/services/integration/internal/app/repository/connectiontest/impl"
+	oauthcredentialimpl "grovehub/services/integration/internal/app/repository/oauthcredential/impl"
+	oauthstateimpl "grovehub/services/integration/internal/app/repository/oauthstate/impl"
+	sendermailimpl "grovehub/services/integration/internal/app/repository/systemmailsender/impl"
+	watchrepo "grovehub/services/integration/internal/app/repository/webhooksubscription"
 	connectionservices "grovehub/services/integration/internal/app/services/connection"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
@@ -85,21 +91,25 @@ func (s *ConnectionService) SendSystemMail(ctx context.Context, tenant string, i
 	return connectiondto.SystemMailReceipt{Accepted: true}, nil
 }
 
-func NewConnectionService(repository connectionrepo.ConnectionRepository, watchRepository watchrepo.WatchRepository, registry providercontracts.Registry, actions providercontracts.ActionRegistry, oauthRegistry mailcontracts.OAuthRegistry, gmailClient *gmail.Client, outlookClient *outlook.Client, encryptionKey []byte, pushTopic string, producer eventproducer.ChangedProducer, validator connectionvalidator.ConnectionValidator, mapper connectionmapper.ConnectionMapper, dispatchers ...*delivery.Dispatcher) (connectionservices.ConnectionService, error) {
+func NewConnectionService(db *gorm.DB, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, watchRepository watchrepo.WatchRepository, registry providercontracts.Registry, actions providercontracts.ActionRegistry, oauthRegistry mailcontracts.OAuthRegistry, gmailClient *gmail.Client, outlookClient *outlook.Client, encryptionKey []byte, pushTopic string, producer eventproducer.ChangedProducer, validator connectionvalidator.ConnectionValidator, mapper connectionmapper.ConnectionMapper, dispatchers ...*delivery.Dispatcher) (connectionservices.ConnectionService, error) {
 	cipher, err := helpers.NewTokenCipher(encryptionKey)
 	if err != nil && (gmailClient != nil || outlookClient != nil) {
 		return nil, err
 	}
 
-	oauthOperation := oauth.New(oauthimpl.New(repository, oauthRegistry, cipher, validator))
+	states := oauthstateimpl.New(db)
+	credentials := oauthcredentialimpl.New(db)
+	tests := connectiontestimpl.New(db)
+	senders := sendermailimpl.New(db)
+	oauthOperation := oauth.New(oauthimpl.New(db, events, repository, states, credentials, oauthRegistry, cipher, validator))
 	return &ConnectionService{
-		CreateOperation:     create.New(createimpl.New(repository, registry, validator, mapper)),
+		CreateOperation:     create.New(createimpl.New(db, events, repository, registry, validator, mapper)),
 		GetOperation:        get.New(getimpl.New(repository, validator, mapper)),
 		ListOperation:       list.New(listimpl.New(repository, validator, mapper)),
-		DisconnectOperation: disconnect.New(disconnectimpl.New(repository, validator, mapper)),
+		DisconnectOperation: disconnect.New(disconnectimpl.New(db, events, repository, credentials, states, validator, mapper)),
 		OAuthOperation:      oauthOperation,
-		ActionOperation:     action.New(actionimpl.New(repository, actions, oauthOperation, validator, dispatchers...)),
-		TestOperation:       test.New(testimpl.New(repository, actions, oauthOperation, mapper, validator)),
+		ActionOperation:     action.New(actionimpl.New(db, events, repository, senders, actions, oauthOperation, validator, dispatchers...)),
+		TestOperation:       test.New(testimpl.New(db, events, repository, tests, actions, oauthOperation, mapper, validator)),
 		WatchOperation:      watch.New(watchimpl.New(repository, watchRepository, gmailClient, pushTopic, producer, oauthOperation, validator)),
 	}, nil
 }

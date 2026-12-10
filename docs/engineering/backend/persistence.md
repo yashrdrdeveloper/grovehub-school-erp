@@ -14,6 +14,10 @@ internal/resources/migrations/               # embedded, versioned, owned DDL
 
 Generic DB mechanics belong to the core database capability. Queries, unique constraint names, aggregate rules, and search projections remain resource-owned.
 
+### Entity ownership
+
+Each persisted entity has one repository resource named after that entity in lower case (`ApprovalRequest` → `approvalrequest`). Its root contains only the matching contract file with `@Repository entity=<Entity>`; implementation stays in `impl/`, with SQL and pure helpers in the resource's `constants/` and `helpers/` packages. Entity repositories may write only their entity's table. A business operation coordinates writes across entity repositories in one unit of work. Read-only joins are allowed when anchored to the owning entity and when their tenant/project predicates and snapshot requirements are preserved. Projection-only diagnostics remain outside entity repositories. Do not create repository resources for workflows, authorization decisions, schemas, catalogs or projections, and do not create unused CRUD methods to mirror a table.
+
 ## 2. ACID
 
 **Atomicity:** one aggregate command commits all rows and required outbox intent together, or rolls back entirely. **Consistency:** constraints and business invariants are preserved, not just Go validators. **Isolation:** choose a level/locking policy that withstands concurrent writes, including optimistic version checks or `SELECT ... FOR UPDATE` when appropriate. **Durability:** acknowledged commits are persistent according to actual DB configuration, WAL/backup policy, not inferred from a successful HTTP response.

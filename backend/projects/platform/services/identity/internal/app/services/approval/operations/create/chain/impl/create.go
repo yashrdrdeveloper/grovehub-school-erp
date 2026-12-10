@@ -6,11 +6,11 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
-	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/approval/operations/create/chain"
 	"grovehub/services/identity/internal/app/services/approval/operations/create/flows"
 	"grovehub/services/identity/internal/app/services/approval/operations/create/strategies"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

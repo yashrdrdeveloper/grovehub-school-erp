@@ -12,13 +12,24 @@ import (
 	"github.com/google/uuid"
 	coredb "grovehub/libs/core/database"
 	configconstants "grovehub/services/identity/internal/app/config/constants"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
-	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	"grovehub/services/identity/internal/app/repository/rbacprovision"
-	provisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
+	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
+	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
+	approvalpolicyrepoimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
+	featureimpl "grovehub/services/identity/internal/app/repository/feature/impl"
+	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"
+	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
+	rolepermissionimpl "grovehub/services/identity/internal/app/repository/rolepermission/impl"
+	rolepersonaimpl "grovehub/services/identity/internal/app/repository/rolepersona/impl"
+	tenantfeatureimpl "grovehub/services/identity/internal/app/repository/tenantfeature/impl"
+	tenantrbacreceiptimpl "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt/impl"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
+	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
+	"grovehub/services/identity/internal/app/services/rbacprovision"
 	cliconstants "grovehub/services/identity/internal/app/services/rbacprovision/operations/cli/constants"
 	"grovehub/services/identity/internal/app/services/rbacprovision/operations/cli/helpers"
+	provisionimpl "grovehub/services/identity/internal/app/services/rbacprovision/operations/provision/impl"
+	provisionreadinessimpl "grovehub/services/identity/internal/app/services/rbacprovision/readiness/impl"
 )
 
 func Run(args []string, output, diagnostics io.Writer) error {
@@ -77,7 +88,7 @@ func Run(args []string, output, diagnostics io.Writer) error {
 		if manifest.TenantID != tenant {
 			return errors.New(errorconstants.ManifestTenantMismatchMessage)
 		}
-		result, err := provisionimpl.New(db, administrators).Apply(ctx, manifest, operator, digest)
+		result, err := provisionimpl.New(db, administrators, featureimpl.New(db), permissionimpl.New(db), permissionimpl.NewTenantCatalogReader(db), tenantfeatureimpl.New(db), roleimpl.NewProvisioningRepository(db), rolepersonaimpl.New(db), rolepermissionimpl.NewProvisioningRepository(db), accountroleimpl.NewProvisioningRepository(db), accountimpl.NewVersionWriter(db), accountimpl.NewProvisioningLocker(db), accountroleimpl.NewTenantCounter(db), roleimpl.NewTenantCounter(db), tenantrbacreceiptimpl.New(db), tenantrbacreceiptimpl.NewReader(db)).Apply(ctx, manifest, operator, digest)
 		if err != nil {
 			return err
 		}
@@ -90,7 +101,7 @@ func Run(args []string, output, diagnostics io.Writer) error {
 	if manifest.TenantID != tenant {
 		return errors.New(errorconstants.ManifestTenantMismatchMessage)
 	}
-	result, err := policyimpl.New(db, provisionimpl.NewReadiness(db), administrators).Apply(ctx, manifest, operator, digest)
+	result, err := policyimpl.New(db, provisionreadinessimpl.NewReadiness(tenantrbacreceiptimpl.NewReader(db)), administrators, approvalpolicyrepoimpl.New(db)).Apply(ctx, manifest, operator, digest)
 	if err != nil {
 		return err
 	}

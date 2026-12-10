@@ -13,7 +13,7 @@ import (
 	"grovehub/services/integration/internal/app/entity"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
-	watchrepo "grovehub/services/integration/internal/app/repository/watch"
+	watchrepo "grovehub/services/integration/internal/app/repository/webhooksubscription"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/strategies/impl"
 )

@@ -11,7 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	storage "grovehub/services/audit/internal/app/dto/storage"
-	"grovehub/services/audit/internal/app/repository/storage/constants"
+	constants "grovehub/services/audit/internal/app/services/storage/diagnostics/constants"
 	"grovehub/services/audit/internal/app/strategies/command/auditstorage/helpers"
 	auditstorage "grovehub/services/audit/internal/app/strategies/command/auditstorage/impl"
 	"grovehub/services/audit/internal/resources/tests/helpers/operatorfixture"

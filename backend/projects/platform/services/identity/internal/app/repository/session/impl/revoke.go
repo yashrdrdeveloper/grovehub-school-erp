@@ -9,7 +9,7 @@ import (
 	platformsession "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/entity"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
-	queries "grovehub/services/identity/internal/app/repository/session/constants"
+	queries "grovehub/services/identity/internal/app/repository/session/constants/query"
 )
 
 func (repository *Repository) Revoke(ctx context.Context, accountID string, sessionID string) error {

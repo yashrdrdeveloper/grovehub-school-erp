@@ -12,7 +12,7 @@ import (
 )
 
 func (strategy *Registration) Authorize(ctx context.Context, flow *flows.Register) corepipeline.Outcome[dto.CreateResult] {
-	if utils.IsNull(ctx) || utils.IsNull(strategy) || utils.IsNull(flow) || utils.IsNull(strategy.authorizer) || utils.IsNull(strategy.readiness) || utils.IsNull(strategy.writer) || utils.IsNull(strategy.foundation) || utils.IsNull(strategy.events) {
+	if utils.IsNull(ctx) || utils.IsNull(strategy) || utils.IsNull(flow) || utils.IsNull(strategy.authorizer) || utils.IsNull(strategy.readiness) || utils.IsNull(strategy.accounts) || utils.IsNull(strategy.receipts) || utils.IsNull(strategy.foundation) || utils.IsNull(strategy.events) {
 		return corepipeline.Fail[dto.CreateResult](authorization.ErrUnavailable)
 	}
 	if err := strategy.authorizer.Require(ctx, authconstants.AccountCreate); err != nil {

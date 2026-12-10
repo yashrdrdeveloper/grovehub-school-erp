@@ -5,9 +5,9 @@ import (
 
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	dto "grovehub/services/identity/internal/app/dto/capability"
-	repo "grovehub/services/identity/internal/app/repository/capability"
+	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
+	repo "grovehub/services/identity/internal/app/services/capability/readmodel"
 )
 
 func Catalog(rows []repo.Entry, effective []authconstants.PermissionCode) dto.Catalog {

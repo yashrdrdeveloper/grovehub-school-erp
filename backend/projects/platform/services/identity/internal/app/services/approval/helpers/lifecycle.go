@@ -6,7 +6,7 @@ import (
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	approvalvalidation "grovehub/services/identity/internal/app/validators/approval/helpers"
 )
 

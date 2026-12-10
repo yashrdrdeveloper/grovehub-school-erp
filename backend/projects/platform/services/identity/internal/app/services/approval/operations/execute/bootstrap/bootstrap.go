@@ -3,10 +3,7 @@ package bootstrap
 import (
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	repo "grovehub/services/identity/internal/app/repository/approval"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
@@ -14,7 +11,10 @@ import (
 	reviewerimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/internal/reviewers/impl"
 	snapshotimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/internal/snapshot/impl"
 	strategyimpl "grovehub/services/identity/internal/app/services/approval/operations/execute/internal/strategies/impl"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )
 
@@ -42,6 +42,7 @@ func New(input Dependencies) approval.Executor {
 		snapshotimpl.New(input.Roles, input.Assignments),
 		reviewerimpl.New(input.Repository, input.Snapshots),
 		input.Effects.Audit,
+		input.Effects.ApprovalEvents,
 		validatorimpl.New(),
 	)
 }

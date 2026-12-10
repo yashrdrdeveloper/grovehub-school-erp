@@ -9,8 +9,8 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 // Require validates the normalized role set in a tenant authority transaction.

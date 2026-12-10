@@ -3,7 +3,7 @@ package snapshot
 import (
 	"context"
 
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
+	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 // Loader obtains the current verified tenant actor's authoritative snapshot.

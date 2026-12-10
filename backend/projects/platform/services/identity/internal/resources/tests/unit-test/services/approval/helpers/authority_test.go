@@ -12,7 +12,7 @@ import (
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )

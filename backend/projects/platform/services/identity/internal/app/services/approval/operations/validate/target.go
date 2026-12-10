@@ -8,7 +8,7 @@ import (
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	accounthelpers "grovehub/services/identity/internal/app/services/account/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"

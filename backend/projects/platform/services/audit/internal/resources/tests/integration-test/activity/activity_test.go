@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	coredatabase "grovehub/libs/core/database"
 
 	coreevents "grovehub/libs/core/events"
 	coresearch "grovehub/libs/core/search"
@@ -25,7 +26,8 @@ import (
 	helpers "grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/repository/activity"
 	repo "grovehub/services/audit/internal/app/repository/activity/impl"
-	rejection "grovehub/services/audit/internal/app/repository/rejection/impl"
+	eventreceiptrepo "grovehub/services/audit/internal/app/repository/eventreceipt/impl"
+	rejection "grovehub/services/audit/internal/app/repository/rejectedevent/impl"
 	service "grovehub/services/audit/internal/app/services/activity/impl"
 	"grovehub/services/infrastructure"
 	"grovehub/services/infrastructure/client/messaging"
@@ -196,7 +198,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := db.Exec("DELETE FROM audit.activities WHERE audit_id = ?", first.AuditID).Error; err == nil {
 		t.Fatal("audit was mutable")
 	}
-	handler := consumer.New(repository, rejection.New(db))
+	handler := consumer.New(coredatabase.NewUnitOfWork(db), repository, eventreceiptrepo.New(db), rejection.New(db))
 	malformed := messaging.Message{Payload: []byte("never-store invalid data")}
 	for range 2 {
 		if _, err := handler.Process(ctx, eventType, malformed); err != nil {

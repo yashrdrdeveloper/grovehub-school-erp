@@ -4,7 +4,8 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 	"grovehub/services/audit/internal/app/repository/activity"
-	replayrepo "grovehub/services/audit/internal/app/repository/replay"
+	"grovehub/services/audit/internal/app/repository/eventreceipt"
+	replayrepo "grovehub/services/audit/internal/app/repository/replayrun"
 	"grovehub/services/audit/internal/app/services/replay"
 	operation "grovehub/services/audit/internal/app/services/replay/operations/replay"
 	strategy "grovehub/services/audit/internal/app/services/replay/operations/replay/strategies/impl"
@@ -18,8 +19,8 @@ type Service struct {
 
 var _ replay.Service = (*Service)(nil)
 
-func New(unit coredatabase.UnitOfWork, source messaging.ReplaySource, repository activity.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) replay.Service {
+func New(unit coredatabase.UnitOfWork, source messaging.ReplaySource, repository activity.Repository, receipts eventreceipt.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) replay.Service {
 	return &Service{ReplayOperation: operation.New(strategy.New(
-		unit, source, repository, runs, rules,
+		unit, source, repository, receipts, runs, rules,
 	))}
 }

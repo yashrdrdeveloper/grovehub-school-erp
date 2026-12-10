@@ -28,6 +28,9 @@ func (s *actionStrategy) executeAction(ctx context.Context, tenantID, connection
 }
 
 func (s *actionStrategy) loadAction(ctx context.Context, state *flows.Action) corepipeline.Outcome[any] {
+	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
+		return corepipeline.Fail[any](err)
+	}
 	connection, err := s.repository.Get(ctx, state.TenantID, state.ConnectionID)
 	if err != nil {
 		return corepipeline.Fail[any](err)

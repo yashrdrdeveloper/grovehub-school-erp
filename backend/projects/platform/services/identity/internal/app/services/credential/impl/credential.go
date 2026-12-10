@@ -1,7 +1,7 @@
 package impl
 
 import (
-	credentialrepo "grovehub/services/identity/internal/app/repository/credential"
+	credentialrepo "grovehub/services/identity/internal/app/repository/passwordcredential"
 	credential "grovehub/services/identity/internal/app/services/credential"
 )
 

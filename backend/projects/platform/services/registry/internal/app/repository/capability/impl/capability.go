@@ -10,7 +10,7 @@ import (
 
 	"grovehub/libs/core/database"
 	"grovehub/services/registry/internal/app/repository/capability"
-	queryconstants "grovehub/services/registry/internal/app/repository/capability/constants"
+	queries "grovehub/services/registry/internal/app/repository/capability/constants/query"
 	repositoryconstants "grovehub/services/registry/internal/app/repository/constants"
 )
 
@@ -28,7 +28,7 @@ func (r *Repository) Register(ctx context.Context, values []capability.Registrat
 	db := database.TransactionDB(ctx, r.db)
 	err := db.Transaction(func(tx *gorm.DB) error {
 		for _, value := range values {
-			result := tx.Exec(queryconstants.RegisterCapabilities, value.Code, value.Scope, value.RegisteredByWorkload)
+			result := tx.Exec(queries.RegisterCapabilities, value.Code, value.Scope, value.RegisteredByWorkload)
 			if result.Error != nil {
 				return result.Error
 			}
@@ -37,7 +37,7 @@ func (r *Repository) Register(ctx context.Context, values []capability.Registrat
 				continue
 			}
 			var existing sql.NullString
-			if err := tx.Raw(queryconstants.RegisteredByCapability, value.Code, value.Scope).Scan(&existing).Error; err != nil {
+			if err := tx.Raw(queries.RegisteredByCapability, value.Code, value.Scope).Scan(&existing).Error; err != nil {
 				return err
 			}
 			if !existing.Valid || existing.String != value.RegisteredByWorkload {
@@ -61,13 +61,13 @@ func (r *Repository) RegisterBootstrap(ctx context.Context, values []capability.
 	err := db.Transaction(func(tx *gorm.DB) error {
 		for _, value := range values {
 			var conflictingScope bool
-			if err := tx.Raw(queryconstants.CapabilityScopeConflict, value.Code, value.Scope).Scan(&conflictingScope).Error; err != nil {
+			if err := tx.Raw(queries.CapabilityScopeConflict, value.Code, value.Scope).Scan(&conflictingScope).Error; err != nil {
 				return err
 			}
 			if conflictingScope {
 				return repositoryconstants.ErrConflict
 			}
-			result := tx.Exec(queryconstants.RegisterUnownedCapabilities, value.Code, value.Scope)
+			result := tx.Exec(queries.RegisterUnownedCapabilities, value.Code, value.Scope)
 			if result.Error != nil {
 				return result.Error
 			}

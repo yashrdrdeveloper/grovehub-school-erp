@@ -9,7 +9,7 @@ import (
 	"grovehub/services/audit/internal/app/entity"
 	activityimpl "grovehub/services/audit/internal/app/mappers/activity/impl"
 	storageimpl "grovehub/services/audit/internal/app/mappers/storage/impl"
-	storagerepo "grovehub/services/audit/internal/app/repository/storage"
+	storageservice "grovehub/services/audit/internal/app/services/storage"
 )
 
 func TestActivityMapperPreservesAllowlistRawDataAndCollectionSemantics(t *testing.T) {
@@ -46,7 +46,7 @@ func TestActivityMapperPreservesAllowlistRawDataAndCollectionSemantics(t *testin
 
 func TestStorageMapperPreservesAllPostgresStatistics(t *testing.T) {
 	mapper := storageimpl.NewStorageMapper()
-	input := storagerepo.TableStats{Name: "audit_events", TableBytes: 101, IndexBytes: 202, TotalBytes: 303, EstimatedRows: 404, DeadRows: 5}
+	input := storageservice.TableStats{Name: "audit_events", TableBytes: 101, IndexBytes: 202, TotalBytes: 303, EstimatedRows: 404, DeadRows: 5}
 	got := mapper.ToResponse(input)
 	if got.Name != input.Name || got.TableBytes != input.TableBytes || got.IndexBytes != input.IndexBytes || got.TotalBytes != input.TotalBytes || got.EstimatedRows != input.EstimatedRows || got.DeadRows != input.DeadRows {
 		t.Fatalf("storage projection mismatch: %#v", got)
@@ -54,7 +54,7 @@ func TestStorageMapperPreservesAllPostgresStatistics(t *testing.T) {
 	if mapper.ToResponses(nil) != nil {
 		t.Fatal("nil storage collection did not remain nil")
 	}
-	empty := mapper.ToResponses([]storagerepo.TableStats{})
+	empty := mapper.ToResponses([]storageservice.TableStats{})
 	if empty == nil || len(empty) != 0 {
 		t.Fatalf("empty storage collection semantics changed: %#v", empty)
 	}

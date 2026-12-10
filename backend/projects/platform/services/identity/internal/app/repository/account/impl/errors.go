@@ -7,7 +7,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/account/constants"
+	"grovehub/services/identity/internal/app/repository/constants"
 )
 
 func mapWriteError(err error) error {

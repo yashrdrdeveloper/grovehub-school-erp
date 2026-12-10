@@ -12,21 +12,19 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
-	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	controller "grovehub/services/identity/internal/app/controller/capability/protected/impl"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
-	capabilityrepo "grovehub/services/identity/internal/app/repository/capability/impl"
-	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
 	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
+	capabilityrepo "grovehub/services/identity/internal/app/services/capability/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	routepolicy "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 )
 
 func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string) {
-	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.PermissionView, authconstants.FeatureManage}})
+	_, err := newRegistryService(db).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.PermissionView, authconstants.FeatureManage}})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", []authconstants.PermissionCode{authconstants.PermissionView, authconstants.FeatureManage}).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, managementRole, authconstants.PermissionView).Error).NotTo(HaveOccurred())

@@ -16,7 +16,7 @@ func TestProjectCatalogRules(t *testing.T) {
 	validation := validatorimpl.NewProjectCatalogValidator()
 	t.Run("batch qualifies and sorts definitions", func(t *testing.T) {
 		input := validator.BatchInput{ProjectID: projectID, Request: projectcatalog.Request{
-			Features: []projectcatalog.Feature{{Code: "ZETA", Module: "MODULE", Name: "Zeta"}, {Code: "ALPHA", Module: "MODULE", Name: "Alpha"}},
+			Features:    []projectcatalog.Feature{{Code: "ZETA", Module: "MODULE", Name: "Zeta"}, {Code: "ALPHA", Module: "MODULE", Name: "Alpha"}},
 			Permissions: []projectcatalog.Permission{{Code: "VIEW", Module: "MODULE", Name: "View", FeatureCode: "ALPHA"}},
 		}}
 		got, err := coreannotation.Process(input, validation.BatchRules())

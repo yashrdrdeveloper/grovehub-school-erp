@@ -10,7 +10,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/role"
-	"grovehub/services/identity/internal/app/repository/role/constants"
+	queries "grovehub/services/identity/internal/app/repository/role/constants/query"
 )
 
 type permissionRow struct {
@@ -31,7 +31,7 @@ func (repository *Repository) Permissions(ctx context.Context, tenantID string, 
 		return role.PermissionSet{}, coredatabase.ErrMissingDatabase
 	}
 	var row permissionRow
-	result := coredatabase.TransactionDB(ctx, repository.db).Raw(constants.FindPermissions, tenantID, id.String()).Scan(&row)
+	result := coredatabase.TransactionDB(ctx, repository.db).Raw(queries.FindPermissions, tenantID, id.String()).Scan(&row)
 	if result.Error != nil {
 		return role.PermissionSet{}, result.Error
 	}

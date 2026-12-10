@@ -6,12 +6,12 @@ import (
 	"grovehub/libs/core/utils"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	"grovehub/services/identity/internal/app/entity"
-	repo "grovehub/services/identity/internal/app/repository/approval"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute/internal/reviewers"
 	"grovehub/services/identity/internal/app/services/approval/operations/validate"
 	"grovehub/services/identity/internal/app/services/authorization"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

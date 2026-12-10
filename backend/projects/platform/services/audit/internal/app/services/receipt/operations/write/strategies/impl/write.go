@@ -11,7 +11,7 @@ import (
 	capability "grovehub/services/audit/internal/app/constants/authorization"
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	mapper "grovehub/services/audit/internal/app/mappers/receipt"
-	repository "grovehub/services/audit/internal/app/repository/receipt"
+	repository "grovehub/services/audit/internal/app/repository/mutationreceipt"
 	"grovehub/services/audit/internal/app/services/receipt/helpers"
 	"grovehub/services/audit/internal/app/services/receipt/operations/write/flows"
 	"grovehub/services/audit/internal/app/services/receipt/operations/write/strategies"

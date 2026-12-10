@@ -9,15 +9,17 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	status "grovehub/services/registry/internal/app/constants/domain"
 	"grovehub/services/registry/internal/app/entity"
-	"grovehub/services/registry/internal/app/repository/helpers"
 	"grovehub/services/registry/internal/app/repository/constants"
+	"grovehub/services/registry/internal/app/repository/helpers"
 	"grovehub/services/registry/internal/app/repository/workload"
-	queries "grovehub/services/registry/internal/app/repository/workload/constants"
+	queries "grovehub/services/registry/internal/app/repository/workload/constants/query"
 )
 
 type WorkloadRepository struct {
 	db *gorm.DB
 }
+
+var _ workload.WorkloadRepository = (*WorkloadRepository)(nil)
 
 func NewWorkloadRepository(db *gorm.DB) workload.WorkloadRepository {
 	return &WorkloadRepository{db: db}

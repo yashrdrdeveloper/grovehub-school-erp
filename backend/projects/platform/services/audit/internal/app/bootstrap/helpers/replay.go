@@ -7,7 +7,8 @@ import (
 	"grovehub/libs/core/utils"
 	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
 	activityrepo "grovehub/services/audit/internal/app/repository/activity/impl"
-	replayrepo "grovehub/services/audit/internal/app/repository/replay/impl"
+	eventreceiptrepo "grovehub/services/audit/internal/app/repository/eventreceipt/impl"
+	replayrepo "grovehub/services/audit/internal/app/repository/replayrun/impl"
 	"grovehub/services/audit/internal/app/services/replay"
 	replayimpl "grovehub/services/audit/internal/app/services/replay/impl"
 	validatorimpl "grovehub/services/audit/internal/app/validators/replay/impl"
@@ -24,6 +25,7 @@ func NewReplayService(db *gorm.DB, source messaging.ReplaySource) replay.Service
 		unit,
 		source,
 		activityrepo.New(db),
+		eventreceiptrepo.New(db),
 		replayrepo.New(db),
 		validatorimpl.New(),
 	)

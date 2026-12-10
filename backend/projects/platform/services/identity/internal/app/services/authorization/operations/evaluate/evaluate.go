@@ -9,7 +9,7 @@ import (
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
+	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 func Allowed(ctx context.Context, requested authconstants.PermissionCode, snapshot authorizationrepo.Snapshot) bool {

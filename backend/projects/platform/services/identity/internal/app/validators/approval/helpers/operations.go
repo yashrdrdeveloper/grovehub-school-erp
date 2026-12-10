@@ -158,9 +158,6 @@ func ValidateAssignment(request dto.CreateAssignment) error {
 			return apperrors.ErrInvalidApprovalRequest
 		}
 	}
-	if len(seen) != len(append([]string{replacement.PrimaryRoleID}, replacement.SecondaryRoleIDs...)) {
-		return apperrors.ErrInvalidApprovalRequest
-	}
 	return nil
 }
 

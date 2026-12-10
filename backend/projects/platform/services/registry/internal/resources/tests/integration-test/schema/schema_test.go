@@ -12,19 +12,24 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	coredatabase "grovehub/libs/core/database"
 
 	"grovehub/libs/platform/scope"
+	projectcapability "grovehub/services/registry/internal/app/constants/authorization"
 	status "grovehub/services/registry/internal/app/constants/domain"
+	projectdto "grovehub/services/registry/internal/app/dto/project"
 	"grovehub/services/registry/internal/app/entity"
-	authrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
 	capability "grovehub/services/registry/internal/app/repository/capability"
 	capabilityrepo "grovehub/services/registry/internal/app/repository/capability/impl"
 	"grovehub/services/registry/internal/app/repository/constants"
-	grantrepo "grovehub/services/registry/internal/app/repository/grant/impl"
-	keyrepo "grovehub/services/registry/internal/app/repository/key/impl"
 	projectrepo "grovehub/services/registry/internal/app/repository/project/impl"
 	tenantrepo "grovehub/services/registry/internal/app/repository/tenant/impl"
 	workloadrepo "grovehub/services/registry/internal/app/repository/workload/impl"
+	grantrepo "grovehub/services/registry/internal/app/repository/workloadgrant/impl"
+	keyrepo "grovehub/services/registry/internal/app/repository/workloadkey/impl"
+	authorizationreadmodel "grovehub/services/registry/internal/app/services/authorization/readmodel"
+	authrepo "grovehub/services/registry/internal/app/services/authorization/readmodel/impl"
+	projectserviceimpl "grovehub/services/registry/internal/app/services/project/impl"
 
 	"grovehub/services/registry/internal/resources/migrations"
 )
@@ -129,7 +134,12 @@ func TestRegistryConstraints(t *testing.T) {
 	if _, err := tenants.ChangeStatus(ctx, p1, tenant, 1, status.Active); !errors.Is(err, constants.ErrConflict) {
 		t.Fatalf("tenant activated while parent disabled: %v", err)
 	}
-	activeProject, err := projects.ChangeStatus(ctx, p1, 1, status.Active)
+	projectCtx, err := scope.WithVerifiedExecution(ctx, scope.Execution{Target: scope.Target{Level: scope.Project, ProjectID: p1}, Capability: projectcapability.ProjectStatus, PrincipalType: scope.System, PrincipalID: "registry-test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	projectService := projectserviceimpl.NewProjectService(projects, tenants, coredatabase.NewUnitOfWork(gormDB))
+	activeProject, err := projectService.ChangeStatus(projectCtx, p1, projectdto.StatusInput{ExpectedVersion: 1, Status: status.Active})
 	if err != nil || activeProject.Status != status.Active || activeProject.Version != 2 {
 		t.Fatalf("project activation failed: %+v %v", activeProject, err)
 	}
@@ -153,7 +163,7 @@ func TestRegistryConstraints(t *testing.T) {
 	if _, err := tenants.ChangeStatus(ctx, p1, tenant, 3, status.Active); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := projects.ChangeStatus(ctx, p1, 2, status.Disabled); err != nil {
+	if _, err := projectService.ChangeStatus(projectCtx, p1, projectdto.StatusInput{ExpectedVersion: 2, Status: status.Disabled}); err != nil {
 		t.Fatal(err)
 	}
 	record, err = tenants.Find(ctx, p1, tenant)
@@ -265,9 +275,9 @@ func TestRegistryConstraints(t *testing.T) {
 		t.Fatalf("missing grant was not rejected: %v", err)
 	}
 	// Verify exact live grants, parent state and revocation against PostgreSQL.
-	auth := authrepo.NewAuthorizationRepository(gormDB)
+	auth := authrepo.New(gormDB)
 	target := scope.Target{Level: scope.Project, ProjectID: p3}
-	if _, err := auth.Resolve(ctx, nextKey.KeyID, target, "registry.project.read", false); !errors.Is(err, constants.ErrNotFound) {
+	if _, err := auth.Resolve(ctx, nextKey.KeyID, target, "registry.project.read", false); !errors.Is(err, authorizationreadmodel.ErrNotFound) {
 		t.Fatalf("revoked grant resolved: %v", err)
 	}
 	if err := grants.Create(ctx, entity.WorkloadGrant{
@@ -276,7 +286,7 @@ func TestRegistryConstraints(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := auth.Resolve(ctx, nextKey.KeyID, target, "registry.project.read", true); !errors.Is(err, constants.ErrNotFound) {
+	if _, err := auth.Resolve(ctx, nextKey.KeyID, target, "registry.project.read", true); !errors.Is(err, authorizationreadmodel.ErrNotFound) {
 		t.Fatalf("disabled caller project authorized: %v", err)
 	}
 	if _, err := projects.ChangeStatus(ctx, p3, 1, status.Active); err != nil {
@@ -286,17 +296,17 @@ func TestRegistryConstraints(t *testing.T) {
 	if err != nil || resolved.WorkloadID != w2 || resolved.CallerProjectID != p3 {
 		t.Fatalf("live key not resolved: %+v %v", resolved, err)
 	}
-	if _, err := auth.Resolve(ctx, firstKey.KeyID, target, "registry.project.read", false); !errors.Is(err, constants.ErrNotFound) {
+	if _, err := auth.Resolve(ctx, firstKey.KeyID, target, "registry.project.read", false); !errors.Is(err, authorizationreadmodel.ErrNotFound) {
 		t.Fatalf("revoked key resolved: %v", err)
 	}
-	if _, err := auth.Resolve(ctx, nextKey.KeyID, scope.Target{Level: scope.Tenant, ProjectID: p3, TenantID: t2}, "registry.project.read", true); !errors.Is(err, constants.ErrNotFound) {
+	if _, err := auth.Resolve(ctx, nextKey.KeyID, scope.Target{Level: scope.Tenant, ProjectID: p3, TenantID: t2}, "registry.project.read", true); !errors.Is(err, authorizationreadmodel.ErrNotFound) {
 		t.Fatalf("project grant widened to tenant: %v", err)
 	}
 	state, err := auth.TenantState(ctx, p3, t2)
 	if err != nil || state.Active || state.SessionGeneration != 1 {
 		t.Fatalf("wrong tenant state: %+v %v", state, err)
 	}
-	if _, err := auth.TenantState(ctx, p1, t2); !errors.Is(err, constants.ErrNotFound) {
+	if _, err := auth.TenantState(ctx, p1, t2); !errors.Is(err, authorizationreadmodel.ErrNotFound) {
 		t.Fatalf("cross-project state resolved: %v", err)
 	}
 

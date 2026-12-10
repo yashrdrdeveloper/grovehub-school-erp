@@ -21,9 +21,18 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coreid "grovehub/libs/core/id"
+	coreutils "grovehub/libs/core/utils"
 	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
 	configconstants "grovehub/services/identity/internal/app/config/constants"
-	authorityconstants "grovehub/services/identity/internal/app/repository/authority/constants"
+	"grovehub/services/identity/internal/app/entity"
+	accountrepo "grovehub/services/identity/internal/app/repository/account"
+	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
+	accountrolerepo "grovehub/services/identity/internal/app/repository/accountrole"
+	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
+	credentialimpl "grovehub/services/identity/internal/app/repository/passwordcredential/impl"
+	receiptrepo "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt"
+	receiptimpl "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt/impl"
+	queries "grovehub/services/identity/internal/app/services/authorization/authority/constants/query"
 	"grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision/constants"
 	passwords "grovehub/services/identity/internal/app/services/credential/helpers"
 )
@@ -79,7 +88,7 @@ func RunArgsWithFoundation(args []string, input io.Reader, output, diagnostics i
 			return errors.New(errorconstants.FirstNameAndLastNameMustBe1100CharactersMessage)
 		}
 	}
-	if os.Getenv(configconstants.DatabaseURL) == "" {
+	if coreutils.IsEmpty(os.Getenv(configconstants.DatabaseURL)) {
 		return errors.New(errorconstants.DATABASEURLIsMissingMessage)
 	}
 
@@ -109,7 +118,12 @@ func RunArgsWithFoundation(args []string, input io.Reader, output, diagnostics i
 	defer sqlDB.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), constants.OperationTimeout)
 	defer cancel()
-	if err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error { return validateInitialTenant(tx, tenant) }); err != nil {
+	accountCounter := accountimpl.NewTenantCounter(db)
+	assignmentCounter := accountroleimpl.NewTenantCounter(db)
+	receiptReader := receiptimpl.NewReader(db)
+	if err := coredatabase.RunTransaction(ctx, db, func(tx context.Context) error {
+		return validateInitialTenant(tx, db, tenant, accountCounter, assignmentCounter, receiptReader)
+	}); err != nil {
 		return fmt.Errorf(errorconstants.BootstrapPreflightRefusedFormat, err)
 	}
 	if foundationFactory == nil {
@@ -127,16 +141,19 @@ func RunArgsWithFoundation(args []string, input io.Reader, output, diagnostics i
 	if err != nil {
 		return err
 	}
-	err = db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := validateInitialTenant(tx, tenant); err != nil {
+	accounts := accountimpl.New(db)
+	credentials := credentialimpl.New(db)
+	tenantID := tenant
+	err = coredatabase.RunTransaction(ctx, db, func(tx context.Context) error {
+		if err := validateInitialTenant(tx, db, tenant, accountCounter, assignmentCounter, receiptReader); err != nil {
 			return err
 		}
 
 		now := time.Now().UTC()
-		if err := tx.Exec(constants.CreateInitialAccount, accountID, personGID, tenant, email, domainconstants.Active, constants.InitialAccountVersion, email, now, now).Error; err != nil {
+		if err := accounts.Create(tx, entity.Account{AccountID: accountID, PersonGID: personGID, TenantID: &tenantID, Email: email, Status: domainconstants.Active, Version: constants.InitialAccountVersion, SearchDetails: email, CreatedAt: now, UpdatedAt: now}); err != nil {
 			return err
 		}
-		if err := tx.Exec(constants.CreateInitialPasswordCredential, accountID, hash, now, constants.InitialCredentialVersion, now, now).Error; err != nil {
+		if err := credentials.Create(tx, entity.PasswordCredential{AccountID: accountID, PasswordHash: hash, PasswordChangedAt: now, Version: constants.InitialCredentialVersion, CreatedAt: now, UpdatedAt: now}); err != nil {
 			return err
 		}
 		return nil
@@ -150,26 +167,28 @@ func RunArgsWithFoundation(args []string, input io.Reader, output, diagnostics i
 	return nil
 }
 
-func validateInitialTenant(tx *gorm.DB, tenant string) error {
-	if err := tx.Exec(authorityconstants.LockGlobalExclusive).Error; err != nil {
+func validateInitialTenant(ctx context.Context, db *gorm.DB, tenant string, accounts accountrepo.TenantCounter, assignments accountrolerepo.TenantCounter, receipts receiptrepo.Reader) error {
+	tx := coredatabase.TransactionDB(ctx, db)
+	if err := tx.Exec(queries.LockGlobalExclusive).Error; err != nil {
 		return err
 	}
 	// Serializes concurrent bootstrap commands on the same PostgreSQL DB.
 	if err := tx.Exec(constants.BootstrapAdvisoryLock, constants.BootstrapLockNamespace, constants.BootstrapLockID).Error; err != nil {
 		return err
 	}
-	var count int64
-	if err := tx.Raw(constants.AccountCountByTenant, tenant).Scan(&count).Error; err != nil {
+	count, err := accounts.CountByTenant(ctx, tenant)
+	if err != nil {
 		return err
 	}
-	var initialized bool
-	if err := tx.Raw(constants.RbacReceiptExistsByTenant, tenant).Scan(&initialized).Error; err != nil {
+	initialized, err := receipts.ExistsByTenant(ctx, tenant)
+	if err != nil {
 		return err
 	}
 	if initialized || count >= constants.MaximumInitialAccounts {
 		return errors.New(errorconstants.TenantAlreadyProvisionedOrInitialAccountLimitReachedMessage)
 	}
-	if err := tx.Raw(constants.RoleAssignmentCountByTenant, tenant).Scan(&count).Error; err != nil {
+	count, err = assignments.CountByTenant(ctx, tenant)
+	if err != nil {
 		return err
 	}
 	if count != 0 {
@@ -181,7 +200,7 @@ func validateInitialTenant(tx *gorm.DB, tenant string) error {
 func resolveFoundationPerson(ctx context.Context, client foundationaccessor.Accessor, email, first, last, personGID string) (string, error) {
 	var person foundationaccessor.Person
 	var err error
-	if personGID != "" {
+	if coreutils.IsNotEmpty(personGID) {
 		person, err = client.GetPersonByGID(ctx, foundationaccessor.GetPersonByGIDRequest{Params: foundationaccessor.PersonByGID{GID: personGID}})
 	} else {
 		person, err = client.ResolvePerson(ctx, foundationaccessor.ResolvePersonRequest{RequestBody: foundationaccessor.ResolvePerson{

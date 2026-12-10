@@ -4,7 +4,7 @@ import (
 	dto "grovehub/services/audit/internal/app/dto/storage"
 	"grovehub/services/audit/internal/app/mappers/helpers"
 	"grovehub/services/audit/internal/app/mappers/storage"
-	repository "grovehub/services/audit/internal/app/repository/storage"
+	storageservice "grovehub/services/audit/internal/app/services/storage"
 )
 
 type StorageMapper struct{}
@@ -15,6 +15,6 @@ func NewStorageMapper() storage.StorageMapper {
 	return &StorageMapper{}
 }
 
-func (mapper *StorageMapper) ToResponses(values []repository.TableStats) []dto.StorageTable {
+func (mapper *StorageMapper) ToResponses(values []storageservice.TableStats) []dto.StorageTable {
 	return helpers.MapResponses(values, mapper.ToResponse)
 }

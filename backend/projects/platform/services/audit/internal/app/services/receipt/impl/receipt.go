@@ -2,7 +2,7 @@ package impl
 
 import (
 	mapperimpl "grovehub/services/audit/internal/app/mappers/receipt/impl"
-	repository "grovehub/services/audit/internal/app/repository/receipt"
+	repository "grovehub/services/audit/internal/app/repository/mutationreceipt"
 	"grovehub/services/audit/internal/app/services/receipt"
 	"grovehub/services/audit/internal/app/services/receipt/operations/get"
 	getimpl "grovehub/services/audit/internal/app/services/receipt/operations/get/strategies/impl"

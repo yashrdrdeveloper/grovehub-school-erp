@@ -10,11 +10,10 @@ import (
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/invitation"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
+	"grovehub/services/identity/internal/app/repository/registrationreceipt"
 	"grovehub/services/identity/internal/app/services/account"
 	accountimpl "grovehub/services/identity/internal/app/services/account/impl"
 	getimpl "grovehub/services/identity/internal/app/services/account/operations/get/impl"
@@ -25,6 +24,8 @@ import (
 	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
 	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	"grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/registration/operations/resend"
 	resendimpl "grovehub/services/identity/internal/app/services/registration/operations/resend/impl"
@@ -33,32 +34,33 @@ import (
 )
 
 type Dependencies struct {
-	Accounts           repo.Reader
-	Registration       repo.RegistrationWriter
-	Setup              repo.SetupWriter
-	Metadata           repo.MetadataWriter
-	Assignments        accountrole.Repository
-	Snapshots          authrepo.Repository
-	Tokens             tokenrepo.Repository
-	Locker             authority.Locker
-	Readiness          approvalpolicy.Readiness
-	Cooldown           invitation.CooldownReader
-	Foundation         foundation.Client
-	Credentials        credential.Service
-	Authorizer         authorization.Service
-	Policy             routepolicy.Authorizer
-	Gate               routepolicy.ExecutionGate
-	Invitations        resend.ApprovedSender
-	Proofs             eligibility.ProofRunner
-	Mapper             accountmapper.Mapper
-	Validator          validator.Validator
-	Events             accountproducer.ChangedProducer
-	RegistrationEvents registrationproducer.Producer
-	MetadataEvents     accountmetadata.Recorder
+	Accounts             repo.Reader
+	RegistrationAccounts repo.Creator
+	RegistrationReceipts registrationreceipt.Repository
+	Setup                repo.SetupWriter
+	Metadata             repo.MetadataWriter
+	Assignments          accountrole.Repository
+	Snapshots            authrepo.Repository
+	Tokens               tokenrepo.Repository
+	Locker               authority.Locker
+	Readiness            approvalpolicy.Readiness
+	Cooldown             invitation.CooldownReader
+	Foundation           foundation.Client
+	Credentials          credential.Service
+	Authorizer           authorization.Service
+	Policy               routepolicy.Authorizer
+	Gate                 routepolicy.ExecutionGate
+	Invitations          resend.ApprovedSender
+	Proofs               eligibility.ProofRunner
+	Mapper               accountmapper.Mapper
+	Validator            validator.Validator
+	Events               accountproducer.ChangedProducer
+	RegistrationEvents   registrationproducer.Producer
+	MetadataEvents       accountmetadata.Recorder
 }
 
 func New(input Dependencies) (account.Service, error) {
-	if utils.IsNull(input.Accounts) || utils.IsNull(input.Registration) || utils.IsNull(input.Setup) ||
+	if utils.IsNull(input.Accounts) || utils.IsNull(input.RegistrationAccounts) || utils.IsNull(input.RegistrationReceipts) || utils.IsNull(input.Setup) ||
 		utils.IsNull(input.Metadata) || utils.IsNull(input.Assignments) || utils.IsNull(input.Snapshots) ||
 		utils.IsNull(input.Tokens) || utils.IsNull(input.Locker) || utils.IsNull(input.Readiness) ||
 		utils.IsNull(input.Cooldown) || utils.IsNull(input.Foundation) || utils.IsNull(input.Credentials) ||
@@ -74,7 +76,8 @@ func New(input Dependencies) (account.Service, error) {
 		searchoperationimpl.New(searchimpl.New(input.Accounts, input.Mapper, input.Validator)),
 	)
 	registration := registrationbootstrap.New(registrationbootstrap.Dependencies{
-		Writer:     input.Registration,
+		Accounts:   input.RegistrationAccounts,
+		Receipts:   input.RegistrationReceipts,
 		Foundation: input.Foundation,
 		Validator:  input.Validator,
 		Locker:     input.Locker,

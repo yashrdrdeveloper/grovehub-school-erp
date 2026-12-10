@@ -7,7 +7,7 @@ import (
 	"grovehub/services/identity/internal/app/constants/approval"
 	apperrors "grovehub/services/identity/internal/app/errors"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 )
 
 // ValidatePolicy checks the persisted policy structure without service or database access.

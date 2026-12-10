@@ -1,8 +1,8 @@
 package entity
 
 import (
-	"time"
 	status "grovehub/services/registry/internal/app/constants/domain"
+	"time"
 )
 
 // @Entity registry.projects

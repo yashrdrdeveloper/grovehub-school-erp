@@ -14,7 +14,7 @@ import (
 	projectimpl "grovehub/services/registry/internal/app/client/project/impl"
 	tenantimpl "grovehub/services/registry/internal/app/client/tenant/impl"
 	workloadimpl "grovehub/services/registry/internal/app/client/workload/impl"
-	authorizationrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
+	authorizationreadmodel "grovehub/services/registry/internal/app/services/authorization/readmodel/impl"
 )
 
 func NewProjectClient(handler http.Handler) project.Client {
@@ -34,5 +34,5 @@ func NewWorkloadClient(handler http.Handler) workload.Client {
 }
 
 func NewTenantStateLookup(db *gorm.DB) session.TenantStateLookup {
-	return authorizationrepo.NewTenantStateLookup(db)
+	return authorizationreadmodel.NewTenantStateLookup(db)
 }

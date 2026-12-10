@@ -2,13 +2,13 @@ package activity
 
 import (
 	"context"
-	"errors"
 
 	coresearch "grovehub/libs/core/search"
 	"grovehub/services/audit/internal/app/entity"
+	repositoryconstants "grovehub/services/audit/internal/app/repository/constants"
 )
 
-var ErrConflict = errors.New("audit identity conflict")
+var ErrConflict = repositoryconstants.ErrIdentityConflict
 
 // @Repository entity=Activity
 type Repository interface {
@@ -20,5 +20,4 @@ type Repository interface {
 type Storage interface {
 	Repository
 	Check() error
-	CheckEventReceipts() error
 }

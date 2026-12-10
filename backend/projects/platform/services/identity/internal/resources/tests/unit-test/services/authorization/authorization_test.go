@@ -13,8 +13,8 @@ import (
 	authorizationimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
+	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

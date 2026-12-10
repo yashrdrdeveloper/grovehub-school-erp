@@ -25,6 +25,9 @@ func (s *oauthStrategy) BeginOAuth(ctx context.Context, tenantID, id string) (co
 }
 
 func (s *oauthStrategy) loadBegin(ctx context.Context, state *flows.Begin) corepipeline.Outcome[connectiondto.OAuthStart] {
+	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
+		return corepipeline.Fail[connectiondto.OAuthStart](err)
+	}
 	connection, err := s.repository.Get(ctx, state.TenantID, state.ID)
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthStart](err)
@@ -69,7 +72,13 @@ func (s *oauthStrategy) issueState(ctx context.Context, state *flows.Begin) core
 		project := execution.Target.ProjectID
 		projectID = &project
 	}
-	err := s.repository.SaveOAuthState(ctx, entity.OAuthState{
+	if err := connectionhelpers.RequireConnectionOwner(ctx, state.Connection.TenantID, false); err != nil {
+		return corepipeline.Fail[connectiondto.OAuthStart](err)
+	}
+	if execution, ok := scope.From(ctx); ok && projectID == nil || (ok && *projectID != execution.Target.ProjectID) {
+		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthInvalid)
+	}
+	err := s.states.Create(ctx, entity.OAuthState{
 		ProjectID:         projectID,
 		Hash:              hashState(raw),
 		ConnectionID:      state.ID,

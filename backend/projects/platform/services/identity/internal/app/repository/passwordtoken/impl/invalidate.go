@@ -7,7 +7,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
-	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
+	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants/query"
 )
 
 func (repository *Repository) Invalidate(ctx context.Context, accountID string, purpose authenticationconstants.TokenPurpose) error {

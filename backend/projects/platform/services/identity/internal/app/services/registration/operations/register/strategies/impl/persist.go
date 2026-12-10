@@ -2,49 +2,64 @@ package impl
 
 import (
 	"context"
-	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	"github.com/google/uuid"
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	dto "grovehub/services/identity/internal/app/dto/account"
-	repo "grovehub/services/identity/internal/app/repository/account"
+	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/events/producers/registration"
+	"grovehub/services/identity/internal/app/repository/registrationreceipt"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/constants"
 	"grovehub/services/identity/internal/app/services/registration/operations/register/flows"
 )
 
 func (strategy *Registration) Persist(ctx context.Context, flow *flows.Register) corepipeline.Outcome[dto.CreateResult] {
-	if utils.IsNull(ctx) || utils.IsNull(strategy) || utils.IsNull(flow) || utils.IsNull(strategy.writer) || utils.IsNull(strategy.events) {
+	if utils.IsNull(ctx) || utils.IsNull(strategy) || utils.IsNull(flow) || utils.IsNull(strategy.accounts) || utils.IsNull(strategy.receipts) || utils.IsNull(strategy.events) {
 		return corepipeline.Fail[dto.CreateResult](authorization.ErrUnavailable)
 	}
 	personID, err := uuid.Parse(flow.Person.GID)
 	if err != nil || utils.IsEqual(personID, uuid.Nil) {
-		return corepipeline.Fail[dto.CreateResult](repo.ErrConflict)
+		return corepipeline.Fail[dto.CreateResult](registrationreceipt.ErrConflict)
 	}
-	registration := repo.Registration{
-		TenantID:  flow.Actor.TenantID,
-		ActorID:   flow.Actor.AccountID,
-		AccountID: uuid.NewString(),
-		PersonGID: personID.String(),
-		Email:     flow.Request.Email,
-		Key:       flow.Key,
-		Digest:    flow.Digest,
-		EventID:   uuid.NewString(),
-		At:        time.Now().UTC(),
+	accountID := uuid.NewString()
+	eventID := uuid.NewString()
+	registeredAt := time.Now().UTC()
+	tenantID := flow.Actor.TenantID
+	account := entity.Account{
+		AccountID:     accountID,
+		PersonGID:     personID.String(),
+		TenantID:      &tenantID,
+		Email:         flow.Request.Email,
+		Status:        domainconstants.PendingSetup,
+		Version:       1,
+		SearchDetails: flow.Request.Email,
+		CreatedAt:     registeredAt,
+		UpdatedAt:     registeredAt,
 	}
 	if utils.IsNotEmpty(flow.Request.PhoneNumber) {
-		registration.Phone = &flow.Request.PhoneNumber
+		account.Phone = &flow.Request.PhoneNumber
 	}
-	if err := strategy.writer.CreatePending(ctx, registration); err != nil {
+	if err := strategy.accounts.Create(ctx, account); err != nil {
 		return corepipeline.Fail[dto.CreateResult](err)
 	}
-	if err := strategy.events.Enqueue(ctx, registration); err != nil {
+	if err := strategy.receipts.Create(ctx, entity.RegistrationReceipt{
+		TenantID: flow.Actor.TenantID, ActorID: flow.Actor.AccountID, IdempotencyKey: flow.Key,
+		RequestSHA256: flow.Digest, AccountID: accountID, EventID: eventID, CreatedAt: registeredAt,
+	}); err != nil {
 		return corepipeline.Fail[dto.CreateResult](err)
 	}
-	return corepipeline.Return(pendingResult(registration.AccountID, registration.PersonGID, registration.Email), true)
+	if err := strategy.events.Enqueue(ctx, registration.Registration{
+		TenantID: flow.Actor.TenantID, ActorID: flow.Actor.AccountID, AccountID: accountID,
+		PersonGID: personID.String(), EventID: eventID, At: registeredAt,
+	}); err != nil {
+		return corepipeline.Fail[dto.CreateResult](err)
+	}
+	return corepipeline.Return(pendingResult(accountID, personID.String(), account.Email), true)
 }
 
 // A replay returns the creation receipt, not current lifecycle or mail state.

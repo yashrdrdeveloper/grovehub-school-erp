@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	uniqueViolation = "23505"
+	uniqueViolation     = "23505"
 	foreignKeyViolation = "23503"
 )
 

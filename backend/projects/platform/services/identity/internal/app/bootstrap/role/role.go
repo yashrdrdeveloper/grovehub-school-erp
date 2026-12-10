@@ -3,9 +3,11 @@ package role
 import (
 	"grovehub/services/identity/internal/app/events/producers/rolemetadata"
 	mapperimpl "grovehub/services/identity/internal/app/mappers/role/impl"
-	"grovehub/services/identity/internal/app/repository/authority"
+	"grovehub/services/identity/internal/app/repository/accountrole"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
+	"grovehub/services/identity/internal/app/repository/rolepersona"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/role"
 	roleimpl "grovehub/services/identity/internal/app/services/role/impl"
 	metadataimpl "grovehub/services/identity/internal/app/services/role/operations/metadata/impl"
@@ -15,11 +17,13 @@ import (
 )
 
 type Dependencies struct {
-	Repository rolerepo.Repository
-	Authorizer authorization.Service
-	Locker     authority.Locker
-	Inspector  rolerepo.DraftInspector
-	Recorder   rolemetadata.Recorder
+	Repository  rolerepo.Repository
+	Personas    rolepersona.Repository
+	Authorizer  authorization.Service
+	Locker      authority.Locker
+	States      rolerepo.StateLocker
+	Assignments accountrole.RoleAssignmentCounter
+	Recorder    rolemetadata.Recorder
 }
 
 // New composes the role service. Metadata operations always require the
@@ -28,8 +32,8 @@ func New(input Dependencies) role.Service {
 	mapper := mapperimpl.New()
 	validator := validatorimpl.NewRoleValidator()
 	return roleimpl.New(
-		metadataimpl.New(input.Repository, input.Authorizer, input.Locker, input.Inspector, input.Recorder, mapper, validator),
+		metadataimpl.New(input.Repository, input.Personas, input.Authorizer, input.Locker, input.States, input.Assignments, input.Recorder, mapper, validator),
 		readimpl.New(input.Repository, input.Authorizer, mapper, validator),
-		permissionimpl.New(input.Repository, input.Authorizer, validator),
+		permissionimpl.New(input.Repository, input.Authorizer, validator, nil, input.States, input.Assignments, nil, nil, nil),
 	)
 }

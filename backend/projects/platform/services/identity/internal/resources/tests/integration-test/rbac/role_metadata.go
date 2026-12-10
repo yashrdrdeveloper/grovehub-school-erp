@@ -14,27 +14,27 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
-	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
 	controller "grovehub/services/identity/internal/app/controller/role/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/role"
 	producer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
-	capabilityrepo "grovehub/services/identity/internal/app/repository/capability/impl"
-	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
+	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
 	repo "grovehub/services/identity/internal/app/repository/role"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
+	rolepersonaimpl "grovehub/services/identity/internal/app/repository/rolepersona/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
+	capabilityrepo "grovehub/services/identity/internal/app/services/capability/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )
 
 func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string, store messaging.EventStore) {
 	codes := []authconstants.PermissionCode{authconstants.RoleCreate, authconstants.RoleUpdate}
-	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: codes})
+	_, err := newRegistryService(db).Register(ctx, registry.Request{Permissions: codes})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", codes).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code IN ? ON CONFLICT DO NOTHING", tenant, managementRole, codes).Error).NotTo(HaveOccurred())
@@ -44,18 +44,22 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	locker := authorityimpl.New(db)
 	roles := roleimpl.New(db)
 	service := rolebootstrap.New(rolebootstrap.Dependencies{
-		Repository: roles,
-		Authorizer: authorizer,
-		Locker:     locker,
-		Inspector:  roleimpl.NewDraftInspector(db),
-		Recorder:   producer.New(identityevents.New(store)),
+		Repository:  roles,
+		Personas:    rolepersonaimpl.New(db),
+		Authorizer:  authorizer,
+		Locker:      locker,
+		States:      roleimpl.NewStateLocker(db),
+		Assignments: accountroleimpl.NewRoleAssignmentCounter(db),
+		Recorder:    producer.New(identityevents.New(store)),
 	})
 	failing := rolebootstrap.New(rolebootstrap.Dependencies{
-		Repository: roles,
-		Authorizer: authorizer,
-		Locker:     locker,
-		Inspector:  roleimpl.NewDraftInspector(db),
-		Recorder:   producer.New(identityevents.New(failingOutbox{})),
+		Repository:  roles,
+		Personas:    rolepersonaimpl.New(db),
+		Authorizer:  authorizer,
+		Locker:      locker,
+		States:      roleimpl.NewStateLocker(db),
+		Assignments: accountroleimpl.NewRoleAssignmentCounter(db),
+		Recorder:    producer.New(identityevents.New(failingOutbox{})),
 	})
 	draft := dto.CreateDraft{Name: "Audited role draft", Description: "Initial metadata", Personas: []authconstants.PersonaCode{"TEACHER"}}
 	_, err = service.CreateDraft(reviewerCtx, draft)

@@ -5,14 +5,12 @@ import (
 	"encoding/json"
 	"strings"
 
-	"gorm.io/gorm"
-
 	coredatabase "grovehub/libs/core/database"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
-	queryconstants "grovehub/services/identity/internal/app/repository/constants/query"
+	searchhelpers "grovehub/services/identity/internal/app/repository/helpers/search"
 	"grovehub/services/identity/internal/app/repository/role"
-	"grovehub/services/identity/internal/app/repository/role/constants"
+	queries "grovehub/services/identity/internal/app/repository/role/constants/query"
 	searchconfig "grovehub/services/identity/internal/app/repository/role/helpers/search"
 )
 
@@ -23,24 +21,17 @@ func (repository *Repository) Search(ctx context.Context, tenantID string, query
 	if !repository.available(ctx) {
 		return coresearch.QueryResult[role.Detail]{}, coredatabase.ErrMissingDatabase
 	}
-	db := coredatabase.TransactionDB(ctx, repository.db).Table(constants.SearchTable).Where(constants.SearchTenant, tenantID)
+	db := coredatabase.TransactionDB(ctx, repository.db).Table(queries.SearchTable).Where(queries.SearchTenant, tenantID)
 	// Legacy cursor requests also receive the filtered total, as Account Search does.
 	var legacyTotal *int64
 	if query.PageNumber == 0 {
-		countQuery := query
-		countQuery.Cursor = nil
-		countQuery.Offset = 0
-		countDB, err := coresearch.Apply(db.Session(&gorm.Session{}), countQuery, searchconfig.RoleConfig)
+		count, err := searchhelpers.CursorTotal(db, query, searchconfig.RoleConfig, queries.SearchCount, nil)
 		if err != nil {
-			return coresearch.QueryResult[role.Detail]{}, err
-		}
-		var count int64
-		if err := countDB.Select(constants.SearchCount).Limit(queryconstants.GORMUnpaginatedValue).Offset(queryconstants.GORMUnpaginatedValue).Count(&count).Error; err != nil {
 			return coresearch.QueryResult[role.Detail]{}, err
 		}
 		legacyTotal = &count
 	}
-	rows, err := coresearch.Execute[string, detailRow](db.Select(constants.DetailProjection), query, searchconfig.RoleConfig)
+	rows, err := coresearch.Execute[string, detailRow](db.Select(queries.DetailProjection), query, searchconfig.RoleConfig)
 	if err != nil {
 		return coresearch.QueryResult[role.Detail]{}, err
 	}

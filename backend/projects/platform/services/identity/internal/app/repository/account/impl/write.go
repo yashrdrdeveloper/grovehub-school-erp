@@ -7,7 +7,8 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/account/constants"
+	constants "grovehub/services/identity/internal/app/repository/account/constants"
+	queries "grovehub/services/identity/internal/app/repository/account/constants/query"
 )
 
 func (repository *Repository) Create(ctx context.Context, account entity.Account) error {
@@ -35,14 +36,14 @@ func (repository *Repository) Update(ctx context.Context, account entity.Account
 	}
 	result := repository.dbFor(ctx).
 		Model(&entity.Account{}).
-		Where(constants.UpdateVersionPredicate, account.AccountID, account.TenantID, account.Version-constants.VersionPredecessorOffset).
+		Where(queries.UpdateVersionPredicate, account.AccountID, account.TenantID, account.Version-constants.VersionPredecessorOffset).
 		Updates(map[string]any{
-			constants.ColumnUsername:      account.Username,
-			constants.ColumnEmail:         account.Email,
-			constants.ColumnStatus:        account.Status,
-			constants.ColumnVersion:       account.Version,
-			constants.ColumnSearchDetails: account.SearchDetails,
-			constants.ColumnUpdatedAt:     account.UpdatedAt,
+			queries.ColumnUsername:      account.Username,
+			queries.ColumnEmail:         account.Email,
+			queries.ColumnStatus:        account.Status,
+			queries.ColumnVersion:       account.Version,
+			queries.ColumnSearchDetails: account.SearchDetails,
+			queries.ColumnUpdatedAt:     account.UpdatedAt,
 		})
 	if result.Error != nil {
 		return mapWriteError(result.Error)

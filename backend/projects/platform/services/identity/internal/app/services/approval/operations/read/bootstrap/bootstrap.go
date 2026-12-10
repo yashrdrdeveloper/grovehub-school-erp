@@ -2,15 +2,15 @@ package bootstrap
 
 import (
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
-	repo "grovehub/services/identity/internal/app/repository/approval"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/approval"
 	readerimpl "grovehub/services/identity/internal/app/services/approval/operations/read/impl"
 	countimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/count/impl"
 	detailimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/detail/impl"
 	searchimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/search/impl"
 	visibilityimpl "grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility/impl"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )
 

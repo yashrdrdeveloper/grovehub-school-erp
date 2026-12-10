@@ -12,9 +12,9 @@ import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
-	"grovehub/services/identity/internal/app/repository/account/constants"
+	queries "grovehub/services/identity/internal/app/repository/account/constants/query"
 	searchconfig "grovehub/services/identity/internal/app/repository/account/helpers/search"
-	queryconstants "grovehub/services/identity/internal/app/repository/constants/query"
+	searchhelpers "grovehub/services/identity/internal/app/repository/helpers/search"
 )
 
 // Search requires a tenant predicate before invoking the trusted search configuration.
@@ -30,8 +30,8 @@ func (repository *Repository) Search(ctx context.Context, tenantID string, query
 		return coresearch.QueryResult[entity.Account]{}, err
 	}
 
-	projection := repository.projection(ctx).Where(constants.SearchTenant, tenantID)
-	db := repository.dbFor(ctx).Table(constants.SearchProjection, projection)
+	projection := repository.projection(ctx).Where(queries.SearchTenant, tenantID)
+	db := repository.dbFor(ctx).Table(queries.SearchProjection, projection)
 
 	return searchAccounts(db, query)
 }
@@ -40,16 +40,8 @@ func searchAccounts(db *gorm.DB, query coresearch.Query[string]) (coresearch.Que
 	if query.PageNumber > 0 {
 		return coresearch.Execute[string, entity.Account](db, query, searchconfig.AccountConfig)
 	}
-	// Legacy cursor-only requests still receive the filtered record count.
-	countQuery := query
-	countQuery.Cursor = nil
-	countQuery.Offset = 0
-	countDB, err := coresearch.Apply(db.Session(&gorm.Session{}), countQuery, searchconfig.AccountConfig)
+	total, err := searchhelpers.CursorTotal(db, query, searchconfig.AccountConfig, queries.SearchCount, &entity.Account{})
 	if err != nil {
-		return coresearch.QueryResult[entity.Account]{}, err
-	}
-	var total int64
-	if err := countDB.Model(&entity.Account{}).Select(constants.SearchCount).Limit(queryconstants.GORMUnpaginatedValue).Offset(queryconstants.GORMUnpaginatedValue).Count(&total).Error; err != nil {
 		return coresearch.QueryResult[entity.Account]{}, err
 	}
 	result, err := coresearch.Execute[string, entity.Account](db, query, searchconfig.AccountConfig)

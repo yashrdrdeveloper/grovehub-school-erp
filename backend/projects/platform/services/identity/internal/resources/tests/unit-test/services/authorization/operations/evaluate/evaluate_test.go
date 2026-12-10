@@ -8,8 +8,8 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
+	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 func TestAllowed(t *testing.T) {

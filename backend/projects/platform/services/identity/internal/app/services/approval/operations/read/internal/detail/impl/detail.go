@@ -8,7 +8,7 @@ import (
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/detail"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility"

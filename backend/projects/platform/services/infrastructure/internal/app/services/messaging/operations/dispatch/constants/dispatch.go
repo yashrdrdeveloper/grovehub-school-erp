@@ -16,4 +16,8 @@ const (
 	EventIDLogKey                = "eventId"
 	AttemptLogKey                = "attempt"
 	ErrorLogKey                  = "error"
+	MinimumRetryDelay            = 1
+	MaximumRetryDelay            = 64
+	RetryBackoffMultiplier       = 2
+	RetryDelayUnit               = time.Second
 )

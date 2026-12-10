@@ -3,13 +3,20 @@ package impl_test
 import (
 	"context"
 	"errors"
+	"github.com/DATA-DOG/go-sqlmock"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 	coreannotation "grovehub/libs/core/annotation"
+	"grovehub/libs/core/database"
+	"grovehub/libs/platform/scope"
+	"grovehub/libs/platform/session"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"reflect"
 	"testing"
 
 	"github.com/google/uuid"
 
+	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	dto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 	mapper "grovehub/services/integration/internal/app/mappers/connection/impl"
@@ -17,6 +24,7 @@ import (
 	"grovehub/services/integration/internal/app/providers/contracts"
 	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	repository "grovehub/services/integration/internal/app/repository/connection"
+	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/create/strategies/impl"
 	validator "grovehub/services/integration/internal/app/validators/connection"
 )
@@ -30,6 +38,10 @@ type fixture struct {
 	input   dto.CreateConnection
 	stored  entity.Connection
 }
+
+type eventStore struct{}
+
+func (eventStore) Enqueue(context.Context, infrastructure.Event) error { return nil }
 
 func (f *fixture) step(name string) error {
 	f.calls = append(f.calls, name)
@@ -85,7 +97,15 @@ func (s store) Create(ctx context.Context, value entity.Connection) error {
 func TestConnectionCreationChain(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	input := dto.CreateConnection{Provider: "requested-provider", OwnerGID: "owner"}
+	tenantID, ownerID, projectID := "123e4567-e89b-42d3-a456-426614174000", "223e4567-e89b-42d3-a456-426614174000", "323e4567-e89b-42d3-a456-426614174000"
+	ctx, err := scope.WithVerifiedExecution(ctx, scope.Execution{Target: scope.Target{Level: scope.Tenant, TenantID: tenantID, ProjectID: projectID}, Capability: "integration.connection.create", PrincipalType: scope.System, PrincipalID: "integration"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx = connectionhelpers.WithTenantState(ctx, func(context.Context, string) (session.TenantState, error) {
+		return session.TenantState{ProjectID: projectID, Generation: 1, Active: true}, nil
+	})
+	input := dto.CreateConnection{Provider: "requested-provider", OwnerGID: ownerID}
 	for _, tc := range []struct {
 		failure string
 		calls   []string
@@ -97,9 +117,29 @@ func TestConnectionCreationChain(t *testing.T) {
 	} {
 		t.Run(tc.failure, func(t *testing.T) {
 			f := &fixture{failure: tc.failure, err: errors.New("injected failure")}
-			operation := impl.New(store{f: f}, registry{f: f}, validation{f: f}, mapper.NewConnectionMapper())
-			out, err := operation.Execute(ctx, "tenant", input)
-			if !reflect.DeepEqual(f.calls, tc.calls) || f.tenant != "tenant" || f.input != input {
+			var db *gorm.DB
+			var mock sqlmock.Sqlmock
+			if tc.failure == "persist" || tc.failure == "" {
+				raw, sqlMock, openErr := sqlmock.New()
+				if openErr != nil {
+					t.Fatal(openErr)
+				}
+				t.Cleanup(func() { raw.Close() })
+				mock = sqlMock
+				db, openErr = gorm.Open(postgres.New(postgres.Config{Conn: raw}), &gorm.Config{DisableAutomaticPing: true, SkipDefaultTransaction: true})
+				if openErr != nil {
+					t.Fatal(openErr)
+				}
+				mock.ExpectBegin()
+				if tc.failure == "persist" {
+					mock.ExpectRollback()
+				} else {
+					mock.ExpectCommit()
+				}
+			}
+			operation := impl.New(db, eventStore{}, store{f: f}, registry{f: f}, validation{f: f}, mapper.NewConnectionMapper())
+			out, err := operation.Execute(ctx, tenantID, input)
+			if !reflect.DeepEqual(f.calls, tc.calls) || f.tenant != tenantID || f.input != input {
 				t.Fatalf("unexpected execution: %+v", f)
 			}
 			if tc.failure != "" {
@@ -109,8 +149,8 @@ func TestConnectionCreationChain(t *testing.T) {
 				return
 			}
 			id, parseErr := uuid.Parse(out.ID)
-			if err != nil || parseErr != nil || id.Version() != 7 || f.ctx != ctx ||
-				out.ID != f.stored.ID || out.TenantID != "tenant" || out.OwnerGID != "owner" ||
+			if err != nil || parseErr != nil || id.Version() != 7 || !database.TransactionActive(f.ctx) ||
+				out.ID != f.stored.ID || out.TenantID != tenantID || out.OwnerGID != ownerID ||
 				out.Provider != "canonical-provider" || out.Status != domainconstants.PendingSetup ||
 				out.CreatedAt.IsZero() || !out.CreatedAt.Equal(out.UpdatedAt) {
 				t.Fatalf("unexpected connection: %+v %v", out, err)

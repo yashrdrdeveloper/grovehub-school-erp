@@ -13,12 +13,14 @@ import (
 	"grovehub/services/registry/internal/app/repository/constants"
 	"grovehub/services/registry/internal/app/repository/helpers"
 	"grovehub/services/registry/internal/app/repository/tenant"
-	queries "grovehub/services/registry/internal/app/repository/tenant/constants"
+	queries "grovehub/services/registry/internal/app/repository/tenant/constants/query"
 )
 
 type TenantRepository struct {
 	db *gorm.DB
 }
+
+var _ tenant.TenantRepository = (*TenantRepository)(nil)
 
 func NewTenantRepository(db *gorm.DB) tenant.TenantRepository {
 	return &TenantRepository{db: db}
@@ -42,7 +44,7 @@ func (r *TenantRepository) Create(ctx context.Context, value entity.Tenant) (ent
 	// Never overwrite an existing tenant's UUID, status, version or generation.
 	db := coredatabase.TransactionDB(ctx, r.db)
 	result := db.Clauses(clause.OnConflict{
-		Columns: []clause.Column{{Name: "project_id"}, {Name: "external_reference"}},
+		Columns:   []clause.Column{{Name: "project_id"}, {Name: "external_reference"}},
 		DoNothing: true,
 	}).Create(&value)
 	if result.Error != nil {
@@ -71,4 +73,8 @@ func (r *TenantRepository) ChangeStatus(ctx context.Context, projectID, tenantID
 		return entity.Tenant{}, err
 	}
 	return value, nil
+}
+
+func (r *TenantRepository) InvalidateProjectSessions(ctx context.Context, projectID string) error {
+	return coredatabase.TransactionDB(ctx, r.db).Exec(queries.InvalidateProjectSessions, projectID).Error
 }

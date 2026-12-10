@@ -6,7 +6,16 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
 	authorizationconstants "grovehub/services/integration/internal/app/constants/authorization"
+	integrationownership "grovehub/services/integration/internal/app/helpers"
+	"grovehub/services/integration/internal/app/repository/connection"
 )
+
+func RequireConnectionOwner(ctx context.Context, tenant string, allowCallback bool) error {
+	if err := integrationownership.Check(ctx, tenant, allowCallback); err != nil {
+		return connection.ErrConnectionNotFound
+	}
+	return nil
+}
 
 type tenantStateKey struct{}
 

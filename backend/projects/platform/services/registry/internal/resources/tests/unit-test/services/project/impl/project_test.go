@@ -6,19 +6,55 @@ import (
 	"net/http"
 	"testing"
 
+	coredatabase "grovehub/libs/core/database"
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/platform/scope"
 	capability "grovehub/services/registry/internal/app/constants/authorization"
-	"grovehub/services/registry/internal/app/entity"
 	status "grovehub/services/registry/internal/app/constants/domain"
 	dto "grovehub/services/registry/internal/app/dto/project"
+	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/constants"
+	tenantrepository "grovehub/services/registry/internal/app/repository/tenant"
+	projectservice "grovehub/services/registry/internal/app/services/project"
 	"grovehub/services/registry/internal/app/services/project/impl"
 )
 
 type repository struct {
 	calls int
 	err   error
+}
+
+type unitOfWork struct{}
+
+func (unitOfWork) Run(ctx context.Context, operation func(context.Context) error) error {
+	return operation(ctx)
+}
+
+type tenantSessions struct {
+	calls int
+	err   error
+}
+
+func (r *tenantSessions) InvalidateProjectSessions(_ context.Context, _ string) error {
+	r.calls++
+	return r.err
+}
+
+var _ coredatabase.UnitOfWork = unitOfWork{}
+var _ tenantrepository.TenantRepository = (*tenantSessions)(nil)
+
+func (*tenantSessions) Find(context.Context, string, string) (entity.Tenant, error) {
+	return entity.Tenant{}, nil
+}
+func (*tenantSessions) Create(_ context.Context, value entity.Tenant) (entity.Tenant, error) {
+	return value, nil
+}
+func (*tenantSessions) ChangeStatus(context.Context, string, string, int64, status.Status) (entity.Tenant, error) {
+	return entity.Tenant{}, nil
+}
+
+func newService(repo *repository) projectservice.ProjectService {
+	return impl.NewProjectService(repo, &tenantSessions{}, unitOfWork{})
 }
 
 func (r *repository) Find(_ context.Context, projectID string) (entity.Project, error) {
@@ -28,9 +64,9 @@ func (r *repository) Find(_ context.Context, projectID string) (entity.Project, 
 
 func TestScopedRead(t *testing.T) {
 	const projectID = "10000000-0000-4000-8000-000000000001"
-	
+
 	repo := &repository{}
-	service := impl.NewProjectService(repo)
+	service := newService(repo)
 	ctx := context.Background()
 	assertStatus := func(err error, expected int) {
 		t.Helper()
@@ -45,11 +81,11 @@ func TestScopedRead(t *testing.T) {
 	assertStatus(err, http.StatusForbidden)
 
 	value := scope.Execution{
-		Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: "20000000-0000-4000-8000-000000000001"},
-		Capability: capability.ProjectRead,
+		Target:        scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: "20000000-0000-4000-8000-000000000001"},
+		Capability:    capability.ProjectRead,
 		PrincipalType: scope.Workload,
-		PrincipalID: "workload",
-		WorkloadID: "workload",
+		PrincipalID:   "workload",
+		WorkloadID:    "workload",
 	}
 	wrong, err := scope.WithVerifiedExecution(ctx, value)
 	if err != nil {
@@ -91,9 +127,10 @@ func (r *repository) ChangeStatus(_ context.Context, projectID string, version i
 
 func TestScopedWrites(t *testing.T) {
 	const projectID = "10000000-0000-4000-8000-000000000001"
-	
+
 	repo := &repository{}
-	service := impl.NewProjectService(repo)
+	sessions := &tenantSessions{}
+	service := impl.NewProjectService(repo, sessions, unitOfWork{})
 	ctx := context.Background()
 	authorized := func(target scope.Target, operation string) context.Context {
 		t.Helper()
@@ -130,10 +167,18 @@ func TestScopedWrites(t *testing.T) {
 	if err != nil || changed.Status != status.Active || changed.Version != 2 {
 		t.Fatalf("transition failed: %+v %v", changed, err)
 	}
+	if sessions.calls != 0 {
+		t.Fatal("enabling project invalidated tenant sessions")
+	}
 	repo.err = constants.ErrConflict
 	_, err = service.ChangeStatus(changeCtx, projectID, change)
 	var app *coreerrors.Error
 	if !errors.As(err, &app) || app.Definition().HTTPStatus() != http.StatusConflict {
 		t.Fatalf("wrong conflict response: %v", err)
+	}
+	repo.err = nil
+	_, err = service.ChangeStatus(changeCtx, projectID, dto.StatusInput{ExpectedVersion: 2, Status: status.Disabled})
+	if err != nil || sessions.calls != 1 {
+		t.Fatalf("disabling project did not invalidate tenant sessions transactionally: calls=%d err=%v", sessions.calls, err)
 	}
 }

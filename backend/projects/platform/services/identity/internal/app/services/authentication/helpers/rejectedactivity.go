@@ -10,7 +10,7 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/authority"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

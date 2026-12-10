@@ -15,7 +15,6 @@ import (
 
 	schoolgateway "grovehub/libs/platform/session"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
-	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	controller "grovehub/services/identity/internal/app/controller/account/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/account"
@@ -25,18 +24,16 @@ import (
 	repo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
-	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
+	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	tokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
-	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
-	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
 	accountservice "grovehub/services/identity/internal/app/services/account/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/update"
 	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	routepolicy "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
@@ -44,7 +41,7 @@ import (
 )
 
 func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string, target string, store messaging.EventStore) {
-	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountUpdate}})
+	_, err := newRegistryService(db).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountUpdate}})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", authconstants.AccountUpdate).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ? ON CONFLICT DO NOTHING", tenant, managementRole, authconstants.AccountUpdate).Error).NotTo(HaveOccurred())
@@ -56,7 +53,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	locker := authorityimpl.New(db)
 	authorizer := authimpl.New(authrepo.New(db))
 	build := func(events messaging.EventStore) update.Operation {
-		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db)), authorizer, mapper.New(), validator.New(), eventimpl.New(identityevents.New(events)))
+		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db)), authorizer, mapper.New(), validator.New(), eventimpl.New(identityevents.New(events)))
 	}
 	operation := build(store)
 	before, err := accounts.FindByID(ctx, target)

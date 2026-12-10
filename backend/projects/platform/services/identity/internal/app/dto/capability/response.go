@@ -6,16 +6,16 @@ import (
 
 type Discovery struct {
 	Permissions                       []authconstants.PermissionCode `json:"permissions"`
-	Actions                           map[string]bool   `json:"actions"`
-	ExecutionConfigured               bool              `json:"executionConfigured"`
-	ExecutionRequiresReauthentication bool              `json:"executionRequiresReauthentication"`
+	Actions                           map[string]bool                `json:"actions"`
+	ExecutionConfigured               bool                           `json:"executionConfigured"`
+	ExecutionRequiresReauthentication bool                           `json:"executionRequiresReauthentication"`
 }
 
 type Permission struct {
 	Code        authconstants.PermissionCode `json:"code"`
-	Name        string          `json:"name"`
+	Name        string                       `json:"name"`
 	Feature     authconstants.FeatureCode    `json:"feature"`
-	CanDelegate bool            `json:"canDelegate"`
+	CanDelegate bool                         `json:"canDelegate"`
 }
 
 type Catalog struct {

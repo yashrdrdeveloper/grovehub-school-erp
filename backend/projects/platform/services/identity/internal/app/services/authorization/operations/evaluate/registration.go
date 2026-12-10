@@ -4,7 +4,7 @@ import (
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
+	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 // registeredAndEntitled requires a live project-owned registration and feature entitlement.

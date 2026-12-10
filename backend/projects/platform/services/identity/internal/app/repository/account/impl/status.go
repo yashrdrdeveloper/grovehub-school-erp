@@ -11,7 +11,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/account/constants"
+	queries "grovehub/services/identity/internal/app/repository/account/constants/query"
 )
 
 type StatusWriter struct {
@@ -35,7 +35,7 @@ func (writer *StatusWriter) ChangeStatus(ctx context.Context, request account.St
 	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) {
 		return coredatabase.ErrMissingDatabase
 	}
-	result := coredatabase.TransactionDB(ctx, writer.db).Exec(constants.ChangeStatus, request.After, request.UpdatedAt, request.TenantID, id.String(), request.Version, request.Before)
+	result := coredatabase.TransactionDB(ctx, writer.db).Exec(queries.ChangeStatus, request.After, request.UpdatedAt, request.TenantID, id.String(), request.Version, request.Before)
 	if result.Error != nil {
 		return result.Error
 	}

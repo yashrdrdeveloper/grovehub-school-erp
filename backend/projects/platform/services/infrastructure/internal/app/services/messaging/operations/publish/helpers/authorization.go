@@ -7,7 +7,7 @@ import (
 	"grovehub/libs/platform/scope"
 	client "grovehub/services/infrastructure/client/messaging"
 	messagingconstants "grovehub/services/infrastructure/client/messaging/constants"
-	ownership "grovehub/services/infrastructure/internal/app/repository/messaging/helpers"
+	ownership "grovehub/services/infrastructure/internal/app/services/eventstore/helpers"
 )
 
 var topicPattern = regexp.MustCompile(messagingconstants.TopicPattern)

@@ -12,7 +12,7 @@ import (
 	definitions "grovehub/services/audit/internal/app/constants/error"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	mapper "grovehub/services/audit/internal/app/mappers/receipt"
-	repository "grovehub/services/audit/internal/app/repository/receipt"
+	repository "grovehub/services/audit/internal/app/repository/mutationreceipt"
 	"grovehub/services/audit/internal/app/services/receipt/helpers"
 	"grovehub/services/audit/internal/app/services/receipt/operations/get/flows"
 	"grovehub/services/audit/internal/app/services/receipt/operations/get/strategies"

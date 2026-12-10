@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	coredatabase "grovehub/libs/core/database"
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/authorization"
@@ -62,7 +63,7 @@ func (b *builder) Build(ctx context.Context) (bootstrap.Runtime, error) {
 		return nil, coreerrors.Wrap(constants.DependenciesRequired, err)
 	}
 
-	services := newServices(repositories, b.identity)
+	services := newServices(repositories, b.identity, coredatabase.NewUnitOfWork(b.db))
 	controller := newActivityController(services.activity)
 	restrictedControllers := newRestrictedControllers(repositories.restrictedRepositories, b.authorization)
 	monitor, err := monitoringimpl.New([]string{events.ActivityTopic})

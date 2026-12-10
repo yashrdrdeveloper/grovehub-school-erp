@@ -12,7 +12,10 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 
-	registryrepo "grovehub/services/identity/internal/app/repository/registry"
+	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/repository/feature"
+	"grovehub/services/identity/internal/app/repository/permission"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/registry"
 	"grovehub/services/identity/internal/app/services/registry/helpers"
 )
@@ -22,20 +25,72 @@ func TestRegistryService(t *testing.T) {
 	RunSpecs(t, "Registry Service Suite")
 }
 
-type recorder struct {
-	calls int
-	batch registryrepo.Batch
-	err   error
+type featureStore struct {
+	values map[string]entity.Feature
+	calls  int
+	err    error
 }
 
-func (repo *recorder) Register(ctx context.Context, batch registryrepo.Batch) (registryrepo.Result, error) {
-	repo.calls++
-	repo.batch = batch
-	if repo.err != nil {
-		return registryrepo.Result{}, repo.err
+func (store *featureStore) Create(_ context.Context, value entity.Feature) (bool, error) {
+	store.calls++
+	if store.err != nil {
+		return false, store.err
 	}
-	return registryrepo.Result{FeaturesCreated: len(batch.Features), PermissionsCreated: len(batch.Permissions)}, nil
+	if _, ok := store.values[value.Code]; ok {
+		return false, nil
+	}
+	store.values[value.Code] = value
+	return true, nil
 }
+func (store *featureStore) ActivateByCode(context.Context, string) error { return nil }
+func (store *featureStore) GetByCode(_ context.Context, code string) (entity.Feature, error) {
+	value, ok := store.values[code]
+	if !ok {
+		return entity.Feature{}, feature.ErrNotFound
+	}
+	return value, nil
+}
+
+var _ feature.Repository = (*featureStore)(nil)
+
+type permissionStore struct {
+	values map[string]entity.Permission
+	calls  int
+	err    error
+}
+
+func (store *permissionStore) Create(_ context.Context, value entity.Permission) (bool, error) {
+	store.calls++
+	if store.err != nil {
+		return false, store.err
+	}
+	if _, ok := store.values[value.Code]; ok {
+		return false, nil
+	}
+	store.values[value.Code] = value
+	return true, nil
+}
+func (store *permissionStore) ActivateByCode(context.Context, string) error { return nil }
+func (store *permissionStore) GetByCode(_ context.Context, code string) (entity.Permission, error) {
+	value, ok := store.values[code]
+	if !ok {
+		return entity.Permission{}, permission.ErrNotFound
+	}
+	return value, nil
+}
+
+var _ permission.Repository = (*permissionStore)(nil)
+
+type guard struct{ err error }
+
+func (value *guard) Run(ctx context.Context, operation func(context.Context) error) error {
+	if value.err != nil {
+		return value.err
+	}
+	return operation(ctx)
+}
+
+var _ authority.GlobalGuard = (*guard)(nil)
 
 var _ = Describe("PrepareBatch", func() {
 	It("resolves canonical metadata and deterministic order without modifying input", func() {
@@ -66,7 +121,7 @@ var _ = Describe("PrepareBatch", func() {
 		for _, request := range cases {
 			batch, err := helpers.PrepareBatch(request)
 			Expect(err).To(MatchError(registry.ErrInvalidBatch))
-			Expect(batch).To(Equal(registryrepo.Batch{}))
+			Expect(batch).To(Equal(registry.Batch{}))
 		}
 	})
 
@@ -112,19 +167,20 @@ var _ = Describe("PrepareBatch", func() {
 
 var _ = Describe("Register", func() {
 	It("rejects invalid input before persistence and forwards only canonical definitions", func() {
-		repo := &recorder{}
-		service := registrybootstrap.New(repo)
+		features := &featureStore{values: map[string]entity.Feature{}}
+		permissions := &permissionStore{values: map[string]entity.Permission{}}
+		lock := &guard{}
+		service := registrybootstrap.New(features, permissions, lock)
 		_, err := service.Register(context.Background(), registry.Request{Permissions: []authconstants.PermissionCode{"UNKNOWN"}})
 		Expect(err).To(MatchError(registry.ErrInvalidBatch))
-		Expect(repo.calls).To(BeZero())
+		Expect(features.calls + permissions.calls).To(BeZero())
 		result, err := service.Register(context.Background(), registry.Request{Features: []authconstants.FeatureCode{authconstants.RoleManagement}, Permissions: []authconstants.PermissionCode{authconstants.RoleView}})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result).To(Equal(registryrepo.Result{FeaturesCreated: 1, PermissionsCreated: 1}))
-		Expect(repo.calls).To(Equal(1))
-		Expect(repo.batch.Permissions[0].Feature).To(Equal(authconstants.RoleManagement))
-		repo.err = errors.New("transaction failed")
+		Expect(result).To(Equal(registry.Result{FeaturesCreated: 1, PermissionsCreated: 1}))
+		Expect(features.values[string(authconstants.RoleManagement)].Code).To(Equal(string(authconstants.RoleManagement)))
+		lock.err = errors.New("transaction failed")
 		result, err = service.Register(context.Background(), registry.Request{Permissions: []authconstants.PermissionCode{authconstants.RoleView}})
-		Expect(err).To(MatchError(repo.err))
-		Expect(result).To(Equal(registryrepo.Result{}))
+		Expect(err).To(MatchError(lock.err))
+		Expect(result).To(Equal(registry.Result{}))
 	})
 })

@@ -120,7 +120,7 @@ var _ = Describe("NewUnitOfWork", func() {
 		Expect(called).To(BeFalse())
 	})
 
-	It("detaches transaction state and cancellation while preserving context values", func() {
+	It("detaches transaction state while preserving cancellation and context values", func() {
 		mock.ExpectBegin()
 		mock.ExpectCommit()
 
@@ -140,7 +140,7 @@ var _ = Describe("NewUnitOfWork", func() {
 
 		cancel()
 
-		Expect(detached.Err()).NotTo(HaveOccurred())
+		Expect(detached.Err()).To(Equal(context.Canceled))
 		Expect(detached.Value(contextKey{})).To(Equal("trace"))
 	})
 })

@@ -7,7 +7,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
-	queries "grovehub/services/identity/internal/app/repository/session/constants"
+	queries "grovehub/services/identity/internal/app/repository/session/constants/query"
 )
 
 func (repository *Repository) Reauthenticate(ctx context.Context, sessionID string, when time.Time) error {

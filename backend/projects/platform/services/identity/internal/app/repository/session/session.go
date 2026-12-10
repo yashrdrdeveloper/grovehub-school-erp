@@ -3,9 +3,9 @@ package session
 import (
 	"context"
 	"errors"
-	"time"
 
 	"grovehub/services/identity/internal/app/entity"
+	"time"
 )
 
 var ErrInvalidSession = errors.New("invalid or expired session")
@@ -27,4 +27,10 @@ type Repository interface {
 type AccessReader interface {
 	FindAccess(ctx context.Context, digest string, now time.Time) (entity.Session, error)
 	FindDelegated(ctx context.Context, sessionID string, now time.Time) (entity.Session, error)
+}
+
+// ReconciliationStore operates on stale tenant session generations.
+type ReconciliationStore interface {
+	ListTenants(ctx context.Context, after string, limit int) ([]string, error)
+	RevokeBefore(ctx context.Context, tenant string, generation int64) (int64, error)
 }

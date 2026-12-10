@@ -48,9 +48,8 @@ modules="$(go list -mod=mod -m -f '{{.Path}}' all)"
 check "$modules"
 flags=()
 if [[ "$module" == grovehub ]]; then
-  # Annotation generation replaces this directory tree as one snapshot. Wait
-  # until it is complete before resolving the generated test packages.
-  lock_dir="$(pwd)/.annotation-generation.lock"
+  # Keep the generated source overlay stable through package resolution.
+  lock_dir="$(pwd)/.backend-verification.lock"
   until mkdir "$lock_dir" 2>/dev/null; do
     sleep 0.1
   done
@@ -58,7 +57,11 @@ if [[ "$module" == grovehub ]]; then
   trap cleanup_lock EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  test -s .generated/overlay.json
+  # A caller may invoke this immediately after a clean checkout.
+  if [[ ! -s .generated/overlay.json ]]; then
+    echo "Generated annotation overlay is missing; run scripts/backend/generate-annotations.sh first" >&2
+    exit 1
+  fi
 fi
 if [[ -s .generated/overlay.json ]]; then
   flags+=(-overlay="$(pwd)/.generated/overlay.json")

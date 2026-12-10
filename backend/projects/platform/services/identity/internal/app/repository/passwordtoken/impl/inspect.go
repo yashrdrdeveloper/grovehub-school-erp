@@ -11,7 +11,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
-	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
+	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants/query"
 )
 
 func (repository *Repository) Inspect(ctx context.Context, hash string, purpose authenticationconstants.TokenPurpose, now time.Time) (entity.PasswordToken, error) {

@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 )
 
 type Guard struct {

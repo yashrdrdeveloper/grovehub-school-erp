@@ -15,7 +15,6 @@ import (
 
 	schoolgateway "grovehub/libs/platform/session"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
-	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
@@ -29,12 +28,7 @@ import (
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
-	approvalrepo "grovehub/services/identity/internal/app/repository/approval/impl"
-	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
-	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
-	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
+	approvalrepo "grovehub/services/identity/internal/app/repository/approvalrequest/impl"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	sessionimpl "grovehub/services/identity/internal/app/repository/session/impl"
@@ -43,14 +37,17 @@ import (
 	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
+	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )
 
 func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string, target string, service approval.Service, store messaging.EventStore, recorder approvalproducer.Recorder) {
 	codes := []authconstants.PermissionCode{authconstants.AccountSuspend, authconstants.AccountActivate, authconstants.AccountDeactivate}
-	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Features: []authconstants.FeatureCode{authconstants.AccountManagement}, Permissions: codes})
+	_, err := newRegistryService(db).Register(ctx, registry.Request{Features: []authconstants.FeatureCode{authconstants.AccountManagement}, Permissions: codes})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", authconstants.AccountManagement).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code IN ?", codes).Error).NotTo(HaveOccurred())
@@ -62,7 +59,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
-	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
+	readiness := policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db))
 	accounts := accountimpl.New(db)
 	assignments := assignmentimpl.New(db)
 	snapshots := authrepo.New(db)
@@ -70,10 +67,11 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	sessions := sessionimpl.New(db)
 	effects := execute.Effects{
 		Audit:            resourceproducer.New(identityevents.New(store)),
+		ApprovalEvents:   recorder,
 		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, accounts, accountimpl.NewStatusWriter(db), assignments, sessions, mapper.New(), accountproducer.New(store)),
 	}
 	build := func(effects execute.Effects) approval.Executor {
-		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), executebootstrap.New(executebootstrap.Dependencies{Repository: approvalrepo.New(db, recorder), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roleimpl.New(db), Assignments: assignments, Effects: effects}))
+		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), executebootstrap.New(executebootstrap.Dependencies{Repository: approvalrepo.New(db), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roleimpl.New(db), Assignments: assignments, Effects: effects}))
 	}
 	executor := build(effects)
 	firstSession := entity.Session{SessionID: uuid.NewString(), AccountID: target, AccessHash: strings.Repeat("a", 64), RefreshHash: strings.Repeat("b", 64), AccessExpiresAt: now.Add(time.Hour), RefreshExpiresAt: now.Add(24 * time.Hour), CreatedAt: now, UpdatedAt: now}

@@ -10,9 +10,9 @@ import (
 	platformsession "grovehub/libs/platform/session"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/authority"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/authentication/operations/forgot"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/registration"
 	authvalidator "grovehub/services/identity/internal/app/validators/authentication"
 )

@@ -32,7 +32,7 @@ import (
 	foundationbootstrap "grovehub/services/foundation/bootstrap"
 	identitybootstrap "grovehub/services/identity/bootstrap"
 	"grovehub/services/identity/internal/app/entity"
-	credentialrepo "grovehub/services/identity/internal/app/repository/credential/impl"
+	credentialrepo "grovehub/services/identity/internal/app/repository/passwordcredential/impl"
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	sessions "grovehub/services/identity/internal/app/repository/session/impl"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"

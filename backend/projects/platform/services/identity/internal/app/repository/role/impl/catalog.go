@@ -10,7 +10,7 @@ import (
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/repository/role"
-	"grovehub/services/identity/internal/app/repository/role/constants"
+	queries "grovehub/services/identity/internal/app/repository/role/constants/query"
 )
 
 type CatalogReader struct {
@@ -31,7 +31,7 @@ func (reader *CatalogReader) ListActive(ctx context.Context, tenantID string) ([
 		return nil, coredatabase.ErrMissingDatabase
 	}
 	result := make([]dto.Role, 0)
-	err := coredatabase.TransactionDB(ctx, reader.db).Raw(constants.ListActive, tenantID).Scan(&result).Error
+	err := coredatabase.TransactionDB(ctx, reader.db).Raw(queries.ListActive, tenantID).Scan(&result).Error
 	if err != nil {
 		return nil, err
 	}

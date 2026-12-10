@@ -21,6 +21,7 @@ type UnitOfWork interface {
 }
 
 var ErrMissingDatabase = run.ErrMissingDatabase
+var ErrForeignTransaction = resolve.ErrForeignTransaction
 
 func NewUnitOfWork(db *gorm.DB) UnitOfWork {
 	return impl.NewUnitOfWork(db)

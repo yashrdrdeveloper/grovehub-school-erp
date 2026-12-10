@@ -7,11 +7,11 @@ import (
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/capability"
-	"grovehub/services/identity/internal/app/repository/authority"
-	repo "grovehub/services/identity/internal/app/repository/capability"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/capability/helpers"
 	"grovehub/services/identity/internal/app/services/capability/operations/catalog"
+	repo "grovehub/services/identity/internal/app/services/capability/readmodel"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

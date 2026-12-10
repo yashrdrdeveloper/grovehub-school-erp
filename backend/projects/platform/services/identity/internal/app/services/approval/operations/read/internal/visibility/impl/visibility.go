@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	repo "grovehub/services/identity/internal/app/repository/approval"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

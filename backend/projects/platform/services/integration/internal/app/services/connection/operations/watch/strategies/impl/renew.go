@@ -7,7 +7,7 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/services/integration/internal/app/entity"
-	watchrepo "grovehub/services/integration/internal/app/repository/watch"
+	watchrepo "grovehub/services/integration/internal/app/repository/webhooksubscription"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	watchconstants "grovehub/services/integration/internal/app/services/connection/operations/watch/constants"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/flows"

@@ -18,14 +18,7 @@ type ConnectionRepository interface {
 	Get(ctx context.Context, tenantID, id string) (entity.Connection, error)
 	GetByID(ctx context.Context, id string) (entity.Connection, error)
 	List(ctx context.Context, tenantID, ownerGID string) ([]entity.Connection, error)
-	SystemMailSender(ctx context.Context, tenantID string) (entity.Connection, error)
-	ConfigureSystemMailSender(ctx context.Context, tenantID string, connectionID string) error
-	Disconnect(ctx context.Context, tenantID, id string) (entity.Connection, error)
-	SaveOAuthState(ctx context.Context, state entity.OAuthState) error
-	ConsumeOAuthState(ctx context.Context, hash string, now time.Time) (entity.OAuthState, error)
-	Activate(ctx context.Context, connectionID, provider, externalID string, ciphertext []byte) error
-	Credential(ctx context.Context, connectionID string) ([]byte, error)
-	UpdateCredential(ctx context.Context, connectionID string, ciphertext []byte) error
-	SaveTest(ctx context.Context, test entity.ConnectionTest) error
-	ListTests(ctx context.Context, connectionID string) ([]entity.ConnectionTest, error)
+	Disconnect(ctx context.Context, tenantID, id string) (entity.Connection, bool, error)
+	Activate(ctx context.Context, connectionID, provider, externalID string) error
+	UpdateTestSummary(ctx context.Context, connectionID, status string, completedAt time.Time) error
 }

@@ -9,11 +9,12 @@ import (
 	"time"
 
 	coregateway "grovehub/libs/core/gateway"
-	"grovehub/libs/platform/scope"
-	"grovehub/services/registry/client/authorization"
 	platformauthorization "grovehub/libs/platform/authorization"
-	repositorycontract "grovehub/services/registry/internal/app/repository/authorization"
+	"grovehub/libs/platform/scope"
+	"grovehub/libs/platform/session"
+	"grovehub/services/registry/client/authorization"
 	"grovehub/services/registry/internal/app/services/authorization/impl"
+	repositorycontract "grovehub/services/registry/internal/app/services/authorization/readmodel"
 )
 
 const projectID = "10000000-0000-4000-8000-000000000001"
@@ -24,7 +25,7 @@ const workloadID = "30000000-0000-4000-8000-000000000001"
 type repository struct {
 	value repositorycontract.Credential
 	state authorization.TenantState
-	err error
+	err   error
 	calls int
 }
 
@@ -40,9 +41,15 @@ func (r *repository) TenantState(_ context.Context, _, _ string) (authorization.
 	return r.state, r.err
 }
 
+func (r *repository) TenantStateByTenant(context.Context, string) (session.TenantState, error) {
+	return session.TenantState{}, r.err
+}
+
 func TestLiveVerification(t *testing.T) {
 	public, private, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now()
 	repo := &repository{value: repositorycontract.Credential{
 		WorkloadID: workloadID, CallerProjectID: callerID, Issuer: "issuer",
@@ -60,7 +67,9 @@ func TestLiveVerification(t *testing.T) {
 	sign := func(value coregateway.WorkloadClaims) string {
 		t.Helper()
 		token, err := coregateway.SignWorkload("key-one", "issuer", private, value)
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		return token
 	}
 	request := platformauthorization.Request{
@@ -69,7 +78,9 @@ func TestLiveVerification(t *testing.T) {
 	}
 	ctx := context.Background()
 	verified, err := service.Verify(ctx, request)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	value, err := scope.Require(verified, request.Target, request.Capability)
 	if err != nil || value.CallerProjectID != callerID || value.WorkloadID != workloadID || value.PrincipalType != scope.Workload {
 		t.Fatalf("wrong execution identity: %+v %v", value, err)
@@ -105,24 +116,38 @@ func TestLiveVerification(t *testing.T) {
 		change(&other)
 		bad := request
 		bad.Token = sign(other)
-		if _, err := service.Verify(ctx, bad); !errors.Is(err, scope.ErrDenied) { t.Fatal("forged binding accepted") }
+		if _, err := service.Verify(ctx, bad); !errors.Is(err, scope.ErrDenied) {
+			t.Fatal("forged binding accepted")
+		}
 	}
 	bad := request
 	bad.Token = "malformed"
-	if _, err := service.Verify(ctx, bad); !errors.Is(err, scope.ErrDenied) { t.Fatal("malformed token accepted") }
+	if _, err := service.Verify(ctx, bad); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("malformed token accepted")
+	}
 	bad = request
 	bad.Target.TenantID = callerID
-	if _, err := service.Verify(ctx, bad); !errors.Is(err, scope.ErrDenied) { t.Fatal("wrong tenant accepted") }
+	if _, err := service.Verify(ctx, bad); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("wrong tenant accepted")
+	}
 	repo.err = errors.New("revoked or unavailable")
-	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) { t.Fatal("revocation failed closed") }
+	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("revocation failed closed")
+	}
 	repo.err = nil
 	repo.value.GrantCreatedAt = time.Now().Add(time.Second)
-	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) { t.Fatal("pre-grant credential accepted after regrant") }
+	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("pre-grant credential accepted after regrant")
+	}
 	repo.value.GrantCreatedAt = time.Time{}
-	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) { t.Fatal("missing grant creation time accepted") }
+	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("missing grant creation time accepted")
+	}
 	repo.value.GrantCreatedAt = now.Add(-time.Hour)
 	repo.value.WorkloadUpdatedAt = time.Now().Add(time.Second)
-	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) { t.Fatal("pre-reactivation token accepted") }
+	if _, err := service.Verify(ctx, request); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("pre-reactivation token accepted")
+	}
 }
 
 func TestTenantState(t *testing.T) {
@@ -130,8 +155,14 @@ func TestTenantState(t *testing.T) {
 	service := impl.NewAuthorizationService(repo, "platform-dev")
 	ctx := context.Background()
 	state, err := service.TenantState(ctx, projectID, tenantID)
-	if err != nil || state.Active || state.SessionGeneration != 3 { t.Fatalf("wrong state: %+v %v", state, err) }
+	if err != nil || state.Active || state.SessionGeneration != 3 {
+		t.Fatalf("wrong state: %+v %v", state, err)
+	}
 	repo.state.SessionGeneration = 0
-	if _, err := service.TenantState(ctx, projectID, tenantID); !errors.Is(err, scope.ErrDenied) { t.Fatal("invalid generation accepted") }
-	if _, err := service.TenantState(ctx, "bad", tenantID); !errors.Is(err, scope.ErrDenied) { t.Fatal("invalid project accepted") }
+	if _, err := service.TenantState(ctx, projectID, tenantID); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("invalid generation accepted")
+	}
+	if _, err := service.TenantState(ctx, "bad", tenantID); !errors.Is(err, scope.ErrDenied) {
+		t.Fatal("invalid project accepted")
+	}
 }

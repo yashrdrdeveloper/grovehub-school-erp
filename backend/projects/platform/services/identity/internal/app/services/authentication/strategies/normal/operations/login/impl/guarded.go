@@ -11,10 +11,10 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/authentication/strategies/normal/operations/login"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 )
 
 type Guarded struct {

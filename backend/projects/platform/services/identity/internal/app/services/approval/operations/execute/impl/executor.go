@@ -9,12 +9,11 @@ import (
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
+	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/events/producers/resource"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	repo "grovehub/services/identity/internal/app/repository/approval"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
-	"grovehub/services/identity/internal/app/repository/authority"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
@@ -22,7 +21,9 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/execute/internal/snapshot"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute/internal/strategies"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/security/principal"
 	validator "grovehub/services/identity/internal/app/validators/approval"
 )
@@ -37,13 +38,14 @@ type Executor struct {
 	snapshot   snapshot.Reader
 	reviewers  reviewers.Validator
 	audit      resource.Recorder
+	events     approvalproducer.Recorder
 	validator  validator.Validator
 }
 
 var _ approval.Executor = (*Executor)(nil)
 
 // New constructs the transactional effect executor. HTTP callers must use the tenant cutover gate.
-func New(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, strategy strategies.Effect, reader snapshot.Reader, reviewer reviewers.Validator, audit resource.Recorder, validation validator.Validator) approval.Executor {
+func New(repository repo.Repository, locker authority.Locker, guard authority.Guard, readiness approvalpolicy.Readiness, strategy strategies.Effect, reader snapshot.Reader, reviewer reviewers.Validator, audit resource.Recorder, events approvalproducer.Recorder, validation validator.Validator) approval.Executor {
 	return &Executor{
 		repository: repository,
 		locker:     locker,
@@ -53,6 +55,7 @@ func New(repository repo.Repository, locker authority.Locker, guard authority.Gu
 		snapshot:   reader,
 		reviewers:  reviewer,
 		audit:      audit,
+		events:     events,
 		validator:  validation,
 	}
 }
@@ -60,7 +63,7 @@ func New(repository repo.Repository, locker authority.Locker, guard authority.Gu
 func (executor *Executor) available() bool {
 	return utils.IsNotNull(executor) && utils.IsNotNull(executor.repository) && utils.IsNotNull(executor.locker) &&
 		utils.IsNotNull(executor.strategy) && utils.IsNotNull(executor.snapshot) && utils.IsNotNull(executor.reviewers) &&
-		utils.IsNotNull(executor.guard) && utils.IsNotNull(executor.readiness) && utils.IsNotNull(executor.audit) && utils.IsNotNull(executor.validator)
+		utils.IsNotNull(executor.guard) && utils.IsNotNull(executor.readiness) && utils.IsNotNull(executor.audit) && utils.IsNotNull(executor.events) && utils.IsNotNull(executor.validator)
 }
 
 func (executor *Executor) Execute(ctx context.Context, requestID string, version int64) (entity.ApprovalRequest, error) {
@@ -110,7 +113,10 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 				return err
 			}
 			updated = helpers.Advance(current, expired, now)
-			return executor.repository.Advance(tx, current, updated)
+			if err := executor.repository.Advance(tx, current, updated); err != nil {
+				return err
+			}
+			return executor.events.Record(tx, helpers.EventOperation(current, updated), &current, updated)
 		}
 		if err != nil {
 			return err
@@ -130,7 +136,10 @@ func (executor *Executor) Execute(ctx context.Context, requestID string, version
 				return err
 			}
 			updated = helpers.Advance(current, stale, now)
-			return executor.repository.Advance(tx, current, updated)
+			if err := executor.repository.Advance(tx, current, updated); err != nil {
+				return err
+			}
+			return executor.events.Record(tx, helpers.EventOperation(current, updated), &current, updated)
 		}
 		if err != nil {
 			return err

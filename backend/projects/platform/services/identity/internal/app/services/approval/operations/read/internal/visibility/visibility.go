@@ -3,7 +3,7 @@ package visibility
 import (
 	"context"
 
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 )
 
 // Runner resolves live actor visibility and runs the read under the authority lock.

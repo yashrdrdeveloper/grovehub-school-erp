@@ -19,11 +19,11 @@ import (
 	"grovehub/services/identity/internal/app/bootstrap"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
 	"grovehub/services/identity/internal/app/bootstrap/helpers"
+	"grovehub/services/identity/internal/app/bootstrap/readiness"
 	permissionimpl "grovehub/services/identity/internal/app/client/permissions/impl"
 	configimpl "grovehub/services/identity/internal/app/config/impl"
 	identityaudit "grovehub/services/identity/internal/app/events/producers/audit"
 	auditimpl "grovehub/services/identity/internal/app/events/producers/audit/impl"
-	"grovehub/services/identity/internal/app/repository/schema"
 	securityimpl "grovehub/services/identity/internal/app/services/security/impl"
 	infrastructure "grovehub/services/infrastructure/client/messaging"
 )
@@ -76,7 +76,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), constants.SchemaCheckTimeout)
 	defer cancel()
-	if err := schema.Check(ctx, b.db); err != nil {
+	if err := readiness.Check(ctx, b.db); err != nil {
 		return nil, err
 	}
 	b.audit = auditimpl.New(infrastructureaccessor.NewEventStore(b.events))

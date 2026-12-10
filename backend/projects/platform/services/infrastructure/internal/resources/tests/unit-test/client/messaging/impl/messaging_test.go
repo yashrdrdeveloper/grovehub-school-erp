@@ -11,12 +11,12 @@ import (
 )
 
 type service struct {
-	ctx context.Context
-	topic string
-	payload []byte
+	ctx      context.Context
+	topic    string
+	payload  []byte
 	metadata map[string]string
-	options messaging.PublishOptions
-	err error
+	options  messaging.PublishOptions
+	err      error
 }
 
 func (s *service) Publish(ctx context.Context, topic string, payload []byte, metadata map[string]string) error {

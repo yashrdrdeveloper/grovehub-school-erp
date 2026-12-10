@@ -5,11 +5,21 @@ import (
 	"errors"
 
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-
-	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 )
 
 var ErrInvalidBatch = errors.New("invalid capability registration batch")
+var ErrConflict = errors.New("registered capability has a conflicting module or feature binding")
+var ErrFeatureMissing = errors.New("permission feature is not registered")
+
+type Result struct {
+	FeaturesCreated    int
+	PermissionsCreated int
+}
+
+type Batch struct {
+	Features    []authconstants.FeatureDefinition
+	Permissions []authconstants.PermissionDefinition
+}
 
 type Request struct {
 	Features              []authconstants.FeatureCode
@@ -22,5 +32,5 @@ type Request struct {
 // Service is an internal operation. A future restricted workload adapter must
 // authorize registration before calling it. It is not a browser API.
 type Service interface {
-	Register(ctx context.Context, request Request) (registryrepo.Result, error)
+	Register(ctx context.Context, request Request) (Result, error)
 }

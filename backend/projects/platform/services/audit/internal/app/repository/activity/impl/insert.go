@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"time"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
@@ -16,10 +15,6 @@ func (repository *Repository) Insert(ctx context.Context, entry entity.Activity)
 	}
 	return coredatabase.RunTransaction(ctx, repository.db, func(tx context.Context) error {
 		db := coredatabase.TransactionDB(tx, repository.db)
-		entry.IngestedAt = time.Now().UTC()
-		if err := repository.persistActivity(db, entry); err != nil {
-			return err
-		}
-		return repository.reserveReceipt(db, entry)
+		return repository.persistActivity(db, entry)
 	})
 }

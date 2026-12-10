@@ -6,9 +6,9 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/authorization"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

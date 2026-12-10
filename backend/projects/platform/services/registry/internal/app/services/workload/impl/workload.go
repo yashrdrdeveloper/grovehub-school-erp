@@ -12,8 +12,8 @@ import (
 
 	dto "grovehub/services/registry/internal/app/dto/workload"
 	"grovehub/services/registry/internal/app/entity"
-	"grovehub/services/registry/internal/app/repository/grant"
-	"grovehub/services/registry/internal/app/repository/key"
+	"grovehub/services/registry/internal/app/repository/workloadgrant"
+	"grovehub/services/registry/internal/app/repository/workloadkey"
 	repository "grovehub/services/registry/internal/app/repository/workload"
 	"grovehub/services/registry/internal/app/services/helpers"
 	"grovehub/services/registry/internal/app/services/workload"

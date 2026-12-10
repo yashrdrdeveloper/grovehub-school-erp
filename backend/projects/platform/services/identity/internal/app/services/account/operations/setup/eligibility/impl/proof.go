@@ -11,12 +11,12 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	tokens "grovehub/services/identity/internal/app/repository/passwordtoken"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 // ProofGuard derives the authority lock from the stored account, never

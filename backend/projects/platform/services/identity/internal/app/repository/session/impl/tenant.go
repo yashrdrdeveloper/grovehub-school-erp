@@ -10,7 +10,7 @@ import (
 	"grovehub/libs/core/utils"
 	constants "grovehub/services/identity/internal/app/constants/authentication"
 	"grovehub/services/identity/internal/app/repository/session"
-	queries "grovehub/services/identity/internal/app/repository/session/constants"
+	queries "grovehub/services/identity/internal/app/repository/session/constants/query"
 )
 
 type TenantSessions struct{ db *gorm.DB }

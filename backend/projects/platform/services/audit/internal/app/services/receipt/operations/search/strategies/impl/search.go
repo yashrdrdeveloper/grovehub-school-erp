@@ -13,7 +13,7 @@ import (
 	"grovehub/services/audit/internal/app/helpers/pagination"
 	mappinghelpers "grovehub/services/audit/internal/app/mappers/helpers"
 	mapper "grovehub/services/audit/internal/app/mappers/receipt"
-	repository "grovehub/services/audit/internal/app/repository/receipt"
+	repository "grovehub/services/audit/internal/app/repository/mutationreceipt"
 	"grovehub/services/audit/internal/app/services/receipt/helpers"
 	"grovehub/services/audit/internal/app/services/receipt/operations/search/flows"
 	"grovehub/services/audit/internal/app/services/receipt/operations/search/strategies"

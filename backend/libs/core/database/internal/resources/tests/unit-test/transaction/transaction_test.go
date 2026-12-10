@@ -14,10 +14,10 @@ var _ = Describe("Run", func() {
 })
 
 var _ = Describe("DetachedContext", func() {
-	It("exposes a context without its original cancellation", func() {
+	It("preserves its original cancellation", func() {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 
-		Expect(transaction.DetachedContext(ctx).Err()).NotTo(HaveOccurred())
+		Expect(transaction.DetachedContext(ctx).Err()).To(Equal(context.Canceled))
 	})
 })

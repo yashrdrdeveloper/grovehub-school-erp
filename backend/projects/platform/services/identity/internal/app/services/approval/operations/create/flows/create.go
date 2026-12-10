@@ -5,7 +5,7 @@ import (
 
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

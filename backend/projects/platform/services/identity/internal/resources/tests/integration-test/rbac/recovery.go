@@ -12,16 +12,17 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	"grovehub/services/identity/internal/app/config"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
+	auditproducer "grovehub/services/identity/internal/app/events/producers/audit/impl"
 	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account/impl"
-	authorityrepo "grovehub/services/identity/internal/app/repository/authority/impl"
-	credentialrepo "grovehub/services/identity/internal/app/repository/credential/impl"
 	mailrepo "grovehub/services/identity/internal/app/repository/invitation/impl"
+	credentialrepo "grovehub/services/identity/internal/app/repository/passwordcredential/impl"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	tokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
@@ -29,6 +30,7 @@ import (
 	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
+	authorityrepo "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	invitationimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/impl"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -41,7 +43,8 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	sessions := sessionimpl.New(db)
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"}
-	sender := invitationimpl.New(tokens, mailrepo.New(db, identityevents.New(infrastructure.NewEventStore(db))), cfg)
+	store := infrastructure.NewEventStore(db)
+	sender := invitationimpl.New(tokens, mailrepo.New(db), cfg, coredatabase.NewUnitOfWork(db), auditproducer.New(infrastructureaccessor.NewEventStore(store)))
 	unit := coredatabase.NewUnitOfWork(db)
 	locker := authorityrepo.New(db)
 	service, err := authbootstrap.New(authbootstrap.Dependencies{
@@ -53,7 +56,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 		Credentials: credentials,
 		Invitations: sender,
 		Mapper:      mapper.New(),
-		Audit:       authenticationevent.New(identityevents.New(infrastructure.NewEventStore(db))),
+		Audit:       authenticationevent.New(identityevents.New(store)),
 		SetupProofs: eligibilityimpl.NewProofGuard(accounts, tokens, locker, nil, nil, nil),
 	})
 	Expect(err).NotTo(HaveOccurred())

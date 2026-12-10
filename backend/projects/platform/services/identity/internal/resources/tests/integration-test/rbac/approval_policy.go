@@ -11,17 +11,17 @@ import (
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
-	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
+	approvalpolicyrepoimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
+	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 )
 
 func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, author string, reviewerRole string, requestID string, oldPolicyID string) {
-	readiness := policyimpl.NewReadiness(db, authorityimpl.New(db), rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
+	readiness := policyimpl.NewReadiness(db, authorityimpl.New(db), newRBACReadiness(db), authorityimpl.NewAdministratorReader(db))
 	Expect(readiness.Require(ctx, tenant)).To(MatchError(approvalpolicy.ErrNotReady))
-	provisioner := policyimpl.New(db, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
+	provisioner := policyimpl.New(db, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db), approvalpolicyrepoimpl.New(db))
 	steps := []approvalpolicy.Step{{Permission: authconstants.AccountRoleAssign}}
 	manifest := approvalpolicy.Manifest{TenantID: tenant, AuthorID: author, Policies: []approvalpolicy.Revision{
 		{Type: kind.AccountLifecycleChange, ExpectedVersion: 0, Steps: steps},

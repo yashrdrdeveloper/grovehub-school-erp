@@ -8,12 +8,14 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap/helpers"
 	activity "grovehub/services/audit/internal/app/repository/activity"
 	activityimpl "grovehub/services/audit/internal/app/repository/activity/impl"
+	eventreceipt "grovehub/services/audit/internal/app/repository/eventreceipt"
+	eventreceiptimpl "grovehub/services/audit/internal/app/repository/eventreceipt/impl"
 	projectactivity "grovehub/services/audit/internal/app/repository/projectactivity"
 	projectimpl "grovehub/services/audit/internal/app/repository/projectactivity/impl"
-	receipt "grovehub/services/audit/internal/app/repository/receipt"
-	receiptimpl "grovehub/services/audit/internal/app/repository/receipt/impl"
-	rejection "grovehub/services/audit/internal/app/repository/rejection"
-	rejectionimpl "grovehub/services/audit/internal/app/repository/rejection/impl"
+	receipt "grovehub/services/audit/internal/app/repository/mutationreceipt"
+	receiptimpl "grovehub/services/audit/internal/app/repository/mutationreceipt/impl"
+	rejection "grovehub/services/audit/internal/app/repository/rejectedevent"
+	rejectionimpl "grovehub/services/audit/internal/app/repository/rejectedevent/impl"
 )
 
 type restrictedRepositories struct {
@@ -29,14 +31,16 @@ func newRestrictedRepositories(db *gorm.DB) restrictedRepositories {
 }
 
 type repositories struct {
-	activity  activity.Storage
-	rejection rejection.Storage
+	activity     activity.Storage
+	eventReceipt eventreceipt.Repository
+	rejection    rejection.Storage
 	restrictedRepositories
 }
 
 func newRepositories(db *gorm.DB) repositories {
 	return repositories{
 		activity:               activityimpl.New(db),
+		eventReceipt:           eventreceiptimpl.New(db),
 		rejection:              rejectionimpl.New(db),
 		restrictedRepositories: newRestrictedRepositories(db),
 	}
@@ -46,7 +50,7 @@ func (r repositories) checkSchema() error {
 	return helpers.CheckSchema(contracts.SchemaChecks{
 		constants.ActivitySchema:        {Run: r.activity.Check, Definition: constants.ActivityMigrationRequired},
 		constants.RejectionSchema:       {Run: r.rejection.Check, Definition: constants.RejectionMigrationRequired},
-		constants.EventReceiptsSchema:   {Run: r.activity.CheckEventReceipts, Definition: constants.ReceiptMigrationRequired},
+		constants.EventReceiptsSchema:   {Run: r.eventReceipt.Check, Definition: constants.ReceiptMigrationRequired},
 		constants.ProjectActivitySchema: {Run: r.projectActivity.Check, Definition: constants.ProjectActivityMigrationRequired},
 		constants.MutationReceiptSchema: {Run: r.receipt.Check, Definition: constants.MutationReceiptMigrationRequired},
 	})

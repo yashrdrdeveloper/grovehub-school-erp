@@ -2,11 +2,15 @@ package impl
 
 import (
 	"context"
+	"errors"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/services/integration/internal/app/entity"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
+	oauthcredentialimpl "grovehub/services/integration/internal/app/repository/oauthcredential/impl"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/flows"
 )
@@ -26,6 +30,9 @@ func (s *oauthStrategy) loadCredentialConnection(ctx context.Context, state *flo
 	if connection.Status != domainconstants.Active || connection.Provider != state.Provider {
 		return corepipeline.Fail[maildto.OAuthToken](connectionhelpers.ErrConnectionInactive)
 	}
+	if err := connectionhelpers.RequireConnectionOwner(ctx, connection.TenantID, false); err != nil {
+		return corepipeline.Fail[maildto.OAuthToken](err)
+	}
 	generation, err := connectionhelpers.RequireTenantGeneration(ctx, connection.TenantID)
 	if err != nil {
 		return corepipeline.Fail[maildto.OAuthToken](err)
@@ -36,11 +43,14 @@ func (s *oauthStrategy) loadCredentialConnection(ctx context.Context, state *flo
 }
 
 func (s *oauthStrategy) openCredential(ctx context.Context, state *flows.Credential) corepipeline.Outcome[maildto.OAuthToken] {
-	encrypted, err := s.repository.Credential(ctx, state.ConnectionID)
+	credential, err := s.credentials.GetByConnection(ctx, state.ConnectionID)
+	if errors.Is(err, oauthcredentialimpl.ErrNotFound) {
+		err = connectionrepo.ErrConnectionNotFound
+	}
 	if err != nil {
 		return corepipeline.Fail[maildto.OAuthToken](err)
 	}
-	token, err := s.cipher.Open(encrypted)
+	token, err := s.cipher.Open(credential.Ciphertext)
 	if err != nil {
 		return corepipeline.Fail[maildto.OAuthToken](err)
 	}
@@ -77,7 +87,7 @@ func (s *oauthStrategy) refreshCredential(ctx context.Context, state *flows.Cred
 	if err := connectionhelpers.RequireSameGeneration(ctx, state.Connection.TenantID, state.Generation); err != nil {
 		return corepipeline.Fail[maildto.OAuthToken](err)
 	}
-	if err := s.repository.UpdateCredential(ctx, state.ConnectionID, encrypted); err != nil {
+	if err := s.credentials.Update(ctx, entity.OAuthCredential{ConnectionID: state.ConnectionID, Ciphertext: encrypted, UpdatedAt: time.Now().UTC()}); err != nil {
 		return corepipeline.Fail[maildto.OAuthToken](err)
 	}
 	return corepipeline.Return(token, true)

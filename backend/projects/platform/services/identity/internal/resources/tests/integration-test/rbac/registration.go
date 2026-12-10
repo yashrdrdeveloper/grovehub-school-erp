@@ -14,19 +14,17 @@ import (
 	foundation "grovehub/services/foundation/client/person"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
 	registrationbootstrap "grovehub/services/identity/internal/app/bootstrap/registration"
-	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	producer "grovehub/services/identity/internal/app/events/producers/registration/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
-	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
-	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
-	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
+	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
+	registrationreceiptimpl "grovehub/services/identity/internal/app/repository/registrationreceipt/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
 	"grovehub/services/identity/internal/app/services/registry"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
@@ -49,7 +47,7 @@ func (client *registrationFoundation) ResolvePerson(context.Context, foundation.
 }
 
 func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant string, requester string, reviewer string, managementRole string, requiredRole string, store messaging.EventStore) {
-	_, err := registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountCreate}})
+	_, err := newRegistryService(db).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountCreate}})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", authconstants.AccountCreate).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ? ON CONFLICT DO NOTHING", tenant, managementRole, authconstants.AccountCreate).Error).NotTo(HaveOccurred())
@@ -57,13 +55,15 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
 	const email = "normalized-registration@approval.test"
 	client := &registrationFoundation{person: foundation.Person{GID: uuid.NewString(), Status: "ACTIVE", Contacts: foundation.ResponseContacts{Emails: []foundation.ResponseContactValue{{Value: email, IsPrimary: true}}}}}
-	writer := accountimpl.NewRegistrationWriter(db)
+	accounts := accountimpl.New(db)
+	receipts := registrationreceiptimpl.New(db)
 	locker := authorityimpl.New(db)
-	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
+	readiness := policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db))
 	authorizer := authimpl.New(authrepo.New(db))
 	build := func(store messaging.EventStore) register.Operation {
 		return registrationbootstrap.New(registrationbootstrap.Dependencies{
-			Writer:     writer,
+			Accounts:   accounts,
+			Receipts:   receipts,
 			Foundation: client,
 			Validator:  validator.New(),
 			Locker:     locker,

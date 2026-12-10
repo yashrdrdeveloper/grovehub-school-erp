@@ -15,8 +15,11 @@ import (
 	client "grovehub/services/infrastructure/client/messaging"
 	bootstrap "grovehub/services/infrastructure/internal/app/bootstrap"
 	config "grovehub/services/infrastructure/internal/app/config/messaging"
+	mapperimpl "grovehub/services/infrastructure/internal/app/mappers/messaging/impl"
+	eventstoreimpl "grovehub/services/infrastructure/internal/app/services/eventstore/impl"
 	messagingservice "grovehub/services/infrastructure/internal/app/services/messaging"
 	dispatch "grovehub/services/infrastructure/internal/app/services/messaging/operations/dispatch"
+	validatorimpl "grovehub/services/infrastructure/internal/app/validators/messaging/impl"
 )
 
 type builder struct {
@@ -55,13 +58,14 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if b.logger == nil {
 		b.logger = slog.Default()
 	}
-	store := b.newRepository()
+	repository := b.newRepository()
+	store := eventstoreimpl.New(repository, validatorimpl.New(), mapperimpl.New())
 	service, transport, err := b.newMessaging(store)
 	if err != nil {
 		return nil, err
 	}
 	client := b.newClient(service)
-	return &runtime{messagingClient: client, eventStore: store, provider: service, dispatcher: b.newEvents(store, transport)}, nil
+	return &runtime{messagingClient: client, eventStore: store, provider: service, dispatcher: b.newEvents(repository, transport)}, nil
 }
 
 func (module *runtime) MessagingClient() client.MessagingClient { return module.messagingClient }

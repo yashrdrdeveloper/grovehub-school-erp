@@ -10,7 +10,7 @@ import (
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	servicehelpers "grovehub/services/identity/internal/app/services/approval/helpers"
 	validatorimpl "grovehub/services/identity/internal/app/validators/approval/impl"
 )

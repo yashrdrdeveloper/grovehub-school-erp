@@ -7,9 +7,9 @@ import (
 
 	"grovehub/libs/core/utils"
 	errorconstants "grovehub/services/identity/internal/app/constants/error"
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/snapshot"
+	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"gorm.io/gorm"
+	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	"github.com/google/uuid"
 
 	corepipeline "grovehub/libs/core/pipeline"
 	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
+	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/flows"
 )
@@ -63,11 +66,21 @@ func (s *actionStrategy) replayMail(ctx context.Context, state *flows.SystemMail
 }
 
 func (s *actionStrategy) sendMail(ctx context.Context, state *flows.SystemMail) corepipeline.Outcome[any] {
-	sender, err := s.repository.SystemMailSender(ctx, state.TenantID)
+	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
+		return corepipeline.Fail[any](err)
+	}
+	sender, err := s.senders.Get(ctx, state.TenantID)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return corepipeline.Fail[any](connectionrepo.ErrConnectionNotFound)
+	}
 	if err != nil {
 		return corepipeline.Fail[any](err)
 	}
-	result, err := s.executeAction(ctx, state.TenantID, sender.ID, mailconstants.MailSend, state.Input, state.DeliveryID)
+	connection, err := s.repository.Get(ctx, state.TenantID, sender.ConnectionID)
+	if err != nil || connection.Status != domainconstants.Active {
+		return corepipeline.Fail[any](connectionrepo.ErrConnectionNotFound)
+	}
+	result, err := s.executeAction(ctx, state.TenantID, connection.ID, mailconstants.MailSend, state.Input, state.DeliveryID)
 	if err != nil {
 		return corepipeline.Fail[any](err)
 	}

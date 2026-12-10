@@ -10,7 +10,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/account/constants"
+	queries "grovehub/services/identity/internal/app/repository/account/constants/query"
 )
 
 type MetadataWriter struct {
@@ -27,7 +27,7 @@ func (writer *MetadataWriter) UpdateMetadata(ctx context.Context, request accoun
 	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(request.TenantID) || utils.IsEmpty(request.AccountID) || request.Version < 1 || request.Version == math.MaxInt64 || utils.IsEmpty(request.Username) || request.UpdatedAt.IsZero() || (utils.IsNotEqual(request.Status, domainconstants.Active) && utils.IsNotEqual(request.Status, domainconstants.PendingSetup)) {
 		return account.ErrConflict
 	}
-	result := coredatabase.TransactionDB(ctx, writer.db).Exec(constants.UpdateMetadata, request.Username, request.SearchDetails, request.UpdatedAt, request.TenantID, request.AccountID, request.Version, request.Status)
+	result := coredatabase.TransactionDB(ctx, writer.db).Exec(queries.UpdateMetadata, request.Username, request.SearchDetails, request.UpdatedAt, request.TenantID, request.AccountID, request.Version, request.Status)
 	if result.Error != nil {
 		return mapWriteError(result.Error)
 	}

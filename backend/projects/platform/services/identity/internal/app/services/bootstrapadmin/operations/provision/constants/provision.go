@@ -17,11 +17,6 @@ const (
 	MinimumPasswordBytes            = 12
 	MaximumPasswordBytes            = 256
 	PasswordInputBufferBytes        = 512
-	AccountCountByTenant            = "SELECT COUNT(*) FROM identity.accounts WHERE tenant_id = ?"
-	RbacReceiptExistsByTenant       = "SELECT EXISTS (SELECT 1 FROM identity.tenant_rbac_provision_receipts WHERE tenant_id = ?)"
-	RoleAssignmentCountByTenant     = "SELECT COUNT(*) FROM identity.account_roles WHERE tenant_id = ?"
-	CreateInitialAccount            = "INSERT INTO identity.accounts (account_id, person_gid, tenant_id, email, status, version, search_details, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-	CreateInitialPasswordCredential = "INSERT INTO identity.password_credentials (account_id, password_hash, password_changed_at, version, created_at, updated_at) VALUES (?, ?,  ?, ?, ?, ?)"
 	EmailFlagName                   = "email"
 	FirstNameFlagName               = "first-name"
 	LastNameFlagName                = "last-name"

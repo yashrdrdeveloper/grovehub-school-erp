@@ -9,9 +9,9 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/platform/scope"
 	capability "grovehub/services/registry/internal/app/constants/authorization"
-	"grovehub/services/registry/internal/app/entity"
 	status "grovehub/services/registry/internal/app/constants/domain"
 	dto "grovehub/services/registry/internal/app/dto/tenant"
+	"grovehub/services/registry/internal/app/entity"
 	"grovehub/services/registry/internal/app/repository/constants"
 	"grovehub/services/registry/internal/app/services/tenant/impl"
 )
@@ -45,11 +45,11 @@ func TestScopedRead(t *testing.T) {
 	assertStatus(err, http.StatusForbidden)
 
 	value := scope.Execution{
-		Target: scope.Target{Level: scope.Project, ProjectID: projectID},
-		Capability: capability.TenantRead,
+		Target:        scope.Target{Level: scope.Project, ProjectID: projectID},
+		Capability:    capability.TenantRead,
 		PrincipalType: scope.Workload,
-		PrincipalID: "workload",
-		WorkloadID: "workload",
+		PrincipalID:   "workload",
+		WorkloadID:    "workload",
 	}
 	wrong, err := scope.WithVerifiedExecution(ctx, value)
 	if err != nil {
@@ -87,6 +87,11 @@ func (r *repository) Create(_ context.Context, value entity.Tenant) (entity.Tena
 func (r *repository) ChangeStatus(_ context.Context, projectID, tenantID string, version int64, next status.Status) (entity.Tenant, error) {
 	r.calls++
 	return entity.Tenant{ProjectID: projectID, TenantID: tenantID, Version: version + 1, Status: next}, r.err
+}
+
+func (r *repository) InvalidateProjectSessions(context.Context, string) error {
+	r.calls++
+	return r.err
 }
 
 func TestScopedWrites(t *testing.T) {

@@ -10,7 +10,6 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	coresearch "grovehub/libs/core/search"
-	registryservice "grovehub/services/identity/internal/app/bootstrap/registry"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
@@ -20,17 +19,23 @@ import (
 	accountread "grovehub/services/identity/internal/app/repository/account/impl"
 	accountrolerepo "grovehub/services/identity/internal/app/repository/accountrole"
 	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
-	"grovehub/services/identity/internal/app/repository/authority"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	"grovehub/services/identity/internal/app/repository/rbacprovision"
-	provisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
-	registryimpl "grovehub/services/identity/internal/app/repository/registry/impl"
+	featureimpl "grovehub/services/identity/internal/app/repository/feature/impl"
+	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
+	rolepermissionimpl "grovehub/services/identity/internal/app/repository/rolepermission/impl"
+	rolepersonaimpl "grovehub/services/identity/internal/app/repository/rolepersona/impl"
+	tenantfeatureimpl "grovehub/services/identity/internal/app/repository/tenantfeature/impl"
+	tenantrbacreceiptimpl "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt/impl"
 	assignmentreplace "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
+	"grovehub/services/identity/internal/app/services/rbacprovision"
+	provisionimpl "grovehub/services/identity/internal/app/services/rbacprovision/operations/provision/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	lifecycle "grovehub/services/identity/internal/app/services/role/operations/lifecycle/impl"
+	rolepermissions "grovehub/services/identity/internal/app/services/role/operations/permissions/impl"
 	accountvalidator "grovehub/services/identity/internal/app/validators/account/impl"
 )
 
@@ -40,7 +45,7 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	const second = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 	const grants = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
 	const assignments = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
-	catalog := registryservice.New(registryimpl.New(db))
+	catalog := newRegistryService(db)
 	_, err := catalog.Register(ctx, registry.Request{Features: []authconstants.FeatureCode{authconstants.RoleManagement}, Permissions: authhelpers.AdministratorRecoveryCapabilities()})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.features SET active = true WHERE code = ?", authconstants.RoleManagement).Error).NotTo(HaveOccurred())
@@ -90,13 +95,17 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(count).To(Equal(int64(1)))
 	roles := roleimpl.New(db)
-	draft, err := roles.CreateDraft(ctx, rolerepo.Draft{TenantID: tenant, ActorID: first, Name: "Lifecycle fixture", Personas: []authconstants.PersonaCode{"TEACHER"}})
+	draft, err := roles.CreateDraft(ctx, rolerepo.Draft{TenantID: tenant, ActorID: first, Name: "Lifecycle fixture"})
 	Expect(err).NotTo(HaveOccurred())
-	operation := lifecycle.New(guard, roleimpl.NewLifecycleWriter(db, locker, roles))
+	Expect(db.Exec("INSERT INTO identity.role_personas (tenant_id, role_id, persona_code) VALUES (?, ?, ?)", tenant, draft.Role.RoleID, "TEACHER").Error).NotTo(HaveOccurred())
+	stateLocker := roleimpl.NewStateLocker(db)
+	roleAssignments := accountroleimpl.NewRoleAssignmentCounter(db)
+	catalogReader := permissionimpl.NewTenantCatalogReader(db)
+	operation := lifecycle.New(guard, stateLocker, roles, roleAssignments, catalogReader, tenantfeatureimpl.NewReader(db), roleimpl.NewLifecycleWriter(db))
 	transition := rolerepo.Transition{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Status: domainconstants.RoleActive}
 	_, err = operation.Execute(ctx, transition)
 	Expect(err).To(MatchError(rolerepo.ErrNotReady))
-	_, err = roleimpl.NewDraftWriter(db, locker, roles).ReplaceDraftPermissions(ctx, rolerepo.DraftPermissionUpdate{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Codes: []authconstants.PermissionCode{authconstants.RolePermissionManage}})
+	_, err = rolepermissions.New(roles, nil, nil, guard, stateLocker, roleAssignments, catalogReader, rolepermissionimpl.New(db), roleimpl.NewDraftPermissionVersionWriter(db)).ReplaceDraftPermissions(ctx, rolerepo.DraftPermissionUpdate{TenantID: tenant, ActorID: first, RoleID: draft.Role.RoleID, Version: 1, Codes: []authconstants.PermissionCode{authconstants.RolePermissionManage}})
 	Expect(err).NotTo(HaveOccurred())
 	transition.Version = 2
 	active, err := operation.Execute(ctx, transition)
@@ -143,7 +152,7 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 		PrimaryRoleID: before.PrimaryRoleID, SecondaryRoleIDs: []string{},
 		RoleVersions: []accountrolerepo.RoleVersion{{RoleID: grants, Version: 1}, {RoleID: assignments, Version: 1}},
 	}
-	replaceOperation := assignmentreplace.New(guard, accountroleimpl.NewWriter(db, locker, accountroleimpl.New(db)))
+	replaceOperation := assignmentreplace.New(guard, accountroleimpl.New(db), accountread.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), accountroleimpl.NewAssignmentWriter(db), accountread.NewVersionWriter(db), catalogReader)
 	_, err = replaceOperation.Execute(ctx, replacement)
 	Expect(err).To(MatchError(authority.ErrLastAdministrator))
 	after, err := assignmentsRepo.Find(ctx, tenant, survivor)
@@ -169,9 +178,9 @@ func verifyAdministratorGuard(ctx context.Context, db *gorm.DB) {
 	const legacyTenant = "77777777-7777-4777-8777-777777777777"
 	const legacyAccount = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
 	Expect(db.Exec("INSERT INTO identity.accounts(account_id, person_gid, tenant_id, email, status) VALUES (?, ?, ?, 'provision@guard.test', 'ACTIVE')", legacyAccount, legacyAccount, legacyTenant).Error).NotTo(HaveOccurred())
-	readiness := provisionimpl.NewReadiness(db)
+	readiness := newRBACReadiness(db)
 	Expect(readiness.Require(ctx, legacyTenant)).To(MatchError(rbacprovision.ErrNotReady))
-	provisioner := provisionimpl.New(db, reader)
+	provisioner := provisionimpl.New(db, reader, featureimpl.New(db), permissionimpl.New(db), catalogReader, tenantfeatureimpl.New(db), roleimpl.NewProvisioningRepository(db), rolepersonaimpl.New(db), rolepermissionimpl.NewProvisioningRepository(db), accountroleimpl.NewProvisioningRepository(db), accountread.NewVersionWriter(db), accountread.NewProvisioningLocker(db), accountroleimpl.NewTenantCounter(db), roleimpl.NewTenantCounter(db), tenantrbacreceiptimpl.New(db), tenantrbacreceiptimpl.NewReader(db))
 	manifest := rbacprovision.Manifest{
 		TenantID:       legacyTenant,
 		Administrators: []rbacprovision.Administrator{{AccountID: legacyAccount, Version: 2}},

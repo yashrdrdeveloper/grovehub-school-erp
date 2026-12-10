@@ -11,21 +11,20 @@ import (
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
-	producer "grovehub/services/identity/internal/app/events/producers/registration"
-	repo "grovehub/services/identity/internal/app/repository/account"
+	registrationproducer "grovehub/services/identity/internal/app/events/producers/registration"
 )
 
 type Producer struct {
 	store auditproducer.Producer
 }
 
-func New(store auditproducer.Producer) producer.Producer {
+func New(store auditproducer.Producer) registrationproducer.Producer {
 	return &Producer{store: store}
 }
 
-func (producer *Producer) Enqueue(ctx context.Context, registration repo.Registration) error {
+func (producer *Producer) Enqueue(ctx context.Context, registration registrationproducer.Registration) error {
 	if producer.store == nil || !coredatabase.TransactionActive(ctx) {
-		return repo.ErrConflict
+		return registrationproducer.ErrUnavailable
 	}
 	data := changed.Changed{TenantID: registration.TenantID, ActorID: registration.ActorID, Operation: eventconstants.Created, New: changed.Snapshot{AccountID: registration.AccountID, PersonGID: registration.PersonGID, Status: domainconstants.PendingSetup, Version: 1}}
 	projectID, err := eventscope.TenantProject(ctx, registration.TenantID)

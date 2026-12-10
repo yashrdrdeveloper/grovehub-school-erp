@@ -8,7 +8,6 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	repo "grovehub/services/identity/internal/app/repository/accountrole"
-	repohelpers "grovehub/services/identity/internal/app/repository/accountrole/helpers"
 	"grovehub/services/identity/internal/app/services/authorization"
 )
 
@@ -27,16 +26,16 @@ func Evaluate(current repo.Assignment, request dto.Replace, candidates []repo.Ca
 		return dto.Preview{}, authorization.ErrForbidden
 	}
 	proposed := ToRepositoryReplacement(request)
-	if err := repohelpers.ValidateTarget(current, proposed); err != nil {
+	if err := ValidateTarget(current, proposed); err != nil {
 		return dto.Preview{}, err
 	}
-	ordered, err := repohelpers.OrderedCandidates(current, proposed, candidates)
+	ordered, err := OrderedCandidates(current, proposed, candidates)
 	if err != nil {
 		return dto.Preview{}, err
 	}
 	versions := make([]dto.RoleVersion, 0, len(ordered))
 	for _, candidate := range ordered {
-		if err := repohelpers.ValidateEligibility(proposed, candidate); err != nil {
+		if err := ValidateEligibility(proposed, candidate); err != nil {
 			return dto.Preview{}, err
 		}
 		if _, valid := authhelpers.DelegationSet(candidate.Codes); !valid {

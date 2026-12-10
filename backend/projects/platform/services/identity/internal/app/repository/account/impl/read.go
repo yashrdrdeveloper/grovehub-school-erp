@@ -11,7 +11,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/account/constants"
+	queries "grovehub/services/identity/internal/app/repository/account/constants/query"
 )
 
 func (repository *Repository) find(ctx context.Context, field string, value any) (entity.Account, error) {
@@ -20,7 +20,7 @@ func (repository *Repository) find(ctx context.Context, field string, value any)
 	}
 
 	var account entity.Account
-	err := repository.projection(ctx).Where(field+constants.EqualityPredicate, value).Take(&account).Error
+	err := repository.projection(ctx).Where(field+queries.EqualityPredicate, value).Take(&account).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return entity.Account{}, accountrepo.ErrNotFound
 	}
@@ -38,21 +38,21 @@ func (repository *Repository) FindByID(ctx context.Context, accountID string) (e
 	if err != nil || id == uuid.Nil {
 		return entity.Account{}, accountrepo.ErrNotFound
 	}
-	return repository.find(ctx, constants.FindID, id.String())
+	return repository.find(ctx, queries.FindID, id.String())
 }
 
 func (repository *Repository) FindByEmail(ctx context.Context, email string) (entity.Account, error) {
-	return repository.find(ctx, constants.FindEmail, strings.ToLower(email))
+	return repository.find(ctx, queries.FindEmail, strings.ToLower(email))
 }
 
 func (repository *Repository) FindByUsername(ctx context.Context, username string) (entity.Account, error) {
-	return repository.find(ctx, constants.FindUsername, strings.ToLower(username))
+	return repository.find(ctx, queries.FindUsername, strings.ToLower(username))
 }
 
 func (repository *Repository) FindByPersonGID(ctx context.Context, gid string) (entity.Account, error) {
-	return repository.find(ctx, constants.FindPerson, gid)
+	return repository.find(ctx, queries.FindPerson, gid)
 }
 
 func (repository *Repository) FindByIdempotencyKey(ctx context.Context, key string) (entity.Account, error) {
-	return repository.find(ctx, constants.FindIdempotencyKey, key)
+	return repository.find(ctx, queries.FindIdempotencyKey, key)
 }

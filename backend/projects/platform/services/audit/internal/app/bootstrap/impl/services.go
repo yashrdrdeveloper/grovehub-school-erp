@@ -1,6 +1,7 @@
 package impl
 
 import (
+	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/audit/internal/app/accessor/identity"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
 	consumerimpl "grovehub/services/audit/internal/app/events/consumers/activity/impl"
@@ -13,9 +14,9 @@ type services struct {
 	consumer consumer.Consumer
 }
 
-func newServices(r repositories, access identity.Accessor) services {
+func newServices(r repositories, access identity.Accessor, unit coredatabase.UnitOfWork) services {
 	return services{
 		activity: activityimpl.New(r.activity, access),
-		consumer: consumerimpl.New(r.activity, r.rejection),
+		consumer: consumerimpl.New(unit, r.activity, r.eventReceipt, r.rejection),
 	}
 }

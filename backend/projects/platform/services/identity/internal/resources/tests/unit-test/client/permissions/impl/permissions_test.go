@@ -9,7 +9,6 @@ import (
 	"grovehub/services/identity/client/permissions"
 	"grovehub/services/identity/internal/app/client/permissions/impl"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	registryrepo "grovehub/services/identity/internal/app/repository/registry"
 	identityauthorization "grovehub/services/identity/internal/app/services/authorization"
 	registryservice "grovehub/services/identity/internal/app/services/registry"
 )
@@ -24,9 +23,9 @@ type registryClient struct {
 	request registryservice.Request
 }
 
-func (r *registryClient) Register(_ context.Context, request registryservice.Request) (registryrepo.Result, error) {
+func (r *registryClient) Register(_ context.Context, request registryservice.Request) (registryservice.Result, error) {
 	r.request = request
-	return registryrepo.Result{FeaturesCreated: 1, PermissionsCreated: 1}, nil
+	return registryservice.Result{FeaturesCreated: 1, PermissionsCreated: 1}, nil
 }
 
 func (a *authorizer) Require(_ context.Context, code authconstants.PermissionCode) error {

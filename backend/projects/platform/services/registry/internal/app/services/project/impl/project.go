@@ -5,6 +5,7 @@ import (
 	"time"
 
 	coreannotation "grovehub/libs/core/annotation"
+	coredatabase "grovehub/libs/core/database"
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/id"
 	"grovehub/libs/platform/scope"
@@ -15,6 +16,7 @@ import (
 	dto "grovehub/services/registry/internal/app/dto/project"
 	"grovehub/services/registry/internal/app/entity"
 	repository "grovehub/services/registry/internal/app/repository/project"
+	tenantrepository "grovehub/services/registry/internal/app/repository/tenant"
 	"grovehub/services/registry/internal/app/services/helpers"
 	"grovehub/services/registry/internal/app/services/project"
 	validator "grovehub/services/registry/internal/app/validators/project/impl"
@@ -23,10 +25,12 @@ import (
 // @Service
 type ProjectService struct {
 	repository repository.ProjectRepository
+	tenants    tenantrepository.TenantRepository
+	unit       coredatabase.UnitOfWork
 }
 
-func NewProjectService(repo repository.ProjectRepository) project.ProjectService {
-	return &ProjectService{repository: repo}
+func NewProjectService(repo repository.ProjectRepository, tenants tenantrepository.TenantRepository, unit coredatabase.UnitOfWork) project.ProjectService {
+	return &ProjectService{repository: repo, tenants: tenants, unit: unit}
 }
 
 func (s *ProjectService) Get(ctx context.Context, projectID string) (entity.Project, error) {
@@ -79,6 +83,17 @@ func (s *ProjectService) ChangeStatus(ctx context.Context, projectID string, inp
 	if _, err := scope.Require(ctx, target, capability.ProjectStatus); err != nil {
 		return entity.Project{}, coreerrors.Wrap(definitions.Forbidden, err)
 	}
-	result, err := s.repository.ChangeStatus(ctx, projectID, input.ExpectedVersion, input.Status)
+	var result entity.Project
+	err = s.unit.Run(ctx, func(tx context.Context) error {
+		var err error
+		result, err = s.repository.ChangeStatus(tx, projectID, input.ExpectedVersion, input.Status)
+		if err != nil {
+			return err
+		}
+		if input.Status == status.Disabled {
+			return s.tenants.InvalidateProjectSessions(tx, projectID)
+		}
+		return nil
+	})
 	return result, helpers.RepositoryError(err)
 }

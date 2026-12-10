@@ -10,6 +10,7 @@ import (
 	"grovehub/services/integration/internal/app/entity"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
 	repository "grovehub/services/integration/internal/app/repository/connection"
+	testrepo "grovehub/services/integration/internal/app/repository/connectiontest"
 	"grovehub/services/integration/internal/app/services/connection/operations/test/strategies/impl"
 	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
@@ -42,6 +43,19 @@ func (s listTestsStore) ListTests(_ context.Context, id string) ([]entity.Connec
 	return s.f.rows, nil
 }
 
+type connectionTestsStore struct{ f *listTestsFixture }
+
+var _ testrepo.Repository = connectionTestsStore{}
+
+func (s connectionTestsStore) Create(context.Context, entity.ConnectionTest) error { return nil }
+func (s connectionTestsStore) ListByConnection(_ context.Context, id string, _ int) ([]entity.ConnectionTest, error) {
+	s.f.calls = append(s.f.calls, "load:"+id)
+	if s.f.failure == "load" {
+		return nil, s.f.err
+	}
+	return s.f.rows, nil
+}
+
 type listTestsMapper struct {
 	mapper.ConnectionMapper
 	f *listTestsFixture
@@ -66,7 +80,7 @@ func TestListTestsChain(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &listTestsFixture{failure: tc.failure, rows: tc.rows, err: errors.New("injected failure")}
-			result, err := impl.New(listTestsStore{f: f}, nil, nil, listTestsMapper{f: f}, validatorimpl.NewConnectionValidator()).ListTests(context.Background(), "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa")
+			result, err := impl.New(nil, nil, listTestsStore{f: f}, connectionTestsStore{f}, nil, nil, listTestsMapper{f: f}, validatorimpl.NewConnectionValidator()).ListTests(context.Background(), "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa")
 			if !reflect.DeepEqual(f.calls, tc.calls) {
 				t.Fatalf("unexpected calls: %v", f.calls)
 			}

@@ -3,10 +3,10 @@ package helpers
 import (
 	"grovehub/libs/core/utils"
 	domainconstants "grovehub/services/identity/internal/app/constants/domain"
-	repo "grovehub/services/identity/internal/app/repository/approval"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/operations/evaluate"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 func EligibleGrants(accountID string, tenantID string, snapshot authrepo.Snapshot) ([]repo.EligibleGrant, error) {

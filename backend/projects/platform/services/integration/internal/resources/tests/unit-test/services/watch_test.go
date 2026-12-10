@@ -54,8 +54,12 @@ func (*connectionRepositoryFake) ConfigureSystemMailSender(context.Context, stri
 	return nil
 }
 
-func (*connectionRepositoryFake) Disconnect(context.Context, string, string) (entity.Connection, error) {
-	return entity.Connection{}, nil
+func (*connectionRepositoryFake) Disconnect(context.Context, string, string) (entity.Connection, bool, error) {
+	return entity.Connection{}, false, nil
+}
+
+func (*connectionRepositoryFake) UpdateTestSummary(context.Context, string, string, time.Time) error {
+	return nil
 }
 
 func (*connectionRepositoryFake) SaveOAuthState(context.Context, entity.OAuthState) error { return nil }
@@ -64,7 +68,7 @@ func (*connectionRepositoryFake) ConsumeOAuthState(context.Context, string, time
 	return entity.OAuthState{}, nil
 }
 
-func (*connectionRepositoryFake) Activate(context.Context, string, string, string, []byte) error {
+func (*connectionRepositoryFake) Activate(context.Context, string, string, string) error {
 	return nil
 }
 
@@ -146,7 +150,7 @@ var _ = Describe("Provider push event ownership", func() {
 		messaging := &messagingFake{}
 		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), messaging))
 		service, err := integrationimpl.NewConnectionService(
-			&connectionRepositoryFake{}, &watchRepositoryFake{},
+			nil, nil, &connectionRepositoryFake{}, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), nil, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", producer, validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
 		)
 		Expect(err).NotTo(HaveOccurred())
@@ -178,7 +182,7 @@ var _ = Describe("Provider push event ownership", func() {
 		transport := &messagingFake{failure: sentinel}
 		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), transport))
 		service, err := integrationimpl.NewConnectionService(
-			&connectionRepositoryFake{}, &watchRepositoryFake{},
+			nil, nil, &connectionRepositoryFake{}, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
 			gmail.NewClient(integrationconfig.Gmail{}), nil,
 			[]byte("01234567890123456789012345678901"),
@@ -202,7 +206,7 @@ var _ = Describe("School lifecycle for provider push", func() {
 		transport := &messagingFake{}
 		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), transport))
 		service, err := integrationimpl.NewConnectionService(
-			&connectionRepositoryFake{}, &watchRepositoryFake{},
+			nil, nil, &connectionRepositoryFake{}, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
 			gmail.NewClient(integrationconfig.Gmail{}), nil,
 			[]byte("01234567890123456789012345678901"),

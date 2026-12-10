@@ -3,7 +3,11 @@ package impl_test
 import (
 	"context"
 	"errors"
+	"github.com/DATA-DOG/go-sqlmock"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 	coreannotation "grovehub/libs/core/annotation"
+	"grovehub/libs/core/database"
 	"reflect"
 	"testing"
 
@@ -43,13 +47,13 @@ type store struct {
 	f *fixture
 }
 
-func (s store) Disconnect(ctx context.Context, tenantID, resourceID string) (entity.Connection, error) {
+func (s store) Disconnect(ctx context.Context, tenantID, resourceID string) (entity.Connection, bool, error) {
 	s.f.ctx = ctx
 	s.f.calls = append(s.f.calls, "persist:"+tenantID+":"+resourceID)
 	if s.f.failure == "persist" {
-		return entity.Connection{}, s.f.err
+		return entity.Connection{}, false, s.f.err
 	}
-	return s.f.values[0], nil
+	return s.f.values[0], false, nil
 }
 
 type mapping struct {
@@ -78,11 +82,29 @@ func TestDisconnectConnectionChain(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fixture{failure: tc.failure, err: errors.New("injected failure"), values: tc.values}
-			out, err := impl.New(store{f: f}, validation{f: f}, mapping{f: f}).Execute(ctx, "tenant", "resource")
+			var db *gorm.DB
+			if tc.failure != "validate" {
+				raw, mock, openErr := sqlmock.New()
+				if openErr != nil {
+					t.Fatal(openErr)
+				}
+				t.Cleanup(func() { raw.Close() })
+				db, openErr = gorm.Open(postgres.New(postgres.Config{Conn: raw}), &gorm.Config{DisableAutomaticPing: true, SkipDefaultTransaction: true})
+				if openErr != nil {
+					t.Fatal(openErr)
+				}
+				mock.ExpectBegin()
+				if tc.failure == "persist" {
+					mock.ExpectRollback()
+				} else {
+					mock.ExpectCommit()
+				}
+			}
+			out, err := impl.New(db, nil, store{f: f}, nil, nil, validation{f: f}, mapping{f: f}).Execute(ctx, "tenant", "resource")
 			if !reflect.DeepEqual(f.calls, tc.calls) {
 				t.Fatalf("unexpected call order: %v", f.calls)
 			}
-			if tc.failure != "validate" && f.ctx != ctx {
+			if tc.failure != "validate" && !database.TransactionActive(f.ctx) {
 				t.Fatal("repository did not receive request context")
 			}
 			if tc.failure != "" {

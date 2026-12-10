@@ -18,6 +18,7 @@ import (
 	apperrors "grovehub/services/identity/internal/app/errors"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
+	"grovehub/services/identity/internal/app/repository/rolepersona"
 	"grovehub/services/identity/internal/app/services/authorization"
 	roleservice "grovehub/services/identity/internal/app/services/role"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -56,27 +57,28 @@ type repository struct {
 	calls       int
 	err         error
 	version     int64
+	personas    []authconstants.PersonaCode
 }
 
 func (repo *repository) CreateDraft(ctx context.Context, draft rolerepo.Draft) (rolerepo.Detail, error) {
 	repo.calls++
 	repo.draft = draft
 	repo.version = 1
-	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, Name: draft.Name, Status: domainconstants.RoleInactive, Version: 1}, Personas: draft.Personas}, repo.err
+	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, Name: draft.Name, Status: domainconstants.RoleInactive, Version: 1}}, repo.err
 }
 
 func (repo *repository) FindByID(ctx context.Context, tenantID string, roleID string) (rolerepo.Detail, error) {
 	repo.calls++
 	repo.tenant = tenantID
 	repo.id = roleID
-	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, TenantID: tenantID, Status: domainconstants.RoleInactive, Version: repo.version}}, repo.err
+	return rolerepo.Detail{Role: entity.Role{RoleID: roleID, TenantID: tenantID, Status: domainconstants.RoleInactive, Version: repo.version}, Personas: append([]authconstants.PersonaCode(nil), repo.personas...)}, repo.err
 }
 
 func (repo *repository) UpdateMetadata(ctx context.Context, update rolerepo.MetadataUpdate) (rolerepo.Detail, error) {
 	repo.calls++
 	repo.update = update
 	repo.version = update.Version + 1
-	return rolerepo.Detail{Role: entity.Role{RoleID: update.RoleID, Name: update.Name, Version: update.Version + 1}, Personas: update.Personas}, repo.err
+	return rolerepo.Detail{Role: entity.Role{RoleID: update.RoleID, Name: update.Name, Version: update.Version + 1}}, repo.err
 }
 
 func (repo *repository) Search(ctx context.Context, tenantID string, query coresearch.Query[string]) (coresearch.QueryResult[rolerepo.Detail], error) {
@@ -103,14 +105,17 @@ func (locker) Run(ctx context.Context, _ string, operation func(context.Context)
 	return operation(ctx)
 }
 
-type inspector struct {
+type stateLocker struct {
 	repository *repository
 }
 
-func (inspector inspector) Require(_ context.Context, _, _ string, version int64) error {
-	inspector.repository.version = version
-	return nil
+func (locker stateLocker) LockState(_ context.Context, _, _ string) (rolerepo.State, error) {
+	return rolerepo.State{Status: domainconstants.RoleInactive, Version: locker.repository.version}, nil
 }
+
+type assignmentCounter struct{}
+
+func (assignmentCounter) CountForRole(context.Context, string, string) (int64, error) { return 0, nil }
 
 type recorder struct{}
 
@@ -118,13 +123,29 @@ func (recorder) Record(context.Context, *changed.Snapshot, changed.Snapshot) err
 	return nil
 }
 
+type personaRepository struct{ roles *repository }
+
+var _ rolepersona.Repository = (*personaRepository)(nil)
+
+func (repo *personaRepository) Create(_ context.Context, persona entity.RolePersona) error {
+	repo.roles.personas = append(repo.roles.personas, authconstants.PersonaCode(persona.PersonaCode))
+	return nil
+}
+
+func (repo *personaRepository) DeleteForRole(context.Context, string, string) error {
+	repo.roles.personas = nil
+	return nil
+}
+
 func newService(repository *repository, authorizer *authorizer) roleservice.Service {
 	return rolebootstrap.New(rolebootstrap.Dependencies{
-		Repository: repository,
-		Authorizer: authorizer,
-		Locker:     locker{},
-		Inspector:  inspector{repository: repository},
-		Recorder:   recorder{},
+		Repository:  repository,
+		Personas:    &personaRepository{roles: repository},
+		Authorizer:  authorizer,
+		Locker:      locker{},
+		States:      stateLocker{repository: repository},
+		Assignments: assignmentCounter{},
+		Recorder:    recorder{},
 	})
 }
 
@@ -145,7 +166,7 @@ var _ = Describe("CreateDraft", func() {
 		result, err := service.CreateDraft(ctx, roledto.CreateDraft{Name: " Teacher ", Description: " Test ", Personas: []authconstants.PersonaCode{"TEACHER"}})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(auth.code).To(Equal(authconstants.RoleCreate))
-		Expect(repo.draft).To(Equal(rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Teacher", Description: "Test", Personas: []authconstants.PersonaCode{"TEACHER"}}))
+		Expect(repo.draft).To(Equal(rolerepo.Draft{TenantID: "school-a", ActorID: actorID, Name: "Teacher", Description: "Test"}))
 		Expect(result.Status).To(Equal("INACTIVE"))
 		Expect(result.Version).To(Equal(int64(1)))
 	})
@@ -202,6 +223,7 @@ var _ = Describe("Get", func() {
 
 var _ = Describe("UpdateMetadata", func() {
 	It("requires role update and passes scoped metadata and expected version", func() {
+		repo.version = 4
 		result, err := service.UpdateMetadata(ctx, roleID, roledto.UpdateMetadata{Name: " Teacher ", Personas: []authconstants.PersonaCode{"TEACHER"}, Version: 4})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(auth.code).To(Equal(authconstants.RoleUpdate))

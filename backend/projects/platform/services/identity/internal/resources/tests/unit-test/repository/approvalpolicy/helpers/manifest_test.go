@@ -9,8 +9,8 @@ import (
 
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy/helpers"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
+	"grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/helpers"
 )
 
 func TestApprovalPolicyManifest(t *testing.T) {

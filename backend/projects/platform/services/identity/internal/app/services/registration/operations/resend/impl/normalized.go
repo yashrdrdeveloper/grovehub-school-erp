@@ -12,10 +12,10 @@ import (
 
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/repository/approvalpolicy"
-	"grovehub/services/identity/internal/app/repository/authority"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	"grovehub/services/identity/internal/app/repository/invitation"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 	"grovehub/services/identity/internal/app/services/registration/operations/resend"
 	"grovehub/services/identity/internal/app/services/security/principal"

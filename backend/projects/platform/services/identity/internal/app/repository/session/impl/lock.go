@@ -11,7 +11,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
-	queries "grovehub/services/identity/internal/app/repository/session/constants"
+	queries "grovehub/services/identity/internal/app/repository/session/constants/query"
 )
 
 // LockActive validates the exact session and keeps its row locked until the

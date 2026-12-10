@@ -19,9 +19,9 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
+	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
 	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
-	registryimpl "grovehub/services/identity/internal/app/bootstrap/registry"
 	"grovehub/services/identity/internal/app/config"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
@@ -31,21 +31,20 @@ import (
 	"grovehub/services/identity/internal/app/entity"
 	accountproducer "grovehub/services/identity/internal/app/events/producers/account/impl"
 	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval/impl"
+	auditproducer "grovehub/services/identity/internal/app/events/producers/audit/impl"
 	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentrepo "grovehub/services/identity/internal/app/repository/accountrole"
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
-	approvalrepo "grovehub/services/identity/internal/app/repository/approval/impl"
-	policyimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
-	authorityimpl "grovehub/services/identity/internal/app/repository/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization/impl"
-	credentialrepo "grovehub/services/identity/internal/app/repository/credential/impl"
+	approvaldecisionimpl "grovehub/services/identity/internal/app/repository/approvaldecision/impl"
+	approvalrepo "grovehub/services/identity/internal/app/repository/approvalrequest/impl"
+	approvalstepimpl "grovehub/services/identity/internal/app/repository/approvalrequeststep/impl"
 	mailrepo "grovehub/services/identity/internal/app/repository/invitation/impl"
+	credentialrepo "grovehub/services/identity/internal/app/repository/passwordcredential/impl"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	tokenimpl "grovehub/services/identity/internal/app/repository/passwordtoken/impl"
-	rbacprovisionimpl "grovehub/services/identity/internal/app/repository/rbacprovision/impl"
-	registryrepo "grovehub/services/identity/internal/app/repository/registry/impl"
+	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	accountservice "grovehub/services/identity/internal/app/services/account/impl"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
@@ -56,10 +55,13 @@ import (
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
+	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
+	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	invitationservice "grovehub/services/identity/internal/app/services/registration/operations/invitation"
@@ -79,7 +81,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	reviewerCtx = schoolgateway.WithTenantStateLookup(reviewerCtx, lookup)
 	locker := authorityimpl.New(db)
 	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
-	readiness := policyimpl.NewReadiness(db, locker, rbacprovisionimpl.NewReadiness(db), authorityimpl.NewAdministratorReader(db))
+	readiness := policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db))
 	accounts := accountimpl.New(db)
 	assignments := assignmentimpl.New(db)
 	snapshots := authrepo.New(db)
@@ -88,9 +90,13 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	tokens := tokenimpl.New(db)
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), SetupURL: "https://school.example/set-password"}
-	sender := invitationimpl.New(tokens, mailrepo.New(db, identityevents.New(store)), cfg)
+	eventStore := infrastructureaccessor.NewEventStore(store)
+	audit := auditproducer.New(eventStore)
+	unit := coredatabase.NewUnitOfWork(db)
+	sender := invitationimpl.New(tokens, mailrepo.New(db), cfg, unit, audit)
 	approvedInvitations := invitationimpl.NewApproved(accounts, assignments, snapshots, sender)
-	repository := approvalrepo.New(db, approvalproducer.New(identityevents.New(store)))
+	approvalEvents := approvalproducer.New(identityevents.New(store))
+	repository := approvalrepo.New(db)
 	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
 		Repository:  repository,
 		Locker:      locker,
@@ -99,6 +105,9 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 		Accounts:    accounts,
 		Roles:       roles,
 		Assignments: assignments,
+		Steps:       approvalstepimpl.New(db),
+		Decisions:   approvaldecisionimpl.New(db),
+		Events:      approvalEvents,
 	})
 	Expect(err).NotTo(HaveOccurred())
 
@@ -111,7 +120,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	approved, err := service.Decide(reviewerCtx, dto.Review{RequestID: pending.RequestID, Version: pending.Version, Decision: kind.Approve})
 	Expect(err).NotTo(HaveOccurred())
-	effects := execute.Effects{Assignment: replace.New(guard, assignmentimpl.NewWriter(db, locker, assignments)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(identityevents.New(store))}
+	effects := execute.Effects{Assignment: replace.New(guard, assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), permissionimpl.NewTenantCatalogReader(db)), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents}
 	build := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roles, Assignments: assignments, Effects: effects})
 	}
@@ -189,7 +198,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 
 	// The exchanged proof is no longer deliverable, even if the worker never sent it.
 	worker := invitationimpl.NewWorker(invitation.WorkerDependencies{
-		Repository:  mailrepo.New(db, identityevents.New(store)),
+		Repository:  mailrepo.New(db),
 		Accounts:    accounts,
 		Tokens:      tokens,
 		Locker:      locker,
@@ -198,6 +207,8 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 		Client:      nil,
 		Config:      cfg,
 		TenantState: lookup,
+		Unit:        unit,
+		Audit:       audit,
 	})
 	claimed, err := worker.RunOnce(ctx)
 	Expect(err).NotTo(HaveOccurred())
@@ -250,7 +261,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	// Provision resend capability only in this disposable fixture.
 	actor, err := principal.RequireTenant(requesterCtx)
 	Expect(err).NotTo(HaveOccurred())
-	_, err = registryimpl.New(registryrepo.New(db)).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountResendInvitation}})
+	_, err = newRegistryService(db).Register(ctx, registry.Request{Permissions: []authconstants.PermissionCode{authconstants.AccountResendInvitation}})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(db.Exec("UPDATE identity.permissions SET active = true WHERE code = ?", authconstants.AccountResendInvitation).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ar.tenant_id, ar.role_id, p.permission_id FROM identity.account_roles ar CROSS JOIN identity.permissions p WHERE ar.tenant_id = ? AND ar.account_id = ? AND ar.assignment_type = 'PRIMARY' AND p.code = ? ON CONFLICT DO NOTHING", tenant, actor.AccountID, authconstants.AccountResendInvitation).Error).NotTo(HaveOccurred())
@@ -297,7 +308,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	transport := &invitationTransport{}
 	transport.fail.Store(true)
 	worker = invitationimpl.NewWorker(invitation.WorkerDependencies{
-		Repository:  mailrepo.New(db, identityevents.New(store)),
+		Repository:  mailrepo.New(db),
 		Accounts:    accounts,
 		Tokens:      tokens,
 		Locker:      locker,
@@ -306,6 +317,8 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 		Client:      transport,
 		Config:      cfg,
 		TenantState: lookup,
+		Unit:        unit,
+		Audit:       audit,
 	})
 	claimed, err = worker.RunOnce(ctx)
 	Expect(err).NotTo(HaveOccurred())

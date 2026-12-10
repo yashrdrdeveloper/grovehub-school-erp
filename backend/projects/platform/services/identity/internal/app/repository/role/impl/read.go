@@ -10,7 +10,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/repository/role"
-	"grovehub/services/identity/internal/app/repository/role/constants"
+	queries "grovehub/services/identity/internal/app/repository/role/constants/query"
 )
 
 func (repository *Repository) FindByID(ctx context.Context, tenantID string, roleID string) (role.Detail, error) {
@@ -25,7 +25,7 @@ func (repository *Repository) FindByID(ctx context.Context, tenantID string, rol
 		return role.Detail{}, coredatabase.ErrMissingDatabase
 	}
 	var row detailRow
-	result := coredatabase.TransactionDB(ctx, repository.db).Raw(constants.FindDetail, tenantID, identifier.String()).Scan(&row)
+	result := coredatabase.TransactionDB(ctx, repository.db).Raw(queries.FindDetail, tenantID, identifier.String()).Scan(&row)
 	if result.Error != nil {
 		return role.Detail{}, result.Error
 	}

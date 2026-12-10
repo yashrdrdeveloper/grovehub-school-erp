@@ -9,24 +9,24 @@ import (
 	platformauthorization "grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/scope"
 	client "grovehub/services/registry/client/authorization"
-	repository "grovehub/services/registry/internal/app/repository/authorization"
 	"grovehub/services/registry/internal/app/services/authorization"
 	"grovehub/services/registry/internal/app/services/authorization/helpers"
+	"grovehub/services/registry/internal/app/services/authorization/readmodel"
 	validationhelpers "grovehub/services/registry/internal/app/validators/workload/helpers"
 )
 
 // @Service
 type AuthorizationService struct {
-	repository repository.AuthorizationRepository
-	audience   string
+	readmodel readmodel.Reader
+	audience  string
 }
 
-func NewAuthorizationService(repo repository.AuthorizationRepository, audience string) authorization.Service {
-	return &AuthorizationService{repository: repo, audience: audience}
+func NewAuthorizationService(model readmodel.Reader, audience string) authorization.Service {
+	return &AuthorizationService{readmodel: model, audience: audience}
 }
 
 func (s *AuthorizationService) Verify(ctx context.Context, request platformauthorization.Request) (context.Context, error) {
-	if ctx == nil || ctx.Err() != nil || s.audience == "" || s.repository == nil ||
+	if ctx == nil || ctx.Err() != nil || s.audience == "" || s.readmodel == nil ||
 		scope.ValidateTarget(request.Target) != nil || validationhelpers.ValidateIdentifier(request.Capability) != nil ||
 		request.Method == "" || request.RequestURI == "" ||
 		(request.Target.ProjectID != "" && validationhelpers.ValidateID(request.Target.ProjectID) != nil) ||
@@ -37,7 +37,7 @@ func (s *AuthorizationService) Verify(ctx context.Context, request platformautho
 	if !ok {
 		return nil, scope.ErrDenied
 	}
-	value, err := s.repository.Resolve(ctx, keyID, request.Target, request.Capability, request.AllowInactiveTarget)
+	value, err := s.readmodel.Resolve(ctx, keyID, request.Target, request.Capability, request.AllowInactiveTarget)
 	if err != nil || validationhelpers.ValidateID(value.WorkloadID) != nil ||
 		(value.CallerProjectID != "" && validationhelpers.ValidateID(value.CallerProjectID) != nil) ||
 		len(value.PublicKey) != ed25519.PublicKeySize ||
@@ -74,11 +74,11 @@ func (s *AuthorizationService) Verify(ctx context.Context, request platformautho
 }
 
 func (s *AuthorizationService) TenantState(ctx context.Context, projectID, tenantID string) (client.TenantState, error) {
-	if ctx == nil || ctx.Err() != nil || s.repository == nil ||
+	if ctx == nil || ctx.Err() != nil || s.readmodel == nil ||
 		validationhelpers.ValidateID(projectID) != nil || validationhelpers.ValidateID(tenantID) != nil {
 		return client.TenantState{}, scope.ErrDenied
 	}
-	value, err := s.repository.TenantState(ctx, projectID, tenantID)
+	value, err := s.readmodel.TenantState(ctx, projectID, tenantID)
 	if err != nil || value.SessionGeneration < 1 {
 		return client.TenantState{}, scope.ErrDenied
 	}

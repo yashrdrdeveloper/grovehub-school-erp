@@ -7,6 +7,8 @@ import (
 	coresearch "grovehub/libs/core/search"
 
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
+	accountdto "grovehub/services/identity/internal/app/dto/account"
 
 	"grovehub/services/identity/internal/app/entity"
 )
@@ -25,7 +27,6 @@ type Draft struct {
 	ActorID     string
 	Name        string
 	Description string
-	Personas    []authconstants.PersonaCode
 }
 
 // MetadataUpdate replaces metadata only; grants and lifecycle are untouched.
@@ -56,6 +57,11 @@ type Repository interface {
 	Permissions(ctx context.Context, tenantID string, roleID string) (PermissionSet, error)
 }
 
+// ProvisioningRepository persists the Role entity for the project-owned first-grant flow.
+type ProvisioningRepository interface {
+	CreateProvisioningRole(ctx context.Context, value entity.Role) error
+}
+
 // PermissionReader is the read dependency of draft permission persistence.
 type PermissionReader interface {
 	Permissions(ctx context.Context, tenantID string, roleID string) (PermissionSet, error)
@@ -65,4 +71,63 @@ type PermissionReader interface {
 type LifecycleReader interface {
 	PermissionReader
 	FindByID(ctx context.Context, tenantID string, roleID string) (Detail, error)
+}
+
+// CatalogReader lists active tenant roles. It does not authorize assignments.
+type CatalogReader interface {
+	ListActive(ctx context.Context, tenantID string) ([]accountdto.Role, error)
+}
+
+// CandidateLocker holds Role rows stable while an assignment workflow validates them.
+type CandidateLocker interface {
+	LockCandidates(ctx context.Context, tenantID string, roleIDs []string) error
+}
+
+type TenantCounter interface {
+	CountByTenant(ctx context.Context, tenantID string) (int64, error)
+}
+
+var (
+	ErrInvalidPermissions = errors.New("invalid or unavailable role permission set")
+	ErrLiveRole           = errors.New("role is active or assigned; approved authority execution required")
+)
+
+type DraftPermissionUpdate struct {
+	TenantID string
+	ActorID  string
+	RoleID   string
+	Version  int64
+	Codes    []authconstants.PermissionCode
+}
+
+var (
+	ErrInvalidTransition = errors.New("invalid role lifecycle transition")
+	ErrAssigned          = errors.New("role has account assignments")
+	ErrNotReady          = errors.New("role is not ready for activation")
+)
+
+type Transition struct {
+	TenantID string
+	ActorID  string
+	RoleID   string
+	Version  int64
+	Before   domainconstants.RoleStatus
+	Status   domainconstants.RoleStatus
+}
+
+type State struct {
+	Status  domainconstants.RoleStatus
+	Version int64
+}
+
+type StateLocker interface {
+	LockState(ctx context.Context, tenantID, roleID string) (State, error)
+}
+
+type DraftPermissionVersionWriter interface {
+	AdvancePermissionVersion(ctx context.Context, update DraftPermissionUpdate) error
+}
+
+type LifecycleWriter interface {
+	Transition(ctx context.Context, request Transition) error
 }

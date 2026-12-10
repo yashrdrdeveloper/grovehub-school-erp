@@ -9,7 +9,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	"grovehub/services/integration/internal/app/repository/watch/impl"
+	"grovehub/services/integration/internal/app/repository/webhooksubscription/impl"
 )
 
 func TestWatchRenewalRejectsInvalidPageSize(t *testing.T) {

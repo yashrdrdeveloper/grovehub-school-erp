@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -15,7 +16,8 @@ import (
 	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/repository/activity"
-	replayrepo "grovehub/services/audit/internal/app/repository/replay"
+	"grovehub/services/audit/internal/app/repository/eventreceipt"
+	replayrepo "grovehub/services/audit/internal/app/repository/replayrun"
 	"grovehub/services/audit/internal/app/services/replay/operations/replay/flows"
 	"grovehub/services/audit/internal/app/services/replay/operations/replay/strategies"
 	validator "grovehub/services/audit/internal/app/validators/replay"
@@ -27,19 +29,20 @@ type Replayer struct {
 	unit       coredatabase.UnitOfWork
 	source     messaging.ReplaySource
 	activities activity.Repository
+	receipts   eventreceipt.Repository
 	runs       replayrepo.Repository
 	validator  validator.ReplayValidator
 }
 
 var _ strategies.ReplayStrategy = (*Replayer)(nil)
 
-func New(unit coredatabase.UnitOfWork, source messaging.ReplaySource, activities activity.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) strategies.ReplayStrategy {
-	return &Replayer{unit: unit, source: source, activities: activities, runs: runs, validator: rules}
+func New(unit coredatabase.UnitOfWork, source messaging.ReplaySource, activities activity.Repository, receipts eventreceipt.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) strategies.ReplayStrategy {
+	return &Replayer{unit: unit, source: source, activities: activities, receipts: receipts, runs: runs, validator: rules}
 }
 
 func (strategy *Replayer) Prepare(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
 	if utils.IsNull(ctx) || utils.IsNull(strategy.unit) || utils.IsNull(strategy.source) ||
-		utils.IsNull(strategy.activities) || utils.IsNull(strategy.runs) || utils.IsNull(strategy.validator) || coredatabase.TransactionActive(ctx) {
+		utils.IsNull(strategy.activities) || utils.IsNull(strategy.receipts) || utils.IsNull(strategy.runs) || utils.IsNull(strategy.validator) || coredatabase.TransactionActive(ctx) {
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
 	validated, err := coreannotation.Process(state.Request, strategy.validator.ReplayRules())
@@ -76,8 +79,13 @@ func (strategy *Replayer) Resolve(ctx context.Context, state *flows.Replay) core
 func (strategy *Replayer) Apply(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
 	input := state.Request
 	replayID := uuid.NewString()
+	state.Entry.IngestedAt = time.Now().UTC()
 	err := strategy.unit.Run(ctx, func(tx context.Context) error {
 		if err := strategy.activities.Insert(tx, state.Entry); err != nil {
+			return err
+		}
+		if err := strategy.receipts.Create(tx, entity.EventReceipt{ProjectID: state.Entry.ProjectID, TenantID: state.Entry.TenantID,
+			SourceEventID: state.Entry.SourceEventID, AuditID: state.Entry.AuditID, ReceivedAt: state.Entry.IngestedAt}); err != nil {
 			return err
 		}
 		return strategy.runs.Insert(tx, entity.ReplayRun{

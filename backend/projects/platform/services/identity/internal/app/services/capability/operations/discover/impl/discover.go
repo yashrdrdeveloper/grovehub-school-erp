@@ -8,8 +8,8 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
 	dto "grovehub/services/identity/internal/app/dto/capability"
-	"grovehub/services/identity/internal/app/repository/authority"
 	"grovehub/services/identity/internal/app/services/authorization"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/capability/helpers"
 	"grovehub/services/identity/internal/app/services/capability/operations/discover"
 	"grovehub/services/identity/internal/app/services/security/principal"

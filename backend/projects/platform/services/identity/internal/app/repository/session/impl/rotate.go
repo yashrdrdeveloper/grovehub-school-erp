@@ -7,7 +7,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/services/identity/internal/app/entity"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
-	queries "grovehub/services/identity/internal/app/repository/session/constants"
+	queries "grovehub/services/identity/internal/app/repository/session/constants/query"
 )
 
 func (repository *Repository) Rotate(ctx context.Context, session entity.Session, previousRefreshDigest string) error {

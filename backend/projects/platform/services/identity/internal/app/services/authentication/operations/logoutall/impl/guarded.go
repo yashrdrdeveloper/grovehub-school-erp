@@ -6,9 +6,9 @@ import (
 	"grovehub/libs/core/utils"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
-	"grovehub/services/identity/internal/app/repository/authority"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/authentication/operations/logoutall"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

@@ -6,7 +6,7 @@ import (
 	changedproducer "grovehub/services/integration/internal/app/events/producers/connection"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
-	watchrepo "grovehub/services/integration/internal/app/repository/watch"
+	watchrepo "grovehub/services/integration/internal/app/repository/webhooksubscription"
 	oauth "grovehub/services/integration/internal/app/services/connection/operations/oauth"
 	watchstrategies "grovehub/services/integration/internal/app/services/connection/operations/watch/strategies"
 	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"

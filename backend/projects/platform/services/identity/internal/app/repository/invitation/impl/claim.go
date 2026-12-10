@@ -6,9 +6,8 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
-	queries "grovehub/services/identity/internal/app/repository/invitation/constants"
+	queries "grovehub/services/identity/internal/app/repository/invitation/constants/query"
 )
 
 func (repository *Repository) Claim(ctx context.Context, now time.Time) (entity.Invitation, bool, error) {
@@ -23,7 +22,7 @@ func (repository *Repository) Claim(ctx context.Context, now time.Time) (entity.
 		if result.Error != nil || utils.IsEmpty(invitation.ID) {
 			return result.Error
 		}
-		return repository.record(tx, invitation, eventconstants.Claimed, "", nil, now)
+		return nil
 	})
 	if err != nil {
 		return entity.Invitation{}, false, err

@@ -3,7 +3,7 @@ package impl
 import (
 	"grovehub/libs/core/utils"
 	domainconstants "grovehub/services/identity/internal/app/constants/domain"
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
+	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

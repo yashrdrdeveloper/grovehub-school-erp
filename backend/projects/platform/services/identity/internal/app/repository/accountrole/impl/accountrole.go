@@ -11,8 +11,9 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
+	"grovehub/services/identity/internal/app/entity"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/repository/accountrole/constants"
+	queries "grovehub/services/identity/internal/app/repository/accountrole/constants/query"
 )
 
 type Repository struct {
@@ -20,9 +21,38 @@ type Repository struct {
 }
 
 var _ accountrole.Repository = (*Repository)(nil)
+var _ accountrole.ProvisioningRepository = (*Repository)(nil)
 
 func New(db *gorm.DB) accountrole.Repository {
 	return &Repository{db: db}
+}
+
+func NewProvisioningRepository(db *gorm.DB) accountrole.ProvisioningRepository {
+	return &Repository{db: db}
+}
+
+func NewAssignmentWriter(db *gorm.DB) accountrole.AssignmentWriter { return &Repository{db: db} }
+
+func NewTenantCounter(db *gorm.DB) accountrole.TenantCounter { return &Repository{db: db} }
+
+func NewAssignmentReader(db *gorm.DB) accountrole.AssignmentReader { return &Repository{db: db} }
+
+func NewRoleAssignmentCounter(db *gorm.DB) accountrole.RoleAssignmentCounter {
+	return &Repository{db: db}
+}
+
+func (repository *Repository) CreatePrimary(ctx context.Context, value entity.AccountRole) error {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return coredatabase.ErrMissingDatabase
+	}
+	return coredatabase.TransactionDB(ctx, repository.db).Exec(queries.InsertPrimaryAssignment, value.TenantID, value.AccountID, value.RoleID, value.GrantedBy).Error
+}
+
+func (repository *Repository) CreateSecondary(ctx context.Context, value entity.AccountRole) error {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return coredatabase.ErrMissingDatabase
+	}
+	return coredatabase.TransactionDB(ctx, repository.db).Exec(queries.InsertSecondaryAssignment, value.TenantID, value.AccountID, value.RoleID, value.GrantedBy).Error
 }
 
 type assignmentRow struct {
@@ -52,7 +82,7 @@ func (repository *Repository) Find(ctx context.Context, tenantID string, account
 		return accountrole.Assignment{}, coredatabase.ErrMissingDatabase
 	}
 	var row assignmentRow
-	result := coredatabase.TransactionDB(ctx, repository.db).Raw(constants.FindAssignment, tenantID, id.String()).Scan(&row)
+	result := coredatabase.TransactionDB(ctx, repository.db).Raw(queries.FindAssignment, tenantID, id.String()).Scan(&row)
 	if result.Error != nil {
 		return accountrole.Assignment{}, result.Error
 	}
@@ -77,7 +107,7 @@ func (repository *Repository) Candidates(ctx context.Context, tenantID string, r
 		return []accountrole.Candidate{}, nil
 	}
 	var rows []candidateRow
-	result := coredatabase.TransactionDB(ctx, repository.db).Raw(constants.FindCandidates, tenantID, roleIDs).Scan(&rows)
+	result := coredatabase.TransactionDB(ctx, repository.db).Raw(queries.FindCandidates, tenantID, roleIDs).Scan(&rows)
 	if result.Error != nil {
 		return nil, result.Error
 	}

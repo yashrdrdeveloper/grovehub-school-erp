@@ -5,7 +5,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
-	"grovehub/services/identity/internal/app/repository/authority"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 

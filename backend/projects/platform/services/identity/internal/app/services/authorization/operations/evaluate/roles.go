@@ -3,7 +3,7 @@ package evaluate
 import (
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	authorizationrepo "grovehub/services/identity/internal/app/repository/authorization"
+	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 )
 
 // heldByActiveRole checks tenant ownership and active role membership.

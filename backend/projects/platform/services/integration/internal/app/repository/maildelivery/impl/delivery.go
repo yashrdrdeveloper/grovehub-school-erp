@@ -7,9 +7,9 @@ import (
 
 	"gorm.io/gorm"
 
+	"grovehub/services/integration/internal/app/helpers"
 	"grovehub/services/integration/internal/app/repository/maildelivery"
-	"grovehub/services/integration/internal/app/repository/maildelivery/constants"
-	"grovehub/services/integration/internal/app/repository/ownership"
+	queries "grovehub/services/integration/internal/app/repository/maildelivery/constants/query"
 )
 
 // These writes intentionally do not join a caller's transaction. A provider
@@ -26,26 +26,26 @@ func New(db *gorm.DB) maildelivery.Repository {
 
 func (repository *Repository) Find(ctx context.Context, tenantID string, deliveryID string) (maildelivery.Record, bool, error) {
 	var record maildelivery.Record
-	if err := ownership.Check(ctx, tenantID, false); err != nil {
+	if err := helpers.Check(ctx, tenantID, false); err != nil {
 		return record, false, err
 	}
-	result := repository.db.WithContext(ctx).Raw(constants.Find, tenantID, deliveryID).Scan(&record)
+	result := repository.db.WithContext(ctx).Raw(queries.Find, tenantID, deliveryID).Scan(&record)
 	return record, result.RowsAffected == 1, result.Error
 }
 
 func (repository *Repository) Reserve(ctx context.Context, tenantID string, deliveryID string, requestHash string) (bool, error) {
-	if err := ownership.Check(ctx, tenantID, false); err != nil {
+	if err := helpers.Check(ctx, tenantID, false); err != nil {
 		return false, err
 	}
-	result := repository.db.WithContext(ctx).Exec(constants.Reserve, tenantID, deliveryID, requestHash)
+	result := repository.db.WithContext(ctx).Exec(queries.Reserve, tenantID, deliveryID, requestHash)
 	return result.RowsAffected == 1, result.Error
 }
 
 func (repository *Repository) Accept(ctx context.Context, tenantID string, deliveryID string, requestHash string) error {
-	if err := ownership.Check(ctx, tenantID, false); err != nil {
+	if err := helpers.Check(ctx, tenantID, false); err != nil {
 		return err
 	}
-	result := repository.db.WithContext(ctx).Exec(constants.Accept, tenantID, deliveryID, requestHash)
+	result := repository.db.WithContext(ctx).Exec(queries.Accept, tenantID, deliveryID, requestHash)
 	if result.Error != nil {
 		return result.Error
 	}

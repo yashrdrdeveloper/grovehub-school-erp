@@ -9,7 +9,8 @@ import (
 	"gorm.io/gorm"
 	coredb "grovehub/libs/core/database"
 	"grovehub/services/integration/internal/app/repository/maildelivery"
-	"grovehub/services/integration/internal/app/repository/maildelivery/constants"
+	constants "grovehub/services/integration/internal/app/repository/maildelivery/constants"
+	queries "grovehub/services/integration/internal/app/repository/maildelivery/constants/query"
 )
 
 type receiptReader struct{ db *gorm.DB }
@@ -29,6 +30,6 @@ func (r *receiptReader) ListReceiptPage(ctx context.Context, tenantID, after str
 		return nil, errors.New(errorconstants.InvalidReceiptPageMessage)
 	}
 	rows := make([]maildelivery.Receipt, 0)
-	err = coredb.TransactionDB(ctx, r.db).Raw(constants.ListReceipts, tenantID, after, limit).Scan(&rows).Error
+	err = coredb.TransactionDB(ctx, r.db).Raw(queries.ListReceipts, tenantID, after, limit).Scan(&rows).Error
 	return rows, err
 }

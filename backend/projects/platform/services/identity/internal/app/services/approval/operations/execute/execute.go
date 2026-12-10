@@ -4,10 +4,12 @@ import (
 	"context"
 
 	accountdto "grovehub/services/identity/internal/app/dto/account"
+	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval"
 	"grovehub/services/identity/internal/app/events/producers/resource"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/services/account/operations/transition"
+	rolepermissions "grovehub/services/identity/internal/app/services/role/operations/permissions"
 )
 
 type AccountLifecycle interface {
@@ -29,8 +31,9 @@ type PendingInvitation interface {
 type Effects struct {
 	PendingInvitation PendingInvitation
 	Audit             resource.Recorder
+	ApprovalEvents    approvalproducer.Recorder
 	AccountLifecycle  AccountLifecycle
 	RoleLifecycle     RoleLifecycle
-	Permissions       rolerepo.DraftPermissionWriter
+	Permissions       rolepermissions.Operation
 	Assignment        AssignmentEffect
 }

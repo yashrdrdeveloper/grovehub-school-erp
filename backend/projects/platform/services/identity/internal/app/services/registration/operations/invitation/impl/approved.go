@@ -9,8 +9,8 @@ import (
 	constants "grovehub/services/identity/internal/app/constants/authentication"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	"grovehub/services/identity/internal/app/repository/accountrole"
-	authrepo "grovehub/services/identity/internal/app/repository/authorization"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
+	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	"grovehub/services/identity/internal/app/services/registration"
 )
 

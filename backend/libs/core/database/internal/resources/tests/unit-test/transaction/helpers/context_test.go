@@ -19,11 +19,11 @@ var _ = Describe("Bind", func() {
 		})
 		ctx := context.Background()
 
-		child, state := helpers.Bind(ctx, db)
+		child, state := helpers.Bind(ctx, db, db)
 		found, ok := helpers.FromContext(child)
 		Expect(ok).To(BeTrue())
 		Expect(found).To(BeIdenticalTo(state))
-		Expect(state.Database(child).Statement.Context).To(Equal(child))
+		Expect(state.Database(child, db, nil).Statement.Context).To(Equal(child))
 
 		_, ok = helpers.FromContext(ctx)
 		Expect(ok).To(BeFalse())
@@ -32,7 +32,7 @@ var _ = Describe("Bind", func() {
 
 var _ = Describe("PublishCallbacks", func() {
 	It("executes callbacks in registration order", func() {
-		_, state := helpers.Bind(context.Background(), nil)
+		_, state := helpers.Bind(context.Background(), nil, nil)
 		var order []int
 
 		state.AddCallback(func() { order = append(order, 1) })

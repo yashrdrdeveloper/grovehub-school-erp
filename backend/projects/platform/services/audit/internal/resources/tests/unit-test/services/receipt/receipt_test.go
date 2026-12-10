@@ -12,7 +12,7 @@ import (
 	capability "grovehub/services/audit/internal/app/constants/authorization"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 	"grovehub/services/audit/internal/app/entity"
-	repository "grovehub/services/audit/internal/app/repository/receipt"
+	repository "grovehub/services/audit/internal/app/repository/mutationreceipt"
 	"grovehub/services/audit/internal/app/services/receipt/impl"
 )
 

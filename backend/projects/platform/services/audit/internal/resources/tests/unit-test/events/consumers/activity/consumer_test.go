@@ -16,6 +16,17 @@ import (
 	"grovehub/services/infrastructure/client/messaging"
 )
 
+type unit struct{}
+
+func (unit) Run(ctx context.Context, operation func(context.Context) error) error {
+	return operation(ctx)
+}
+
+type receipts struct{ err error }
+
+func (r receipts) Create(context.Context, entity.EventReceipt) error { return r.err }
+func (receipts) Check() error                                        { return nil }
+
 type activities struct {
 	calls int
 	err   error
@@ -86,7 +97,7 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 			}
 			a := &activities{err: tc.insertErr}
 			r := &rejected{err: tc.rejectErr}
-			outcome, err := activity.New(a, r).Process(context.Background(), kind, m)
+			outcome, err := activity.New(unit{}, a, receipts{}, r).Process(context.Background(), kind, m)
 			if outcome != tc.outcome || !errors.Is(err, tc.wantErr) || a.calls != tc.inserts || r.reason != tc.reason {
 				t.Fatalf("unexpected outcome=%s error=%v inserts=%d rejection=%s", outcome, err, a.calls, r.reason)
 			}
@@ -96,12 +107,12 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 		})
 	}
 	a := &activities{}
-	if _, err := activity.New(a, nil).Process(context.Background(), kind, messaging.Message{}); err == nil || a.calls != 0 {
+	if _, err := activity.New(unit{}, a, receipts{}, nil).Process(context.Background(), kind, messaging.Message{}); err == nil || a.calls != 0 {
 		t.Fatal("invalid event without quarantine was acknowledged")
 	}
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
-	outcome, err := activity.New(a, &rejected{}).Process(cancelled, kind, messaging.Message{Payload: raw})
+	outcome, err := activity.New(unit{}, a, receipts{}, &rejected{}).Process(cancelled, kind, messaging.Message{Payload: raw})
 	if outcome != constants.Retry || !errors.Is(err, context.Canceled) || a.calls != 0 {
 		t.Fatal("cancelled processing did not retry")
 	}

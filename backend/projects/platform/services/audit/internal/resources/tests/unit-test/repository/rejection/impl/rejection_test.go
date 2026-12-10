@@ -11,7 +11,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
-	"grovehub/services/audit/internal/app/repository/rejection/impl"
+	"grovehub/services/audit/internal/app/repository/rejectedevent/impl"
 )
 
 func TestRecordRejection(t *testing.T) {

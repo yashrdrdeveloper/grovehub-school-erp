@@ -8,6 +8,7 @@ import (
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
+	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/get/flows"
 	"grovehub/services/integration/internal/app/services/connection/operations/get/strategies"
 	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
@@ -42,6 +43,9 @@ func (s *getStrategy) validate(_ context.Context, state *flows.Get) corepipeline
 }
 
 func (s *getStrategy) load(ctx context.Context, state *flows.Get) corepipeline.Outcome[connectiondto.Connection] {
+	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
+		return corepipeline.Fail[connectiondto.Connection](err)
+	}
 	connection, err := s.repository.Get(ctx, state.TenantID, state.ID)
 	if err != nil {
 		return corepipeline.Fail[connectiondto.Connection](err)

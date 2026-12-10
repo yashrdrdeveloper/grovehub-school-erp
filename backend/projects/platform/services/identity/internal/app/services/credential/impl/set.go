@@ -7,7 +7,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
-	credentialrepo "grovehub/services/identity/internal/app/repository/credential"
+	credentialrepo "grovehub/services/identity/internal/app/repository/passwordcredential"
 	credential "grovehub/services/identity/internal/app/services/credential"
 	"grovehub/services/identity/internal/app/services/credential/helpers"
 )

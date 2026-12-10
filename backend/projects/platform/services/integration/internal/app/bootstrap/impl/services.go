@@ -15,7 +15,7 @@ import (
 func (b *builder) newServices(providers providerDependencies, producer eventproducer.ChangedProducer) (connectionservice.ConnectionService, providerservice.ProviderService, error) {
 	connections, watches := b.newRepository()
 	service, err := connectionimpl.NewConnectionService(
-		connections, watches,
+		b.db, b.eventStore, connections, watches,
 		providers.registry, providers.actions, providers.oauth,
 		providers.gmail, providers.outlook, providers.key,
 		providers.push.Topic, producer, validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),

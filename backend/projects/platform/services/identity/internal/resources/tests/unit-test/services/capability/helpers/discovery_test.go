@@ -8,8 +8,8 @@ import (
 
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	repo "grovehub/services/identity/internal/app/repository/capability"
 	"grovehub/services/identity/internal/app/services/capability/helpers"
+	repo "grovehub/services/identity/internal/app/services/capability/readmodel"
 )
 
 func TestCapabilityHelpers(t *testing.T) {

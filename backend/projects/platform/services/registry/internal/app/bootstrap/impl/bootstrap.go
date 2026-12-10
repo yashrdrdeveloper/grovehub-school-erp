@@ -6,6 +6,7 @@ import (
 	errorconstants "grovehub/services/registry/internal/app/constants/error"
 	"strings"
 
+	coredatabase "grovehub/libs/core/database"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/session"
 	"grovehub/services/registry/client/authorization"
@@ -21,15 +22,15 @@ import (
 	projectmapperimpl "grovehub/services/registry/internal/app/mappers/project/impl"
 	tenantmapperimpl "grovehub/services/registry/internal/app/mappers/tenant/impl"
 	workloadmapperimpl "grovehub/services/registry/internal/app/mappers/workload/impl"
-	authorizationrepo "grovehub/services/registry/internal/app/repository/authorization/impl"
 	capabilityrepo "grovehub/services/registry/internal/app/repository/capability/impl"
-	grantrepo "grovehub/services/registry/internal/app/repository/grant/impl"
-	keyrepo "grovehub/services/registry/internal/app/repository/key/impl"
 	projectrepo "grovehub/services/registry/internal/app/repository/project/impl"
 	tenantrepo "grovehub/services/registry/internal/app/repository/tenant/impl"
 	workloadrepo "grovehub/services/registry/internal/app/repository/workload/impl"
+	grantrepo "grovehub/services/registry/internal/app/repository/workloadgrant/impl"
+	keyrepo "grovehub/services/registry/internal/app/repository/workloadkey/impl"
 	"grovehub/services/registry/internal/app/routes"
 	authorizationservice "grovehub/services/registry/internal/app/services/authorization/impl"
+	authorizationreadmodel "grovehub/services/registry/internal/app/services/authorization/readmodel/impl"
 	capabilitycontract "grovehub/services/registry/internal/app/services/capability"
 	capabilityservice "grovehub/services/registry/internal/app/services/capability/impl"
 	projectservice "grovehub/services/registry/internal/app/services/project/impl"
@@ -74,11 +75,13 @@ func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 	}
 
 	verifier := authorizationservice.NewAuthorizationService(
-		authorizationrepo.NewAuthorizationRepository(input.DB),
+		authorizationreadmodel.New(input.DB),
 		input.Audience,
 	)
-	projects := projectservice.NewProjectService(projectrepo.NewProjectRepository(input.DB))
-	tenants := tenantservice.NewTenantService(tenantrepo.NewTenantRepository(input.DB))
+	projectRepository := projectrepo.NewProjectRepository(input.DB)
+	tenantRepository := tenantrepo.NewTenantRepository(input.DB)
+	projects := projectservice.NewProjectService(projectRepository, tenantRepository, coredatabase.NewUnitOfWork(input.DB))
+	tenants := tenantservice.NewTenantService(tenantRepository)
 	workloads := workloadservice.NewWorkloadService(
 		workloadrepo.NewWorkloadRepository(input.DB),
 		keyrepo.NewKeyRepository(input.DB),
@@ -88,7 +91,7 @@ func Build(input bootstrap.Dependencies) (bootstrap.Runtime, error) {
 
 	return &runtime{
 		authorization:         verifier,
-		tenantState:           NewTenantStateLookup(input.DB),
+		tenantState:           authorizationreadmodel.NewTenantStateLookup(input.DB),
 		projects:              projectcontrollerimpl.New(projects, verifier, projectmapperimpl.NewProjectMapper()),
 		tenants:               tenantcontrollerimpl.New(tenants, verifier, tenantmapperimpl.NewTenantMapper()),
 		workloads:             workloadcontrollerimpl.New(workloads, verifier, workloadmapperimpl.NewWorkloadMapper()),

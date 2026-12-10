@@ -11,7 +11,7 @@ import (
 var _ = Describe("Active", func() {
 	It("detects bound state only in the transaction context", func() {
 		ctx := context.Background()
-		child, _ := helpers.Bind(ctx, nil)
+		child, _ := helpers.Bind(ctx, nil, nil)
 
 		Expect(active.Active(ctx)).To(BeFalse())
 		Expect(active.Active(child)).To(BeTrue())

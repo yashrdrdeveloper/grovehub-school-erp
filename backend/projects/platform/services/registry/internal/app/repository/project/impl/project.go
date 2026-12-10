@@ -12,12 +12,14 @@ import (
 	"grovehub/services/registry/internal/app/repository/constants"
 	"grovehub/services/registry/internal/app/repository/helpers"
 	"grovehub/services/registry/internal/app/repository/project"
-	queries "grovehub/services/registry/internal/app/repository/project/constants"
+	queries "grovehub/services/registry/internal/app/repository/project/constants/query"
 )
 
 type ProjectRepository struct {
 	db *gorm.DB
 }
+
+var _ project.ProjectRepository = (*ProjectRepository)(nil)
 
 func NewProjectRepository(db *gorm.DB) project.ProjectRepository {
 	return &ProjectRepository{db: db}
@@ -46,7 +48,8 @@ func (r *ProjectRepository) Create(ctx context.Context, value entity.Project) (e
 func (r *ProjectRepository) ChangeStatus(ctx context.Context, projectID string, expectedVersion int64, next status.Status) (entity.Project, error) {
 	var value entity.Project
 	result := coredatabase.TransactionDB(ctx, r.db).Raw(queries.ChangeStatus, next, projectID, expectedVersion, next).Scan(&value)
-	if err := helpers.UpdateError(result); err != nil {
+	err := helpers.UpdateError(result)
+	if err != nil {
 		return entity.Project{}, err
 	}
 	return value, nil

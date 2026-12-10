@@ -13,13 +13,25 @@ CORE_DIR="${2:-${CORE_DIR}}"
 BACKEND_DIR="$(cd -- "$BACKEND_DIR" && pwd)"
 CORE_DIR="$(cd -- "$CORE_DIR" && pwd)"
 
-# Publish generated sources and the overlay as one readable snapshot. The
-# Platform dependency checker shares this lock while loading test packages.
+# Serialize generation against every standard build, test and module graph
+# inspection. Build/test callers already own the outer lock across their
+# compile; standalone generation acquires it here.
+VERIFICATION_LOCK_DIR="${BACKEND_DIR}/.backend-verification.lock"
+if [[ "${BACKEND_VERIFICATION_LOCK_HELD:-0}" != 1 ]]; then
+  until mkdir "${VERIFICATION_LOCK_DIR}" 2>/dev/null; do sleep 0.1; done
+fi
+
+# Publish generated sources and the overlay as one readable snapshot.
 LOCK_DIR="${BACKEND_DIR}/.annotation-generation.lock"
 until mkdir "${LOCK_DIR}" 2>/dev/null; do
   sleep 0.1
 done
-cleanup_lock() { rmdir "${LOCK_DIR}" 2>/dev/null || true; }
+cleanup_lock() {
+  rmdir "${LOCK_DIR}" 2>/dev/null || true
+  if [[ "${BACKEND_VERIFICATION_LOCK_HELD:-0}" != 1 ]]; then
+    rmdir "${VERIFICATION_LOCK_DIR}" 2>/dev/null || true
+  fi
+}
 trap cleanup_lock EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM

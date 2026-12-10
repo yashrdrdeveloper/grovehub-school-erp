@@ -8,7 +8,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
-	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
+	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants/query"
 )
 
 func (repository *Repository) Consume(ctx context.Context, hash string, purpose authenticationconstants.TokenPurpose, now time.Time) (string, error) {

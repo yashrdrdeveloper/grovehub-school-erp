@@ -39,6 +39,9 @@ func (executor *Executor) applyEffect(ctx context.Context, tenantID string, curr
 			return err
 		}
 		*updated = helpers.Advance(current, next, finished)
-		return executor.repository.Advance(effectCtx, current, *updated)
+		if err := executor.repository.Advance(effectCtx, current, *updated); err != nil {
+			return err
+		}
+		return executor.events.Record(effectCtx, helpers.EventOperation(current, *updated), &current, *updated)
 	})
 }

@@ -9,7 +9,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	auditbootstrap "grovehub/services/audit/bootstrap"
-	storagerepo "grovehub/services/audit/internal/app/repository/storage/impl"
+	diagnosticsimpl "grovehub/services/audit/internal/app/services/storage/diagnostics/impl"
 	storageimpl "grovehub/services/audit/internal/app/services/storage/impl"
 )
 
@@ -36,7 +36,7 @@ func TestAuditStorageInspection(t *testing.T) {
 	if err := auditbootstrap.Operator().Migration().Run(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	service := storageimpl.New(storagerepo.New(db))
+	service := storageimpl.New(diagnosticsimpl.New(db))
 	if _, err := service.Inspect(ctx, "wrong-database"); err == nil {
 		t.Fatal("wrong database accepted")
 	}

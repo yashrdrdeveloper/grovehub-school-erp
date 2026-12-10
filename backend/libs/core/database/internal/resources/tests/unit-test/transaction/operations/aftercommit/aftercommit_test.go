@@ -11,7 +11,7 @@ import (
 var _ = Describe("AfterCommit", func() {
 	It("registers a callback only on a transaction and defers execution", func() {
 		ctx := context.Background()
-		child, state := helpers.Bind(ctx, nil)
+		child, state := helpers.Bind(ctx, nil, nil)
 		called := false
 		callback := func() { called = true }
 

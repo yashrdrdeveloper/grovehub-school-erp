@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/count"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility"
 	"grovehub/services/identity/internal/app/services/authorization"

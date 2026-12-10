@@ -6,7 +6,7 @@ import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/identity/internal/app/dto/approval"
-	repo "grovehub/services/identity/internal/app/repository/approval"
+	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	"grovehub/services/identity/internal/app/services/approval/helpers"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/search"
 	"grovehub/services/identity/internal/app/services/approval/operations/read/internal/visibility"

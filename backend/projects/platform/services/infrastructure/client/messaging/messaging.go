@@ -60,7 +60,7 @@ type EventStore interface {
 }
 
 // BindEventSource binds an event store to a source chosen at service composition.
-// The Infrastructure repository derives reserved provenance from this adapter.
+// The Infrastructure EventStore service derives reserved provenance from this adapter.
 func BindEventSource(store EventStore, source string) EventStore {
 	return helpers.BindSource(store, source)
 }

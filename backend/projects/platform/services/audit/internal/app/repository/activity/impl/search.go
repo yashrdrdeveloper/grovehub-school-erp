@@ -6,8 +6,8 @@ import (
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/entity"
-	"grovehub/services/audit/internal/app/repository/activity/config"
 	queries "grovehub/services/audit/internal/app/repository/activity/constants/query"
+	activitysearch "grovehub/services/audit/internal/app/repository/activity/helpers/search"
 )
 
 // Tenant and self-visibility predicates must precede shared search.
@@ -19,5 +19,5 @@ func (repository *Repository) Search(ctx context.Context, projectID string, tena
 	if utils.IsNotEmpty(selfAccountID) {
 		db = db.Where(queries.SelfScope, selfAccountID)
 	}
-	return coresearch.Execute[string, entity.Activity](db, query, config.SearchConfig)
+	return coresearch.Execute[string, entity.Activity](db, query, activitysearch.SearchConfig)
 }

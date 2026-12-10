@@ -8,7 +8,7 @@ import (
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
-	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants"
+	queries "grovehub/services/identity/internal/app/repository/passwordtoken/constants/query"
 )
 
 // ReserveSetupAttempt commits outside the setup unit of work. A failed password

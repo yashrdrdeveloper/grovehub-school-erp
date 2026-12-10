@@ -9,10 +9,10 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authentication"
 	"grovehub/services/identity/internal/app/entity"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/repository/authority"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	"grovehub/services/identity/internal/app/services/authentication/operations/recoveryproof"
+	"grovehub/services/identity/internal/app/services/authorization/authority"
 )
 
 type Guard struct {

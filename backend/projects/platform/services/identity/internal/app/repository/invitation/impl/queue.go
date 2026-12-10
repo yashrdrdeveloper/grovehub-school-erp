@@ -4,7 +4,6 @@ import (
 	"context"
 
 	coredatabase "grovehub/libs/core/database"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -17,6 +16,6 @@ func (repository *Repository) Queue(ctx context.Context, invitation entity.Invit
 		if err := coredatabase.TransactionDB(tx, repository.db).Create(&invitation).Error; err != nil {
 			return err
 		}
-		return repository.record(tx, invitation, eventconstants.Queued, "", nil, invitation.CreatedAt)
+		return nil
 	})
 }

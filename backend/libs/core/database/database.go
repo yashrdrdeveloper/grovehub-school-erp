@@ -17,6 +17,7 @@ type UnitOfWork interface {
 }
 
 var ErrMissingDatabase = transaction.ErrMissingDatabase
+var ErrForeignTransaction = transaction.ErrForeignTransaction
 
 func NewDB(databaseURL string) (*gorm.DB, error) {
 	return postgres.NewDB(databaseURL)

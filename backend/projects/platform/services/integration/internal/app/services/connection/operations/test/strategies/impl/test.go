@@ -8,9 +8,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	coreannotation "grovehub/libs/core/annotation"
+	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
+	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
@@ -20,6 +23,8 @@ import (
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
+	repositoryconstants "grovehub/services/integration/internal/app/repository/connection/constants"
+	connectiontestrepo "grovehub/services/integration/internal/app/repository/connectiontest"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	oauth "grovehub/services/integration/internal/app/services/connection/operations/oauth"
 	"grovehub/services/integration/internal/app/services/connection/operations/test/flows"
@@ -29,6 +34,9 @@ import (
 
 // @Strategy
 type testStrategy struct {
+	db         *gorm.DB
+	events     infrastructure.EventStore
+	tests      connectiontestrepo.Repository
 	mapper     mapper.ConnectionMapper
 	repository connectionrepo.ConnectionRepository
 	actions    providercontracts.ActionRegistry
@@ -38,8 +46,8 @@ type testStrategy struct {
 
 var _ teststrategies.Strategy = (*testStrategy)(nil)
 
-func New(repository connectionrepo.ConnectionRepository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper, validator connectionvalidator.ConnectionValidator) teststrategies.Strategy {
-	return &testStrategy{repository: repository, actions: actions, tokens: tokens, mapper: eventMapper, validator: validator}
+func New(db *gorm.DB, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, tests connectiontestrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper, validator connectionvalidator.ConnectionValidator) teststrategies.Strategy {
+	return &testStrategy{db: db, events: events, repository: repository, tests: tests, actions: actions, tokens: tokens, mapper: eventMapper, validator: validator}
 }
 
 // @ChainOfResponsibility
@@ -50,6 +58,9 @@ func (s *testStrategy) RunTest(ctx context.Context, tenantID, id, direction stri
 }
 
 func (s *testStrategy) loadConnection(ctx context.Context, state *flows.RunTest) corepipeline.Outcome[connectiondto.ConnectionTest] {
+	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
+		return corepipeline.Fail[connectiondto.ConnectionTest](err)
+	}
 	connection, err := s.repository.Get(ctx, state.TenantID, state.ID)
 	if err != nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](err)
@@ -130,7 +141,16 @@ func (s *testStrategy) persistTest(ctx context.Context, state *flows.RunTest) co
 		state.Test.Detail = "Provider accepted self-addressed test message; delivery not confirmed"
 	}
 	state.Test.CompletedAt = time.Now().UTC()
-	if err := s.repository.SaveTest(ctx, state.Test); err != nil {
+	err := coredatabase.RunTransaction(ctx, s.db, func(tx context.Context) error {
+		if err := s.tests.Create(tx, state.Test); err != nil {
+			return err
+		}
+		if err := s.repository.UpdateTestSummary(tx, state.ID, state.Test.Status, state.Test.CompletedAt); err != nil {
+			return err
+		}
+		return connectionhelpers.RecordActivity(tx, state.Connection, "TESTED", state.Test.CompletedAt, s.events)
+	})
+	if err != nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](err)
 	}
 	return corepipeline.Return(s.mapper.TestToResponse(state.Test), true)
@@ -144,6 +164,9 @@ func (s *testStrategy) ListTests(ctx context.Context, tenantID, id string) ([]co
 }
 
 func (s *testStrategy) authorizeList(ctx context.Context, state *flows.ListTests) corepipeline.Outcome[[]connectiondto.ConnectionTest] {
+	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
+		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
+	}
 	if _, err := s.repository.Get(ctx, state.TenantID, state.ID); err != nil {
 		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
 	}
@@ -154,7 +177,7 @@ func (s *testStrategy) authorizeList(ctx context.Context, state *flows.ListTests
 }
 
 func (s *testStrategy) loadTests(ctx context.Context, state *flows.ListTests) corepipeline.Outcome[[]connectiondto.ConnectionTest] {
-	rows, err := s.repository.ListTests(ctx, state.ID)
+	rows, err := s.tests.ListByConnection(ctx, state.ID, repositoryconstants.TestListLimit)
 	if err != nil {
 		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
 	}

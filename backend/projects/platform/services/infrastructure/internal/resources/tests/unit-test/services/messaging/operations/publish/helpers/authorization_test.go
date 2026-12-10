@@ -16,10 +16,12 @@ func TestAuthorize(t *testing.T) {
 		Target: target, Capability: "messaging.publish.mailbox_changed",
 		PrincipalType: scope.Workload, PrincipalID: "worker", WorkloadID: "worker",
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
-		ctx context.Context
-		topic string
+		ctx      context.Context
+		topic    string
 		metadata map[string]string
 	}{
 		{ctx, "mailbox_changed", nil},

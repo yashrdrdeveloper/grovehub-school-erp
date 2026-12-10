@@ -52,12 +52,23 @@ func (dispatcher *Dispatcher) deliver(ctx context.Context, entry entity.Messagin
 	}
 	if err != nil {
 		dispatcher.logger.ErrorContext(ctx, dispatchconstants.DeliveryFailureMessage, dispatchconstants.EventIDLogKey, entry.EventID, dispatchconstants.AttemptLogKey, entry.Attempts, dispatchconstants.ErrorLogKey, err)
-		if retryErr := dispatcher.store.MarkRetry(ctx, entry); retryErr != nil {
+		if retryErr := dispatcher.store.MarkRetry(ctx, entry, nextAttempt(time.Now().UTC(), entry.Attempts)); retryErr != nil {
 			return errors.Join(err, retryErr)
 		}
 		return err
 	}
 	return dispatcher.store.MarkSent(ctx, entry)
+}
+
+func nextAttempt(now time.Time, attempts int) time.Time {
+	seconds := dispatchconstants.MinimumRetryDelay
+	for index := 1; index < attempts && seconds < dispatchconstants.MaximumRetryDelay; index++ {
+		seconds *= dispatchconstants.RetryBackoffMultiplier
+	}
+	if seconds > dispatchconstants.MaximumRetryDelay {
+		seconds = dispatchconstants.MaximumRetryDelay
+	}
+	return now.Add(time.Duration(seconds) * dispatchconstants.RetryDelayUnit)
 }
 
 // Run dispatches once per interval and prunes SENT records after 24 hours.

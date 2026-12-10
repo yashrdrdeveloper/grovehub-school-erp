@@ -30,4 +30,32 @@ var _ = Describe("Run", func() {
 		Expect(err).To(MatchError(failure))
 		Expect(called).To(BeFalse())
 	})
+
+	It("rejects nested work on a different database pool", func() {
+		db, mock, cleanup, err := databasemock.NewPostgres()
+		Expect(err).NotTo(HaveOccurred())
+		foreign, foreignMock, foreignCleanup, err := databasemock.NewPostgres()
+		Expect(err).NotTo(HaveOccurred())
+		DeferCleanup(func() {
+			mock.ExpectClose()
+			foreignMock.ExpectClose()
+			Expect(cleanup()).To(Succeed())
+			Expect(foreignCleanup()).To(Succeed())
+			Expect(mock.ExpectationsWereMet()).To(Succeed())
+			Expect(foreignMock.ExpectationsWereMet()).To(Succeed())
+		})
+		mock.ExpectBegin()
+		mock.ExpectRollback()
+		called := false
+
+		err = run.Run(context.Background(), db, func(ctx context.Context) error {
+			return run.Run(ctx, foreign, func(context.Context) error {
+				called = true
+				return nil
+			})
+		})
+
+		Expect(err).To(MatchError(run.ErrForeignTransaction))
+		Expect(called).To(BeFalse())
+	})
 })

@@ -12,7 +12,8 @@ import (
 	platformsession "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/entity"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
-	queries "grovehub/services/identity/internal/app/repository/session/constants"
+	constants "grovehub/services/identity/internal/app/repository/session/constants"
+	queries "grovehub/services/identity/internal/app/repository/session/constants/query"
 )
 
 func (repository *Repository) FindAccess(ctx context.Context, digest string, now time.Time) (entity.Session, error) {
@@ -62,7 +63,7 @@ func (repository *Repository) List(ctx context.Context, accountID string) ([]ent
 		}
 	}
 	err := query.Order(queries.ListOrder).
-		Limit(queries.TenantSessionBatchLimit).
+		Limit(constants.TenantSessionBatchLimit).
 		Find(&sessions).Error
 	return sessions, err
 }
