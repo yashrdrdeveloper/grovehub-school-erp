@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"errors"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"grovehub/libs/core/database"
@@ -12,8 +11,6 @@ import (
 	"grovehub/services/integration/internal/app/repository/oauthstate/constants/query"
 	"time"
 )
-
-var ErrNotFound = errors.New("oauth state not found")
 
 type Repository struct{ db *gorm.DB }
 
@@ -40,7 +37,7 @@ func (repository *Repository) Consume(ctx context.Context, hash string, now time
 		return entity.OAuthState{}, err
 	}
 	if state.Hash == "" {
-		return entity.OAuthState{}, ErrNotFound
+		return entity.OAuthState{}, oauthstate.ErrNotFound
 	}
 	return state, nil
 }

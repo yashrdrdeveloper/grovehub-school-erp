@@ -26,6 +26,8 @@ func NewProjectLifecycleRepository(db *gorm.DB) permission.ProjectLifecycleRepos
 
 func NewTenantCatalogReader(db *gorm.DB) permission.TenantCatalogReader { return &Repository{db: db} }
 
+func NewTenantCatalogLister(db *gorm.DB) permission.TenantCatalogLister { return &Repository{db: db} }
+
 func (repository *Repository) Create(ctx context.Context, value entity.Permission) (bool, error) {
 	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
 		return false, database.ErrMissingDatabase
@@ -121,4 +123,13 @@ func (repository *Repository) FindActiveForTenant(ctx context.Context, code, ten
 		return permission.TenantPermission{}, permission.ErrNotFound
 	}
 	return value, nil
+}
+
+func (repository *Repository) AvailableForTenant(ctx context.Context, tenantID, projectID string) ([]permission.CatalogEntry, error) {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return nil, database.ErrMissingDatabase
+	}
+	rows := make([]permission.CatalogEntry, 0)
+	err := database.TransactionDB(ctx, repository.db).Raw(query.AvailableForTenant, tenantID, projectID).Scan(&rows).Error
+	return rows, err
 }

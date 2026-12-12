@@ -22,6 +22,7 @@ type Repository struct {
 
 var _ accountrole.Repository = (*Repository)(nil)
 var _ accountrole.ProvisioningRepository = (*Repository)(nil)
+var _ accountrole.AdministratorCounter = (*Repository)(nil)
 
 func New(db *gorm.DB) accountrole.Repository {
 	return &Repository{db: db}
@@ -38,6 +39,10 @@ func NewTenantCounter(db *gorm.DB) accountrole.TenantCounter { return &Repositor
 func NewAssignmentReader(db *gorm.DB) accountrole.AssignmentReader { return &Repository{db: db} }
 
 func NewRoleAssignmentCounter(db *gorm.DB) accountrole.RoleAssignmentCounter {
+	return &Repository{db: db}
+}
+
+func NewAdministratorCounter(db *gorm.DB) accountrole.AdministratorCounter {
 	return &Repository{db: db}
 }
 

@@ -2,9 +2,12 @@ package oauthstate
 
 import (
 	"context"
+	"errors"
 	"grovehub/services/integration/internal/app/entity"
 	"time"
 )
+
+var ErrNotFound = errors.New("oauth state not found")
 
 // @Repository entity=OAuthState
 type Repository interface {

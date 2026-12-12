@@ -11,7 +11,8 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/scope"
-	repository "grovehub/services/integration/internal/app/repository/oauthstate/impl"
+	statecontract "grovehub/services/integration/internal/app/repository/oauthstate"
+	stateimpl "grovehub/services/integration/internal/app/repository/oauthstate/impl"
 )
 
 func TestOAuthStateConsumptionRequiresProjectMatch(t *testing.T) {
@@ -40,8 +41,8 @@ func TestOAuthStateConsumptionRequiresProjectMatch(t *testing.T) {
 	mock.ExpectQuery("DELETE FROM .*oauth_states.*WHERE .*hash.*expires_at.*project_id.*RETURNING").
 		WithArgs("state-hash", now, project).
 		WillReturnRows(sqlmock.NewRows([]string{"hash", "connection_id", "project_id"}))
-	_, err = repository.New(db).Consume(ctx, "state-hash", now, &projectID)
-	if !errors.Is(err, repository.ErrNotFound) {
+	_, err = stateimpl.New(db).Consume(ctx, "state-hash", now, &projectID)
+	if !errors.Is(err, statecontract.ErrNotFound) {
 		t.Fatalf("foreign state accepted: %v", err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {

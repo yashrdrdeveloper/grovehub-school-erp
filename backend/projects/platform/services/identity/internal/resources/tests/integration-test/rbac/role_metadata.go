@@ -21,12 +21,11 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/role"
 	producer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
 	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
+	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"
 	repo "grovehub/services/identity/internal/app/repository/role"
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	rolepersonaimpl "grovehub/services/identity/internal/app/repository/rolepersona/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	capabilityrepo "grovehub/services/identity/internal/app/services/capability/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	messaging "grovehub/services/infrastructure/client/messaging"
@@ -40,8 +39,8 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code IN ? ON CONFLICT DO NOTHING", tenant, managementRole, codes).Error).NotTo(HaveOccurred())
 	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: requester, SessionID: "requester-session"})
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
-	authorizer := authimpl.New(authrepo.New(db))
-	locker := authorityimpl.New(db)
+	authorizer := authimpl.New(newAuthorizationReadModel(db))
+	locker := newAuthorityLocker(db)
 	roles := roleimpl.New(db)
 	service := rolebootstrap.New(rolebootstrap.Dependencies{
 		Repository:  roles,
@@ -117,7 +116,7 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 	response = httptest.NewRecorder()
 	api.CreateDraft(response, httptest.NewRequest(http.MethodPost, "/identity/protected/roles", strings.NewReader(`{"name":"Another draft","personas":["TEACHER"]}`)).WithContext(requesterCtx))
 	Expect(response.Code).To(Equal(http.StatusCreated))
-	discovery, err := capabilityimpl.New(capabilityrepo.New(db), locker, authorizer, nil).Discover(requesterCtx)
+	discovery, err := capabilityimpl.New(capabilityrepo.New(permissionimpl.NewTenantCatalogLister(db)), locker, authorizer, nil).Discover(requesterCtx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(discovery.Actions["roleCreate"]).To(BeTrue())
 	Expect(discovery.Actions["roleUpdate"]).To(BeTrue())

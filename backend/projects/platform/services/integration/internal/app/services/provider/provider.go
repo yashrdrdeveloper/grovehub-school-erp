@@ -1,12 +1,11 @@
 package provider
 
 import (
-	"context"
-	providerresponse "grovehub/services/integration/internal/app/dto/provider"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	get "grovehub/services/integration/internal/app/services/provider/operations/get"
+	list "grovehub/services/integration/internal/app/services/provider/operations/list"
 )
 
 type ProviderService interface {
-	Providers(ctx context.Context) []providerdto.Descriptor
-	Provider(ctx context.Context, id string) (providerresponse.ProviderDetails, error)
+	list.ListOperation
+	get.GetOperation
 }

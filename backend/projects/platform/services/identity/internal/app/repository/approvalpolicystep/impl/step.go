@@ -21,3 +21,12 @@ func (repository *Repository) Create(ctx context.Context, step entity.ApprovalPo
 	}
 	return database.TransactionDB(ctx, repository.db).Exec(query.Create, step.TenantID, step.PolicyID, step.StepNumber, step.RequiredPermissionCode, step.RequiredRoleID).Error
 }
+
+func (repository *Repository) ListByPolicy(ctx context.Context, tenantID, policyID string) ([]entity.ApprovalPolicyStep, error) {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return nil, database.ErrMissingDatabase
+	}
+	steps := make([]entity.ApprovalPolicyStep, 0)
+	err := database.TransactionDB(ctx, repository.db).Raw(query.ListByPolicy, tenantID, policyID).Scan(&steps).Error
+	return steps, err
+}

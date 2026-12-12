@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"grovehub/services/integration/internal/app/entity"
 	"time"
@@ -23,6 +24,9 @@ func (s *actionStrategy) ConfigureSystemMailSender(ctx context.Context, tenantID
 func (s *actionStrategy) loadSender(ctx context.Context, state *flows.ConfigureSender) corepipeline.Outcome[struct{}] {
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
 		return corepipeline.Fail[struct{}](err)
+	}
+	if utils.IsNull(s) || utils.IsNull(s.repository) {
+		return corepipeline.Fail[struct{}](providerhelpers.ErrProviderUnavailable)
 	}
 	sender, err := s.repository.Get(ctx, state.TenantID, state.ConnectionID)
 	if err != nil {
@@ -48,6 +52,9 @@ func (s *actionStrategy) validateSender(_ context.Context, state *flows.Configur
 }
 
 func (s *actionStrategy) persistSender(ctx context.Context, state *flows.ConfigureSender) corepipeline.Outcome[struct{}] {
+	if utils.IsNull(s.unit) || utils.IsNull(s.senders) || utils.IsNull(s.events) {
+		return corepipeline.Fail[struct{}](providerhelpers.ErrProviderUnavailable)
+	}
 	now := time.Now().UTC()
 	err := s.unit.Run(ctx, func(tx context.Context) error {
 		if err := s.senders.Set(tx, entity.SystemMailSender{TenantID: state.TenantID, ConnectionID: state.ConnectionID, UpdatedAt: now}); err != nil {

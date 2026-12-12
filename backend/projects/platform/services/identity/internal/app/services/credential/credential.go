@@ -1,8 +1,10 @@
 package credential
 
 import (
-	"context"
 	"errors"
+	"grovehub/services/identity/internal/app/services/credential/operations/replace"
+	"grovehub/services/identity/internal/app/services/credential/operations/set"
+	"grovehub/services/identity/internal/app/services/credential/operations/verify"
 )
 
 var (
@@ -13,7 +15,7 @@ var (
 )
 
 type Service interface {
-	Set(context.Context, string, string) error
-	Verify(context.Context, string, string) (bool, error)
-	Replace(context.Context, string, string) error
+	set.SetOperation
+	verify.VerifyOperation
+	replace.ReplaceOperation
 }

@@ -28,8 +28,8 @@ import (
 	grantrepo "grovehub/services/registry/internal/app/repository/workloadgrant/impl"
 	keyrepo "grovehub/services/registry/internal/app/repository/workloadkey/impl"
 	authorizationreadmodel "grovehub/services/registry/internal/app/services/authorization/readmodel"
-	authrepo "grovehub/services/registry/internal/app/services/authorization/readmodel/impl"
 	projectserviceimpl "grovehub/services/registry/internal/app/services/project/impl"
+	authrepo "grovehub/services/registry/internal/app/transactions/authorization/impl"
 	projectvalidator "grovehub/services/registry/internal/app/validators/project/impl"
 
 	"grovehub/services/registry/internal/resources/migrations"

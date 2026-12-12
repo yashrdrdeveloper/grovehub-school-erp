@@ -8,6 +8,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coreerrors "grovehub/libs/core/errors"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	"grovehub/services/foundation/internal/app/entity"
@@ -35,6 +36,9 @@ func NewCreateStrategy(persons personrepository.PersonRepository, contacts conta
 }
 
 func (strategy *Creator) returnExisting(ctx context.Context, person entity.Person) corepipeline.Outcome[persondto.Person] {
+	if utils.IsNull(strategy) || utils.IsNull(strategy.contacts) || utils.IsNull(strategy.mapper) {
+		return corepipeline.Fail[persondto.Person](coreerrors.NewError(personerror.PersonReadFailed))
+	}
 	contacts, err := strategy.contacts.FindByPersonGID(ctx, person.GID)
 	return corepipeline.ResolveResult(contacts, err,
 		func(stored []entity.Contact) corepipeline.Outcome[persondto.Person] {

@@ -9,7 +9,7 @@ import (
 	mapperimpl "grovehub/services/infrastructure/internal/app/mappers/messaging/impl"
 	repositoryimpl "grovehub/services/infrastructure/internal/app/repository/messaging/impl"
 	eventstoreimpl "grovehub/services/infrastructure/internal/app/services/eventstore/impl"
-	replaysourceimpl "grovehub/services/infrastructure/internal/app/services/replaysource/impl"
+	publishedimpl "grovehub/services/infrastructure/internal/app/services/replaysource/operations/published/impl"
 	validatorimpl "grovehub/services/infrastructure/internal/app/validators/messaging/impl"
 )
 
@@ -20,5 +20,5 @@ func NewEventStore(db *gorm.DB) messaging.EventStore {
 }
 
 func NewReplaySource(db *gorm.DB) messaging.ReplaySource {
-	return replaysourceimpl.New(repositoryimpl.New(db))
+	return publishedimpl.New(repositoryimpl.New(db))
 }

@@ -54,6 +54,10 @@ type TenantCounter interface {
 	CountByTenant(ctx context.Context, tenantID string) (int64, error)
 }
 
+type AdministratorCounter interface {
+	CountAdministrators(ctx context.Context, tenantID, featureCode string, permissionCodes []string) (int64, error)
+}
+
 type AssignmentCounts struct {
 	Primary   int64 `gorm:"column:primary_count"`
 	Secondary int64 `gorm:"column:secondary_count"`

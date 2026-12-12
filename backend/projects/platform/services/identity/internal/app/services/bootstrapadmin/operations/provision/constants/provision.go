@@ -7,9 +7,6 @@ const (
 	DiagnosticPrefix                = "bootstrap-admin:"
 	OperationTimeout                = 30 * time.Second
 	MaximumInitialAccounts          = 3
-	BootstrapAdvisoryLock           = "SELECT pg_advisory_xact_lock(?, ?)"
-	BootstrapLockNamespace          = 743029
-	BootstrapLockID                 = 119033
 	InitialAccountVersion           = 1
 	InitialCredentialVersion        = 1
 	MaximumEmailBytes               = 254

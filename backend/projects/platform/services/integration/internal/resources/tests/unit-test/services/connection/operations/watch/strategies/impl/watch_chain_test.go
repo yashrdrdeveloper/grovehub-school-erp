@@ -59,6 +59,16 @@ func TestWatchChainAuthorizationAndConfiguration(t *testing.T) {
 	}
 }
 
+func TestWatchAndRenewalRejectMissingRepositories(t *testing.T) {
+	service := impl.New(nil, nil, &gmail.Client{}, "topic", nil, nil, nil)
+	if _, err := service.Watch(context.Background(), "tenant", "connection"); !errors.Is(err, helpers.ErrPushUnavailable) {
+		t.Fatalf("Watch error = %v, want push unavailable", err)
+	}
+	if err := service.RenewExpiring(context.Background()); !errors.Is(err, helpers.ErrPushUnavailable) {
+		t.Fatalf("RenewExpiring error = %v, want push unavailable", err)
+	}
+}
+
 func TestWatchChainRejectsInvalidConnections(t *testing.T) {
 	injected := errors.New("repository failure")
 	for _, tc := range []struct {

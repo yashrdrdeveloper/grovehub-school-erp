@@ -30,10 +30,7 @@ import (
 	"grovehub/services/identity/internal/app/services/account/operations/update"
 	updateimpl "grovehub/services/identity/internal/app/services/account/operations/update/impl"
 	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
-	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	routepolicy "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
 	validator "grovehub/services/identity/internal/app/validators/account/impl"
@@ -51,13 +48,13 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	lookup := testTenantLookup(tenant)
 	requesterCtx = schoolgateway.WithTenantStateLookup(requesterCtx, lookup)
 	gate := cutover.New(lookup)
-	authorizer := authimpl.New(authrepo.New(db))
+	authorizer := authimpl.New(newAuthorizationReadModel(db))
 	policy := routepolicy.NewWithExecution(authorizer, gate, schoolgateway.ActiveTenantCheck(lookup))
 	accounts := accountimpl.New(db)
 	tokens := tokenimpl.New(db)
-	locker := authorityimpl.New(db)
+	locker := newAuthorityLocker(db)
 	build := func(events messaging.EventStore) update.Operation {
-		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db)), authorizer, mapper.New(), validator.New(), eventimpl.New(identityevents.New(events)), policy, gate)
+		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, newPolicyReadiness(db, locker), authorizer, mapper.New(), validator.New(), eventimpl.New(identityevents.New(events)), policy, gate)
 	}
 	operation := build(store)
 	before, err := accounts.FindByID(ctx, target)

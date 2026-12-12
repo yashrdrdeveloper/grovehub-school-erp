@@ -5,8 +5,9 @@ import (
 	"io"
 
 	"grovehub/libs/platform/command"
-	"grovehub/services/identity/internal/app/services/rbacprovision/operations/cli"
+	rbacprovisionbootstrap "grovehub/services/identity/internal/app/bootstrap/rbacprovision"
 	cliconstants "grovehub/services/identity/internal/app/services/rbacprovision/operations/cli/constants"
+	rbacprovisioncli "grovehub/services/identity/internal/app/services/rbacprovision/operations/cli/impl"
 )
 
 type Runner func([]string, io.Writer, io.Writer) error
@@ -17,7 +18,7 @@ type strategy struct {
 }
 
 func New() command.Command {
-	return NewWithRunner(rbacprovisioncli.Run)
+	return NewWithRunner(Runner(rbacprovisioncli.NewRunner(rbacprovisionbootstrap.NewRuntime)))
 }
 
 func NewWithRunner(run Runner) command.Command {

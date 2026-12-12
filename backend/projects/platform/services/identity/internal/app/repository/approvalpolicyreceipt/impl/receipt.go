@@ -21,3 +21,18 @@ func (repository *Repository) Create(ctx context.Context, receipt entity.Approva
 	}
 	return database.TransactionDB(ctx, repository.db).Exec(query.Create, receipt.ReceiptID, receipt.TenantID, receipt.OperatorID, receipt.AuthorID, receipt.InputSHA256, string(receipt.Result)).Error
 }
+
+func (repository *Repository) LatestByTenant(ctx context.Context, tenantID string) (entity.ApprovalPolicyReceipt, error) {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return entity.ApprovalPolicyReceipt{}, database.ErrMissingDatabase
+	}
+	var receipt entity.ApprovalPolicyReceipt
+	result := database.TransactionDB(ctx, repository.db).Raw(query.LatestByTenant, tenantID).Scan(&receipt)
+	if result.Error != nil {
+		return entity.ApprovalPolicyReceipt{}, result.Error
+	}
+	if result.RowsAffected != 1 {
+		return entity.ApprovalPolicyReceipt{}, approvalpolicyreceipt.ErrNotFound
+	}
+	return receipt, nil
+}

@@ -7,10 +7,11 @@ import (
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	"grovehub/services/integration/internal/app/entity"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
-	oauthcredentialimpl "grovehub/services/integration/internal/app/repository/oauthcredential/impl"
+	oauthcredential "grovehub/services/integration/internal/app/repository/oauthcredential"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/flows"
 )
@@ -23,6 +24,9 @@ func (s *oauthStrategy) ValidProviderToken(ctx context.Context, connectionID, pr
 }
 
 func (s *oauthStrategy) loadCredentialConnection(ctx context.Context, state *flows.Credential) corepipeline.Outcome[maildto.OAuthToken] {
+	if utils.IsNull(s) || utils.IsNull(s.repository) {
+		return corepipeline.Fail[maildto.OAuthToken](connectionhelpers.ErrOAuthUnavailable)
+	}
 	connection, err := s.repository.GetByID(ctx, state.ConnectionID)
 	if err != nil {
 		return corepipeline.Fail[maildto.OAuthToken](err)
@@ -43,8 +47,11 @@ func (s *oauthStrategy) loadCredentialConnection(ctx context.Context, state *flo
 }
 
 func (s *oauthStrategy) openCredential(ctx context.Context, state *flows.Credential) corepipeline.Outcome[maildto.OAuthToken] {
+	if utils.IsNull(s.credentials) || utils.IsNull(s.cipher) {
+		return corepipeline.Fail[maildto.OAuthToken](connectionhelpers.ErrOAuthUnavailable)
+	}
 	credential, err := s.credentials.GetByConnection(ctx, state.ConnectionID)
-	if errors.Is(err, oauthcredentialimpl.ErrNotFound) {
+	if errors.Is(err, oauthcredential.ErrNotFound) {
 		err = connectionrepo.ErrConnectionNotFound
 	}
 	if err != nil {
@@ -69,8 +76,11 @@ func (s *oauthStrategy) reuseCredential(ctx context.Context, state *flows.Creden
 }
 
 func (s *oauthStrategy) refreshCredential(ctx context.Context, state *flows.Credential) corepipeline.Outcome[maildto.OAuthToken] {
+	if utils.IsNull(s.oauth) || utils.IsNull(s.cipher) || utils.IsNull(s.credentials) {
+		return corepipeline.Fail[maildto.OAuthToken](connectionhelpers.ErrOAuthUnavailable)
+	}
 	strategy, err := s.oauth.Find(state.Provider)
-	if err != nil {
+	if err != nil || utils.IsNull(strategy) {
 		return corepipeline.Fail[maildto.OAuthToken](connectionhelpers.ErrOAuthUnavailable)
 	}
 	if err := connectionhelpers.RequireSameGeneration(ctx, state.Connection.TenantID, state.Generation); err != nil {

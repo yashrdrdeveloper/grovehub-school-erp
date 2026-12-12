@@ -26,6 +26,15 @@ func (repository *Repository) ExistsByTenant(ctx context.Context, tenantID strin
 	err := database.TransactionDB(ctx, repository.db).Raw(query.ExistsByTenant, tenantID).Scan(&exists).Error
 	return exists, err
 }
+
+func (repository *Repository) TenantIDs(ctx context.Context) ([]string, error) {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return nil, database.ErrMissingDatabase
+	}
+	var tenantIDs []string
+	err := database.TransactionDB(ctx, repository.db).Raw(query.TenantIDs).Scan(&tenantIDs).Error
+	return tenantIDs, err
+}
 func (repository *Repository) Create(ctx context.Context, receipt entity.TenantRBACProvisionReceipt) error {
 	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
 		return database.ErrMissingDatabase

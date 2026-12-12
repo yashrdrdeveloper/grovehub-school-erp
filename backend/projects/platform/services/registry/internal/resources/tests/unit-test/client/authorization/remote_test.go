@@ -27,19 +27,19 @@ func TestRemoteRegistryCredentials(t *testing.T) {
 	cases := []struct {
 		method, path, capability, level, projectID, tenantID string
 	}{
-		{"GET", "/projects/"+p, "registry.project.read", "PROJECT", p, ""},
+		{"GET", "/projects/" + p, "registry.project.read", "PROJECT", p, ""},
 		{"POST", "/projects", "registry.project.create", "PLATFORM", "", ""},
-		{"PATCH", "/projects/"+p+"/status", "registry.project.status", "PROJECT", p, ""},
-		{"GET", "/projects/"+p+"/tenants/"+n, "registry.tenant.read", "TENANT", p, n},
-		{"POST", "/projects/"+p+"/tenants", "registry.tenant.create", "PROJECT", p, ""},
-		{"PATCH", "/projects/"+p+"/tenants/"+n+"/status", "registry.tenant.status", "TENANT", p, n},
-		{"GET", "/workloads/"+w, "registry.workload.read", "PLATFORM", "", ""},
+		{"PATCH", "/projects/" + p + "/status", "registry.project.status", "PROJECT", p, ""},
+		{"GET", "/projects/" + p + "/tenants/" + n, "registry.tenant.read", "TENANT", p, n},
+		{"POST", "/projects/" + p + "/tenants", "registry.tenant.create", "PROJECT", p, ""},
+		{"PATCH", "/projects/" + p + "/tenants/" + n + "/status", "registry.tenant.status", "TENANT", p, n},
+		{"GET", "/workloads/" + w, "registry.workload.read", "PLATFORM", "", ""},
 		{"POST", "/workloads", "registry.workload.create", "PLATFORM", "", ""},
-		{"PATCH", "/workloads/"+w+"/status", "registry.workload.status", "PLATFORM", "", ""},
-		{"POST", "/workloads/"+w+"/keys", "registry.key.register", "PLATFORM", "", ""},
-		{"DELETE", "/workloads/"+w+"/keys/key-1", "registry.key.revoke", "PLATFORM", "", ""},
-		{"POST", "/workloads/"+w+"/grants", "registry.grant.create", "PLATFORM", "", ""},
-		{"DELETE", "/workloads/"+w+"/grants/"+g, "registry.grant.revoke", "PLATFORM", "", ""},
+		{"PATCH", "/workloads/" + w + "/status", "registry.workload.status", "PLATFORM", "", ""},
+		{"POST", "/workloads/" + w + "/keys", "registry.key.register", "PLATFORM", "", ""},
+		{"DELETE", "/workloads/" + w + "/keys/key-1", "registry.key.revoke", "PLATFORM", "", ""},
+		{"POST", "/workloads/" + w + "/grants", "registry.grant.create", "PLATFORM", "", ""},
+		{"DELETE", "/workloads/" + w + "/grants/" + g, "registry.grant.revoke", "PLATFORM", "", ""},
 	}
 
 	for _, tc := range cases {
@@ -123,7 +123,7 @@ func TestGeneratedProjectClientOverNetwork(t *testing.T) {
 	const id = "018e1234-1234-7123-8123-123456789abc"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte("{\"success\":true,\"data\":{\"projectId\":\""+id+"\"}}"))
+		_, _ = w.Write([]byte("{\"success\":true,\"data\":{\"projectId\":\"" + id + "\"}}"))
 	}))
 	defer server.Close()
 	handler, err := authorization.NewRemoteHandler(authorization.RemoteConfig{

@@ -14,7 +14,7 @@ import (
 	projectimpl "grovehub/services/registry/internal/app/client/project/impl"
 	tenantimpl "grovehub/services/registry/internal/app/client/tenant/impl"
 	workloadimpl "grovehub/services/registry/internal/app/client/workload/impl"
-	authorizationreadmodel "grovehub/services/registry/internal/app/services/authorization/readmodel/impl"
+	authorizationreadmodel "grovehub/services/registry/internal/app/transactions/authorization/impl"
 )
 
 func NewProjectClient(handler http.Handler) project.Client {

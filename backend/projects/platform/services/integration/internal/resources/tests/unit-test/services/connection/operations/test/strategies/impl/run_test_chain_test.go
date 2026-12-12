@@ -18,6 +18,7 @@ import (
 	"grovehub/services/integration/internal/app/entity"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
 	contracts "grovehub/services/integration/internal/app/providers/contracts"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	repository "grovehub/services/integration/internal/app/repository/connection"
 	testrepo "grovehub/services/integration/internal/app/repository/connectiontest"
@@ -25,6 +26,16 @@ import (
 	"grovehub/services/integration/internal/app/services/connection/operations/test/strategies/impl"
 	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
+
+func TestTestOperationsRejectMissingDependencies(t *testing.T) {
+	service := impl.New(nil, nil, nil, nil, nil, nil, nil, nil)
+	if _, err := service.RunTest(context.Background(), "tenant", "connection", "inbound"); !errors.Is(err, providerhelpers.ErrProviderUnavailable) {
+		t.Fatalf("RunTest error = %v, want provider unavailable", err)
+	}
+	if _, err := service.ListTests(context.Background(), "tenant", "connection"); !errors.Is(err, providerhelpers.ErrProviderUnavailable) {
+		t.Fatalf("ListTests error = %v, want provider unavailable", err)
+	}
+}
 
 type probeStore struct {
 	repository.ConnectionRepository

@@ -9,6 +9,7 @@ import (
 
 	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
@@ -31,6 +32,9 @@ func (s *actionStrategy) loadAction(ctx context.Context, state *flows.Action) co
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
 		return corepipeline.Fail[any](err)
 	}
+	if utils.IsNull(s) || utils.IsNull(s.repository) {
+		return corepipeline.Fail[any](providerhelpers.ErrProviderUnavailable)
+	}
 	connection, err := s.repository.Get(ctx, state.TenantID, state.ConnectionID)
 	if err != nil {
 		return corepipeline.Fail[any](err)
@@ -42,7 +46,7 @@ func (s *actionStrategy) loadAction(ctx context.Context, state *flows.Action) co
 	if err != nil {
 		return corepipeline.Fail[any](err)
 	}
-	if s.actions == nil || len(s.actions.Actions(connection.Provider)) == 0 {
+	if utils.IsNull(s.actions) || len(s.actions.Actions(connection.Provider)) == 0 || utils.IsNull(s.validator) {
 		return corepipeline.Fail[any](providerhelpers.ErrProviderUnavailable)
 	}
 	input, err := coreannotation.Process(connectionvalidator.ActionInput{TenantID: state.TenantID, ResourceID: state.ConnectionID, Action: state.Action}, s.validator.ActionRules())
@@ -56,6 +60,9 @@ func (s *actionStrategy) loadAction(ctx context.Context, state *flows.Action) co
 }
 
 func (s *actionStrategy) authenticateAction(ctx context.Context, state *flows.Action) corepipeline.Outcome[any] {
+	if utils.IsNull(s.tokens) {
+		return corepipeline.Fail[any](providerhelpers.ErrProviderUnavailable)
+	}
 	token, err := s.tokens.ValidProviderToken(ctx, state.ConnectionID, state.Connection.Provider)
 	if err != nil {
 		return corepipeline.Fail[any](err)

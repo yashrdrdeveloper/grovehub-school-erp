@@ -2,8 +2,11 @@ package oauthcredential
 
 import (
 	"context"
+	"errors"
 	"grovehub/services/integration/internal/app/entity"
 )
+
+var ErrNotFound = errors.New("oauth credential not found")
 
 // @Repository entity=OAuthCredential
 type Repository interface {

@@ -6,7 +6,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"go.uber.org/mock/gomock"
-	read "grovehub/services/foundation/internal/app/services/person/operations/getbygid"
+	read "grovehub/services/foundation/internal/app/services/person/operations/getbygid/impl"
 	validator "grovehub/services/foundation/internal/app/validators/person/impl"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
 	mocks "grovehub/services/foundation/internal/resources/tests/mocks/person"

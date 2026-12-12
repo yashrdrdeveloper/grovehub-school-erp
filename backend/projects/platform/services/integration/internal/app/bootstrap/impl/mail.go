@@ -6,7 +6,7 @@ import (
 	mailclientimpl "grovehub/services/integration/internal/app/client/mail/impl"
 	maildeliveryimpl "grovehub/services/integration/internal/app/repository/maildelivery/impl"
 	mailservice "grovehub/services/integration/internal/app/services/mail/impl"
-	snapshotimpl "grovehub/services/integration/internal/app/services/mail/operations/reconciliation/snapshot/impl"
+	snapshotimpl "grovehub/services/integration/internal/app/transactions/snapshot/impl"
 	mailvalidatorimpl "grovehub/services/integration/internal/app/validators/mailreconciliation/impl"
 )
 

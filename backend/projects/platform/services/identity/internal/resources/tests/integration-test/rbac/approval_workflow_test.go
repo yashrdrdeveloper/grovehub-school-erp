@@ -44,7 +44,7 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	rolepermissionrepo "grovehub/services/identity/internal/app/repository/rolepermission/impl"
 	tenantfeatureimpl "grovehub/services/identity/internal/app/repository/tenantfeature/impl"
-	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	replaceoperationimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
 	replaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/strategies/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
@@ -52,9 +52,7 @@ import (
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
-	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
-	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	migrationrepo "grovehub/services/identity/internal/app/services/rbacprovision"
 	"grovehub/services/identity/internal/app/services/registry"
 	lifecycle "grovehub/services/identity/internal/app/services/role/operations/lifecycle/impl"
@@ -110,14 +108,14 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, managementRole, authconstants.RoleDeactivate).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, requiredRole, authconstants.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.account_roles(tenant_id, account_id, role_id, assignment_type) VALUES (?, ?, ?, 'PRIMARY'), (?, ?, ?, 'PRIMARY')", tenant, requester, managementRole, tenant, reviewer, requiredRole).Error).NotTo(HaveOccurred())
-	snapshots := authrepo.New(db)
+	snapshots := newAuthorizationReadModel(db)
 	store := infrastructure.NewEventStore(db)
 	recorder := producerimpl.New(identityevents.New(store))
 	approvalEvents := producerimpl.New(identityevents.New(store))
 	requestRepository := repository.New(db)
 	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
 		Repository:  requestRepository,
-		Locker:      authorityimpl.New(db),
+		Locker:      newAuthorityLocker(db),
 		Authorizer:  authimpl.New(snapshots),
 		Snapshots:   snapshots,
 		Accounts:    accountimpl.New(db),
@@ -152,7 +150,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(created.Status).To(Equal(kind.Pending))
 	Expect(created.StepCount).To(Equal(2))
-	reads, err := approvalbootstrap.NewReader(repository.NewReader(db), requestRepository, authorityimpl.New(db), snapshots)
+	reads, err := approvalbootstrap.NewReader(repository.NewReader(db), requestRepository, newAuthorityLocker(db), snapshots)
 	Expect(err).NotTo(HaveOccurred())
 	query := coresearch.Request{PageInfo: coresearch.PageRequest{PageNumber: 1, RowSize: 25}}
 	historyQuery := query
@@ -362,15 +360,15 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(err).NotTo(HaveOccurred())
 	approvedStale, err := service.Decide(reviewerCtx, dto.Review{RequestID: pendingStale.RequestID, Version: 1, Decision: kind.Approve})
 	Expect(err).NotTo(HaveOccurred())
-	locker := authorityimpl.New(db)
-	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
+	locker := newAuthorityLocker(db)
+	guard := protect.New(locker, newAdministratorReader(db))
 	readiness := newRBACReadiness(db)
 	roles := roleimpl.New(db)
 	assignments := assignmentimpl.New(db)
 	stateLocker := roleimpl.NewStateLocker(db)
 	roleAssignmentCounter := assignmentimpl.NewRoleAssignmentCounter(db)
 	tenantPermissions := permissionrepo.NewTenantCatalogReader(db)
-	effects := execute.Effects{Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents, Permissions: rolepermissions.New(roles, authimpl.New(snapshots), nil, guard, stateLocker, roleAssignmentCounter, tenantPermissions, rolepermissionrepo.New(db), roleimpl.NewDraftPermissionVersionWriter(db)), Assignment: replace.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), tenantPermissions)), RoleLifecycle: lifecycle.New(guard, stateLocker, roles, roleAssignmentCounter, tenantPermissions, tenantfeatureimpl.NewReader(db), roleimpl.NewLifecycleWriter(db))}
+	effects := execute.Effects{Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents, Permissions: rolepermissions.New(roles, authimpl.New(snapshots), nil, guard, stateLocker, roleAssignmentCounter, tenantPermissions, rolepermissionrepo.New(db), roleimpl.NewDraftPermissionVersionWriter(db)), Assignment: replaceoperationimpl.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), tenantPermissions)), RoleLifecycle: lifecycle.New(guard, stateLocker, roles, roleAssignmentCounter, tenantPermissions, tenantfeatureimpl.NewReader(db), roleimpl.NewLifecycleWriter(db))}
 	buildExecutor := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: requestRepository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roles, Assignments: assignments, Effects: effects})
 	}

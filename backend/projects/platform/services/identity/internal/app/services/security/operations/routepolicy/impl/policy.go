@@ -8,6 +8,7 @@ import (
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/security/operations/routepolicy"
 	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
+	routepolicyhelpers "grovehub/services/identity/internal/app/services/security/operations/routepolicy/helpers"
 	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
@@ -34,7 +35,7 @@ func (policy *Policy) Authorize(ctx context.Context, pattern string) error {
 	if utils.IsNull(policy) {
 		return authorization.ErrUnavailable
 	}
-	rule, known := routepolicyconstants.Lookup(pattern)
+	rule, known := routepolicyhelpers.Lookup(pattern)
 	if !known {
 		return authorization.ErrForbidden
 	}

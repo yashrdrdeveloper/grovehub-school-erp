@@ -3,11 +3,9 @@ package helpers
 import (
 	"crypto/ed25519"
 	"encoding/base64"
-	"regexp"
 	"time"
 
 	coreerrors "grovehub/libs/core/errors"
-	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	status "grovehub/services/registry/internal/app/constants/domain"
 	definitions "grovehub/services/registry/internal/app/constants/error"
@@ -16,43 +14,21 @@ import (
 	"grovehub/services/registry/internal/app/validators/workload/constants"
 )
 
-var identifier = regexp.MustCompile(status.WorkloadIdentifierPattern)
-var keyIdentifier = regexp.MustCompile(status.WorkloadKeyIdentifierPattern)
-
-func ValidateKeyID(value string) error {
-	if !keyIdentifier.MatchString(value) {
-		return coreerrors.NewError(definitions.Invalid)
-	}
-	return nil
-}
-
-func ValidateID(value string) error {
-	if utils.ValidateUUID(value) != nil {
-		return coreerrors.NewError(definitions.Invalid)
-	}
-	return nil
-}
-
-func ValidateIdentifier(value string) error {
-	if !identifier.MatchString(value) {
-		return coreerrors.NewError(definitions.Invalid)
-	}
-	return nil
-}
-
 func ValidateCreate(request dto.CreateRequest) error {
 	input := request.RequestBody
-	if (input.ProjectID != nil && ValidateID(*input.ProjectID) != nil) ||
-		ValidateIdentifier(input.Issuer) != nil || ValidateIdentifier(input.Subject) != nil {
+	if (input.ProjectID != nil && coreannotationhelpers.ValidateID(*input.ProjectID) != nil) ||
+		coreannotationhelpers.ValidateIdentifier(input.Issuer) != nil || coreannotationhelpers.ValidateIdentifier(input.Subject) != nil {
 		return coreerrors.NewError(definitions.Invalid)
 	}
 	return nil
 }
 
-func ValidateGet(request dto.GetRequest) error { return ValidateID(request.Params.WorkloadID) }
+func ValidateGet(request dto.GetRequest) error {
+	return coreannotationhelpers.ValidateID(request.Params.WorkloadID)
+}
 
 func ValidateStatus(request dto.StatusRequest) error {
-	if ValidateID(request.Params.WorkloadID) != nil {
+	if coreannotationhelpers.ValidateID(request.Params.WorkloadID) != nil {
 		return coreerrors.NewError(definitions.Invalid)
 	}
 	input := request.RequestBody
@@ -63,7 +39,7 @@ func ValidateStatus(request dto.StatusRequest) error {
 }
 
 func ValidateKey(input dto.KeyInput, now time.Time) error {
-	if ValidateKeyID(input.KeyID) != nil || input.ValidFrom.IsZero() || !input.ValidUntil.After(now) ||
+	if coreannotationhelpers.ValidateKeyID(input.KeyID) != nil || input.ValidFrom.IsZero() || !input.ValidUntil.After(now) ||
 		!input.ValidUntil.After(input.ValidFrom) || input.ValidUntil.Sub(input.ValidFrom) > constants.MaxKeyLifetime {
 		return coreerrors.NewError(definitions.Invalid)
 	}
@@ -79,21 +55,21 @@ func DecodePublicKey(input dto.KeyInput) ([]byte, error) {
 }
 
 func ValidateRevokeKey(request dto.RevokeKeyRequest) error {
-	if ValidateID(request.Params.WorkloadID) != nil || ValidateKeyID(request.Params.KeyID) != nil {
+	if coreannotationhelpers.ValidateID(request.Params.WorkloadID) != nil || coreannotationhelpers.ValidateKeyID(request.Params.KeyID) != nil {
 		return coreerrors.NewError(definitions.Invalid)
 	}
 	return nil
 }
 
 func ValidateGrant(request dto.GrantRequest) error {
-	if ValidateID(request.Params.WorkloadID) != nil {
+	if coreannotationhelpers.ValidateID(request.Params.WorkloadID) != nil {
 		return coreerrors.NewError(definitions.Invalid)
 	}
 	input := request.RequestBody
 	target := scope.Target{Level: input.Scope, ProjectID: input.TargetProjectID, TenantID: input.TargetTenantID}
-	if scope.ValidateTarget(target) != nil || ValidateIdentifier(input.Capability) != nil ||
-		(input.TargetProjectID != "" && ValidateID(input.TargetProjectID) != nil) ||
-		(input.TargetTenantID != "" && ValidateID(input.TargetTenantID) != nil) ||
+	if scope.ValidateTarget(target) != nil || coreannotationhelpers.ValidateIdentifier(input.Capability) != nil ||
+		(input.TargetProjectID != "" && coreannotationhelpers.ValidateID(input.TargetProjectID) != nil) ||
+		(input.TargetTenantID != "" && coreannotationhelpers.ValidateID(input.TargetTenantID) != nil) ||
 		(input.Scope == scope.Platform && input.AllowDelegation) {
 		return coreerrors.NewError(definitions.Invalid)
 	}
@@ -101,7 +77,7 @@ func ValidateGrant(request dto.GrantRequest) error {
 }
 
 func ValidateRevokeGrant(request dto.RevokeGrantRequest) error {
-	if ValidateID(request.Params.WorkloadID) != nil || ValidateID(request.Params.GrantID) != nil {
+	if coreannotationhelpers.ValidateID(request.Params.WorkloadID) != nil || coreannotationhelpers.ValidateID(request.Params.GrantID) != nil {
 		return coreerrors.NewError(definitions.Invalid)
 	}
 	return nil

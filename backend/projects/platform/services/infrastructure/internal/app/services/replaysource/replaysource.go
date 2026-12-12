@@ -1,5 +1,5 @@
 package replaysource
 
-import client "grovehub/services/infrastructure/client/messaging"
+import "grovehub/services/infrastructure/internal/app/services/replaysource/operations/published"
 
-type Source interface{ client.ReplaySource }
+type Source interface{ published.Operation }

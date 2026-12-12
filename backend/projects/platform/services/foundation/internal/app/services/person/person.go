@@ -1,10 +1,12 @@
 package person
 
 import (
-	"context"
-
-	coresearch "grovehub/libs/core/search"
-	persondto "grovehub/services/foundation/internal/app/dto/person"
+	create "grovehub/services/foundation/internal/app/services/person/operations/create"
+	deactivate "grovehub/services/foundation/internal/app/services/person/operations/deactivate"
+	getbygid "grovehub/services/foundation/internal/app/services/person/operations/getbygid"
+	resolve "grovehub/services/foundation/internal/app/services/person/operations/resolve"
+	search "grovehub/services/foundation/internal/app/services/person/operations/search"
+	update "grovehub/services/foundation/internal/app/services/person/operations/update"
 )
 
 // PersonService is internal to Foundation. Create and Update receive canonical
@@ -12,10 +14,10 @@ import (
 // External callers must use client/person, which traverses that same pipeline.
 // Search owns query preparation through the injected validator before repository access.
 type PersonService interface {
-	Create(ctx context.Context, request persondto.CreatePersonRequest) (persondto.Person, bool, error)
-	Resolve(ctx context.Context, request persondto.ResolvePersonRequest) (persondto.Person, error)
-	GetByGID(ctx context.Context, request persondto.GetPersonByGIDRequest) (persondto.Person, error)
-	Update(ctx context.Context, request persondto.UpdatePersonRequest) (persondto.Person, error)
-	Search(ctx context.Context, request persondto.SearchPersonsRequest) (coresearch.Result[persondto.Person], error)
-	Deactivate(ctx context.Context, request persondto.DeactivatePersonRequest) (persondto.Person, error)
+	create.CreateOperation
+	resolve.ResolveOperation
+	getbygid.GetByGIDOperation
+	update.UpdateOperation
+	search.SearchOperation
+	deactivate.DeactivateOperation
 }

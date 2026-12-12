@@ -30,15 +30,15 @@ func New(reader repo.Reader, runner visibility.Runner, mapper approvalmapper.Map
 }
 
 func (operation *Operation) Execute(ctx context.Context, requestID string) (dto.Detail, error) {
+	if utils.IsNull(operation) || utils.IsNull(operation.validator) {
+		return dto.Detail{}, authorization.ErrUnavailable
+	}
 	input, err := coreannotation.Process(dto.GetRequest{Params: dto.ByID{RequestID: requestID}}, operation.validator.GetRules())
 	if err != nil {
 		return dto.Detail{}, err
 	}
 	id := input.Params.RequestID
-	if err != nil {
-		return dto.Detail{}, err
-	}
-	if utils.IsNull(operation) || utils.IsNull(operation.reader) || utils.IsNull(operation.visibility) || utils.IsNull(operation.mapper) || utils.IsNull(operation.validator) {
+	if utils.IsNull(operation.reader) || utils.IsNull(operation.visibility) || utils.IsNull(operation.mapper) {
 		return dto.Detail{}, authorization.ErrUnavailable
 	}
 

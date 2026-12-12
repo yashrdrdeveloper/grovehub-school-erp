@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	coreannotation "grovehub/libs/core/annotation"
+	"grovehub/libs/core/utils"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	"time"
 
@@ -23,16 +24,25 @@ func New(receipts reconciliation.ReceiptReader, snapshot reconciliation.Snapshot
 }
 
 func (o *operation) Search(ctx context.Context, in mail.SearchRequest) (mail.Report, error) {
+	if utils.IsNull(o) || utils.IsNull(o.validator) {
+		return mail.Report{}, errors.New(errorconstants.ReconciliationUnavailableMessage)
+	}
 	validated, err := coreannotation.Process(in, o.validator.SearchRules())
 	if err != nil {
 		return mail.Report{}, err
 	}
 	in = validated
-	if o.receipts == nil || o.snapshot == nil {
+	if utils.IsNull(o.receipts) || utils.IsNull(o.snapshot) {
 		return mail.Report{}, errors.New(errorconstants.ReconciliationUnavailableMessage)
 	}
+	if utils.IsNull(ctx) {
+		return mail.Report{}, errors.New(errorconstants.ReconciliationUnavailableMessage)
+	}
+	if err := ctx.Err(); err != nil {
+		return mail.Report{}, err
+	}
 	report := mail.Report{TenantID: in.TenantID, Receipts: make([]mail.Receipt, 0, in.Limit+1)}
-	err = o.snapshot(ctx, func(ctx context.Context, _ time.Time) error {
+	err = o.snapshot.Run(ctx, func(ctx context.Context, _ time.Time) error {
 		after := in.After
 		for {
 			if err := ctx.Err(); err != nil {

@@ -12,6 +12,7 @@ import (
 	coreannotation "grovehub/libs/core/annotation"
 	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
@@ -60,6 +61,9 @@ func (s *testStrategy) loadConnection(ctx context.Context, state *flows.RunTest)
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](err)
 	}
+	if utils.IsNull(s) || utils.IsNull(s.repository) {
+		return corepipeline.Fail[connectiondto.ConnectionTest](providerhelpers.ErrProviderUnavailable)
+	}
 	connection, err := s.repository.Get(ctx, state.TenantID, state.ID)
 	if err != nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](err)
@@ -71,6 +75,9 @@ func (s *testStrategy) loadConnection(ctx context.Context, state *flows.RunTest)
 func (s *testStrategy) prepareTest(ctx context.Context, state *flows.RunTest) corepipeline.Outcome[connectiondto.ConnectionTest] {
 	if state.Connection.Status != connectionconstants.Active || state.Connection.ExternalID == nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](connectionhelpers.ErrConnectionInactive)
+	}
+	if utils.IsNull(s.validator) || utils.IsNull(s.unit) || utils.IsNull(s.events) || utils.IsNull(s.tests) || utils.IsNull(s.mapper) || utils.IsNull(s.tokens) {
+		return corepipeline.Fail[connectiondto.ConnectionTest](providerhelpers.ErrProviderUnavailable)
 	}
 	generation, err := connectionhelpers.RequireTenantGeneration(ctx, state.Connection.TenantID)
 	if err != nil {
@@ -166,8 +173,14 @@ func (s *testStrategy) authorizeList(ctx context.Context, state *flows.ListTests
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
 		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
 	}
+	if utils.IsNull(s) || utils.IsNull(s.repository) {
+		return corepipeline.Fail[[]connectiondto.ConnectionTest](providerhelpers.ErrProviderUnavailable)
+	}
 	if _, err := s.repository.Get(ctx, state.TenantID, state.ID); err != nil {
 		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
+	}
+	if utils.IsNull(s.validator) || utils.IsNull(s.tests) || utils.IsNull(s.mapper) {
+		return corepipeline.Fail[[]connectiondto.ConnectionTest](providerhelpers.ErrProviderUnavailable)
 	}
 	if _, err := coreannotation.Process(connectionvalidator.PairInput{TenantID: state.TenantID, ResourceID: state.ID}, s.validator.ListTestsRules()); err != nil {
 		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)

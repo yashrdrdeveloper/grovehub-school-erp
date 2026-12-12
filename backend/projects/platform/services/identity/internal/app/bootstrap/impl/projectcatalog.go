@@ -6,5 +6,5 @@ import (
 )
 
 func (b *builder) newProjectControllers(repositories repositories) restricted.ProjectCatalogController {
-	return controller.New(repositories.projectCatalog, repositories.projectLifecycle, repositories.projectProvision)
+	return controller.New(repositories.projectCatalog, repositories.projectCatalog, repositories.projectCatalog)
 }

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"grovehub/libs/core/utils"
+	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	producer "grovehub/services/identity/internal/app/events/producers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
@@ -94,7 +95,7 @@ func (operation *Normalized) Execute(ctx context.Context, grant string, input dt
 		if err != nil {
 			return err
 		}
-		if err := operation.events.Enqueue(eventCtx, "ACTIVATED", &current, &after); err != nil {
+		if err := operation.events.Enqueue(eventCtx, domainconstants.ActivatedEvent, &current, &after); err != nil {
 			return err
 		}
 		result = dto.SetupResult{AccountID: id, PersonGID: after.PersonGID, Status: string(after.Status), SetupCompleted: true}

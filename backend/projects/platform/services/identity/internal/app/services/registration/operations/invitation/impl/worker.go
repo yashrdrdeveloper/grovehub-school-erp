@@ -58,7 +58,7 @@ func NewWorker(input invitationcontract.WorkerDependencies) invitationcontract.W
 }
 
 func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
-	if utils.IsNull(ctx) || utils.IsNull(worker) || utils.IsNull(worker.codec) || utils.IsNull(worker.repository) || utils.IsNull(worker.accounts) || utils.IsNull(worker.tokens) || utils.IsNull(worker.locker) || utils.IsNull(worker.tenantState) || utils.IsNull(worker.unit) || utils.IsNull(worker.audit) {
+	if utils.IsNull(ctx) || utils.IsNull(worker) || utils.IsNull(worker.codec) || utils.IsNull(worker.repository) || utils.IsNull(worker.accounts) || utils.IsNull(worker.tokens) || utils.IsNull(worker.locker) || utils.IsNull(worker.assignments) || utils.IsNull(worker.snapshots) || utils.IsNull(worker.tenantState) || utils.IsNull(worker.unit) || utils.IsNull(worker.audit) {
 		return false, invitationcontract.ErrWorkerUnavailable
 	}
 	ctx = session.WithTenantStateLookup(ctx, worker.tenantState)
@@ -119,7 +119,11 @@ func (worker *Worker) RunOnce(ctx context.Context) (bool, error) {
 		mail := mailhelpers.Mail{DeliveryID: invitation.ID, Title: data.Title, Name: data.Name, Description: data.Description, Button: data.Button, URL: data.URL, Minutes: data.Minutes}
 		sendCtx, cancel := context.WithTimeout(tx, constants.SendTimeout)
 		defer cancel()
-		sendErr = mailhelpers.Send(sendCtx, worker.client, tenant, invitation.Email, mail)
+		if utils.IsNull(worker.client) {
+			sendErr = invitationcontract.ErrWorkerUnavailable
+		} else {
+			sendErr = mailhelpers.Send(sendCtx, worker.client, tenant, invitation.Email, mail)
+		}
 		if errors.Is(sendErr, integrationclient.ErrMailDeliveryUncertain) || errors.Is(sendErr, integrationclient.ErrMailDeliveryConflict) {
 			return worker.suppress(tx, tenant, invitation, constants.DeliveryUncertain)
 		}

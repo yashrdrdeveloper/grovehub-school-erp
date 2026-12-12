@@ -10,7 +10,8 @@ import (
 	foundationperson "grovehub/services/foundation/client/person"
 	integrationaccessor "grovehub/services/identity/internal/app/accessor/integration"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
-	adminprovision "grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision"
+	adminserviceimpl "grovehub/services/identity/internal/app/services/bootstrapadmin/impl"
+	provisionimpl "grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision/impl"
 	"grovehub/services/identity/internal/app/strategies/command/bootstrapadmin"
 	"grovehub/services/identity/internal/app/strategies/command/mailreconcile"
 	"grovehub/services/identity/internal/app/strategies/command/rbacprovision"
@@ -32,10 +33,7 @@ func NewOperatorRegistrationWithFactories(
 	return platformbootstrap.Registration[*gorm.DB]{
 		ServiceName: constants.ServiceName,
 		RegisterCommands: func(db command.Database[*gorm.DB]) map[string]command.Command {
-			bootstrapAdmin := bootstrapadmin.New()
-			if personClientFactory != nil {
-				bootstrapAdmin = bootstrapadmin.NewWithFoundation(adminprovision.FoundationClientFactory(personClientFactory))
-			}
+			bootstrapAdmin := bootstrapadmin.New(db, bootstrapadmin.FoundationClientFactory(personClientFactory), adminserviceimpl.New(provisionimpl.New()))
 			return map[string]command.Command{
 				constants.BootstrapAdminCommand: bootstrapAdmin,
 				constants.MailReconcileCommand:  mailreconcile.New(db, mailClientFactory),

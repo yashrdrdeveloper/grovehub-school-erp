@@ -51,18 +51,15 @@ import (
 	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	setupimpl "grovehub/services/identity/internal/app/services/account/operations/setup/impl"
 	setupstatusimpl "grovehub/services/identity/internal/app/services/account/operations/setupstatus/impl"
-	replace "grovehub/services/identity/internal/app/services/accountrole/operations/replace"
+	replaceoperationimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/impl"
 	replaceimpl "grovehub/services/identity/internal/app/services/accountrole/operations/replace/strategies/impl"
 	"grovehub/services/identity/internal/app/services/approval"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
-	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
-	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	invitationservice "grovehub/services/identity/internal/app/services/registration/operations/invitation"
@@ -80,12 +77,12 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	ctx = schoolgateway.WithTenantStateLookup(ctx, lookup)
 	requesterCtx = schoolgateway.WithTenantStateLookup(requesterCtx, lookup)
 	reviewerCtx = schoolgateway.WithTenantStateLookup(reviewerCtx, lookup)
-	locker := authorityimpl.New(db)
-	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
-	readiness := policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db))
+	locker := newAuthorityLocker(db)
+	guard := protect.New(locker, newAdministratorReader(db))
+	readiness := newPolicyReadiness(db, locker)
 	accounts := accountimpl.New(db)
 	assignments := assignmentimpl.New(db)
-	snapshots := authrepo.New(db)
+	snapshots := newAuthorizationReadModel(db)
 	authorizer := authimpl.New(snapshots)
 	roles := roleimpl.New(db)
 	tokens := tokenimpl.New(db)
@@ -121,7 +118,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	approved, err := service.Decide(reviewerCtx, dto.Review{RequestID: pending.RequestID, Version: pending.Version, Decision: kind.Approve})
 	Expect(err).NotTo(HaveOccurred())
-	effects := execute.Effects{Assignment: replace.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), permissionimpl.NewTenantCatalogReader(db))), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents}
+	effects := execute.Effects{Assignment: replaceoperationimpl.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), permissionimpl.NewTenantCatalogReader(db))), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents}
 	build := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roles, Assignments: assignments, Effects: effects})
 	}

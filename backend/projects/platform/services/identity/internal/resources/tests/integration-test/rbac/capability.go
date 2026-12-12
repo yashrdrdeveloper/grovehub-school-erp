@@ -14,10 +14,9 @@ import (
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	controller "grovehub/services/identity/internal/app/controller/capability/protected/impl"
+	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"
 	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
-	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	capabilityrepo "grovehub/services/identity/internal/app/services/capability/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	routepolicy "grovehub/services/identity/internal/app/services/security/operations/routepolicy/impl"
@@ -32,8 +31,8 @@ func verifyCapabilityDiscovery(ctx context.Context, db *gorm.DB, tenant string, 
 	actor := schoolgateway.Principal{SessionGeneration: 1, TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now}
 	requesterCtx := scopedPrincipal(ctx, actor)
 	reviewerCtx := schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session"})
-	authorizer := authimpl.New(authrepo.New(db))
-	service := capabilityimpl.New(capabilityrepo.New(db), authorityimpl.New(db), authorizer, cutover.New(testTenantLookup(tenant)))
+	authorizer := authimpl.New(newAuthorizationReadModel(db))
+	service := capabilityimpl.New(capabilityrepo.New(permissionimpl.NewTenantCatalogLister(db)), newAuthorityLocker(db), authorizer, cutover.New(testTenantLookup(tenant)))
 	discovery, err := service.Discover(requesterCtx)
 	Expect(err).NotTo(HaveOccurred())
 	Expect(discovery.Permissions).To(ContainElement(authconstants.RolePermissionManage))

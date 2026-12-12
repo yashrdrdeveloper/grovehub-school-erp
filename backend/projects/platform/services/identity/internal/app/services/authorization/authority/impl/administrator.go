@@ -4,32 +4,29 @@ import (
 	"context"
 	"strings"
 
-	"gorm.io/gorm"
-
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
-
+	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
-	queries "grovehub/services/identity/internal/app/services/authorization/authority/constants/query"
 )
 
 type AdministratorReader struct {
-	db *gorm.DB
+	counter accountrole.AdministratorCounter
 }
 
 var _ authority.AdministratorReader = (*AdministratorReader)(nil)
 
-func NewAdministratorReader(db *gorm.DB) authority.AdministratorReader {
-	return &AdministratorReader{db: db}
+func NewAdministratorReader(counter accountrole.AdministratorCounter) authority.AdministratorReader {
+	return &AdministratorReader{counter: counter}
 }
 
 func (reader *AdministratorReader) Count(ctx context.Context, tenantID string) (int64, error) {
 	if utils.IsNull(ctx) || utils.IsEmpty(strings.TrimSpace(tenantID)) || utils.IsNotEqual(strings.TrimSpace(tenantID), tenantID) {
 		return 0, authority.ErrScopeRequired
 	}
-	if utils.IsNull(reader) || utils.IsNull(reader.db) {
+	if utils.IsNull(reader) || utils.IsNull(reader.counter) {
 		return 0, coredatabase.ErrMissingDatabase
 	}
 	required := authhelpers.AdministratorRecoveryCapabilities()
@@ -41,8 +38,7 @@ func (reader *AdministratorReader) Count(ctx context.Context, tenantID string) (
 		}
 		codes = append(codes, string(code))
 	}
-	var count int64
-	err := coredatabase.TransactionDB(ctx, reader.db).Raw(queries.CountAdministrators, tenantID, authconstants.RoleManagement, codes, len(codes)).Scan(&count).Error
+	count, err := reader.counter.CountAdministrators(ctx, tenantID, string(authconstants.RoleManagement), codes)
 	if err != nil {
 		return 0, err
 	}

@@ -8,7 +8,7 @@ import (
 	"go.uber.org/mock/gomock"
 	corepipeline "grovehub/libs/core/pipeline"
 	dto "grovehub/services/foundation/internal/app/dto/person"
-	update "grovehub/services/foundation/internal/app/services/person/operations/update"
+	update "grovehub/services/foundation/internal/app/services/person/operations/update/impl"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
 	mocks "grovehub/services/foundation/internal/resources/tests/mocks/person"
 )

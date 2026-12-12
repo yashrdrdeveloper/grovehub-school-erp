@@ -9,7 +9,7 @@ import (
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
 	capability "grovehub/services/registry/internal/app/constants/authorization"
-	validator "grovehub/services/registry/internal/app/validators/workload/helpers"
+	validator "grovehub/services/registry/internal/app/validators/helpers"
 )
 
 // RemoteConfig is owned by the calling workload. Registry never receives

@@ -1,15 +1,14 @@
 package messaging
 
 import (
-	"context"
-
-	inframessaging "grovehub/services/infrastructure/client/messaging"
+	consume "grovehub/services/infrastructure/internal/app/services/messaging/operations/consume"
+	health "grovehub/services/infrastructure/internal/app/services/messaging/operations/health"
+	publish "grovehub/services/infrastructure/internal/app/services/messaging/operations/publish"
 )
 
 type Service interface {
-	Publish(ctx context.Context, topic string, payload []byte, metadata map[string]string) error
-	PublishWithOptions(ctx context.Context, topic string, payload []byte, metadata map[string]string, options inframessaging.PublishOptions) error
-	Consume(ctx context.Context, topic string, handler inframessaging.Handler) error
-	Health(ctx context.Context) error
+	publish.PublishOperation
+	consume.ConsumeOperation
+	health.HealthOperation
 	Close() error
 }

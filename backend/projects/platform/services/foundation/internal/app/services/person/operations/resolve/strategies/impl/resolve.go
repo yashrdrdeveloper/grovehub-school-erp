@@ -36,6 +36,9 @@ func New(searcher Searcher, creator Creator) strategies.ResolveStrategy {
 }
 
 func (strategy *Resolver) Lookup(ctx context.Context, state *resolveflow.Resolve) corepipeline.Outcome[persondto.Person] {
+	if utils.IsNull(strategy) || utils.IsNull(strategy.searcher) {
+		return corepipeline.Fail[persondto.Person](coreerrors.NewError(personerrors.PersonReadFailed))
+	}
 	result, err := strategy.searcher.Search(ctx, state.SearchRequest())
 	if err != nil {
 		return corepipeline.Fail[persondto.Person](err)
@@ -56,6 +59,9 @@ func (strategy *Resolver) Lookup(ctx context.Context, state *resolveflow.Resolve
 }
 
 func (strategy *Resolver) Create(ctx context.Context, state *resolveflow.Resolve) corepipeline.Outcome[persondto.Person] {
+	if utils.IsNull(strategy) || utils.IsNull(strategy.creator) {
+		return corepipeline.Fail[persondto.Person](coreerrors.NewError(personerrors.PersonCreateFailed))
+	}
 	input := state.Request.RequestBody
 	contacts := persondto.Contacts{Emails: []persondto.ContactValue{{Value: input.Email, IsPrimary: true}}}
 	if utils.IsNotEmpty(input.PhoneNumber) {

@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"grovehub/libs/core/utils"
 
 	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	providerdto "grovehub/services/integration/internal/app/providers/dto"
@@ -20,5 +21,8 @@ func New(registry providercontracts.Registry) strategies.Strategy {
 }
 
 func (s *listStrategy) Execute(_ context.Context) []providerdto.Descriptor {
+	if utils.IsNull(s) || utils.IsNull(s.registry) {
+		return nil
+	}
 	return s.registry.List()
 }

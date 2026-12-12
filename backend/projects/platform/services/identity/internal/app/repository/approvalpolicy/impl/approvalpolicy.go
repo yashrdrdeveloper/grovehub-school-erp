@@ -24,6 +24,21 @@ func (repository *Repository) CurrentVersion(ctx context.Context, tenantID strin
 	err := database.TransactionDB(ctx, repository.db).Raw(query.CurrentVersion, tenantID, requestType).Scan(&version).Error
 	return version, err
 }
+
+func (repository *Repository) FindActive(ctx context.Context, tenantID string, requestType kind.RequestType) (entity.ApprovalPolicy, error) {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return entity.ApprovalPolicy{}, database.ErrMissingDatabase
+	}
+	var policy entity.ApprovalPolicy
+	result := database.TransactionDB(ctx, repository.db).Raw(query.FindActive, tenantID, requestType).Scan(&policy)
+	if result.Error != nil {
+		return entity.ApprovalPolicy{}, result.Error
+	}
+	if result.RowsAffected != 1 {
+		return entity.ApprovalPolicy{}, approvalpolicy.ErrNotFound
+	}
+	return policy, nil
+}
 func (repository *Repository) Deactivate(ctx context.Context, tenantID string, requestType kind.RequestType) error {
 	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
 		return database.ErrMissingDatabase

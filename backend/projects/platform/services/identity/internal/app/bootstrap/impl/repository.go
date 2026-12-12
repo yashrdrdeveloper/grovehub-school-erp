@@ -2,13 +2,15 @@ package impl
 
 import (
 	coredatabase "grovehub/libs/core/database"
-	projectcatalogclient "grovehub/services/identity/client/projectcatalog"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	accountrolerepo "grovehub/services/identity/internal/app/repository/accountrole"
 	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
 	approvaldecisionrepo "grovehub/services/identity/internal/app/repository/approvaldecision"
 	approvaldecisionimpl "grovehub/services/identity/internal/app/repository/approvaldecision/impl"
+	approvalpolicyrepoimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
+	approvalpolicyreceiptimpl "grovehub/services/identity/internal/app/repository/approvalpolicyreceipt/impl"
+	approvalpolicystepimpl "grovehub/services/identity/internal/app/repository/approvalpolicystep/impl"
 	approvalrepo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	approvalimpl "grovehub/services/identity/internal/app/repository/approvalrequest/impl"
 	approvalsteprepo "grovehub/services/identity/internal/app/repository/approvalrequeststep"
@@ -47,7 +49,13 @@ import (
 	capabilityimpl "grovehub/services/identity/internal/app/services/capability/readmodel/impl"
 	projectcatalogrepo "grovehub/services/identity/internal/app/services/projectcatalog"
 	projectcatalogimpl "grovehub/services/identity/internal/app/services/projectcatalog/impl"
+	projectcatalogactivateimpl "grovehub/services/identity/internal/app/services/projectcatalog/operations/activate/impl"
+	projectcatalogentitlementimpl "grovehub/services/identity/internal/app/services/projectcatalog/operations/entitlement/impl"
+	projectcatalogprovisionimpl "grovehub/services/identity/internal/app/services/projectcatalog/operations/provision/impl"
+	projectcatalogregisterimpl "grovehub/services/identity/internal/app/services/projectcatalog/operations/register/impl"
 	provisionreadinessimpl "grovehub/services/identity/internal/app/services/rbacprovision/readiness/impl"
+	advisorylockimpl "grovehub/services/identity/internal/app/transactions/advisorylock/impl"
+	authorizationtximpl "grovehub/services/identity/internal/app/transactions/authorization/impl"
 	projectcatalogvalidatorimpl "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
@@ -90,20 +98,24 @@ type repositories struct {
 	roleCandidateLock       rolerepo.CandidateLocker
 	permissionCatalog       permissionrepo.TenantCatalogReader
 	administrator           authority.AdministratorReader
-	projectCatalog          projectcatalogrepo.Repository
-	projectLifecycle        projectcatalogclient.Lifecycle
-	projectProvision        projectcatalogclient.Provisioner
+	projectCatalog          projectcatalogrepo.Service
 }
 
 func (b *builder) newRepository() repositories {
-	locker := authorityimpl.New(b.db)
+	uow := coredatabase.NewUnitOfWork(b.db)
+	locks := advisorylockimpl.New(b.db)
+	locker := authorityimpl.New(uow, locks)
 	roles := roleimpl.New(b.db)
 	accountRoles := accountroleimpl.New(b.db)
-	snapshots := authorizationimpl.New(b.db)
-	administrators := authorityimpl.NewAdministratorReader(b.db)
-	globalGuard := authorityimpl.NewGlobalGuard(b.db, administrators)
+	snapshots := authorizationimpl.New(authorizationtximpl.NewSnapshotReader(b.db))
+	administrators := authorityimpl.NewAdministratorReader(accountroleimpl.NewAdministratorCounter(b.db))
+	globalGuard := authorityimpl.NewGlobalGuard(uow, locks, accountimpl.NewTenantScopeReader(b.db), tenantrbacreceiptimpl.NewReader(b.db), administrators)
 	projectCatalogValidator := projectcatalogvalidatorimpl.NewProjectCatalogValidator()
-
+	projectRegister := projectcatalogregisterimpl.New(uow, locks, projectCatalogValidator, featureimpl.NewProjectRepository(b.db), permissionimpl.NewProjectRepository(b.db))
+	projectActivation := projectcatalogactivateimpl.New(uow, locks, projectCatalogValidator, featureimpl.NewProjectLifecycleRepository(b.db), permissionimpl.NewProjectLifecycleRepository(b.db))
+	projectEntitlement := projectcatalogentitlementimpl.New(b.tenantState, locker, projectCatalogValidator, featureimpl.NewProjectLifecycleRepository(b.db), tenantfeatureimpl.NewChangeRepository(b.db))
+	projectProvision := projectcatalogprovisionimpl.NewProvisioner(b.tenantState, locker, snapshots, projectCatalogValidator, roleimpl.NewProvisioningRepository(b.db), rolepersonaimpl.New(b.db), rolepermissionimpl.NewProvisioningRepository(b.db), accountroleimpl.NewProvisioningRepository(b.db), accountimpl.NewVersionWriter(b.db), projectreceiptimpl.New(b.db), accountimpl.NewProvisioningLocker(b.db), accountroleimpl.NewAssignmentReader(b.db), permissionimpl.NewTenantCatalogReader(b.db))
+	projectCatalog := projectcatalogimpl.NewService(projectRegister, projectActivation, projectEntitlement, projectProvision)
 	return repositories{
 		accountRoles:            accountRoles,
 		approval:                approvalimpl.New(b.db),
@@ -123,13 +135,13 @@ func (b *builder) newRepository() repositories {
 		sessionAccess:           sessionimpl.NewAccessReader(b.db),
 		tokens:                  passwordtokenimpl.New(b.db),
 		mail:                    invitationimpl.New(b.db),
-		unit:                    coredatabase.NewUnitOfWork(b.db),
+		unit:                    uow,
 		registrationReceipts:    registrationreceiptimpl.New(b.db),
 		setup:                   accountimpl.NewSetupWriter(b.db),
 		metadata:                accountimpl.NewMetadataWriter(b.db),
 		status:                  accountimpl.NewStatusWriter(b.db),
-		readiness:               policyimpl.NewReadiness(b.db, locker, provisionreadinessimpl.NewReadiness(tenantrbacreceiptimpl.NewReader(b.db)), administrators),
-		capabilities:            capabilityimpl.New(b.db),
+		readiness:               policyimpl.NewReadiness(locker, provisionreadinessimpl.NewReadiness(tenantrbacreceiptimpl.NewReader(b.db)), administrators, approvalpolicyrepoimpl.New(b.db), approvalpolicystepimpl.New(b.db), approvalpolicyreceiptimpl.New(b.db), rolepermissionimpl.NewReviewerEligibilityReader(b.db)),
+		capabilities:            capabilityimpl.New(permissionimpl.NewTenantCatalogLister(b.db)),
 		cooldown:                invitationimpl.NewCooldownReader(b.db),
 		catalog:                 roleimpl.NewCatalogReader(b.db),
 		roleGrants:              rolepermissionimpl.New(b.db),
@@ -143,8 +155,6 @@ func (b *builder) newRepository() repositories {
 		roleCandidateLock:       roleimpl.NewCandidateLocker(b.db),
 		permissionCatalog:       permissionimpl.NewTenantCatalogReader(b.db),
 		administrator:           administrators,
-		projectCatalog:          projectcatalogimpl.New(b.db, projectCatalogValidator, featureimpl.NewProjectRepository(b.db), permissionimpl.NewProjectRepository(b.db)),
-		projectLifecycle:        projectcatalogimpl.NewLifecycle(b.db, b.tenantState, locker, projectCatalogValidator, featureimpl.NewProjectLifecycleRepository(b.db), permissionimpl.NewProjectLifecycleRepository(b.db), tenantfeatureimpl.NewChangeRepository(b.db)),
-		projectProvision:        projectcatalogimpl.NewProvisioner(b.db, b.tenantState, locker, snapshots, projectCatalogValidator, roleimpl.NewProvisioningRepository(b.db), rolepersonaimpl.New(b.db), rolepermissionimpl.NewProvisioningRepository(b.db), accountroleimpl.NewProvisioningRepository(b.db), accountimpl.NewVersionWriter(b.db), projectreceiptimpl.New(b.db), accountimpl.NewProvisioningLocker(b.db), accountroleimpl.NewAssignmentReader(b.db), permissionimpl.NewTenantCatalogReader(b.db)),
+		projectCatalog:          projectCatalog,
 	}
 }

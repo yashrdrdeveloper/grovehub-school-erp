@@ -32,6 +32,7 @@ import (
 	service "grovehub/services/audit/internal/app/services/activity/impl"
 	activityvalidator "grovehub/services/audit/internal/app/validators/activity/impl"
 	"grovehub/services/infrastructure"
+	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
@@ -87,15 +88,18 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := auditbootstrap.Operator().Migration().Run(ctx, db); err != nil {
 		t.Fatal(err)
 	}
+	if err := infrastructurebootstrap.Operator().Migration().Run(ctx, db); err != nil {
+		t.Fatal(err)
+	}
 	tenant, account, actor := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	projectID := uuid.NewString()
 	eventType := coreevents.AuditActivityEventType
-	raw := func(eventID string, tenantID string, name string, version int) []byte {
-		occurredAt := time.Now().UTC()
+	occurredAt := time.Date(2026, time.November, 26, 12, 0, 0, 0, time.UTC)
+	rawWithTime := func(eventID string, tenantID string, name string, version int, eventTime time.Time) []byte {
 		data := coreevents.AuditActivity{
 			OccurrenceID: eventID, TenantID: tenantID, Source: "identity", AssetType: "ACCOUNT",
 			AssetID: account, ActorID: actor, SubjectAccountID: account, Operation: "UPDATED",
-			AssetVersion: int64(version), OccurredAt: occurredAt,
+			AssetVersion: int64(version), OccurredAt: eventTime,
 			Data: json.RawMessage(fmt.Sprintf(`{"new":{"accountId":%q,"username":%q,"version":%d}}`, account, name, version)),
 		}
 		if version > 0 {
@@ -103,10 +107,13 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		}
 		envelope := coreevents.Envelope[coreevents.AuditActivity]{
 			ProjectID: projectID, EventID: data.OccurrenceID, EventType: eventType,
-			Version: 1, AggregateID: account, OccurredAt: occurredAt, Data: data,
+			Version: 1, AggregateID: account, OccurredAt: eventTime, Data: data,
 		}
 		value, _ := json.Marshal(envelope)
 		return value
+	}
+	raw := func(eventID string, tenantID string, name string, version int) []byte {
+		return rawWithTime(eventID, tenantID, name, version, occurredAt)
 	}
 	repository := repo.New(db)
 	first, err := helpers.Project(ctx, eventType, raw(uuid.NewString(), tenant, "name", 2))
@@ -123,6 +130,13 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := repository.Insert(ctx, duplicate); err != nil {
 		t.Fatal(err)
 	}
+	changedTime, err := helpers.Project(ctx, eventType, rawWithTime(uuid.NewString(), tenant, "name", 2, occurredAt.Add(time.Second)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repository.Insert(ctx, changedTime); !errors.Is(err, activity.ErrConflict) {
+		t.Fatalf("expected occurrence-time conflict: %v", err)
+	}
 	conflict, _ := helpers.Project(ctx, eventType, raw(uuid.NewString(), tenant, "changed", 2))
 	if err := repository.Insert(ctx, conflict); !errors.Is(err, activity.ErrConflict) {
 		t.Fatalf("expected collision: %v", err)
@@ -131,7 +145,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := repository.Insert(ctx, foreign); err != nil {
 		t.Fatal(err)
 	}
-	second, _ := helpers.Project(ctx, eventType, raw(uuid.NewString(), tenant, "new", 3))
+	second, _ := helpers.Project(ctx, eventType, rawWithTime(uuid.NewString(), tenant, "new", 3, occurredAt.Add(time.Minute)))
 	if err := repository.Insert(ctx, second); err != nil {
 		t.Fatal(err)
 	}

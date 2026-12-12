@@ -10,8 +10,8 @@ import (
 	"gorm.io/gorm"
 	auditbootstrap "grovehub/services/audit/bootstrap"
 	storagemapper "grovehub/services/audit/internal/app/mappers/storage/impl"
-	diagnosticsimpl "grovehub/services/audit/internal/app/services/storage/diagnostics/impl"
 	storageimpl "grovehub/services/audit/internal/app/services/storage/impl"
+	diagnosticsimpl "grovehub/services/audit/internal/app/transactions/storage/impl"
 )
 
 func TestAuditStorageInspection(t *testing.T) {

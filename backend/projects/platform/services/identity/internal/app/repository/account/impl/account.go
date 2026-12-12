@@ -27,6 +27,8 @@ func NewAssignmentLocker(db *gorm.DB) accountrepo.AssignmentLocker { return &Rep
 
 func NewTenantCounter(db *gorm.DB) accountrepo.TenantCounter { return &Repository{db: db} }
 
+func NewTenantScopeReader(db *gorm.DB) accountrepo.TenantScopeReader { return &Repository{db: db} }
+
 func NewProvisioningLocker(db *gorm.DB) accountrepo.ProvisioningLocker { return &Repository{db: db} }
 
 func (repository *Repository) dbFor(ctx context.Context) *gorm.DB {
@@ -77,6 +79,15 @@ func (repository *Repository) CountByTenant(ctx context.Context, tenantID string
 	var count int64
 	err := repository.dbFor(ctx).Raw(queries.CountByTenant, tenantID).Scan(&count).Error
 	return count, err
+}
+
+func (repository *Repository) TenantIDs(ctx context.Context) ([]string, error) {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return nil, coredatabase.ErrMissingDatabase
+	}
+	var tenantIDs []string
+	err := repository.dbFor(ctx).Raw(queries.TenantIDs).Scan(&tenantIDs).Error
+	return tenantIDs, err
 }
 
 func (repository *Repository) LockProvisioningAccount(ctx context.Context, tenantID, accountID string) (int64, error) {

@@ -48,12 +48,13 @@ func TestDurableDispatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	dispatcher := delivery.New(repository.New(db))
-	tenant, id := uuid.NewString(), uuid.NewString()
+	tenant := uuid.NewString()
+	acceptedID := "00000000-0000-0000-0000-000000000001"
 	var calls atomic.Int32
 	send := func() (any, error) { calls.Add(1); return nil, nil }
 	rollback := errors.New("injected caller rollback")
 	err = coredatabase.RunTransaction(ctx, db, func(tx context.Context) error {
-		if _, err := dispatcher.Dispatch(tx, tenant, id, []byte("synthetic mail"), send); err != nil {
+		if _, err := dispatcher.Dispatch(tx, tenant, acceptedID, []byte("synthetic mail"), send); err != nil {
 			return err
 		}
 		return rollback
@@ -63,17 +64,17 @@ func TestDurableDispatch(t *testing.T) {
 	}
 	// A new dispatcher simulates worker restart after Identity rollback.
 	dispatcher = delivery.New(repository.New(db))
-	if _, err := dispatcher.Dispatch(ctx, tenant, id, []byte("synthetic mail"), send); err != nil {
+	if _, err := dispatcher.Dispatch(ctx, tenant, acceptedID, []byte("synthetic mail"), send); err != nil {
 		t.Fatal(err)
 	}
 	if calls.Load() != 1 {
 		t.Fatal("accepted delivery was repeated")
 	}
-	if _, err := dispatcher.Dispatch(ctx, tenant, id, []byte("different mail"), send); !errors.Is(err, client.ErrMailDeliveryConflict) {
+	if _, err := dispatcher.Dispatch(ctx, tenant, acceptedID, []byte("different mail"), send); !errors.Is(err, client.ErrMailDeliveryConflict) {
 		t.Fatalf("expected conflict: %v", err)
 	}
 
-	unknown := uuid.NewString()
+	unknown := "00000000-0000-0000-0000-000000000002"
 	if _, err := dispatcher.Dispatch(ctx, tenant, unknown, []byte("synthetic mail"), func() (any, error) { calls.Add(1); return nil, errors.New("timeout") }); !errors.Is(err, client.ErrMailDeliveryUncertain) {
 		t.Fatalf("expected uncertainty: %v", err)
 	}
@@ -105,7 +106,7 @@ func TestDurableDispatch(t *testing.T) {
 	// Independent reservation requires a spare connection while the caller holds
 	// its transaction. Verify bounded failure with one connection, then success with two.
 	sqlDB.SetMaxOpenConns(1)
-	blockedID := uuid.NewString()
+	blockedID := "00000000-0000-0000-0000-000000000003"
 	bounded, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
 	err = coredatabase.RunTransaction(ctx, db, func(tx context.Context) error {
 		_, err := dispatcher.Dispatch(bounded, tenant, blockedID, []byte("pool test"), send)

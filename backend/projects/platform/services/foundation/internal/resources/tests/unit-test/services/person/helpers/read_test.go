@@ -43,6 +43,10 @@ func ReadSpecs() {
 			Expect(found.GID).To(Equal(ids.GID))
 			Expect(children).To(Equal([]entity.Contact{c}))
 		})
+		It("fails closed when a repository or mapper is missing", func() {
+			_, _, err := helpers.ReadPerson(context.Background(), ids.GID, nil, nil, nil)
+			assertPersonReadError(err, errcode.PersonReadFailed.Code())
+		})
 		It("returns an InvalidPersonGID without repository access", func() {
 			projection.EXPECT().ToPersonErrorMetadata("invalid").Return(dto.PersonErrorMetadata{GID: "invalid"})
 			_, _, err := helpers.ReadPerson(context.Background(), "invalid", persons, contacts, projection)

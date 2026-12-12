@@ -30,7 +30,6 @@ import (
 	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
-	authorityrepo "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	credentialimpl "grovehub/services/identity/internal/app/services/credential/impl"
 	invitationimpl "grovehub/services/identity/internal/app/services/registration/operations/invitation/impl"
 	"grovehub/services/identity/internal/app/services/security/principal"
@@ -46,7 +45,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	store := infrastructure.NewEventStore(db)
 	sender := invitationimpl.New(tokens, mailrepo.New(db), cfg, coredatabase.NewUnitOfWork(db), auditproducer.New(infrastructureaccessor.NewEventStore(store)))
 	unit := coredatabase.NewUnitOfWork(db)
-	locker := authorityrepo.New(db)
+	locker := newAuthorityLocker(db)
 	service, err := authbootstrap.New(authbootstrap.Dependencies{
 		Accounts:    accounts,
 		Tokens:      tokens,

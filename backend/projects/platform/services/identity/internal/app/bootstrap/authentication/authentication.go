@@ -17,7 +17,7 @@ import (
 	exchangeimpl "grovehub/services/identity/internal/app/services/authentication/operations/exchange/impl"
 	forgotimpl "grovehub/services/identity/internal/app/services/authentication/operations/forgot/impl"
 	inspectimpl "grovehub/services/identity/internal/app/services/authentication/operations/inspectproof/impl"
-	loginimpl "grovehub/services/identity/internal/app/services/authentication/operations/login/strategies/impl"
+	loginimpl "grovehub/services/identity/internal/app/services/authentication/operations/login/impl"
 	logoutimpl "grovehub/services/identity/internal/app/services/authentication/operations/logout/impl"
 	logoutallimpl "grovehub/services/identity/internal/app/services/authentication/operations/logoutall/impl"
 	meimpl "grovehub/services/identity/internal/app/services/authentication/operations/me/impl"

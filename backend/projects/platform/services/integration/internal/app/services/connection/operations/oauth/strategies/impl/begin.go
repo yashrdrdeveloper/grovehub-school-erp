@@ -9,6 +9,7 @@ import (
 
 	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/scope"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
@@ -27,6 +28,9 @@ func (s *oauthStrategy) BeginOAuth(ctx context.Context, tenantID, id string) (co
 func (s *oauthStrategy) loadBegin(ctx context.Context, state *flows.Begin) corepipeline.Outcome[connectiondto.OAuthStart] {
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
 		return corepipeline.Fail[connectiondto.OAuthStart](err)
+	}
+	if utils.IsNull(s) || utils.IsNull(s.repository) || utils.IsNull(s.validator) {
+		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthUnavailable)
 	}
 	connection, err := s.repository.Get(ctx, state.TenantID, state.ID)
 	if err != nil {
@@ -52,8 +56,14 @@ func (s *oauthStrategy) prepareBegin(ctx context.Context, state *flows.Begin) co
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthInvalid)
 	}
+	if utils.IsNull(s) || utils.IsNull(s.oauth) {
+		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthUnavailable)
+	}
 	strategy, err := s.oauth.Find(state.Connection.Provider)
 	if err != nil {
+		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthUnavailable)
+	}
+	if utils.IsNull(strategy) {
 		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthUnavailable)
 	}
 	state.Generation = generation
@@ -77,6 +87,9 @@ func (s *oauthStrategy) issueState(ctx context.Context, state *flows.Begin) core
 	}
 	if execution, ok := scope.From(ctx); ok && projectID == nil || (ok && *projectID != execution.Target.ProjectID) {
 		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthInvalid)
+	}
+	if utils.IsNull(s) || utils.IsNull(s.states) {
+		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrOAuthUnavailable)
 	}
 	err := s.states.Create(ctx, entity.OAuthState{
 		ProjectID:         projectID,

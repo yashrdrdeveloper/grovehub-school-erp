@@ -11,6 +11,8 @@ import (
 	"github.com/google/uuid"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
+	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
@@ -68,6 +70,9 @@ func (s *actionStrategy) replayMail(ctx context.Context, state *flows.SystemMail
 func (s *actionStrategy) sendMail(ctx context.Context, state *flows.SystemMail) corepipeline.Outcome[any] {
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
 		return corepipeline.Fail[any](err)
+	}
+	if utils.IsNull(s) || utils.IsNull(s.senders) || utils.IsNull(s.repository) {
+		return corepipeline.Fail[any](providerhelpers.ErrProviderUnavailable)
 	}
 	sender, err := s.senders.Get(ctx, state.TenantID)
 	if errors.Is(err, sendermailrepo.ErrNotFound) {

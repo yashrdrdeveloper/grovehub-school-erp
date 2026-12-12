@@ -8,10 +8,10 @@ import (
 	"grovehub/libs/platform/command"
 	storage "grovehub/services/audit/internal/app/dto/storage"
 	storagemapper "grovehub/services/audit/internal/app/mappers/storage/impl"
-	diagnosticsimpl "grovehub/services/audit/internal/app/services/storage/diagnostics/impl"
 	storageimpl "grovehub/services/audit/internal/app/services/storage/impl"
 	"grovehub/services/audit/internal/app/strategies/command/auditstorage"
 	"grovehub/services/audit/internal/app/strategies/command/auditstorage/constants"
+	diagnosticsimpl "grovehub/services/audit/internal/app/transactions/storage/impl"
 )
 
 func Inspect(ctx context.Context, db *gorm.DB, expected string) ([]storage.StorageTable, error) {

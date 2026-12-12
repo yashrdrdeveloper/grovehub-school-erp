@@ -22,7 +22,7 @@ import (
 	contracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	repository "grovehub/services/integration/internal/app/repository/connection"
-	stateimpl "grovehub/services/integration/internal/app/repository/oauthstate/impl"
+	statecontract "grovehub/services/integration/internal/app/repository/oauthstate"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/strategies/impl"
 	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
@@ -46,7 +46,7 @@ func (s stateStore) Create(_ context.Context, state entity.OAuthState) error {
 }
 func (s stateStore) Consume(_ context.Context, hash string, _ time.Time, _ *string) (entity.OAuthState, error) {
 	if hash != s.store.state.Hash {
-		return entity.OAuthState{}, stateimpl.ErrNotFound
+		return entity.OAuthState{}, statecontract.ErrNotFound
 	}
 	state := s.store.state
 	s.store.state = entity.OAuthState{}
@@ -202,6 +202,39 @@ func TestOAuthStateChain(t *testing.T) {
 	}
 	if _, err := service.FinishOAuth(callbackCtx, "provider", "code", rawState); !errors.Is(err, helpers.ErrOAuthInvalid) || provider.exchanges != 1 {
 		t.Fatal("replayed state reached provider")
+	}
+}
+
+func TestBeginOAuthMissingRegistryFailsClosed(t *testing.T) {
+	cipher, err := helpers.NewTokenCipher(make([]byte, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &chainOAuthStore{connection: entity.Connection{
+		ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000",
+		OwnerGID: "223e4567-e89b-42d3-a456-426614174000", Provider: "provider", Status: domainconstants.PendingSetup,
+	}}
+	ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{
+		Target:     scope.Target{Level: scope.Tenant, TenantID: store.connection.TenantID, ProjectID: "323e4567-e89b-42d3-a456-426614174000"},
+		Capability: "integration.connection.oauth", PrincipalType: scope.System, PrincipalID: "integration",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx = helpers.WithTenantState(ctx, func(context.Context, string) (session.TenantState, error) {
+		return session.TenantState{ProjectID: "323e4567-e89b-42d3-a456-426614174000", Generation: 7, Active: true}, nil
+	})
+	for name, registry := range map[string]contracts.OAuthRegistry{
+		"missing registry": nil,
+		"missing provider": chainOAuthRegistry{},
+	} {
+		t.Run(name, func(t *testing.T) {
+			service := impl.New(nil, nil, store, stateStore{store}, credentialStore{store}, registry, cipher, validatorimpl.NewConnectionValidator())
+			_, err := service.BeginOAuth(ctx, store.connection.TenantID, store.connection.ID)
+			if !errors.Is(err, helpers.ErrOAuthUnavailable) {
+				t.Fatalf("expected OAuth unavailable, got %v", err)
+			}
+		})
 	}
 }
 

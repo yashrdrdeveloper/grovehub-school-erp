@@ -6,6 +6,7 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	corepipeline "grovehub/libs/core/pipeline"
 	coresearch "grovehub/libs/core/search"
+	coreutils "grovehub/libs/core/utils"
 	personerror "grovehub/services/foundation/internal/app/constants/error"
 	persondto "grovehub/services/foundation/internal/app/dto/person"
 	searchflow "grovehub/services/foundation/internal/app/services/person/operations/search/flows"
@@ -13,6 +14,9 @@ import (
 )
 
 func (strategy *Searcher) Hydrate(ctx context.Context, state *searchflow.Search) corepipeline.Outcome[coresearch.Result[persondto.Person]] {
+	if coreutils.IsNull(strategy) || coreutils.IsNull(strategy.contacts) || coreutils.IsNull(strategy.mapper) {
+		return corepipeline.Fail[coresearch.Result[persondto.Person]](coreerrors.NewError(personerror.PersonSearchFailed))
+	}
 	gids := make([]string, 0, len(state.Result.Items))
 	for _, person := range state.Result.Items {
 		gids = append(gids, person.GID)

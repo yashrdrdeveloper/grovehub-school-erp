@@ -8,8 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"grovehub/services/registry"
 	"grovehub/libs/platform/authorization"
+	"grovehub/services/registry"
 	"grovehub/services/registry/client/project"
 	"grovehub/services/registry/client/tenant"
 	"grovehub/services/registry/client/workload"
@@ -32,7 +32,7 @@ func TestGeneratedClientsUseExactRoutes(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"success": true,
-			"data": map[string]string{"projectId": "p", "tenantId": "t", "workloadId": "w", "grantId": "g"},
+			"data":    map[string]string{"projectId": "p", "tenantId": "t", "workloadId": "w", "grantId": "g"},
 		})
 	})
 	handler := authorization.AuthenticatedHandler(destination, func(_ context.Context, m, u string) (string, error) {

@@ -37,10 +37,7 @@ import (
 	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/approval/operations/execute"
 	executebootstrap "grovehub/services/identity/internal/app/services/approval/operations/execute/bootstrap"
-	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
-	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	protect "grovehub/services/identity/internal/app/services/authorization/operations/protect/impl"
-	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	messaging "grovehub/services/infrastructure/client/messaging"
 )
@@ -57,12 +54,12 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	now := time.Now().UTC()
 	requesterCtx := scopedPrincipal(ctx, schoolgateway.Principal{SessionGeneration: 1, TenantID: tenant, AccountID: requester, SessionID: "requester-session", AuthenticatedAt: now})
 	reviewerCtx := scopedPrincipal(ctx, schoolgateway.Principal{TenantID: tenant, AccountID: reviewer, SessionID: "reviewer-session", AuthenticatedAt: now})
-	locker := authorityimpl.New(db)
-	guard := protect.New(locker, authorityimpl.NewAdministratorReader(db))
-	readiness := policyimpl.NewReadiness(db, locker, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db))
+	locker := newAuthorityLocker(db)
+	guard := protect.New(locker, newAdministratorReader(db))
+	readiness := newPolicyReadiness(db, locker)
 	accounts := accountimpl.New(db)
 	assignments := assignmentimpl.New(db)
-	snapshots := authrepo.New(db)
+	snapshots := newAuthorizationReadModel(db)
 	authorizer := authimpl.New(snapshots)
 	sessions := sessionimpl.New(db)
 	effects := execute.Effects{

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	"grovehub/services/identity/internal/app/entity"
 )
 
@@ -33,8 +34,19 @@ type TenantPermission struct {
 	ProjectID   string
 }
 
+type CatalogEntry struct {
+	Name      string
+	ProjectID string
+	Code      authconstants.PermissionCode
+	Feature   authconstants.FeatureCode
+}
+
 // TenantCatalogReader resolves an active permission definition under the
 // tenant's Registry ownership and entitlement boundaries.
 type TenantCatalogReader interface {
 	FindActiveForTenant(ctx context.Context, code, tenantID, projectID string) (TenantPermission, error)
+}
+
+type TenantCatalogLister interface {
+	AvailableForTenant(ctx context.Context, tenantID, projectID string) ([]CatalogEntry, error)
 }

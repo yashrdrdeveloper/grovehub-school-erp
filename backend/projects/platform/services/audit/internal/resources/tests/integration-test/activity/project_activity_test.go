@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -72,6 +73,30 @@ func TestProjectActivityImmutableDelivery(t *testing.T) {
 	}
 	if err = svc.Write(auth(other, workload, capability.ProjectActivityWrite), other, changed); err != nil {
 		t.Fatal("project-local ID not isolated", err)
+	}
+	raceProject := uuid.NewString()
+	raceInput := input
+	raceInput.EventID = uuid.NewString()
+	raceWrite := auth(raceProject, workload, capability.ProjectActivityWrite)
+	var writes sync.WaitGroup
+	writeErrors := make(chan error, 8)
+	for range 8 {
+		writes.Add(1)
+		go func() {
+			defer writes.Done()
+			writeErrors <- svc.Write(raceWrite, raceProject, raceInput)
+		}()
+	}
+	writes.Wait()
+	close(writeErrors)
+	for err := range writeErrors {
+		if err != nil {
+			t.Fatal("concurrent identical retry failed", err)
+		}
+	}
+	racePage, err := svc.Search(auth(raceProject, workload, capability.ProjectActivityRead), raceProject, dto.SearchInput{PageNumber: 1, RowSize: 25})
+	if err != nil || len(racePage.Records) != 1 {
+		t.Fatal("concurrent immutable delivery was not stored exactly once", racePage, err)
 	}
 	for _, id := range []string{project, other} {
 		page, err := svc.Search(auth(id, workload, capability.ProjectActivityRead), id, dto.SearchInput{PageNumber: 1, RowSize: 25})

@@ -3,6 +3,7 @@ package impl
 import (
 	"sync"
 
+	"grovehub/libs/core/utils"
 	changedproducer "grovehub/services/integration/internal/app/events/producers/connection"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
@@ -40,5 +41,5 @@ func New(repository connectionrepo.ConnectionRepository, watches watchrepo.Watch
 }
 
 func (s *watchStrategy) pushConfigured() bool {
-	return s.gmail != nil && s.pushTopic != ""
+	return !utils.IsNull(s) && s.gmail != nil && s.pushTopic != ""
 }

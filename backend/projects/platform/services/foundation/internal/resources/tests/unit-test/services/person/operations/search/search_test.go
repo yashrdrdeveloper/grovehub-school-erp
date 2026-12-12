@@ -9,7 +9,7 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	coresearch "grovehub/libs/core/search"
 	dto "grovehub/services/foundation/internal/app/dto/person"
-	search "grovehub/services/foundation/internal/app/services/person/operations/search"
+	search "grovehub/services/foundation/internal/app/services/person/operations/search/impl"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
 	mocks "grovehub/services/foundation/internal/resources/tests/mocks/person"
 )

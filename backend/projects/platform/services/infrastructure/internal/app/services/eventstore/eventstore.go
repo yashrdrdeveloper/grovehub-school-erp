@@ -1,11 +1,7 @@
 package eventstore
 
 import (
-	"context"
-
-	dto "grovehub/services/infrastructure/internal/app/dto/messaging"
+	enqueue "grovehub/services/infrastructure/internal/app/services/eventstore/operations/enqueue"
 )
 
-type Store interface {
-	Enqueue(context.Context, dto.Event) error
-}
+type Store interface{ enqueue.EnqueueOperation }

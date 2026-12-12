@@ -18,7 +18,7 @@ import (
 	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
-	stateimpl "grovehub/services/integration/internal/app/repository/oauthstate/impl"
+	statecontract "grovehub/services/integration/internal/app/repository/oauthstate"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
@@ -40,7 +40,7 @@ func (s tenantStateStore) Create(_ context.Context, value entity.OAuthState) err
 }
 func (s tenantStateStore) Consume(_ context.Context, hash string, now time.Time, _ *string) (entity.OAuthState, error) {
 	if s.repo.state.Hash != hash || !s.repo.state.ExpiresAt.After(now) {
-		return entity.OAuthState{}, stateimpl.ErrNotFound
+		return entity.OAuthState{}, statecontract.ErrNotFound
 	}
 	value := s.repo.state
 	s.repo.state = entity.OAuthState{}

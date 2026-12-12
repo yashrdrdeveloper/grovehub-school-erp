@@ -5,20 +5,21 @@ import (
 	mapper "grovehub/services/audit/internal/app/mappers/activity"
 	repo "grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/services/activity"
-	"grovehub/services/audit/internal/app/services/activity/operations/search"
+	search "grovehub/services/audit/internal/app/services/activity/operations/search"
+	searchimplop "grovehub/services/audit/internal/app/services/activity/operations/search/impl"
 	searchimpl "grovehub/services/audit/internal/app/services/activity/operations/search/strategies/impl"
 	validator "grovehub/services/audit/internal/app/validators/activity"
 )
 
 // @Service
 type Service struct {
-	*search.SearchOperation
+	search.SearchOperation
 }
 
 var _ activity.Service = (*Service)(nil)
 
 func New(repository repo.Repository, access identity.Accessor, rules validator.ActivityValidator, mapping mapper.ActivityMapper) activity.Service {
 	return &Service{
-		SearchOperation: search.New(searchimpl.New(repository, access, rules, mapping)),
+		SearchOperation: searchimplop.New(searchimpl.New(repository, access, rules, mapping)),
 	}
 }

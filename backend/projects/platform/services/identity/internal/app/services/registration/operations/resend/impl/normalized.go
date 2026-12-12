@@ -76,6 +76,9 @@ func (operation *Normalized) Execute(ctx context.Context, accountID string) erro
 					return authorization.ErrForbidden
 				}
 			}
+			if utils.IsNotEqual(candidate.Status, domainconstants.RoleActive) || utils.IsEmpty(candidate.Codes) {
+				return accountrole.ErrIneligible
+			}
 		}
 		recent, err := operation.cooldown.RecentSetup(tx, assignment.AccountID, time.Now().UTC().Add(-constants.ResendCooldown))
 		if err != nil {

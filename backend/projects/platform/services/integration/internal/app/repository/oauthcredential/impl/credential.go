@@ -11,8 +11,6 @@ import (
 	"grovehub/services/integration/internal/app/repository/oauthcredential/constants/query"
 )
 
-var ErrNotFound = errors.New("oauth credential not found")
-
 type Repository struct{ db *gorm.DB }
 
 var _ oauthcredential.Repository = (*Repository)(nil)
@@ -31,7 +29,7 @@ func (repository *Repository) GetByConnection(ctx context.Context, connectionID 
 	var credential entity.OAuthCredential
 	err := database.TransactionDB(ctx, repository.db).Where(query.Connection, connectionID).Take(&credential).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return entity.OAuthCredential{}, ErrNotFound
+		return entity.OAuthCredential{}, oauthcredential.ErrNotFound
 	}
 	return credential, err
 }
@@ -44,7 +42,7 @@ func (repository *Repository) Update(ctx context.Context, credential entity.OAut
 		return result.Error
 	}
 	if result.RowsAffected != 1 {
-		return ErrNotFound
+		return oauthcredential.ErrNotFound
 	}
 	return nil
 }

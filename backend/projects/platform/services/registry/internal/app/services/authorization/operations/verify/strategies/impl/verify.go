@@ -10,7 +10,7 @@ import (
 	"grovehub/services/registry/internal/app/services/authorization/operations/verify/flows"
 	"grovehub/services/registry/internal/app/services/authorization/operations/verify/strategies"
 	"grovehub/services/registry/internal/app/services/authorization/readmodel"
-	validationhelpers "grovehub/services/registry/internal/app/validators/workload/helpers"
+	validationhelpers "grovehub/services/registry/internal/app/validators/helpers"
 	"time"
 )
 

@@ -14,10 +14,15 @@ type Repository struct{ db *gorm.DB }
 
 var _ rolepermission.Repository = (*Repository)(nil)
 var _ rolepermission.ProvisioningRepository = (*Repository)(nil)
+var _ rolepermission.ReviewerEligibilityReader = (*Repository)(nil)
 
 func New(db *gorm.DB) rolepermission.Repository { return &Repository{db: db} }
 
 func NewProvisioningRepository(db *gorm.DB) rolepermission.ProvisioningRepository {
+	return &Repository{db: db}
+}
+
+func NewReviewerEligibilityReader(db *gorm.DB) rolepermission.ReviewerEligibilityReader {
 	return &Repository{db: db}
 }
 
@@ -35,6 +40,15 @@ func (repository *Repository) Exists(ctx context.Context, tenantID, permissionID
 	var exists bool
 	err := database.TransactionDB(ctx, repository.db).Raw(query.Exists, tenantID, permissionID).Scan(&exists).Error
 	return exists, err
+}
+
+func (repository *Repository) CountEligibleReviewers(ctx context.Context, tenantID, permissionCode, featureCode string, roleID *string) (int64, error) {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return 0, database.ErrMissingDatabase
+	}
+	var count int64
+	err := database.TransactionDB(ctx, repository.db).Raw(query.CountEligibleReviewers, tenantID, permissionCode, featureCode, featureCode, roleID, roleID).Scan(&count).Error
+	return count, err
 }
 func (repository *Repository) Replace(ctx context.Context, tenantID, roleID string, grants []entity.RolePermission) error {
 	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {

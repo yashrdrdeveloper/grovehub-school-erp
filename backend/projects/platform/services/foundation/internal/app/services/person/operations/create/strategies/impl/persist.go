@@ -18,6 +18,10 @@ import (
 )
 
 func (strategy *Creator) Persist(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
+	if utils.IsNull(strategy) || utils.IsNull(strategy.persons) || utils.IsNull(strategy.contacts) ||
+		utils.IsNull(strategy.unitOfWork) || utils.IsNull(strategy.mapper) || utils.IsNull(strategy.events) {
+		return corepipeline.Fail[persondto.Person](coreerrors.NewError(personerror.PersonCreateFailed))
+	}
 	gid, err := coreid.NewUUIDv7()
 	return corepipeline.ResolveResult(gid, err,
 		func(gid string) corepipeline.Outcome[persondto.Person] {

@@ -15,6 +15,16 @@ import (
 	"grovehub/services/integration/internal/app/services/connection/operations/action/strategies/impl"
 )
 
+func TestActionOperationsRejectMissingRepositories(t *testing.T) {
+	service := impl.New(nil, nil, nil, nil, nil, nil, nil)
+	if _, err := service.ExecuteAction(context.Background(), "tenant", "connection", mailconstants.MailSend, json.RawMessage("{}")); !errors.Is(err, providerhelpers.ErrProviderUnavailable) {
+		t.Fatalf("ExecuteAction error = %v, want provider unavailable", err)
+	}
+	if err := service.ConfigureSystemMailSender(context.Background(), "tenant", "connection"); !errors.Is(err, providerhelpers.ErrProviderUnavailable) {
+		t.Fatalf("ConfigureSystemMailSender error = %v, want provider unavailable", err)
+	}
+}
+
 type actionChainStore struct {
 	repository.ConnectionRepository
 	connection  entity.Connection

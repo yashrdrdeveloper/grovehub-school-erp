@@ -6,6 +6,7 @@ import (
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	"grovehub/services/integration/internal/app/entity"
 	watchrepo "grovehub/services/integration/internal/app/repository/webhooksubscription"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
@@ -17,6 +18,9 @@ import (
 func (s *watchStrategy) RenewExpiring(ctx context.Context) error {
 	if !s.pushConfigured() {
 		return nil
+	}
+	if utils.IsNull(s.watchRepository) {
+		return connectionhelpers.ErrPushUnavailable
 	}
 	s.renewalMu.Lock()
 	defer s.renewalMu.Unlock()

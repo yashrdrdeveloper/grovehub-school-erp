@@ -25,6 +25,9 @@ func (strategy *Creator) Idempotency(ctx context.Context, state *personflow.Crea
 }
 
 func (strategy *Creator) readIdempotency(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
+	if coreutils.IsNull(strategy) || coreutils.IsNull(strategy.persons) {
+		return corepipeline.Fail[persondto.Person](coreerrors.NewError(personerror.PersonReadFailed))
+	}
 	person, err := strategy.persons.FindByIdempotencyKey(ctx, state.IdempotencyKey)
 	return corepipeline.Lookup(person, err, repositoryerrors.ErrPersonNotFound,
 		func(person entity.Person) corepipeline.Outcome[persondto.Person] {

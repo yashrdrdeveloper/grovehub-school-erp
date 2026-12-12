@@ -38,7 +38,7 @@ type runtime struct {
 	messagingClient client.MessagingClient
 	eventStore      client.EventStore
 	provider        messagingservice.Service
-	dispatcher      *dispatch.Dispatcher
+	dispatcher      dispatch.Operation
 	stop            context.CancelFunc
 	done            chan struct{}
 	startOnce       sync.Once

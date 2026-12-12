@@ -2,37 +2,40 @@ package impl
 
 import (
 	"context"
-
-	"gorm.io/gorm"
+	"slices"
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
+	accountrepo "grovehub/services/identity/internal/app/repository/account"
+	receiptrepo "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
-	queries "grovehub/services/identity/internal/app/services/authorization/authority/constants/query"
+	"grovehub/services/identity/internal/app/transactions/advisorylock"
 )
 
 type GlobalGuard struct {
-	db     *gorm.DB
-	reader authority.AdministratorReader
+	uow      coredatabase.UnitOfWork
+	locks    advisorylock.Locker
+	accounts accountrepo.TenantScopeReader
+	receipts receiptrepo.Reader
+	reader   authority.AdministratorReader
 }
 
 var _ authority.GlobalGuard = (*GlobalGuard)(nil)
 
-func NewGlobalGuard(db *gorm.DB, reader authority.AdministratorReader) authority.GlobalGuard {
-	return &GlobalGuard{db: db, reader: reader}
+func NewGlobalGuard(uow coredatabase.UnitOfWork, locks advisorylock.Locker, accounts accountrepo.TenantScopeReader, receipts receiptrepo.Reader, reader authority.AdministratorReader) authority.GlobalGuard {
+	return &GlobalGuard{uow: uow, locks: locks, accounts: accounts, receipts: receipts, reader: reader}
 }
 
 func (guard *GlobalGuard) Run(ctx context.Context, operation func(context.Context) error) error {
-	if utils.IsNull(ctx) || utils.IsNull(guard) || utils.IsNull(guard.db) || utils.IsNull(guard.reader) || utils.IsNull(operation) {
+	if utils.IsNull(ctx) || utils.IsNull(guard) || utils.IsNull(guard.uow) || utils.IsNull(guard.locks) || utils.IsNull(guard.accounts) || utils.IsNull(guard.receipts) || utils.IsNull(guard.reader) || utils.IsNull(operation) {
 		return authority.ErrScopeRequired
 	}
 	// Never upgrade a shared global lock held by a tenant transaction.
 	if coredatabase.TransactionActive(ctx) {
 		return authority.ErrLockOrder
 	}
-	return coredatabase.RunTransaction(ctx, guard.db, func(tx context.Context) error {
-		db := coredatabase.TransactionDB(tx, guard.db)
-		if err := db.Exec(queries.LockGlobalExclusive).Error; err != nil {
+	return guard.uow.Run(ctx, func(tx context.Context) error {
+		if err := guard.locks.GlobalExclusive(tx); err != nil {
 			return err
 		}
 		protected, err := guard.protectedTenants(tx)
@@ -56,19 +59,25 @@ func (guard *GlobalGuard) Run(ctx context.Context, operation func(context.Contex
 }
 
 func (guard *GlobalGuard) protectedTenants(ctx context.Context) ([]string, error) {
-	db := coredatabase.TransactionDB(ctx, guard.db)
-	var tenants []string
-	if err := db.Raw(queries.Tenants).Scan(&tenants).Error; err != nil {
+	accounts, err := guard.accounts.TenantIDs(ctx)
+	if err != nil {
 		return nil, err
 	}
-	protected := make([]string, 0, len(tenants))
-	for _, tenantID := range tenants {
+	receipts, err := guard.receipts.TenantIDs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	tenantIDs := append(accounts, receipts...)
+	slices.Sort(tenantIDs)
+	tenantIDs = slices.Compact(tenantIDs)
+	protected := make([]string, 0, len(tenantIDs))
+	for _, tenantID := range tenantIDs {
 		count, err := guard.reader.Count(ctx, tenantID)
 		if err != nil {
 			return nil, err
 		}
-		var bootstrapped bool
-		if err := db.Raw(queries.Bootstrapped, tenantID).Scan(&bootstrapped).Error; err != nil {
+		bootstrapped, err := guard.receipts.ExistsByTenant(ctx, tenantID)
+		if err != nil {
 			return nil, err
 		}
 		if bootstrapped && count < 1 {

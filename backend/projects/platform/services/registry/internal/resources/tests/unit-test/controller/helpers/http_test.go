@@ -7,17 +7,17 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	platformauthorization "grovehub/libs/platform/authorization"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/registry/client/authorization"
-	platformauthorization "grovehub/libs/platform/authorization"
 	"grovehub/services/registry/internal/app/controller/helpers"
 )
 
 type verifier struct {
-	request platformauthorization.Request
-	calls int
+	request   platformauthorization.Request
+	calls     int
 	principal scope.PrincipalType
-	err error
+	err       error
 }
 
 func (v *verifier) Verify(ctx context.Context, request platformauthorization.Request) (context.Context, error) {
@@ -27,10 +27,10 @@ func (v *verifier) Verify(ctx context.Context, request platformauthorization.Req
 		return nil, v.err
 	}
 	execution := scope.Execution{
-		Target: request.Target,
-		Capability: request.Capability,
+		Target:        request.Target,
+		Capability:    request.Capability,
 		PrincipalType: v.principal,
-		PrincipalID: "executor",
+		PrincipalID:   "executor",
 	}
 	if v.principal == scope.Workload {
 		execution.WorkloadID = "executor"
@@ -51,8 +51,8 @@ func TestAuthorizeBindsRoutePolicy(t *testing.T) {
 	r.Header.Set("X-Tenant-ID", "forged")
 	v := &verifier{principal: scope.Workload}
 	policy := helpers.Policy{
-		Target: helpers.TenantTarget(r),
-		Capability: "registry.tenant.status",
+		Target:              helpers.TenantTarget(r),
+		Capability:          "registry.tenant.status",
 		AllowInactiveTarget: true,
 	}
 	ctx, err := helpers.Authorize(r.Context(), r, v, policy)
@@ -60,11 +60,11 @@ func TestAuthorizeBindsRoutePolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	expected := platformauthorization.Request{
-		Token: "signed-token",
-		Target: scope.Target{Level: scope.Tenant, ProjectID: "project", TenantID: "tenant"},
-		Capability: policy.Capability,
-		Method: http.MethodPatch,
-		RequestURI: r.URL.RequestURI(),
+		Token:               "signed-token",
+		Target:              scope.Target{Level: scope.Tenant, ProjectID: "project", TenantID: "tenant"},
+		Capability:          policy.Capability,
+		Method:              http.MethodPatch,
+		RequestURI:          r.URL.RequestURI(),
 		AllowInactiveTarget: true,
 	}
 	if v.request != expected {

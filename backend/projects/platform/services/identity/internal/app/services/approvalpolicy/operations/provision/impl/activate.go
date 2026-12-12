@@ -3,18 +3,18 @@ package impl
 import (
 	"context"
 	"github.com/google/uuid"
-	"gorm.io/gorm"
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
 	policyrepo "grovehub/services/identity/internal/app/repository/approvalpolicy"
 	policysteprepo "grovehub/services/identity/internal/app/repository/approvalpolicystep"
+	rolepermissionrepo "grovehub/services/identity/internal/app/repository/rolepermission"
 	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	constants "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/constants"
 	"grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/helpers"
 )
 
-func activate(ctx context.Context, db *gorm.DB, manifest approvalpolicy.Manifest, revision approvalpolicy.Revision, policies policyrepo.Repository, steps policysteprepo.Repository) (approvalpolicy.Activated, error) {
+func activate(ctx context.Context, manifest approvalpolicy.Manifest, revision approvalpolicy.Revision, policies policyrepo.Repository, steps policysteprepo.Repository, reviewers rolepermissionrepo.ReviewerEligibilityReader) (approvalpolicy.Activated, error) {
 	version, err := policies.CurrentVersion(ctx, manifest.TenantID, revision.Type)
 	if err != nil {
 		return approvalpolicy.Activated{}, err
@@ -23,7 +23,7 @@ func activate(ctx context.Context, db *gorm.DB, manifest approvalpolicy.Manifest
 		return approvalpolicy.Activated{}, approvalpolicy.ErrConflict
 	}
 	for _, step := range revision.Steps {
-		known, sufficient, err := helpers.ReviewerEligibility(db, manifest.TenantID, step.Permission, step.RoleID)
+		known, sufficient, err := helpers.ReviewerEligibility(reviewers, ctx, manifest.TenantID, step.Permission, step.RoleID)
 		if err != nil {
 			return approvalpolicy.Activated{}, err
 		}

@@ -11,17 +11,14 @@ import (
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	approvalpolicyrepoimpl "grovehub/services/identity/internal/app/repository/approvalpolicy/impl"
 	"grovehub/services/identity/internal/app/services/approvalpolicy"
-	policyimpl "grovehub/services/identity/internal/app/services/approvalpolicy/operations/provision/impl"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
-	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 )
 
 func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, author string, reviewerRole string, requestID string, oldPolicyID string) {
-	readiness := policyimpl.NewReadiness(db, authorityimpl.New(db), newRBACReadiness(db), authorityimpl.NewAdministratorReader(db))
+	readiness := newPolicyReadiness(db, newAuthorityLocker(db))
 	Expect(readiness.Require(ctx, tenant)).To(MatchError(approvalpolicy.ErrNotReady))
-	provisioner := policyimpl.New(db, newRBACReadiness(db), authorityimpl.NewAdministratorReader(db), approvalpolicyrepoimpl.New(db))
+	provisioner := newPolicyProvisioner(db)
 	steps := []approvalpolicy.Step{{Permission: authconstants.AccountRoleAssign}}
 	manifest := approvalpolicy.Manifest{TenantID: tenant, AuthorID: author, Policies: []approvalpolicy.Revision{
 		{Type: kind.AccountLifecycleChange, ExpectedVersion: 0, Steps: steps},
@@ -63,8 +60,8 @@ func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, a
 	Expect(db.Exec("UPDATE identity.roles SET status = 'ACTIVE' WHERE tenant_id = ? AND role_id = ?", tenant, reviewerRole).Error).NotTo(HaveOccurred())
 	Expect(readiness.Require(ctx, tenant)).To(Succeed())
 
-	global := authorityimpl.NewGlobalGuard(db, authorityimpl.NewAdministratorReader(db))
-	administrators := authorityimpl.NewAdministratorReader(db)
+	global := newGlobalGuard(db)
+	administrators := newAdministratorReader(db)
 	// Removing a global feature, a recovery permission or one tenant entitlement
 	// must roll back if any protected school's administrator would disappear.
 	for _, statement := range []string{
@@ -86,7 +83,7 @@ func verifyPolicyProvisioning(ctx context.Context, db *gorm.DB, tenant string, a
 		Expect(count).To(BeNumerically(">=", 1))
 		Expect(readiness.Require(ctx, tenant)).To(Succeed())
 	}
-	Expect(authorityimpl.New(db).Run(ctx, tenant, func(tx context.Context) error {
+	Expect(newAuthorityLocker(db).Run(ctx, tenant, func(tx context.Context) error {
 		return global.Run(tx, func(context.Context) error {
 			return nil
 		})

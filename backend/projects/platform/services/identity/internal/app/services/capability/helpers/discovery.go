@@ -6,6 +6,7 @@ import (
 	"grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	routepolicyconstants "grovehub/services/identity/internal/app/services/security/operations/routepolicy/constants"
+	routepolicyhelpers "grovehub/services/identity/internal/app/services/security/operations/routepolicy/helpers"
 )
 
 // Only advertise routes that actually exist and are not blocked. These are
@@ -29,7 +30,7 @@ func Actions(effective []authconstants.PermissionCode) map[string]bool {
 	}
 	actions := make(map[string]bool, len(patterns)+5)
 	for name, pattern := range patterns {
-		rule, known := routepolicyconstants.Lookup(pattern)
+		rule, known := routepolicyhelpers.Lookup(pattern)
 		actions[name] = known && !rule.BlockedUntilCutover && !utils.IsEmpty(rule.Permission) && slices.Contains(effective, rule.Permission)
 	}
 	actions[authconstants.ActionAccountSuspendRequest] = slices.Contains(effective, authconstants.AccountSuspend)

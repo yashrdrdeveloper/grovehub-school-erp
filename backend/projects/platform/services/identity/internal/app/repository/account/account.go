@@ -53,6 +53,10 @@ type TenantCounter interface {
 	CountByTenant(ctx context.Context, tenantID string) (int64, error)
 }
 
+type TenantScopeReader interface {
+	TenantIDs(ctx context.Context) ([]string, error)
+}
+
 type ProvisioningLocker interface {
 	LockProvisioningAccount(ctx context.Context, tenantID, accountID string) (int64, error)
 }

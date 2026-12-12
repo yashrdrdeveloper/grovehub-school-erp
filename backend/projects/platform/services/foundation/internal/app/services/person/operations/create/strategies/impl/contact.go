@@ -24,6 +24,9 @@ func (strategy *Creator) Contacts(ctx context.Context, state *personflow.Create)
 }
 
 func (strategy *Creator) readContacts(ctx context.Context, state *personflow.Create) corepipeline.Outcome[persondto.Person] {
+	if utils.IsNull(strategy) || utils.IsNull(strategy.contacts) {
+		return createhelpers.FailRead(coreerrors.NewError(personerror.PersonReadFailed))
+	}
 	gids, err := strategy.contacts.FindPersonGIDsByContacts(ctx, state.Contacts)
 	return corepipeline.ResolveResult(gids, err,
 		func(gids []string) corepipeline.Outcome[persondto.Person] {
@@ -48,6 +51,9 @@ func (strategy *Creator) readContacts(ctx context.Context, state *personflow.Cre
 }
 
 func (strategy *Creator) returnPersonByGID(ctx context.Context, gid string) corepipeline.Outcome[persondto.Person] {
+	if utils.IsNull(strategy.persons) {
+		return createhelpers.FailRead(coreerrors.NewError(personerror.PersonReadFailed))
+	}
 	person, err := strategy.persons.FindByGID(ctx, gid)
 	return corepipeline.ResolveResult(person, err,
 		func(person entity.Person) corepipeline.Outcome[persondto.Person] {

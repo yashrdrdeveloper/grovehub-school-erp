@@ -6,23 +6,10 @@ import (
 	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
 	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
+	authorizationtx "grovehub/services/identity/internal/app/transactions/authorization"
 )
 
-// Null columns represent missing joins; absence is never treated as active.
-type SnapshotRow struct {
-	AccountID           string
-	TenantID            string
-	AccountStatus       domainconstants.AccountStatus
-	RoleID              *string
-	RoleTenantID        *string
-	RoleStatus          *string
-	PermissionCode      *authconstants.PermissionCode
-	PermissionActive    *bool
-	PermissionProjectID *string
-	FeatureCode         *authconstants.FeatureCode
-	FeatureActive       *bool
-	FeatureEnabled      *bool
-}
+type SnapshotRow = authorizationtx.SnapshotRow
 
 func HydrateSnapshot(rows []SnapshotRow) (authorizationrepo.Snapshot, error) {
 	if utils.IsEmpty(rows) {

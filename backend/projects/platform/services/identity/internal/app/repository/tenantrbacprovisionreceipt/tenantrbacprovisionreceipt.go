@@ -12,4 +12,5 @@ type Repository interface {
 
 type Reader interface {
 	ExistsByTenant(ctx context.Context, tenantID string) (bool, error)
+	TenantIDs(ctx context.Context) ([]string, error)
 }

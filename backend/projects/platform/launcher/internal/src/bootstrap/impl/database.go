@@ -143,8 +143,9 @@ func databaseURL() (string, error) {
 	return databaseURL, nil
 }
 
-// NewAuditPostgresDB owns a pool separate from the business pool. The Audit URL
-// may target the same PostgreSQL database, but transactions never share a pool.
+// NewAuditPostgresDB uses the business pool unless Audit has an explicitly
+// configured database URL. An explicit Audit URL always gets its own pool,
+// even when it points at the same PostgreSQL database.
 func NewAuditPostgresDB(ctx context.Context, shared *gorm.DB) (*gorm.DB, func(), error) {
 	return NewPostgresPools(coredatabase.NewDB).Audit(ctx, shared)
 }
@@ -152,6 +153,9 @@ func NewAuditPostgresDB(ctx context.Context, shared *gorm.DB) (*gorm.DB, func(),
 func (p PostgresPools) Audit(ctx context.Context, shared *gorm.DB) (*gorm.DB, func(), error) {
 	dsn := strings.TrimSpace(os.Getenv(bootstrapconstants.AuditDatabaseURLEnv))
 	if dsn == "" {
+		if shared != nil {
+			return shared, func() {}, nil
+		}
 		dsn = strings.TrimSpace(os.Getenv(bootstrapconstants.DatabaseURLEnv))
 	}
 	if dsn == "" {

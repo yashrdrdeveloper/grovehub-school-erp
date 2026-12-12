@@ -6,6 +6,7 @@ import (
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
 
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	mailboxevents "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
@@ -25,6 +26,9 @@ func (s *watchStrategy) authorizePush(ctx context.Context, _ *flows.Push) corepi
 		return corepipeline.Fail[struct{}](err)
 	}
 	if !s.pushConfigured() {
+		return corepipeline.Fail[struct{}](connectionhelpers.ErrPushUnavailable)
+	}
+	if utils.IsNull(s.watchRepository) || utils.IsNull(s.events) {
 		return corepipeline.Fail[struct{}](connectionhelpers.ErrPushUnavailable)
 	}
 	return corepipeline.Next[struct{}]()

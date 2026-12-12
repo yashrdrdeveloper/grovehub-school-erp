@@ -39,6 +39,15 @@ func (repository *Repository) CountForRole(ctx context.Context, tenantID, roleID
 	return count, err
 }
 
+func (repository *Repository) CountAdministrators(ctx context.Context, tenantID, featureCode string, permissionCodes []string) (int64, error) {
+	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
+		return 0, coredatabase.ErrMissingDatabase
+	}
+	var count int64
+	err := coredatabase.TransactionDB(ctx, repository.db).Raw(queries.CountAdministrators, tenantID, featureCode, permissionCodes, len(permissionCodes)).Scan(&count).Error
+	return count, err
+}
+
 func (repository *Repository) ReplaceAssignments(ctx context.Context, tenantID, accountID, actorID, primaryRoleID string, secondaryRoleIDs []string) error {
 	if utils.IsNull(ctx) || utils.IsNull(repository) || utils.IsNull(repository.db) {
 		return coredatabase.ErrMissingDatabase

@@ -82,7 +82,7 @@ func DatabaseSpecs() {
 			Expect(err).To(MatchError(ContainSubstring("ping postgres gorm db")))
 			Expect(failedExpect.ExpectationsWereMet()).To(Succeed())
 		})
-		It("opens and closes an independently owned Audit pool", func() {
+		It("reuses the business pool unless an Audit database URL is configured", func() {
 			t := GinkgoT()
 			t.Setenv("DATABASE_URL", "business")
 			t.Setenv("AUDIT_DATABASE_URL", "")
@@ -91,35 +91,39 @@ func DatabaseSpecs() {
 			t.Setenv("AUDIT_DB_MAX_OPEN", "")
 			t.Setenv("AUDIT_DB_MAX_IDLE", "")
 			ctx := context.Background()
-			shared := &gorm.DB{Config: &gorm.Config{}}
-			pools := impl.NewPostgresPools(func(string) (*gorm.DB, error) { return nil, nil })
-			var got *gorm.DB
-			var closePool func()
-			var err error
-			for _, dsn := range []string{"", "audit"} {
-				t.Setenv("AUDIT_DATABASE_URL", dsn)
-				db, expect := mockPool()
-				expect.ExpectPing()
-				expect.ExpectClose()
-				pools = impl.NewPostgresPools(func(got string) (*gorm.DB, error) {
-					want := "business"
-					if dsn != "" {
-						want = dsn
-					}
+			shared, sharedExpect := mockPool()
+			pools := impl.NewPostgresPools(func(string) (*gorm.DB, error) {
+				Fail("unexpected opener for the shared business pool")
+				return nil, nil
+			})
+			got, release, err := pools.Audit(ctx, shared)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(got).To(BeIdenticalTo(shared))
+			Expect(release).NotTo(BeNil())
+			release()
+			sharedExpect.ExpectPing()
+			raw, err := got.DB()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(raw.Ping()).To(Succeed())
+			Expect(sharedExpect.ExpectationsWereMet()).To(Succeed())
 
-					Expect(got).To(Equal(want))
-					return db, nil
-				})
-				got, closePool, err = pools.Audit(ctx, shared)
-				Expect(err).NotTo(HaveOccurred())
-				Expect(got).To(BeIdenticalTo(db))
-				raw, err := got.DB()
-				Expect(err).NotTo(HaveOccurred())
-				Expect(raw.Stats().MaxOpenConnections).To(Equal(5))
-
-				closePool()
-				Expect(expect.ExpectationsWereMet()).To(Succeed())
-			}
+			t.Setenv("AUDIT_DATABASE_URL", "audit")
+			db, expect := mockPool()
+			expect.ExpectPing()
+			expect.ExpectClose()
+			pools = impl.NewPostgresPools(func(dsn string) (*gorm.DB, error) {
+				Expect(dsn).To(Equal("audit"))
+				return db, nil
+			})
+			got, closePool, err := pools.Audit(ctx, shared)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(got).To(BeIdenticalTo(db))
+			Expect(got).NotTo(BeIdenticalTo(shared))
+			raw, err = got.DB()
+			Expect(err).NotTo(HaveOccurred())
+			Expect(raw.Stats().MaxOpenConnections).To(Equal(5))
+			closePool()
+			Expect(expect.ExpectationsWereMet()).To(Succeed())
 
 			pools = impl.NewPostgresPools(func(string) (*gorm.DB, error) {
 				return nil, errors.New("database unavailable")

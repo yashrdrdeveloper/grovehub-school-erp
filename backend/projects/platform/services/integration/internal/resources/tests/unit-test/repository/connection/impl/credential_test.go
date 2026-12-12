@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/services/integration/internal/app/entity"
+	oauthcredential "grovehub/services/integration/internal/app/repository/oauthcredential"
 	"grovehub/services/integration/internal/app/repository/oauthcredential/impl"
 )
 
@@ -23,7 +24,7 @@ func TestCredentialUpdateRequiresExistingRow(t *testing.T) {
 		want  error
 	}{
 		{"updated", 1, nil, nil},
-		{"missing", 0, nil, impl.ErrNotFound},
+		{"missing", 0, nil, oauthcredential.ErrNotFound},
 		{"database error", 0, injected, injected},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

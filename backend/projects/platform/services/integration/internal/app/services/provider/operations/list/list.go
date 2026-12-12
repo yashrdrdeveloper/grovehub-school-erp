@@ -3,13 +3,8 @@ package list
 import (
 	"context"
 	providerdto "grovehub/services/integration/internal/app/providers/dto"
-	"grovehub/services/integration/internal/app/services/provider/operations/list/strategies"
 )
 
-type ListOperation struct{ strategy strategies.Strategy }
-
-func New(strategy strategies.Strategy) *ListOperation { return &ListOperation{strategy: strategy} }
-
-func (service *ListOperation) Providers(ctx context.Context) []providerdto.Descriptor {
-	return service.strategy.Execute(ctx)
+type ListOperation interface {
+	Providers(context.Context) []providerdto.Descriptor
 }

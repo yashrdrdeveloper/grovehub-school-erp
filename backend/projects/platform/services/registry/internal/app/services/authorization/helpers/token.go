@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"grovehub/services/registry/internal/app/services/authorization/constants"
-	"grovehub/services/registry/internal/app/validators/workload/helpers"
+	"grovehub/services/registry/internal/app/validators/helpers"
 )
 
 // KeyID reads only an untrusted lookup hint; it authenticates nothing.

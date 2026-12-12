@@ -10,9 +10,10 @@ import (
 
 	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
+	"grovehub/libs/core/utils"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
-	oauthstateimpl "grovehub/services/integration/internal/app/repository/oauthstate/impl"
+	oauthstate "grovehub/services/integration/internal/app/repository/oauthstate"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/oauth/flows"
 	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
@@ -26,6 +27,9 @@ func (s *oauthStrategy) FinishOAuth(ctx context.Context, provider, code, rawStat
 }
 
 func (s *oauthStrategy) consumeState(ctx context.Context, state *flows.Finish) corepipeline.Outcome[connectiondto.OAuthCompletion] {
+	if utils.IsNull(s) || utils.IsNull(s.validator) {
+		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthUnavailable)
+	}
 	validated, err := coreannotation.Process(connectionvalidator.OAuthFinishInput{Provider: state.Provider, Code: state.Code, State: state.State}, s.validator.FinishOAuthRules())
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](err)
@@ -38,9 +42,12 @@ func (s *oauthStrategy) consumeState(ctx context.Context, state *flows.Finish) c
 		}
 		projectID = &execution.Target.ProjectID
 	}
+	if utils.IsNull(s.states) {
+		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthUnavailable)
+	}
 	oauthState, err := s.states.Consume(ctx, hashState(state.State), time.Now().UTC(), projectID)
 	if err != nil {
-		if errors.Is(err, oauthstateimpl.ErrNotFound) {
+		if errors.Is(err, oauthstate.ErrNotFound) {
 			return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
 		}
 		return corepipeline.Fail[connectiondto.OAuthCompletion](err)
@@ -50,6 +57,9 @@ func (s *oauthStrategy) consumeState(ctx context.Context, state *flows.Finish) c
 }
 
 func (s *oauthStrategy) loadFinish(ctx context.Context, state *flows.Finish) corepipeline.Outcome[connectiondto.OAuthCompletion] {
+	if utils.IsNull(s) || utils.IsNull(s.repository) {
+		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthUnavailable)
+	}
 	connection, err := s.repository.GetByID(ctx, state.OAuthState.ConnectionID)
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](err)
@@ -68,8 +78,14 @@ func (s *oauthStrategy) loadFinish(ctx context.Context, state *flows.Finish) cor
 }
 
 func (s *oauthStrategy) exchange(ctx context.Context, state *flows.Finish) corepipeline.Outcome[connectiondto.OAuthCompletion] {
+	if utils.IsNull(s) || utils.IsNull(s.oauth) {
+		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthUnavailable)
+	}
 	strategy, err := s.oauth.Find(state.Provider)
 	if err != nil {
+		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthUnavailable)
+	}
+	if utils.IsNull(strategy) {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthUnavailable)
 	}
 	token, err := strategy.Exchange(ctx, state.Code)
@@ -86,6 +102,9 @@ func (s *oauthStrategy) exchange(ctx context.Context, state *flows.Finish) corep
 	if mailbox == "" || token.RefreshToken == "" {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
 	}
+	if utils.IsNull(s.cipher) {
+		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthUnavailable)
+	}
 	encrypted, err := s.cipher.Seal(token)
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](err)
@@ -100,6 +119,9 @@ func (s *oauthStrategy) activate(ctx context.Context, state *flows.Finish) corep
 	// Recheck the original generation before storing credentials.
 	if connectionhelpers.RequireOAuthCallbackGeneration(ctx, state.Connection.TenantID, state.OAuthState.ProjectID, state.OAuthState.SessionGeneration) != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthInvalid)
+	}
+	if utils.IsNull(s) || utils.IsNull(s.unit) || utils.IsNull(s.repository) || utils.IsNull(s.credentials) || utils.IsNull(s.events) {
+		return corepipeline.Fail[connectiondto.OAuthCompletion](connectionhelpers.ErrOAuthUnavailable)
 	}
 	err := s.unit.Run(ctx, func(tx context.Context) error {
 		if err := s.repository.Activate(tx, state.Connection.ID, state.Provider, state.Mailbox); err != nil {

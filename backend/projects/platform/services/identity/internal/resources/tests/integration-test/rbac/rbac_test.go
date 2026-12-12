@@ -26,11 +26,11 @@ import (
 	roleimpl "grovehub/services/identity/internal/app/repository/role/impl"
 	rolepermissionimpl "grovehub/services/identity/internal/app/repository/rolepermission/impl"
 	"grovehub/services/identity/internal/app/services/authorization"
-	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
 	"grovehub/services/identity/internal/app/services/registry"
 	rolepermissions "grovehub/services/identity/internal/app/services/role/operations/permissions/impl"
 	readhelpers "grovehub/services/identity/internal/app/services/role/operations/read/helpers"
+	authorizationtximpl "grovehub/services/identity/internal/app/transactions/authorization/impl"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role/impl"
 	"grovehub/services/identity/internal/resources/migrations"
 	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
@@ -176,7 +176,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(pageRows.Items).To(HaveLen(1))
 
 		catalog := newRegistryService(db)
-		authorizer := authorizationimpl.New(authorizationrepo.New(db))
+		authorizer := authorizationimpl.New(authorizationrepo.New(authorizationtximpl.NewSnapshotReader(db)))
 		request := registry.Request{
 			Features:    []authconstants.FeatureCode{authconstants.AccountManagement},
 			Permissions: []authconstants.PermissionCode{authconstants.AccountSearch, authconstants.AccountSelfView},
@@ -228,7 +228,7 @@ var _ = Describe("RBAC persistence against PostgreSQL", func() {
 		Expect(authorizer.Require(actor, authconstants.AccountSearch)).To(Succeed())
 
 		// Draft mapping writes are owned by the service operation.
-		locker := authorityimpl.New(db)
+		locker := newAuthorityLocker(db)
 		writer := rolepermissions.New(roles, authorizer, rolevalidator.NewRoleValidator(), locker, roleimpl.NewStateLocker(db), accountroleimpl.NewRoleAssignmentCounter(db), permissionimpl.NewTenantCatalogReader(db), rolepermissionimpl.New(db), roleimpl.NewDraftPermissionVersionWriter(db))
 		serviceContext := schoolgateway.WithTenantStateLookup(scopedSystem(ctx, "school-a"), testTenantLookup("school-a"))
 		grantUpdate := rolerepo.DraftPermissionUpdate{

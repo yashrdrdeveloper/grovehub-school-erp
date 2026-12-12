@@ -1,31 +1,63 @@
 package bootstrapadmin
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 
+	"gorm.io/gorm"
+
+	coredb "grovehub/libs/core/database"
 	"grovehub/libs/platform/command"
-	admin "grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision"
+	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
+	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
+	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
+	credentialimpl "grovehub/services/identity/internal/app/repository/passwordcredential/impl"
+	receiptimpl "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt/impl"
+	adminservice "grovehub/services/identity/internal/app/services/bootstrapadmin"
+	"grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision"
 	adminconstants "grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision/constants"
+	advisorylockimpl "grovehub/services/identity/internal/app/transactions/advisorylock/impl"
 )
 
 type Runner func([]string, io.Reader, io.Writer, io.Writer) error
+
+type FoundationClientFactory func(*gorm.DB) (foundationaccessor.Accessor, error)
 
 // @Strategy
 type strategy struct {
 	run Runner
 }
 
-func New() command.Command {
-	return NewWithRunner(admin.RunArgs)
-}
-
-func NewWithFoundation(factory admin.FoundationClientFactory) command.Command {
+func New(database command.Database[*gorm.DB], factory FoundationClientFactory, service adminservice.Service) command.Command {
 	return NewWithRunner(func(args []string, input io.Reader, output, diagnostics io.Writer) error {
-		return admin.RunArgsWithFoundation(args, input, output, diagnostics, factory)
+		return service.RunArgsWithDependencies(args, input, output, diagnostics, func() (provision.Dependencies, func(), error) {
+			ctx, cancel := context.WithTimeout(context.Background(), adminconstants.OperationTimeout)
+			defer cancel()
+			if database == nil {
+				return provision.Dependencies{}, nil, coredb.ErrMissingDatabase
+			}
+			db, closeDB, err := database.Business(ctx)
+			if err != nil {
+				return provision.Dependencies{}, closeDB, err
+			}
+			dependencies := provision.Dependencies{
+				UnitOfWork:        coredb.NewUnitOfWork(db),
+				Locks:             advisorylockimpl.New(db),
+				Accounts:          accountimpl.New(db),
+				AccountCounter:    accountimpl.NewTenantCounter(db),
+				AssignmentCounter: accountroleimpl.NewTenantCounter(db),
+				Receipts:          receiptimpl.NewReader(db),
+				Credentials:       credentialimpl.New(db),
+			}
+			if factory != nil {
+				dependencies.Foundation = func() (foundationaccessor.Accessor, error) { return factory(db) }
+			}
+			return dependencies, closeDB, nil
+		})
 	})
 }
 
@@ -38,10 +70,8 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
-
 		_, _ = fmt.Fprintln(diagnostics, adminconstants.DiagnosticPrefix, err)
 		return 1
 	}
-
 	return 0
 }
