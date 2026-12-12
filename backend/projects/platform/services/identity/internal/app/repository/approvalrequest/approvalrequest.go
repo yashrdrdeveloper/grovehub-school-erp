@@ -10,8 +10,8 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/entity"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	"time"
 )
 

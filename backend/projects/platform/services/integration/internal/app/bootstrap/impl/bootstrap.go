@@ -44,31 +44,35 @@ import (
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
 	"grovehub/services/integration/internal/app/routes"
 	connectionservice "grovehub/services/integration/internal/app/services/connection"
+	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
+	connectionvalidatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
 
 type builder struct {
-	logger     *slog.Logger
-	db         *gorm.DB
-	messaging  messaging.MessagingClient
-	publisher  infrastructure.Publisher
-	eventStore infrastructure.EventStore
-	devAuth    integrationconfig.DevAuth
-	registry   registryaccessor.Accessor
-	identity   identityaccessor.Accessor
+	logger              *slog.Logger
+	db                  *gorm.DB
+	messaging           messaging.MessagingClient
+	publisher           infrastructure.Publisher
+	eventStore          infrastructure.EventStore
+	devAuth             integrationconfig.DevAuth
+	registry            registryaccessor.Accessor
+	identity            identityaccessor.Accessor
+	connectionValidator connectionvalidator.ConnectionValidator
 }
 
 var _ bootstrap.Builder = (*builder)(nil)
 
 func New(input bootstrap.Dependencies) bootstrap.Builder {
 	b := &builder{
-		logger:     input.Logger,
-		db:         input.DB,
-		messaging:  input.Events,
-		publisher:  infrastructureimpl.NewPublisher(input.Events),
-		eventStore: infrastructureimpl.NewEventStore(input.EventStore),
-		devAuth:    input.DevAuth,
-		registry:   input.Registry,
-		identity:   input.Identity,
+		logger:              input.Logger,
+		db:                  input.DB,
+		messaging:           input.Events,
+		publisher:           infrastructureimpl.NewPublisher(input.Events),
+		eventStore:          infrastructureimpl.NewEventStore(input.EventStore),
+		devAuth:             input.DevAuth,
+		registry:            input.Registry,
+		identity:            input.Identity,
+		connectionValidator: connectionvalidatorimpl.NewConnectionValidator(),
 	}
 	return b
 }
@@ -127,11 +131,12 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	connectionsPublic, connectionsProtected, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, providers.push)
+	webhookVerifier := gmail.NewPushVerifier(providers.push.Audience, providers.push.ServiceAccount)
+	connectionsPublic, connectionsProtected, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, providers.push, webhookVerifier)
 	client := b.newClient(connections, providerService)
 	mailClient := NewMailClient(b.db)
 	mailRoute := mailcontrollerimpl.New(mailClient)
-	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, mailClient: mailClient, webhookVerifier: gmail.NewPushVerifier(providers.push.Audience, providers.push.ServiceAccount), webhookEnabled: providers.push.Enabled(), connections: connections, renewalEnabled: providers.push.Enabled() && providers.gmail != nil, registry: b.registry.Authorization(), identity: b.identity}, nil
+	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, mailClient: mailClient, webhookVerifier: webhookVerifier, webhookEnabled: providers.push.Enabled(), connections: connections, renewalEnabled: providers.push.Enabled() && providers.gmail != nil, registry: b.registry.Authorization(), identity: b.identity}, nil
 }
 
 func (module *runtime) Routes() platformbootstrap.Routes {

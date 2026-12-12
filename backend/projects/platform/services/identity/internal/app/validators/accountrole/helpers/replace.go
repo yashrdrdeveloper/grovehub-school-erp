@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 	"grovehub/libs/core/utils"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	accountroleconstants "grovehub/services/identity/internal/app/validators/accountrole/constants"
 )
 

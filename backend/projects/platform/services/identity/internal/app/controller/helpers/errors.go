@@ -8,24 +8,23 @@ import (
 	platformsession "grovehub/libs/platform/session"
 	definitions "grovehub/services/identity/internal/app/constants/error"
 	constants "grovehub/services/identity/internal/app/controller/constants"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountrole "grovehub/services/identity/internal/app/repository/accountrole"
-	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	approvalrepo "grovehub/services/identity/internal/app/repository/approvalrequest"
 	credentialrepo "grovehub/services/identity/internal/app/repository/passwordcredential"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
-	"grovehub/services/identity/internal/app/services/rbacprovision"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	"grovehub/services/identity/internal/app/services/account"
 	"grovehub/services/identity/internal/app/services/approval/operations/state"
+	"grovehub/services/identity/internal/app/services/approvalpolicy"
 	auth "grovehub/services/identity/internal/app/services/authentication"
 	"grovehub/services/identity/internal/app/services/authorization"
 	"grovehub/services/identity/internal/app/services/authorization/authority"
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 	authrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	credential "grovehub/services/identity/internal/app/services/credential"
+	"grovehub/services/identity/internal/app/services/rbacprovision"
 	"grovehub/services/identity/internal/app/services/registration/operations/invitation"
 	"grovehub/services/identity/internal/app/services/registration/operations/register"
 	"grovehub/services/identity/internal/app/services/security"
@@ -64,7 +63,7 @@ func Map(err error) error {
 		return coreerrors.NewError(definitions.RBACNotFound)
 	case errors.Is(err, rolerepo.ErrConflict), errors.Is(err, rolerepo.ErrVersionConflict), errors.Is(err, approvalrepo.ErrConflict), errors.Is(err, accountrole.ErrVersionConflict), errors.Is(err, accountrole.ErrIneligible):
 		return coreerrors.NewError(definitions.RBACConflict)
-	case errors.Is(err, rolerepo.ErrInvalidDraft), errors.Is(err, apperrors.ErrInvalidRoleDraft), errors.Is(err, apperrors.ErrInvalidRoleID), errors.Is(err, apperrors.ErrInvalidRoleVersion), errors.Is(err, apperrors.ErrInvalidRoleSearch), errors.Is(err, approvalrepo.ErrInvalid), errors.Is(err, accountrole.ErrInvalidAssignment), errors.Is(err, delegation.ErrInvalidSet):
+	case errors.Is(err, rolerepo.ErrInvalidDraft), errors.Is(err, definitions.ErrInvalidRoleDraft), errors.Is(err, definitions.ErrInvalidRoleID), errors.Is(err, definitions.ErrInvalidRoleVersion), errors.Is(err, definitions.ErrInvalidRoleSearch), errors.Is(err, approvalrepo.ErrInvalid), errors.Is(err, accountrole.ErrInvalidAssignment), errors.Is(err, delegation.ErrInvalidSet):
 		return coreerrors.NewError(definitions.InvalidRequest)
 	case errors.Is(err, accountvalidation.ErrInvalidUsername):
 		return coreerrors.NewErrorWithMetadata(definitions.InvalidRequest, map[string]any{constants.ErrorMetadataFieldKey: constants.InvalidUsernameField})

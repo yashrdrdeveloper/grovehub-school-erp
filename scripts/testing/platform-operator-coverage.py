@@ -37,6 +37,11 @@ def main():
         "./launcher/internal/resources/tests/unit-test/strategies/serve",
         "./services/audit/internal/resources/tests/unit-test/strategies/command/...",
         "./services/identity/internal/resources/tests/unit-test/strategies/command/...",
+        "./services/foundation/internal/resources/tests/unit-test/bootstrap",
+        "./services/infrastructure/internal/resources/tests/unit-test/bootstrap",
+        "./services/integration/internal/resources/tests/unit-test/bootstrap",
+        "./services/identity/internal/resources/tests/unit-test/bootstrap",
+        "./services/audit/internal/resources/tests/unit-test/bootstrap",
     ]
 
     # Go coverage instrumentation must see the generated logical source paths.
@@ -61,13 +66,23 @@ def main():
             cwd=project, check=True, env={**os.environ, "GOWORK": "off"},
         )
 
-        facade_lines = {}
-        for owner in owners:
-            relative = f"services/{owner}/main.go"
-            lines = (project / relative).read_text().splitlines()
-            start = next(i for i, line in enumerate(lines, 1) if line.startswith("func Bootstrap("))
-            end = next(i for i in range(start + 1, len(lines) + 1) if lines[i - 1] == "}")
-            facade_lines["grovehub/" + relative] = (start, end)
+        facade_sources = {
+            "grovehub/services/" + owner + "/main.go": project / "services" / owner / "main.go"
+            for owner in owners
+        }
+        range_args = [str(source) + "=Bootstrap" for source in facade_sources.values()]
+        ranges = subprocess.run(
+            ["go", "run", str(root / "scripts/testing/platform-source-range.go"), *range_args],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        parsed_ranges = json.loads(ranges.stdout)
+        facade_lines = {
+            logical: tuple(parsed_ranges[str(source)])
+            for logical, source in facade_sources.items()
+        }
 
         def in_scope(block):
             filename, location = block.rsplit(":", 1)

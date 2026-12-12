@@ -2,14 +2,62 @@ package bootstrapadmin_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"flag"
 	"io"
 	"reflect"
 	"testing"
 
+	"gorm.io/gorm"
+
+	coredb "grovehub/libs/core/database"
+	"grovehub/libs/platform/command"
+	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
+	adminservice "grovehub/services/identity/internal/app/services/bootstrapadmin"
+	"grovehub/services/identity/internal/app/services/bootstrapadmin/operations/provision"
+
 	"grovehub/services/identity/internal/app/strategies/command/bootstrapadmin"
 )
+
+type databaseStub struct {
+	db     *gorm.DB
+	closed int
+	err    error
+}
+
+func (database *databaseStub) Business(context.Context) (*gorm.DB, func(), error) {
+	return database.db, func() { database.closed++ }, database.err
+}
+func (*databaseStub) Audit(context.Context, *gorm.DB) (*gorm.DB, func(), error) {
+	return nil, nil, coredb.ErrMissingDatabase
+}
+func (*databaseStub) CurrentName(context.Context, *gorm.DB) (string, error) { return "", nil }
+
+type provisioningStub struct {
+	adminservice.Service
+	factoryCalls int
+	foundation   bool
+}
+
+func (service *provisioningStub) RunArgsWithDependencies(_ []string, _ io.Reader, _, _ io.Writer, factory provision.DependenciesFactory) error {
+	service.factoryCalls++
+	dependencies, closeDatabase, err := factory()
+	if closeDatabase != nil {
+		defer closeDatabase()
+	}
+	if err != nil {
+		return err
+	}
+	if dependencies.Foundation != nil {
+		service.foundation = true
+		_, err = dependencies.Foundation()
+	}
+	return err
+}
+
+var _ command.Database[*gorm.DB] = (*databaseStub)(nil)
+var _ adminservice.Service = (*provisioningStub)(nil)
 
 func TestBootstrapAdmin(t *testing.T) {
 	for _, tc := range []struct {
@@ -33,5 +81,41 @@ func TestBootstrapAdmin(t *testing.T) {
 		if code := strategy.Run(args, &output, &diagnostics); code != tc.code {
 			t.Fatalf("code=%d want=%d", code, tc.code)
 		}
+	}
+}
+
+func TestNewBuildsOperatorDependencies(t *testing.T) {
+	database := &databaseStub{db: &gorm.DB{}}
+	service := &provisioningStub{}
+	factoryCalled := false
+	cmd := bootstrapadmin.New(database, func(*gorm.DB) (foundationaccessor.Accessor, error) {
+		factoryCalled = true
+		return nil, nil
+	}, service)
+	if code := cmd.Run(nil, io.Discard, io.Discard); code != 0 {
+		t.Fatalf("Run returned %d", code)
+	}
+	if service.factoryCalls != 1 || !service.foundation || !factoryCalled || database.closed != 1 {
+		t.Fatalf("dependencies not composed and closed: service=%+v factory=%v database=%+v", service, factoryCalled, database)
+	}
+}
+
+func TestNewRejectsMissingDatabase(t *testing.T) {
+	service := &provisioningStub{}
+	cmd := bootstrapadmin.New(nil, nil, service)
+	if code := cmd.Run(nil, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("Run returned %d, want 1", code)
+	}
+}
+
+func TestNewReturnsDatabaseOpenFailure(t *testing.T) {
+	database := &databaseStub{err: errors.New("database unavailable")}
+	service := &provisioningStub{}
+	cmd := bootstrapadmin.New(database, nil, service)
+	if code := cmd.Run(nil, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("Run returned %d, want 1", code)
+	}
+	if database.closed != 1 {
+		t.Fatalf("database close calls=%d want=1", database.closed)
 	}
 }

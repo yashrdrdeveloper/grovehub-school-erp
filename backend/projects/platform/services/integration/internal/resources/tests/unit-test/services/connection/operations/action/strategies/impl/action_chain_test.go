@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"grovehub/libs/platform/session"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"testing"
 
@@ -15,12 +16,16 @@ import (
 	"grovehub/services/integration/internal/app/services/connection/operations/action/strategies/impl"
 )
 
+func adminContext() context.Context {
+	return session.WithPrincipal(context.Background(), session.Principal{TenantID: "tenant", PersonGID: "admin", Admin: true})
+}
+
 func TestActionOperationsRejectMissingRepositories(t *testing.T) {
 	service := impl.New(nil, nil, nil, nil, nil, nil, nil)
 	if _, err := service.ExecuteAction(context.Background(), "tenant", "connection", mailconstants.MailSend, json.RawMessage("{}")); !errors.Is(err, providerhelpers.ErrProviderUnavailable) {
 		t.Fatalf("ExecuteAction error = %v, want provider unavailable", err)
 	}
-	if err := service.ConfigureSystemMailSender(context.Background(), "tenant", "connection"); !errors.Is(err, providerhelpers.ErrProviderUnavailable) {
+	if err := service.ConfigureSystemMailSender(adminContext(), "tenant", "connection"); !errors.Is(err, providerhelpers.ErrProviderUnavailable) {
 		t.Fatalf("ConfigureSystemMailSender error = %v, want provider unavailable", err)
 	}
 }
@@ -77,7 +82,7 @@ func TestActionChainStopsBeforeAuthentication(t *testing.T) {
 			if result != nil || !errors.Is(err, tc.wantErr) {
 				t.Fatalf("unexpected action result: %v, %v", result, err)
 			}
-			if err := service.ConfigureSystemMailSender(context.Background(), "tenant", "connection"); !errors.Is(err, tc.wantErr) {
+			if err := service.ConfigureSystemMailSender(adminContext(), "tenant", "connection"); !errors.Is(err, tc.wantErr) {
 				t.Fatalf("unexpected configuration result: %v", err)
 			}
 			if store.getCalls != 2 {

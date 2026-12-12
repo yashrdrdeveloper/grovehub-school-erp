@@ -13,7 +13,7 @@ import (
 	"net/textproto"
 	"strings"
 
-	apperrors "grovehub/services/integration/internal/app/errors"
+	apperrors "grovehub/services/integration/internal/app/constants/error"
 	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	mailvalidators "grovehub/services/integration/internal/app/providers/mailprovider/validators/send/impl"

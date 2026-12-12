@@ -3,8 +3,8 @@ package helpers
 import (
 	"strings"
 
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	roledto "grovehub/services/identity/internal/app/dto/role"
-	apperrors "grovehub/services/identity/internal/app/errors"
 )
 
 func NormalizeUpdateMetadata(request roledto.UpdateMetadata) (roledto.UpdateMetadata, error) {

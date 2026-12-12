@@ -68,6 +68,9 @@ func (s *testStrategy) loadConnection(ctx context.Context, state *flows.RunTest)
 	if err != nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](err)
 	}
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, connection.OwnerGID); err != nil {
+		return corepipeline.Fail[connectiondto.ConnectionTest](err)
+	}
 	state.Connection = connection
 	return corepipeline.Next[connectiondto.ConnectionTest]()
 }
@@ -176,7 +179,11 @@ func (s *testStrategy) authorizeList(ctx context.Context, state *flows.ListTests
 	if utils.IsNull(s) || utils.IsNull(s.repository) {
 		return corepipeline.Fail[[]connectiondto.ConnectionTest](providerhelpers.ErrProviderUnavailable)
 	}
-	if _, err := s.repository.Get(ctx, state.TenantID, state.ID); err != nil {
+	connection, err := s.repository.Get(ctx, state.TenantID, state.ID)
+	if err != nil {
+		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
+	}
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, connection.OwnerGID); err != nil {
 		return corepipeline.Fail[[]connectiondto.ConnectionTest](err)
 	}
 	if utils.IsNull(s.validator) || utils.IsNull(s.tests) || utils.IsNull(s.mapper) {

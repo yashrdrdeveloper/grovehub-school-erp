@@ -11,7 +11,7 @@ import (
 	searchfield "grovehub/services/identity/internal/app/constants/search"
 	approvalhelpers "grovehub/services/identity/internal/app/helpers/approval"
 
-	apperrors "grovehub/services/identity/internal/app/errors"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	validationlimits "grovehub/services/identity/internal/app/validators/constants"
 )
 

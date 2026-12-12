@@ -44,7 +44,10 @@ func (s *createStrategy) Execute(ctx context.Context, tenantID string, input con
 	return result, err
 }
 
-func (s *createStrategy) validate(_ context.Context, state *flows.Create) corepipeline.Outcome[connectiondto.Connection] {
+func (s *createStrategy) validate(ctx context.Context, state *flows.Create) corepipeline.Outcome[connectiondto.Connection] {
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, state.Input.OwnerGID); err != nil {
+		return corepipeline.Fail[connectiondto.Connection](err)
+	}
 	_, err := coreannotation.Process(connectionvalidator.CreateInput{TenantID: state.TenantID, Request: state.Input}, s.validator.CreateRules())
 	if err != nil {
 		return corepipeline.Fail[connectiondto.Connection](err)

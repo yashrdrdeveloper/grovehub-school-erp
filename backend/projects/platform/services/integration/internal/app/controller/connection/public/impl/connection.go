@@ -1,45 +1,42 @@
 package impl
 
 import (
-	corehttp "grovehub/libs/core/http"
+	"context"
 	"net/http"
 	"strings"
 
-	coreerrors "grovehub/libs/core/errors"
-	integrationconstants "grovehub/services/integration/internal/app/constants"
-	integrationerrors "grovehub/services/integration/internal/app/constants/error"
+	coreannotation "grovehub/libs/core/annotation"
+	corepipeline "grovehub/libs/core/pipeline"
 	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
 	controllerhelpers "grovehub/services/integration/internal/app/controller/helpers"
-	integrationservices "grovehub/services/integration/internal/app/services/connection"
+	connectiondto "grovehub/services/integration/internal/app/dto/connection"
+	connectionservice "grovehub/services/integration/internal/app/services/connection"
 )
 
 type Controller struct {
-	service integrationservices.ConnectionService
+	service connectionservice.ConnectionService
 }
 
 var _ connectionpublic.ConnectionController = (*Controller)(nil)
 
-func New(service integrationservices.ConnectionService) connectionpublic.ConnectionController {
+func New(service connectionservice.ConnectionService) connectionpublic.ConnectionController {
 	return &Controller{service: service}
 }
 
-func (c *Controller) writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
-	controllerhelpers.WriteServiceError(w, r, err)
-}
-
-func writeError(w http.ResponseWriter, r *http.Request, status int, definition coreerrors.Definition) {
-	controllerhelpers.WriteError(w, r, status, definition)
-}
-
-func (c *Controller) FinishOAuth(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Query().Get(integrationconstants.OAuthErrorQuery) != "" {
-		writeError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
-		return
-	}
-	result, err := c.service.FinishOAuth(r.Context(), strings.ToUpper(r.PathValue(integrationconstants.ProviderPathValue)), r.URL.Query().Get(integrationconstants.OAuthCodeQuery), r.URL.Query().Get(integrationconstants.OAuthStateQuery))
-	if err != nil {
-		c.writeServiceError(w, r, err)
-		return
-	}
-	_ = corehttp.WriteSuccess(w, http.StatusOK, result)
+func (c *Controller) FinishOAuth(writer http.ResponseWriter, request *http.Request) {
+	controllerhelpers.RunStruct(writer, request, corepipeline.StructConfig[connectiondto.FinishOAuthRequest, connectiondto.OAuthCompletion]{
+		Rules: coreannotation.ValidationRules[connectiondto.FinishOAuthRequest]{
+			Normalize: func(input connectiondto.FinishOAuthRequest) (connectiondto.FinishOAuthRequest, error) {
+				input.Params.Provider = strings.ToUpper(input.Params.Provider)
+				return input, nil
+			},
+		},
+		Service: func(ctx context.Context, input connectiondto.FinishOAuthRequest) (corepipeline.Result[connectiondto.OAuthCompletion], error) {
+			result, err := c.service.FinishOAuth(ctx, input.Params.Provider, input.Query.Code, input.Query.State)
+			if err != nil {
+				return corepipeline.Result[connectiondto.OAuthCompletion]{}, controllerhelpers.MapServiceError(err)
+			}
+			return corepipeline.OK(result), nil
+		},
+	})
 }

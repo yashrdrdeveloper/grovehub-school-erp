@@ -61,7 +61,7 @@ func New(db command.Database[*gorm.DB], clientFactory func(context.Context) (int
 		if closeClient != nil {
 			defer closeClient()
 		}
-		return reconcile(ctx, db, client, request)
+		return Reconcile(ctx, db, client, request)
 	})
 }
 
@@ -134,7 +134,7 @@ type DeliveryPair struct {
 	Receipt *integrationaccessor.Receipt
 }
 
-func reconcile(ctx context.Context, db *gorm.DB, client integrationaccessor.MailClient, request integrationaccessor.SearchRequest) (OperatorReport, error) {
+func Reconcile(ctx context.Context, db *gorm.DB, client integrationaccessor.MailClient, request integrationaccessor.SearchRequest) (OperatorReport, error) {
 	if client == nil || db == nil || request.TenantID == "" || strings.TrimSpace(request.TenantID) != request.TenantID || request.Limit < mailreconcileconstants.MinimumRowLimit || request.Limit > mailreconcileconstants.MaximumRowLimit {
 		return OperatorReport{}, errors.New(mailreconcileconstants.InvalidScopeMessage)
 	}

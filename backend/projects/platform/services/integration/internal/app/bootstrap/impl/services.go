@@ -14,7 +14,6 @@ import (
 	"grovehub/services/integration/internal/app/services/connection/operations/action/delivery"
 	providerservice "grovehub/services/integration/internal/app/services/provider"
 	providerimpl "grovehub/services/integration/internal/app/services/provider/impl"
-	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
 
 func (b *builder) newServices(providers providerDependencies, producer eventproducer.ChangedProducer) (connectionservice.ConnectionService, providerservice.ProviderService, error) {
@@ -24,7 +23,7 @@ func (b *builder) newServices(providers providerDependencies, producer eventprod
 		oauthstateimpl.New(b.db), oauthcredentialimpl.New(b.db), connectiontestimpl.New(b.db), sendermailimpl.New(b.db), watches,
 		providers.registry, providers.actions, providers.oauth,
 		providers.gmail, providers.outlook, providers.key,
-		providers.push.Topic, producer, validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
+		providers.push.Topic, producer, b.connectionValidator, mapperimpl.NewConnectionMapper(),
 		delivery.New(deliveryrepo.New(b.db)),
 	)
 	if err != nil {

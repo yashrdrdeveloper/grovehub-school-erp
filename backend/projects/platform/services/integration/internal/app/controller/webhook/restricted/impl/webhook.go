@@ -3,32 +3,31 @@ package impl
 import (
 	"net/http"
 
+	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/platform/scope"
 	integrationconstants "grovehub/services/integration/internal/app/constants"
 	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
-
-	coreerrors "grovehub/libs/core/errors"
-	integrationconfig "grovehub/services/integration/internal/app/config"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
 	controllerhelpers "grovehub/services/integration/internal/app/controller/helpers"
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
+	webhookconstants "grovehub/services/integration/internal/app/controller/webhook/restricted/constants"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	integrationservices "grovehub/services/integration/internal/app/services/connection"
 )
 
 type Controller struct {
 	service     integrationservices.ConnectionService
-	verifier    *gmail.PushVerifier
+	verifier    webhookrestricted.PushVerifier
 	pushEnabled bool
 }
 
 var _ webhookrestricted.WebhookController = (*Controller)(nil)
 
-func New(service integrationservices.ConnectionService, config integrationconfig.GmailPush) webhookrestricted.WebhookController {
+func New(service integrationservices.ConnectionService, verifier webhookrestricted.PushVerifier, enabled bool) webhookrestricted.WebhookController {
 	return &Controller{
 		service:     service,
-		verifier:    gmail.NewPushVerifier(config.Audience, config.ServiceAccount),
-		pushEnabled: config.Enabled(),
+		verifier:    verifier,
+		pushEnabled: enabled,
 	}
 }
 
@@ -41,10 +40,11 @@ func (c *Controller) GmailPush(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusServiceUnavailable, integrationerrors.NotReady)
 		return
 	}
-	if err := c.verifier.Verify(r.Context(), r.Header.Get(integrationconstants.AuthorizationHeader)); err != nil {
+	if c.verifier == nil || c.verifier.Verify(r.Context(), r.Header.Get(integrationconstants.AuthorizationHeader)) != nil {
 		writeError(w, r, http.StatusUnauthorized, integrationerrors.Forbidden)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, webhookconstants.MaxBodyBytes)
 	data, err := gmail.DecodePush(r.Body)
 	if err != nil {
 		writeError(w, r, http.StatusBadRequest, integrationerrors.Invalid)

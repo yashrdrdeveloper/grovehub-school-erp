@@ -13,9 +13,9 @@ import (
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/rolepersona"

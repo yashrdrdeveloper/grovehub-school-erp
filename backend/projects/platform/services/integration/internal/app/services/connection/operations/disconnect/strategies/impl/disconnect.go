@@ -57,8 +57,14 @@ func (s *disconnectStrategy) persist(ctx context.Context, state *flows.Disconnec
 	}
 	var connection entity.Connection
 	err := s.unit.Run(ctx, func(tx context.Context) error {
+		current, err := s.repository.Get(tx, state.TenantID, state.ID)
+		if err != nil {
+			return err
+		}
+		if err := connectionhelpers.RequireActorOwnsConnection(tx, current.OwnerGID); err != nil {
+			return err
+		}
 		var changed bool
-		var err error
 		connection, changed, err = s.repository.Disconnect(tx, state.TenantID, state.ID)
 		if err != nil {
 			return err

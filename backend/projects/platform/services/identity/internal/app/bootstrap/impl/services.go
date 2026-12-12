@@ -13,7 +13,6 @@ import (
 	registrybootstrap "grovehub/services/identity/internal/app/bootstrap/registry"
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/config"
-	accountprotected "grovehub/services/identity/internal/app/controller/account/protected"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
 	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval/impl"
 	auditproducerimpl "grovehub/services/identity/internal/app/events/producers/audit/impl"
@@ -24,6 +23,7 @@ import (
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	account "grovehub/services/identity/internal/app/services/account"
+	rolescontract "grovehub/services/identity/internal/app/services/account/operations/roles"
 	catalog "grovehub/services/identity/internal/app/services/account/operations/roles/impl"
 	eligibilityimpl "grovehub/services/identity/internal/app/services/account/operations/setup/eligibility/impl"
 	"grovehub/services/identity/internal/app/services/accountrole"
@@ -51,7 +51,7 @@ type serviceGraph struct {
 	account           account.Service
 	authorization     authorization.Service
 	policy            routepolicy.Authorizer
-	catalog           accountprotected.RoleCatalog
+	catalog           rolescontract.Operation
 	registry          registry.Service
 	roles             role.Service
 	auth              auth.Service

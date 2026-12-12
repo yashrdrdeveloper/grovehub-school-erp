@@ -2,59 +2,74 @@ package helpers
 
 import (
 	"errors"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	"net/http"
 
 	coreerrors "grovehub/libs/core/errors"
 	corehttp "grovehub/libs/core/http"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
-	integrationrepository "grovehub/services/integration/internal/app/repository/connection"
-	serviceimpl "grovehub/services/integration/internal/app/services/connection/impl"
+	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 )
 
-// WriteServiceError preserves Integration's existing structured HTTP error mapping
-// for both Connection and Provider controllers.
+// MapServiceError translates Integration's stable service and provider errors
+// into typed Core errors, allowing the shared REST pipeline to preserve its
+// normal error classification without depending on concrete implementations.
+func MapServiceError(err error) error {
+	if err == nil {
+		return nil
+	}
+	status, definition := serviceFailure(err)
+	typed := coreerrors.NewDefinition(definition.Code(), definition.Message(), status)
+	return coreerrors.Wrap(typed, err)
+}
+
 func WriteServiceError(w http.ResponseWriter, r *http.Request, err error) {
-	if status := providerhelpers.HTTPStatus(err); status != 0 {
-		switch status {
-		case http.StatusBadRequest:
-			WriteError(w, r, status, integrationerrors.Invalid)
-		case http.StatusUnauthorized, http.StatusForbidden:
-			WriteError(w, r, status, integrationerrors.Forbidden)
-		case http.StatusNotFound:
-			WriteError(w, r, status, integrationerrors.NotFound)
-		case http.StatusConflict:
-			WriteError(w, r, status, integrationerrors.NotReady)
-		default:
-			WriteError(w, r, status, integrationerrors.Failed)
-		}
+	var appError *coreerrors.Error
+	if mapped := MapServiceError(err); errors.As(mapped, &appError) {
+		_ = corehttp.WriteErrorContext(r.Context(), w, appError.Definition().HTTPStatus(), appError.Definition())
 		return
 	}
-	switch {
-	case errors.Is(err, serviceimpl.ErrInvalidConnection), errors.Is(err, integrationrepository.ErrConnectionNotFound):
-		if errors.Is(err, integrationrepository.ErrConnectionNotFound) {
-			WriteError(w, r, http.StatusNotFound, integrationerrors.NotFound)
-		} else {
-			WriteError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
+	WriteError(w, r, http.StatusInternalServerError, integrationerrors.Failed)
+}
+
+func serviceFailure(err error) (int, coreerrors.Definition) {
+	var providerError *providercontracts.Error
+	if errors.As(err, &providerError) {
+		status := providerError.HTTPStatus
+		switch status {
+		case http.StatusBadRequest:
+			return status, integrationerrors.Invalid
+		case http.StatusUnauthorized, http.StatusForbidden:
+			return status, integrationerrors.Forbidden
+		case http.StatusNotFound:
+			return status, integrationerrors.NotFound
+		case http.StatusConflict:
+			return status, integrationerrors.NotReady
+		default:
+			return status, integrationerrors.Failed
 		}
-	case errors.Is(err, providerhelpers.ErrInvalidActionInput):
-		WriteError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
-	case errors.Is(err, providerhelpers.ErrUnsupportedAction):
-		WriteError(w, r, http.StatusNotImplemented, integrationerrors.NotReady)
-	case errors.Is(err, providerhelpers.ErrProviderUnavailable):
-		WriteError(w, r, http.StatusServiceUnavailable, integrationerrors.NotReady)
-	case errors.Is(err, providerhelpers.ErrUnknownProvider):
-		WriteError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
-	case errors.Is(err, serviceimpl.ErrOAuthInvalid):
-		WriteError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
-	case errors.Is(err, serviceimpl.ErrPushUnavailable):
-		WriteError(w, r, http.StatusServiceUnavailable, integrationerrors.NotReady)
-	case errors.Is(err, serviceimpl.ErrConnectionInactive):
-		WriteError(w, r, http.StatusConflict, integrationerrors.NotReady)
-	case errors.Is(err, serviceimpl.ErrOAuthUnavailable), errors.Is(err, serviceimpl.ErrConnectionNotReady):
-		WriteError(w, r, http.StatusNotImplemented, integrationerrors.NotReady)
+	}
+	switch {
+	case errors.Is(err, integrationerrors.ErrConnectionNotFound):
+		return http.StatusNotFound, integrationerrors.NotFound
+	case errors.Is(err, integrationerrors.ErrInvalidConnection),
+		errors.Is(err, integrationerrors.ErrInvalidActionInput),
+		errors.Is(err, integrationerrors.ErrUnknownProvider),
+		errors.Is(err, integrationerrors.ErrOAuthInvalid):
+		return http.StatusBadRequest, integrationerrors.Invalid
+	case errors.Is(err, integrationerrors.ErrForbidden):
+		return http.StatusForbidden, integrationerrors.Forbidden
+	case errors.Is(err, integrationerrors.ErrUnsupportedAction):
+		return http.StatusNotImplemented, integrationerrors.NotReady
+	case errors.Is(err, integrationerrors.ErrProviderUnavailable),
+		errors.Is(err, integrationerrors.ErrPushUnavailable):
+		return http.StatusServiceUnavailable, integrationerrors.NotReady
+	case errors.Is(err, integrationerrors.ErrConnectionInactive):
+		return http.StatusConflict, integrationerrors.NotReady
+	case errors.Is(err, integrationerrors.ErrOAuthUnavailable),
+		errors.Is(err, integrationerrors.ErrConnectionNotReady):
+		return http.StatusNotImplemented, integrationerrors.NotReady
 	default:
-		WriteError(w, r, http.StatusInternalServerError, integrationerrors.Failed)
+		return http.StatusInternalServerError, integrationerrors.Failed
 	}
 }
 

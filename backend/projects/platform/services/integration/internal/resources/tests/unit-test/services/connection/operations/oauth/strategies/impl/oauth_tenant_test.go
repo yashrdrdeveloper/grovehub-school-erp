@@ -235,14 +235,14 @@ func TestTenantOAuthGeneration(t *testing.T) {
 }
 
 func TestTenantOAuthBeginDeniesStaleActor(t *testing.T) {
-	repo := &tenantOAuthRepository{connection: entity.Connection{ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000", Provider: "GMAIL", Status: domainconstants.PendingSetup}}
+	repo := &tenantOAuthRepository{connection: entity.Connection{ID: "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa", TenantID: "123e4567-e89b-42d3-a456-426614174000", Provider: "GMAIL", Status: domainconstants.PendingSetup, OwnerGID: "person"}}
 	cipher, err := helpers.NewTokenCipher(make([]byte, 32))
 	if err != nil {
 		t.Fatal(err)
 	}
 	operation := impl.New(nil, nil, repo, nil, nil, tenantOAuthRegistry{provider: &tenantOAuthProvider{}}, cipher, validatorimpl.NewConnectionValidator())
 	ctx := schoolgateway.WithTenantCheck(context.Background(), func(context.Context, string) (int64, error) { return 2, nil })
-	ctx = schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: "account", SessionID: "session", TenantID: "123e4567-e89b-42d3-a456-426614174000", SessionGeneration: 1})
+	ctx = schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: "account", PersonGID: "person", SessionID: "session", TenantID: "123e4567-e89b-42d3-a456-426614174000", SessionGeneration: 1})
 	if _, err := operation.BeginOAuth(ctx, "123e4567-e89b-42d3-a456-426614174000", "0199c0fa-aaaa-7aaa-8aaa-aaaaaaaaaaaa"); !errors.Is(err, helpers.ErrOAuthInvalid) {
 		t.Fatal("stale actor accepted", err)
 	}
@@ -309,7 +309,7 @@ func TestProviderTokenTenantLifecycle(t *testing.T) {
 				return schoolgateway.TenantState{Generation: generation, Active: !tc.disabled}, nil
 			})
 			if tc.staleActor {
-				ctx = schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: "account", SessionID: "session", TenantID: "123e4567-e89b-42d3-a456-426614174000", SessionGeneration: 1})
+				ctx = schoolgateway.WithPrincipal(ctx, schoolgateway.Principal{AccountID: "account", PersonGID: "person", SessionID: "session", TenantID: "123e4567-e89b-42d3-a456-426614174000", SessionGeneration: 1})
 			}
 			providerID := "GMAIL"
 			if tc.wrongProvider {

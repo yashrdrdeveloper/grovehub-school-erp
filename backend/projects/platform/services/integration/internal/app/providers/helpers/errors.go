@@ -2,19 +2,13 @@ package helpers
 
 import (
 	"errors"
-	errorcode "grovehub/services/integration/internal/app/constants/error"
 	"net/http"
+
+	errorcode "grovehub/services/integration/internal/app/constants/error"
+	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 )
 
-// Error exposes a safe normalized provider outcome.
-// Never include raw upstream bodies, authorization headers, or tokens.
-type Error struct {
-	Code       string
-	HTTPStatus int
-	Retryable  bool
-}
-
-func (e *Error) Error() string { return "provider operation failed: " + e.Code }
+type Error = providercontracts.Error
 
 func NormalizeStatus(status int) error {
 	switch status {

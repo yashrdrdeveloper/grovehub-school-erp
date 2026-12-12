@@ -8,8 +8,8 @@ import (
 	"time"
 
 	coreevents "grovehub/libs/core/events"
+	apperrors "grovehub/services/audit/internal/app/constants/error"
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
-	apperrors "grovehub/services/audit/internal/app/errors"
 	validatorimpl "grovehub/services/audit/internal/app/validators/events/impl"
 )
 

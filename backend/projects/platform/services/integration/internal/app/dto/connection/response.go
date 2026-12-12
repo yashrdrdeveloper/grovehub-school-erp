@@ -41,3 +41,7 @@ type Watch struct {
 type SystemMailReceipt struct {
 	Accepted bool `json:"accepted"`
 }
+
+type ConfigureSystemMailSenderResponse struct {
+	ConnectionID string `json:"connectionId"`
+}

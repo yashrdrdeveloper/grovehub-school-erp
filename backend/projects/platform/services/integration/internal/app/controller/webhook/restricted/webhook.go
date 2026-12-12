@@ -1,6 +1,13 @@
 package restricted
 
-import "net/http"
+import (
+	"context"
+	"net/http"
+)
+
+type PushVerifier interface {
+	Verify(context.Context, string) error
+}
 
 // Webhook endpoints are workload-protected by the Launcher gateway.
 // @Routes /webhooks

@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/services/audit"
+	infrastructure "grovehub/services/audit/internal/app/accessor/infrastructure"
 	auditreplay "grovehub/services/audit/internal/app/strategies/command/auditreplay/impl"
 	"grovehub/services/audit/internal/resources/tests/helpers/operatorfixture"
 )
@@ -21,6 +22,7 @@ func TestAuditReplay(t *testing.T) {
 		args                              []string
 		code                              int
 		closed                            []string
+		factory                           bool
 	}{
 		{name: "help", args: []string{"--help"}},
 		{name: "bad flag", args: []string{"--bad"}, code: 1},
@@ -36,6 +38,7 @@ func TestAuditReplay(t *testing.T) {
 		{name: "replay failure", args: required, stage: "replay-error", code: 1, closed: []string{"audit", "business"}},
 		{name: "default wiring", args: required, stage: "default", code: 1, closed: []string{"audit", "business"}},
 		{name: "success preview", args: required, stage: "success", closed: []string{"audit", "business"}},
+		{name: "source factory wiring", args: required, stage: "success", code: 1, closed: []string{"audit", "business"}, factory: true},
 		{name: "success apply", args: appendCopy(required, "--audit-database", "audit", "--operator", "operator", "--apply"), auditURL: "configured", stage: "apply", closed: []string{"audit", "business"}},
 		{name: "output failure", args: required, stage: "output", code: 1, closed: []string{"audit", "business"}},
 	} {
@@ -62,6 +65,9 @@ func TestAuditReplay(t *testing.T) {
 			if tc.stage == "default" {
 				strategy = auditreplay.New(f.Mock)
 			}
+			if tc.factory {
+				strategy = auditreplay.NewWithReplaySource(f.Mock, func(*gorm.DB) infrastructure.ReplaySource { return nil })
+			}
 			var output io.Writer = &f.Output
 			if tc.stage == "output" {
 				output = fixture.Writer{}
@@ -74,7 +80,7 @@ func TestAuditReplay(t *testing.T) {
 			if tc.diagnostic != "" && !strings.Contains(f.Diagnostics.String(), tc.diagnostic) {
 				t.Fatal(f.Diagnostics.String())
 			}
-			if (tc.stage == "success" || tc.stage == "apply") && !strings.Contains(f.Output.String(), "event") {
+			if !tc.factory && (tc.stage == "success" || tc.stage == "apply") && !strings.Contains(f.Output.String(), "event") {
 				t.Fatal("JSON result missing")
 			}
 		})

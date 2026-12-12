@@ -5,5 +5,6 @@ import "grovehub/libs/core/request"
 // SearchHTTPRequest binds the existing diagnostic body to the generated HTTP transport.
 type SearchHTTPRequest struct {
 	request.Request
-	RequestBody SearchRequest
+	// @Valid
+	RequestBody SearchRequest `validate:"valid"`
 }

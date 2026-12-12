@@ -5,7 +5,7 @@ import (
 
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
-	apperrors "grovehub/services/audit/internal/app/errors"
+	apperrors "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/validators/events/constants"
 )
 

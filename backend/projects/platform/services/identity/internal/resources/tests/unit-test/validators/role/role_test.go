@@ -9,8 +9,8 @@ import (
 	coreannotation "grovehub/libs/core/annotation"
 
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	roledto "grovehub/services/identity/internal/app/dto/role"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	rolevalidator "grovehub/services/identity/internal/app/validators/role/impl"
 )
 

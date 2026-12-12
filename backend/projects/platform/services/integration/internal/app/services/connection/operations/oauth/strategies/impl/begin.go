@@ -36,6 +36,9 @@ func (s *oauthStrategy) loadBegin(ctx context.Context, state *flows.Begin) corep
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthStart](err)
 	}
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, connection.OwnerGID); err != nil {
+		return corepipeline.Fail[connectiondto.OAuthStart](err)
+	}
 	if connection.Status != domainconstants.PendingSetup {
 		return corepipeline.Fail[connectiondto.OAuthStart](connectionhelpers.ErrInvalidConnection)
 	}
@@ -83,6 +86,9 @@ func (s *oauthStrategy) issueState(ctx context.Context, state *flows.Begin) core
 		projectID = &project
 	}
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.Connection.TenantID, false); err != nil {
+		return corepipeline.Fail[connectiondto.OAuthStart](err)
+	}
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, state.Connection.OwnerGID); err != nil {
 		return corepipeline.Fail[connectiondto.OAuthStart](err)
 	}
 	if execution, ok := scope.From(ctx); ok && projectID == nil || (ok && *projectID != execution.Target.ProjectID) {

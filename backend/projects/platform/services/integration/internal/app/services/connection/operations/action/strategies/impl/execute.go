@@ -39,6 +39,9 @@ func (s *actionStrategy) loadAction(ctx context.Context, state *flows.Action) co
 	if err != nil {
 		return corepipeline.Fail[any](err)
 	}
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, connection.OwnerGID); err != nil {
+		return corepipeline.Fail[any](err)
+	}
 	if connection.Status != domainconstants.Active {
 		return corepipeline.Fail[any](connectionhelpers.ErrConnectionInactive)
 	}

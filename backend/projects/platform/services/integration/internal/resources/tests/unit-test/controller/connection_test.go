@@ -10,6 +10,8 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	platformbootstrap "grovehub/libs/platform/bootstrap"
+	platformsession "grovehub/libs/platform/session"
 	clientprincipal "grovehub/services/integration/client/principal"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 	protectedconnections "grovehub/services/integration/internal/app/controller/connection/protected/impl"
@@ -25,6 +27,24 @@ import (
 )
 
 type serviceStub struct{}
+
+type sessionPrincipalService struct {
+	serviceStub
+	tenant string
+	actor  string
+}
+
+func (service *sessionPrincipalService) List(_ context.Context, tenant, actor string) ([]connectiondto.Connection, error) {
+	service.tenant, service.actor = tenant, actor
+	return nil, nil
+}
+
+type acceptingPushVerifier struct{ verified bool }
+
+func (verifier *acceptingPushVerifier) Verify(context.Context, string) error {
+	verifier.verified = true
+	return nil
+}
 
 func (*serviceStub) Providers(context.Context) []providerdescriptor.Descriptor {
 	return []providerdescriptor.Descriptor{{ID: "GMAIL"}}
@@ -139,7 +159,7 @@ var _ = Describe("Integration access-tier controllers", func() {
 			Audience:       "https://example.test/push",
 			ServiceAccount: "push@example.test",
 		}
-		controller := restrictedwebhooks.New(service, configuration)
+		controller := restrictedwebhooks.New(service, gmail.NewPushVerifier(configuration.Audience, configuration.ServiceAccount), configuration.Enabled())
 		recorder := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodPost, "/integrations/restricted/webhooks/gmail", strings.NewReader("{}"))
 
@@ -148,14 +168,29 @@ var _ = Describe("Integration access-tier controllers", func() {
 		Expect(recorder.Code).To(Equal(http.StatusUnauthorized))
 	})
 
+	It("verifies Gmail push authorization before decoding and acknowledges valid messages", func() {
+		verifier := &acceptingPushVerifier{}
+		controller := restrictedwebhooks.New(service, verifier, true)
+		invalid := httptest.NewRecorder()
+		controller.GmailPush(invalid, httptest.NewRequest(http.MethodPost, "/integrations/restricted/webhooks/gmail", strings.NewReader("{")))
+		Expect(verifier.verified).To(BeTrue())
+		Expect(invalid.Code).To(Equal(http.StatusBadRequest))
+
+		body := `{"message":{"data":"eyJlbWFpbEFkZHJlc3MiOiJ1c2VyQGV4YW1wbGUudGVzdCIsImhpc3RvcnlJZCI6IjEyMyJ9"}}`
+		valid := httptest.NewRecorder()
+		controller.GmailPush(valid, httptest.NewRequest(http.MethodPost, "/integrations/restricted/webhooks/gmail", strings.NewReader(body)))
+		Expect(valid.Code).To(Equal(http.StatusNoContent))
+	})
+
 	It("declares Platform endpoints with their access and exposure metadata", func() {
 		platformRoutes := routes.PlatformRoutes(
 			publicconnections.New(service),
 			protectedconnections.New(service),
 			providerscontroller.NewProviderController(service),
-			restrictedwebhooks.New(service, integrationconfig.GmailPush{}),
+			restrictedwebhooks.New(service, gmail.NewPushVerifier("", ""), false),
 			mailcontroller.New(nil),
 		)
+		Expect(len(platformRoutes)).To(Equal(15), "Integration route descriptors include the specialized Gmail push route")
 		want := map[string]string{
 			"GET /integrations/restricted/providers":                         "RESTRICTED/INTERNAL",
 			"GET /integrations/restricted/providers/{provider}":              "RESTRICTED/INTERNAL",
@@ -184,6 +219,18 @@ var _ = Describe("Integration access-tier controllers", func() {
 			}
 			if strings.HasSuffix(route.Pattern, "/callback") {
 				Expect(route.Policy.RequireWorkload).To(BeTrue(), key)
+			}
+			if route.Pattern == "/integrations/restricted/webhooks/gmail" {
+				Expect(route.Policy.RequireWorkload).To(BeTrue(), key)
+				Expect(route.Policy.RequireActor).To(BeFalse(), key)
+				Expect(route.Policy.Capability).To(BeEmpty(), key)
+				Expect(route.Exposure).To(Equal(platformbootstrap.Internal), key)
+			}
+			if route.Access == platformbootstrap.Protected {
+				Expect(route.Policy.RequireActor).To(BeTrue(), key)
+				Expect(route.Policy.Capability).NotTo(BeEmpty(), key)
+				Expect(route.Policy.TargetScope).To(Equal("TENANT"), key)
+				Expect(route.Policy.RequireAuthorization).To(BeFalse(), key)
 			}
 		}
 		Expect(want).To(BeEmpty(), "missing owner route descriptors")
@@ -219,5 +266,25 @@ var _ = Describe("Integration access-tier controllers", func() {
 		recorder = httptest.NewRecorder()
 		controller.Create(recorder, forged)
 		Expect(recorder.Code).To(Equal(http.StatusForbidden))
+	})
+
+	It("adapts the verified Platform session principal for protected routes", func() {
+		service := &sessionPrincipalService{}
+		controller := protectedconnections.New(service)
+		request := httptest.NewRequest(http.MethodGet, "/integrations/protected/connections", nil)
+		request.Header.Set("X-Tenant-ID", "forged-tenant")
+		request = request.WithContext(platformsession.WithPrincipal(request.Context(), platformsession.Principal{
+			AccountID: "verified-account",
+			SessionID: "verified-session",
+			TenantID:  "verified-tenant",
+			PersonGID: "verified-actor",
+		}))
+		recorder := httptest.NewRecorder()
+
+		controller.List(recorder, request)
+
+		Expect(recorder.Code).To(Equal(http.StatusOK))
+		Expect(service.tenant).To(Equal("verified-tenant"))
+		Expect(service.actor).To(Equal("verified-actor"))
 	})
 })

@@ -61,6 +61,53 @@ func TestRunStructInfersOmittedFields(t *testing.T) {
 		}
 	})
 
+	t.Run("strictly rejects unknown and trailing JSON by default", func(t *testing.T) {
+		for _, body := range []string{`{"name":"Ada","extra":true}`, `{"name":"Ada"} {"name":"Grace"}`} {
+			req := httptest.NewRequest(http.MethodPost, "/people", strings.NewReader(body))
+			rec := httptest.NewRecorder()
+			called := false
+			rest.RunStruct(rec, req, rest.StructConfig[struct {
+				corerequest.Request
+				RequestBody operationBody `validate:"valid"`
+			}, operationBody]{
+				InvalidRequestBody: coreerrors.NewDefinition("TEST_INVALID_BODY", "Invalid body", 400),
+				Fallback:           coreerrors.NewDefinition("TEST_FALLBACK", "Failed", 500),
+				Service: func(context.Context, struct {
+					corerequest.Request
+					RequestBody operationBody `validate:"valid"`
+				}) (rest.Result[operationBody], error) {
+					called = true
+					return rest.OK(operationBody{}), nil
+				},
+			})
+			if called || rec.Code != http.StatusBadRequest {
+				t.Fatalf("strict body rejection failed: called=%v status=%d body=%s", called, rec.Code, rec.Body.String())
+			}
+		}
+	})
+
+	t.Run("uses the configured body limit", func(t *testing.T) {
+		type bodyRequest struct {
+			corerequest.Request
+			RequestBody operationBody `validate:"valid"`
+		}
+		req := httptest.NewRequest(http.MethodPost, "/people", strings.NewReader(`{"name":"a body larger than the limit"}`))
+		rec := httptest.NewRecorder()
+		called := false
+		rest.RunStruct(rec, req, rest.StructConfig[bodyRequest, operationBody]{
+			MaxBodyBytes:       8,
+			InvalidRequestBody: coreerrors.NewDefinition("TEST_TOO_LARGE", "Request too large", http.StatusRequestEntityTooLarge),
+			Fallback:           coreerrors.NewDefinition("TEST_FALLBACK", "Failed", 500),
+			Service: func(context.Context, bodyRequest) (rest.Result[operationBody], error) {
+				called = true
+				return rest.OK(operationBody{}), nil
+			},
+		})
+		if called || rec.Code != http.StatusRequestEntityTooLarge {
+			t.Fatalf("body limit failed: called=%v status=%d body=%s", called, rec.Code, rec.Body.String())
+		}
+	})
+
 	t.Run("params only with no body", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/people/valid-gid", nil)
 		req.SetPathValue("gid", "valid-gid")
@@ -73,6 +120,24 @@ func TestRunStructInfersOmittedFields(t *testing.T) {
 		})
 		if rec.Code != 200 {
 			t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("rejects unexpected bodies for bodyless requests", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/people/valid-gid", strings.NewReader(`{}`))
+		req.SetPathValue("gid", "valid-gid")
+		rec := httptest.NewRecorder()
+		called := false
+		rest.RunStruct(rec, req, rest.StructConfig[operationGet, operationBody]{
+			InvalidRequestBody: coreerrors.NewDefinition("TEST_INVALID_BODY", "Invalid body", 400),
+			Fallback:           coreerrors.NewDefinition("TEST_FALLBACK", "Failed", 500),
+			Service: func(context.Context, operationGet) (rest.Result[operationBody], error) {
+				called = true
+				return rest.OK(operationBody{}), nil
+			},
+		})
+		if called || rec.Code != http.StatusBadRequest {
+			t.Fatalf("unexpected body was not rejected: called=%v status=%d body=%s", called, rec.Code, rec.Body.String())
 		}
 	})
 

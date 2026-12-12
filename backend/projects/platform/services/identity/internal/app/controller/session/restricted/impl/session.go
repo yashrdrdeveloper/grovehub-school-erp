@@ -9,11 +9,10 @@ import (
 	"grovehub/services/identity/internal/app/controller/constants"
 	"grovehub/services/identity/internal/app/controller/session/restricted"
 	"grovehub/services/identity/internal/app/controller/session/restricted/helpers"
+	dto "grovehub/services/identity/internal/app/dto/session"
 )
 
-type controller struct {
-	actors session.AccessVerifier
-}
+type controller struct{ actors session.AccessVerifier }
 
 var _ restricted.SessionController = (*controller)(nil)
 
@@ -44,7 +43,5 @@ func (c *controller) Resolve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set(constants.ContentType, constants.JSONContentType)
-	_ = json.NewEncoder(w).Encode(struct {
-		TenantID string `json:"tenantId"`
-	}{TenantID: actor.TenantID})
+	_ = json.NewEncoder(w).Encode(dto.ResolveResponse{TenantID: actor.TenantID})
 }

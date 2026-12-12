@@ -3,12 +3,13 @@ package connection
 import (
 	"context"
 	"errors"
+	integrationerrors "grovehub/services/integration/internal/app/constants/error"
 	"grovehub/services/integration/internal/app/entity"
 	"time"
 )
 
 var (
-	ErrConnectionNotFound = errors.New("integration connection not found")
+	ErrConnectionNotFound = integrationerrors.ErrConnectionNotFound
 	ErrOAuthStateInvalid  = errors.New("oauth state invalid or expired")
 )
 

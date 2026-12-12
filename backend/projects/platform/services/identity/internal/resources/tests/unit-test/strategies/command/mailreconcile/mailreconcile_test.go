@@ -9,6 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
+	integrationaccessor "grovehub/services/identity/internal/app/accessor/integration"
 	"grovehub/services/identity/internal/app/strategies/command/mailreconcile"
 	"grovehub/services/identity/internal/resources/tests/helpers/operatorfixture"
 	"grovehub/services/integration/client/mail"
@@ -32,12 +33,19 @@ func TestMailReconcile(t *testing.T) {
 		{name: "name mismatch", args: required, dsn: "configured", stage: "name", code: 1, closed: []string{"business"}},
 		{name: "search failure", args: required, dsn: "configured", stage: "search", code: 1, closed: []string{"business"}},
 		{name: "default wiring", args: append(append([]string(nil), required...), "--limit", "0"), dsn: "configured", stage: "default", code: 1, closed: []string{"business"}},
+		{name: "client factory failure", args: required, dsn: "configured", stage: "factory-error", code: 1, closed: []string{"business"}},
+		{name: "client factory success", args: required, dsn: "configured", stage: "factory-success", code: 1, closed: []string{"business"}},
 		{name: "success", args: required, dsn: "configured", stage: "success", closed: []string{"business"}},
 		{name: "output failure", args: required, dsn: "configured", stage: "output", code: 1, closed: []string{"business"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("DATABASE_URL", tc.dsn)
 			f := fixture.New(t)
+			if tc.stage == "factory-success" {
+				db, _, closeDB := newReconcileDB(t)
+				f.BusinessDB = db
+				t.Cleanup(closeDB)
+			}
 			if tc.stage == "open" {
 				f.ExpectBusiness(fixture.Failure)
 			} else if tc.stage != "" {
@@ -65,6 +73,18 @@ func TestMailReconcile(t *testing.T) {
 			if tc.stage == "default" {
 				strategy = mailreconcile.New(f.Mock, nil)
 			}
+			clientCloseCalls := 0
+			if tc.stage == "factory-error" || tc.stage == "factory-success" {
+				strategy = mailreconcile.New(f.Mock, func(context.Context) (integrationaccessor.MailClient, func(), error) {
+					if tc.stage == "factory-error" {
+						return nil, nil, fixture.Failure
+					}
+					client := receiptSearch(func(context.Context, integrationaccessor.SearchRequest) (integrationaccessor.ReceiptReport, error) {
+						return integrationaccessor.ReceiptReport{TenantID: "school"}, nil
+					})
+					return client, func() { clientCloseCalls++ }, nil
+				})
+			}
 			var output io.Writer = &f.Output
 			if tc.stage == "output" {
 				output = fixture.Writer{}
@@ -75,6 +95,9 @@ func TestMailReconcile(t *testing.T) {
 			}
 			if tc.stage == "success" && !strings.Contains(f.Output.String(), "school") {
 				t.Fatal("JSON result missing")
+			}
+			if tc.stage == "factory-success" && clientCloseCalls != 1 {
+				t.Fatalf("client close calls=%d want=1", clientCloseCalls)
 			}
 		})
 	}

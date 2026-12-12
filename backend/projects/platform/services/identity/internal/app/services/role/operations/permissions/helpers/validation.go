@@ -2,8 +2,8 @@ package helpers
 
 import (
 	"grovehub/libs/core/utils"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	roledto "grovehub/services/identity/internal/app/dto/role"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	"grovehub/services/identity/internal/app/services/authorization/operations/delegation"
 )
 

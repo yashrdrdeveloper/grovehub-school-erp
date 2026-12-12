@@ -16,9 +16,10 @@ import (
 
 // Each access tier owns its controller implementation. No cross-tier shared
 // controller implementation or redundant forwarding wrapper is required.
-func (b *builder) newRoutes(connections connectionservice.ConnectionService, providers providerservice.ProviderService, push integrationconfig.GmailPush) (connectionpublic.ConnectionController, connectionprotected.ConnectionController, providerrestricted.ProviderController, webhookrestricted.WebhookController) {
+
+func (b *builder) newRoutes(connections connectionservice.ConnectionService, providers providerservice.ProviderService, push integrationconfig.GmailPush, verifier webhookrestricted.PushVerifier) (connectionpublic.ConnectionController, connectionprotected.ConnectionController, providerrestricted.ProviderController, webhookrestricted.WebhookController) {
 	return connectionpublicimpl.New(connections),
 		connectionprotectedimpl.New(connections),
 		providerrestrictedimpl.NewProviderController(providers),
-		webhookrestrictedimpl.New(connections, push)
+		webhookrestrictedimpl.New(connections, verifier, push.Enabled())
 }

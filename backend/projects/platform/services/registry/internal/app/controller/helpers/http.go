@@ -44,6 +44,8 @@ func Run[Q request.Contract, R any](w http.ResponseWriter, r *http.Request, veri
 		r.Body = http.MaxBytesReader(w, r.Body, constants.MaxBodyBytes)
 		return corehttp.DecodeStrictJSON(r, destination)
 	}
+	config.StrictQuery = true
+	config.InvalidQuery = definitions.Invalid
 	config.InvalidRequestBody = definitions.Invalid
 	config.InvalidParams = definitions.Invalid
 	config.Fallback = definitions.Unavailable

@@ -4,7 +4,7 @@ import (
 	"github.com/google/uuid"
 
 	coreutils "grovehub/libs/core/utils"
-	apperrors "grovehub/services/identity/internal/app/errors"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 )
 
 func NormalizeID(value string) (string, error) {

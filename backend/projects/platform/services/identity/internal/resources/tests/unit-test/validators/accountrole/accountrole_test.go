@@ -6,7 +6,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	coreannotation "grovehub/libs/core/annotation"
-	apperrors "grovehub/services/identity/internal/app/errors"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 
 	dto "grovehub/services/identity/internal/app/dto/accountrole"
 	validator "grovehub/services/identity/internal/app/validators/accountrole/impl"

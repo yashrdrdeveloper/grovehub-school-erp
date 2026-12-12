@@ -35,3 +35,13 @@ type ReauthenticateRequest struct {
 type EmptyRequest struct {
 	request.Request
 }
+
+type SessionParams struct {
+	SessionID string `path:"sessionId" normalize:"trim" validate:"notblank"`
+}
+
+type RevokeSessionRequest struct {
+	request.Request
+	// @Valid
+	Params SessionParams `validate:"valid"`
+}

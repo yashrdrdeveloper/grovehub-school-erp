@@ -17,6 +17,17 @@ func RequireConnectionOwner(ctx context.Context, tenant string, allowCallback bo
 	return nil
 }
 
+// RequireActorOwnsConnection enforces actor-owned connection access after the
+// tenant-scoped row has been loaded. Internal non-actor entry points retain
+// their separately verified workload/system policy.
+func RequireActorOwnsConnection(ctx context.Context, ownerGID string) error {
+	actor, ok := session.PrincipalFrom(ctx)
+	if ok && (ownerGID == "" || actor.PersonGID != ownerGID) {
+		return connection.ErrConnectionNotFound
+	}
+	return nil
+}
+
 type tenantStateKey struct{}
 
 // WithTenantState installs the configured lookup, not caller-provided headers.

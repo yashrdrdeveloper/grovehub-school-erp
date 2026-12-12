@@ -10,8 +10,8 @@ import (
 	coresearch "grovehub/libs/core/search"
 	coreutils "grovehub/libs/core/utils"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 )
 

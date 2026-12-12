@@ -24,6 +24,7 @@ func TestInvitationReconciliationClassification(t *testing.T) {
 		{name: "stale dispatch", job: &invitation.Delivery{}, receipt: &integrationaccessor.Receipt{State: "DISPATCHING", ReservedAt: &stale}, want: "STALE_DISPATCH"},
 		{name: "active lease", job: &invitation.Delivery{LeaseUntil: &now}, receipt: &integrationaccessor.Receipt{State: "DISPATCHING", ReservedAt: &stale}},
 		{name: "accepted without sent", job: &invitation.Delivery{}, receipt: &integrationaccessor.Receipt{State: "ACCEPTED"}, want: "ACCEPTED_WITHOUT_SENT"},
+		{name: "suppressed", job: &invitation.Delivery{SuppressedAt: &now}},
 		{name: "receipt without invitation", receipt: &integrationaccessor.Receipt{State: "ACCEPTED"}, want: "RECEIPT_WITHOUT_JOB"},
 		{name: "pending", job: &invitation.Delivery{}},
 	} {

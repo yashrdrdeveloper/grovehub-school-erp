@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/entity"
-	apperrors "grovehub/services/identity/internal/app/errors"
 )
 
 var (

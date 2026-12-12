@@ -56,6 +56,7 @@ import (
 	provisionreadinessimpl "grovehub/services/identity/internal/app/services/rbacprovision/readiness/impl"
 	advisorylockimpl "grovehub/services/identity/internal/app/transactions/advisorylock/impl"
 	authorizationtximpl "grovehub/services/identity/internal/app/transactions/authorization/impl"
+	projectcatalogvalidator "grovehub/services/identity/internal/app/validators/projectcatalog"
 	projectcatalogvalidatorimpl "grovehub/services/identity/internal/app/validators/projectcatalog/impl"
 )
 
@@ -99,6 +100,7 @@ type repositories struct {
 	permissionCatalog       permissionrepo.TenantCatalogReader
 	administrator           authority.AdministratorReader
 	projectCatalog          projectcatalogrepo.Service
+	projectCatalogValidator projectcatalogvalidator.Validator
 }
 
 func (b *builder) newRepository() repositories {
@@ -156,5 +158,6 @@ func (b *builder) newRepository() repositories {
 		permissionCatalog:       permissionimpl.NewTenantCatalogReader(b.db),
 		administrator:           administrators,
 		projectCatalog:          projectCatalog,
+		projectCatalogValidator: projectCatalogValidator,
 	}
 }

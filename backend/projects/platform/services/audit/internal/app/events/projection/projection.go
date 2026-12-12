@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 
 	"grovehub/libs/core/utils"
+	apperrors "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/entity"
-	apperrors "grovehub/services/audit/internal/app/errors"
 	"grovehub/services/audit/internal/app/events/identity"
 )
 

@@ -5,7 +5,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/constants/approval"
-	apperrors "grovehub/services/identity/internal/app/errors"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 	repo "grovehub/services/identity/internal/app/repository/approvalrequest"
 )

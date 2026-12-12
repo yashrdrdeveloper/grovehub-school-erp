@@ -32,6 +32,9 @@ func (s *watchStrategy) loadWatch(ctx context.Context, state *flows.Watch) corep
 	if err != nil {
 		return corepipeline.Fail[connectiondto.Watch](err)
 	}
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, connection.OwnerGID); err != nil {
+		return corepipeline.Fail[connectiondto.Watch](err)
+	}
 	if connection.Provider != providerconstants.Gmail || connection.Status != domainconstants.Active {
 		return corepipeline.Fail[connectiondto.Watch](connectionhelpers.ErrConnectionInactive)
 	}

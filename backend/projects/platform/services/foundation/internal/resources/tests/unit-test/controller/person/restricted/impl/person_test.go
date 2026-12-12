@@ -78,6 +78,21 @@ func ControllerSpecs() {
 			handler.GetByGID(rec, request)
 			Expect(rec.Code).To(Equal(http.StatusBadRequest))
 		})
+		It("rejects unexpected bodies on path-only requests as client errors", func() {
+			for _, testCase := range []struct {
+				method  string
+				path    string
+				handler func(http.ResponseWriter, *http.Request)
+			}{
+				{http.MethodGet, "/foundation/restricted/persons/" + ids.GID, handler.GetByGID},
+				{http.MethodPatch, "/foundation/restricted/persons/" + ids.GID + "/deactivate", handler.Deactivate},
+			} {
+				request, rec := httphelpers.Request(testCase.method, testCase.path, []byte(`{"unexpected":true}`))
+				request.SetPathValue("gid", ids.GID)
+				testCase.handler(rec, request)
+				Expect(rec.Code).To(Equal(http.StatusBadRequest), testCase.path)
+			}
+		})
 		It("rejects malformed create JSON without invoking the service", func() {
 			request, rec := httphelpers.Request(http.MethodPost, "/foundation/restricted/persons", []byte(`{"firstName":`))
 			handler.Create(rec, request)

@@ -1,8 +1,13 @@
 package capability
 
 import (
+	"grovehub/libs/core/request"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 )
+
+type EmptyRequest struct {
+	request.Request
+}
 
 type Discovery struct {
 	Permissions                       []authconstants.PermissionCode `json:"permissions"`

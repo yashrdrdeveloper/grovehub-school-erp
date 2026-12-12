@@ -33,11 +33,15 @@ func New(run func(*slog.Logger) error) (registry.Registry, error) {
 		foundationbootstrap.Operator(),
 		infrastructurebootstrap.Operator(),
 		integrationbootstrap.Operator(),
-		identitybootstrap.OperatorWithClients(func(db *gorm.DB) (foundationperson.Client, error) {
-			return foundationbootstrap.NewOperatorPersonClient(db, infrastructurepublic.NewEventStore(db))
-		}, integrationbootstrap.NewOperatorMailClient),
+		identitybootstrap.OperatorWithClients(NewIdentityPersonClient, integrationbootstrap.NewOperatorMailClient),
 		auditbootstrap.OperatorWithReplaySourceFactory(infrastructurepublic.NewReplaySource),
 	})
+}
+
+// NewIdentityPersonClient composes Identity's operator-only Foundation client
+// with the Infrastructure event store used by person mutations.
+func NewIdentityPersonClient(db *gorm.DB) (foundationperson.Client, error) {
+	return foundationbootstrap.NewOperatorPersonClient(db, infrastructurepublic.NewEventStore(db))
 }
 
 // NewWithServices preserves bootstrap order for migrations and rejects collisions.

@@ -3,6 +3,7 @@ package rest
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -20,6 +21,7 @@ type StructConfig[Request, Response any] struct {
 	Validate           func(Request) error
 	Service            func(context.Context, Request) (Result[Response], error)
 	Decode             func(*http.Request, any) error
+	MaxBodyBytes       int64
 	StrictQuery        bool
 	InvalidParams      coreerrors.Definition
 	InvalidQuery       coreerrors.Definition
@@ -65,14 +67,20 @@ func RunStruct[Request corerequest.Contract, Response any](writer http.ResponseW
 		}
 	}
 	if sections.HasRequestBody {
+		if config.MaxBodyBytes > 0 {
+			request.Body = http.MaxBytesReader(writer, request.Body, config.MaxBodyBytes)
+		}
 		decode := config.Decode
 		if decode == nil {
-			decode = corehttp.DecodeJSON
+			decode = corehttp.DecodeStrictJSON
 		}
 		if err = decode(request, sections.RequestBody.Addr().Interface()); err != nil {
 			writeFailure(writer, request, config.Writer, &DecodeError{Err: err}, config.InvalidRequestBody, config.Fallback)
 			return
 		}
+	} else if err = rejectUnexpectedBody(request); err != nil {
+		writeFailure(writer, request, config.Writer, &DecodeError{Err: err}, config.InvalidRequestBody, config.Fallback)
+		return
 	}
 	normalized, err := coreannotation.Process(input, config.Rules)
 	if err != nil {
@@ -101,4 +109,22 @@ func RunStruct[Request corerequest.Contract, Response any](writer http.ResponseW
 		return
 	}
 	writeSuccess(writer, request, config.Writer, result, config.Fallback)
+}
+
+func rejectUnexpectedBody(request *http.Request) error {
+	if request.Body == nil || request.Body == http.NoBody || request.ContentLength == 0 {
+		return nil
+	}
+	if request.ContentLength > 0 {
+		return errors.New("unexpected request body")
+	}
+	var probe [1]byte
+	n, err := request.Body.Read(probe[:])
+	if n != 0 || err == nil {
+		return errors.New("unexpected request body")
+	}
+	if errors.Is(err, io.EOF) {
+		return nil
+	}
+	return err
 }

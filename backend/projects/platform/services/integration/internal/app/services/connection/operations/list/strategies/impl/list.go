@@ -46,6 +46,9 @@ func (s *listStrategy) load(ctx context.Context, state *flows.List) corepipeline
 	if err := connectionhelpers.RequireConnectionOwner(ctx, state.TenantID, false); err != nil {
 		return corepipeline.Fail[[]connectiondto.Connection](err)
 	}
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, state.OwnerGID); err != nil {
+		return corepipeline.Fail[[]connectiondto.Connection](err)
+	}
 	connections, err := s.repository.List(ctx, state.TenantID, state.OwnerGID)
 	if err != nil {
 		return corepipeline.Fail[[]connectiondto.Connection](err)

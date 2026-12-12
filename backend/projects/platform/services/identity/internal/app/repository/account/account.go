@@ -6,8 +6,8 @@ import (
 	coresearch "grovehub/libs/core/search"
 	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	"grovehub/services/identity/internal/app/entity"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	"time"
 )
 

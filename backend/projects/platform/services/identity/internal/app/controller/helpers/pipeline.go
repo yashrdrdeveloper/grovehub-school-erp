@@ -6,14 +6,18 @@ import (
 	corehttp "grovehub/libs/core/http"
 	corepipeline "grovehub/libs/core/pipeline"
 	definitions "grovehub/services/identity/internal/app/constants/error"
+	"grovehub/services/identity/internal/app/controller/constants"
 )
 
 // ParamsConfig configures a path-bound endpoint with the standard Identity errors.
 func ParamsConfig[Q, R any](service func(context.Context, Q) (corepipeline.Result[R], error)) corepipeline.StructConfig[Q, R] {
 	return corepipeline.StructConfig[Q, R]{
-		InvalidParams: definitions.InvalidRequest,
-		Fallback:      definitions.Internal,
-		Service:       service,
+		StrictQuery:        true,
+		InvalidQuery:       definitions.InvalidRequest,
+		InvalidParams:      definitions.InvalidRequest,
+		InvalidRequestBody: definitions.InvalidRequest,
+		Fallback:           definitions.Internal,
+		Service:            service,
 	}
 }
 
@@ -21,6 +25,9 @@ func ParamsConfig[Q, R any](service func(context.Context, Q) (corepipeline.Resul
 func BodyConfig[Q, R any](service func(context.Context, Q) (corepipeline.Result[R], error)) corepipeline.StructConfig[Q, R] {
 	return corepipeline.StructConfig[Q, R]{
 		Decode:             corehttp.DecodeStrictJSON,
+		MaxBodyBytes:       constants.MaxJSONBodyBytes,
+		StrictQuery:        true,
+		InvalidQuery:       definitions.InvalidRequest,
 		InvalidRequestBody: definitions.InvalidRequest,
 		Fallback:           definitions.Internal,
 		Service:            service,
@@ -37,7 +44,10 @@ func ParamsBodyConfig[Q, R any](service func(context.Context, Q) (corepipeline.R
 // EmptyConfig configures an endpoint without request parameters or body.
 func EmptyConfig[Q, R any](service func(context.Context, Q) (corepipeline.Result[R], error)) corepipeline.StructConfig[Q, R] {
 	return corepipeline.StructConfig[Q, R]{
-		Fallback: definitions.Internal,
-		Service:  service,
+		StrictQuery:        true,
+		InvalidQuery:       definitions.InvalidRequest,
+		InvalidRequestBody: definitions.InvalidRequest,
+		Fallback:           definitions.Internal,
+		Service:            service,
 	}
 }

@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"grovehub/libs/core/utils"
+	apperrors "grovehub/services/audit/internal/app/constants/error"
 	"grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
-	apperrors "grovehub/services/audit/internal/app/errors"
 	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 	validatorimpl "grovehub/services/audit/internal/app/validators/events/impl"
 )

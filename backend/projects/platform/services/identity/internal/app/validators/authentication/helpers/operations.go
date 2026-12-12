@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"grovehub/libs/core/utils"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
-	apperrors "grovehub/services/identity/internal/app/errors"
 )
 
 func NormalizeLogin(request authdto.Login) (authdto.Login, error) {

@@ -108,6 +108,54 @@ var _ = Describe("REST binding edge cases", func() {
 })
 
 var _ = Describe("Structured REST failure paths", func() {
+	It("rejects bodies on bodyless endpoints as client errors, including chunked bodies", func() {
+		calls := 0
+		service := func(context.Context, noSections) (rest.Result[string], error) {
+			calls++
+			return rest.OK("accepted"), nil
+		}
+		config := rest.StructConfig[noSections, string]{InvalidRequestBody: edgeInvalidBody, Fallback: edgeFallback, Service: service}
+		w := httptest.NewRecorder()
+		rest.RunStruct(w, httptest.NewRequest("GET", "/", nil), config)
+		Expect(w.Code).To(Equal(http.StatusOK))
+		Expect(calls).To(Equal(1))
+
+		for _, request := range []*http.Request{
+			httptest.NewRequest("GET", "/", strings.NewReader("unexpected")),
+			func() *http.Request {
+				r := httptest.NewRequest("GET", "/", strings.NewReader("chunked"))
+				r.ContentLength = -1
+				r.TransferEncoding = []string{"chunked"}
+				return r
+			}(),
+		} {
+			w = httptest.NewRecorder()
+			rest.RunStruct(w, request, config)
+			Expect(w.Code).To(Equal(http.StatusBadRequest))
+			Expect(w.Body.String()).To(ContainSubstring("EDGE_BODY"))
+			Expect(calls).To(Equal(1), "rejected body invoked the service")
+		}
+		pathRequest := httptest.NewRequest("DELETE", "/people/id", strings.NewReader("unexpected"))
+		pathRequest.SetPathValue("gid", "id")
+		pathConfig := rest.StructConfig[operationGet, string]{InvalidParams: edgeInvalidParams, InvalidRequestBody: edgeInvalidBody, Fallback: edgeFallback, Service: func(context.Context, operationGet) (rest.Result[string], error) {
+			calls++
+			return rest.OK("accepted"), nil
+		}}
+		w = httptest.NewRecorder()
+		rest.RunStruct(w, pathRequest, pathConfig)
+		Expect(w.Code).To(Equal(http.StatusBadRequest))
+		Expect(w.Body.String()).To(ContainSubstring("EDGE_BODY"))
+		Expect(calls).To(Equal(1), "path-only request with body invoked the service")
+
+		emptyChunked := httptest.NewRequest("GET", "/", strings.NewReader(""))
+		emptyChunked.ContentLength = -1
+		emptyChunked.TransferEncoding = []string{"chunked"}
+		w = httptest.NewRecorder()
+		rest.RunStruct(w, emptyChunked, config)
+		Expect(w.Code).To(Equal(http.StatusOK))
+		Expect(calls).To(Equal(2))
+	})
+
 	It("rejects missing callbacks and malformed request contracts", func() {
 		r := httptest.NewRequest("GET", "/", nil)
 		Expect(runStructCase[noSections](r, false, nil, nil).Code).To(Equal(500))

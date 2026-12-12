@@ -6,7 +6,7 @@ import (
 	"net/mail"
 	"strings"
 
-	"grovehub/services/integration/internal/app/errors"
+	errors "grovehub/services/integration/internal/app/constants/error"
 	dto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	"grovehub/services/integration/internal/app/providers/mailprovider/validators/send/constants"
 )

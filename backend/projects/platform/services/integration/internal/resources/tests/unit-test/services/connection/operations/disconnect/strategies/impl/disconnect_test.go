@@ -48,6 +48,10 @@ type store struct {
 	f *fixture
 }
 
+func (s store) Get(ctx context.Context, tenantID, resourceID string) (entity.Connection, error) {
+	return entity.Connection{ID: resourceID, TenantID: tenantID}, nil
+}
+
 func (s store) Disconnect(ctx context.Context, tenantID, resourceID string) (entity.Connection, bool, error) {
 	s.f.ctx = ctx
 	s.f.calls = append(s.f.calls, "persist:"+tenantID+":"+resourceID)

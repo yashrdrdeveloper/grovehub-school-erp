@@ -2,10 +2,36 @@ package bootstrap_test
 
 import (
 	"bytes"
+	"regexp"
 	"testing"
+
+	"github.com/DATA-DOG/go-sqlmock"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 
 	"grovehub/launcher/internal/src/operations/command/bootstrap"
 )
+
+func TestNewIdentityPersonClient(t *testing.T) {
+	sqlDB, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB, PreferSimpleProtocol: true}), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mock.ExpectExec(regexp.QuoteMeta("SELECT gid, first_name, middle_name, last_name, status, version, search_details, create_idempotency_key, create_request_hash, created_at, updated_at FROM foundation.persons LIMIT 0")).WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectExec(regexp.QuoteMeta("SELECT person_gid, type, value, normalized_value, is_primary, is_verified, created_at, updated_at FROM foundation.person_contacts LIMIT 0")).WillReturnResult(sqlmock.NewResult(0, 0))
+	client, err := bootstrap.NewIdentityPersonClient(db)
+	if err != nil || client == nil {
+		t.Fatalf("operator person client=%v err=%v", client, err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestRegisteredCommandsRejectInvalidInput(t *testing.T) {
 	app, err := bootstrap.New(nil)

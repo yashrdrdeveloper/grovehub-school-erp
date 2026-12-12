@@ -6,7 +6,7 @@ type CreateConnection struct {
 }
 
 type ConfigureSystemMailSender struct {
-	ConnectionID string `json:"connectionId"`
+	ConnectionID string `json:"connectionId" normalize:"trim,uuidv7" validate:"uuidv7"`
 }
 
 // SystemMailRequest is Integration's typed provider-neutral mail capability.

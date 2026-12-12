@@ -50,6 +50,9 @@ func (s *getStrategy) load(ctx context.Context, state *flows.Get) corepipeline.O
 	if err != nil {
 		return corepipeline.Fail[connectiondto.Connection](err)
 	}
+	if err := connectionhelpers.RequireActorOwnsConnection(ctx, connection.OwnerGID); err != nil {
+		return corepipeline.Fail[connectiondto.Connection](err)
+	}
 	state.Connection = connection
 	return corepipeline.Next[connectiondto.Connection]()
 }

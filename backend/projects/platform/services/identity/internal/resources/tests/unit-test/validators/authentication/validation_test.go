@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	coreannotation "grovehub/libs/core/annotation"
+	apperrors "grovehub/services/identity/internal/app/constants/error"
 	authdto "grovehub/services/identity/internal/app/dto/authentication"
-	apperrors "grovehub/services/identity/internal/app/errors"
 	validatorimpl "grovehub/services/identity/internal/app/validators/authentication/impl"
 )
 

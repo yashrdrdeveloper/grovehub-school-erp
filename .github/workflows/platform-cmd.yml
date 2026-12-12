@@ -9,6 +9,9 @@ on:
       - 'backend/libs/**'
       - 'scripts/backend/**'
       - 'scripts/testing/platform-operator-coverage.py'
+      - 'scripts/testing/platform-source-range.go'
+      - 'scripts/testing/test-platform-source-range.py'
+      - 'scripts/testing/testdata/platform-source-range/**'
       - 'scripts/identity/**'
       - '.github/workflows/platform-cmd.yml'
   workflow_dispatch:
@@ -46,6 +49,8 @@ jobs:
           fi
       - name: Generate annotated source and compile executable
         run: make backend-build
+      - name: Test Platform operator coverage source ranges
+        run: python3 scripts/testing/test-platform-source-range.py
       - name: Compile all platform service packages
         working-directory: backend/projects/platform
         run: go build -overlay=.generated/overlay.json ./services/...
