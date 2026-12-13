@@ -8,7 +8,7 @@ import (
 	"grovehub/libs/core/annotation/internal/src/helpers/layout"
 )
 
-func WriteProxies(proxies []clientProxy, output string) error {
+func WriteProxies(proxies []ClientProxy, output string) error {
 	if len(proxies) != 1 {
 		return fmt.Errorf("one @Client interface per service is supported")
 	}

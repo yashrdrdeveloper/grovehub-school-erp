@@ -24,7 +24,7 @@ type (
 // @Accessor foundationAccessor
 type Accessor interface {
 	// @RequestConsumer person.GetPersonByGID
-	GetPersonByGID(ctx context.Context, request person.GetPersonByGIDRequest) (person.Person, error)
+	GetPersonByGID(ctx context.Context, request GetPersonByGIDRequest) (Person, error)
 	// @RequestConsumer person.ResolvePerson
-	ResolvePerson(ctx context.Context, request person.ResolvePersonRequest) (person.Person, error)
+	ResolvePerson(ctx context.Context, request ResolvePersonRequest) (Person, error)
 }

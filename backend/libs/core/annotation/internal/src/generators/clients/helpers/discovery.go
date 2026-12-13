@@ -11,11 +11,11 @@ import (
 	"strings"
 )
 
-func Discover(dir, generatedRoutes string) ([]clientProxy, error) {
+func Discover(dir, generatedRoutes string) ([]ClientProxy, error) {
 	return DiscoverWithRenderer(dir, generatedRoutes, layout.Render)
 }
 
-func DiscoverWithRenderer(dir, generatedRoutes string, render layout.Renderer) ([]clientProxy, error) {
+func DiscoverWithRenderer(dir, generatedRoutes string, render layout.Renderer) ([]ClientProxy, error) {
 	files, err := layout.GoFiles(dir)
 	if err != nil {
 		return nil, err
