@@ -20,6 +20,7 @@ import (
 	controller "grovehub/services/identity/internal/app/controller/role/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/role"
 	producer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
+	rolemetadataoperation "grovehub/services/identity/internal/app/events/producers/rolemetadata/operations/changed/impl"
 	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
 	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"
 	repo "grovehub/services/identity/internal/app/repository/role"
@@ -49,7 +50,7 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 		Locker:      locker,
 		States:      roleimpl.NewStateLocker(db),
 		Assignments: accountroleimpl.NewRoleAssignmentCounter(db),
-		Recorder:    producer.New(identityevents.New(store)),
+		Recorder:    producer.New(rolemetadataoperation.New(identityevents.New(store))),
 	})
 	failing := rolebootstrap.New(rolebootstrap.Dependencies{
 		Repository:  roles,
@@ -58,7 +59,7 @@ func verifyRoleMetadata(ctx context.Context, db *gorm.DB, tenant string, request
 		Locker:      locker,
 		States:      roleimpl.NewStateLocker(db),
 		Assignments: accountroleimpl.NewRoleAssignmentCounter(db),
-		Recorder:    producer.New(identityevents.New(failingOutbox{})),
+		Recorder:    producer.New(rolemetadataoperation.New(identityevents.New(failingOutbox{}))),
 	})
 	draft := dto.CreateDraft{Name: "Audited role draft", Description: "Initial metadata", Personas: []authconstants.PersonaCode{"TEACHER"}}
 	_, err = service.CreateDraft(reviewerCtx, draft)

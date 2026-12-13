@@ -2,42 +2,23 @@ package impl
 
 import (
 	"context"
-	"encoding/json"
-	domainconstants "grovehub/services/identity/internal/app/constants/domain"
-	"grovehub/services/identity/internal/app/events/producers/registration/operations/changed"
 
-	coredatabase "grovehub/libs/core/database"
-	coreevents "grovehub/libs/core/events"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
-	eventscope "grovehub/services/identity/internal/app/events/helpers"
-	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
+	"grovehub/libs/core/utils"
 	registrationproducer "grovehub/services/identity/internal/app/events/producers/registration"
+	"grovehub/services/identity/internal/app/events/producers/registration/operations/changed"
 )
 
-type Producer struct {
-	store auditproducer.Producer
-}
+type Producer struct{ operation changed.Operation }
 
-func New(store auditproducer.Producer) registrationproducer.Producer {
-	return &Producer{store: store}
+var _ registrationproducer.Producer = (*Producer)(nil)
+
+func New(operation changed.Operation) registrationproducer.Producer {
+	return &Producer{operation: operation}
 }
 
 func (producer *Producer) Enqueue(ctx context.Context, registration registrationproducer.Registration) error {
-	if producer.store == nil || !coredatabase.TransactionActive(ctx) {
+	if utils.IsNull(producer) || utils.IsNull(producer.operation) {
 		return registrationproducer.ErrUnavailable
 	}
-	data := changed.Changed{TenantID: registration.TenantID, ActorID: registration.ActorID, Operation: eventconstants.Created, New: changed.Snapshot{AccountID: registration.AccountID, PersonGID: registration.PersonGID, Status: domainconstants.PendingSetup, Version: 1}}
-	projectID, err := eventscope.TenantProject(ctx, registration.TenantID)
-	if err != nil {
-		return err
-	}
-	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: registration.EventID, EventType: eventconstants.RegistrationChanged, Version: 1, AggregateID: registration.AccountID, OccurredAt: registration.At}, data)
-	if envelope.CorrelationID == "" {
-		envelope.CorrelationID = envelope.EventID
-	}
-	payload, err := json.Marshal(envelope)
-	if err != nil {
-		return err
-	}
-	return producer.store.Project(ctx, envelope.EventType, payload)
+	return producer.operation.Enqueue(ctx, registration)
 }

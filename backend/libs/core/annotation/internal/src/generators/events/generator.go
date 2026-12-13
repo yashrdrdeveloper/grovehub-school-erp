@@ -22,25 +22,23 @@ func GenerateAll(backend string) error {
 			continue
 		}
 		owner := filepath.Join(backend, "services", service.Name())
-		relative := "events"
-		if info, err := os.Stat(filepath.Join(owner, "internal", "app", "events")); err == nil && info.IsDir() {
-			relative = filepath.Join("internal", "app", "events")
-		}
-		if err := layout.WalkOwnedDirectories(owner, relative, nil, func(dir, rel string) error {
-			out := filepath.Join(owner, ".generated", rel, "zz_events.gen.go")
-			defs, pkg, err := helpers.Discover(dir)
-			if err != nil {
-				return fmt.Errorf("%s: %w", dir, err)
-			}
-			if len(defs) == 0 {
-				if err := os.Remove(out); err != nil && !os.IsNotExist(err) {
-					return err
+		for _, relative := range []string{filepath.Join("internal", "app", "events"), filepath.Join("internal", "app", "dto"), "events"} {
+			if err := layout.WalkOwnedDirectories(owner, relative, nil, func(dir, rel string) error {
+				out := filepath.Join(owner, ".generated", rel, "zz_events.gen.go")
+				defs, pkg, err := helpers.Discover(dir)
+				if err != nil {
+					return fmt.Errorf("%s: %w", dir, err)
 				}
-				return nil
+				if len(defs) == 0 {
+					if err := os.Remove(out); err != nil && !os.IsNotExist(err) {
+						return err
+					}
+					return nil
+				}
+				return helpers.Write(out, pkg, defs)
+			}); err != nil {
+				return err
 			}
-			return helpers.Write(out, pkg, defs)
-		}); err != nil {
-			return err
 		}
 	}
 	return nil

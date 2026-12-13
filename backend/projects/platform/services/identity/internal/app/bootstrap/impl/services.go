@@ -3,7 +3,6 @@ package impl
 import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
-	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
 	accountbootstrap "grovehub/services/identity/internal/app/bootstrap/account"
 	accountrolebootstrap "grovehub/services/identity/internal/app/bootstrap/accountrole"
 	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
@@ -14,13 +13,18 @@ import (
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
 	"grovehub/services/identity/internal/app/config"
 	accountmetadataevent "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
+	accountmetadataoperation "grovehub/services/identity/internal/app/events/producers/accountmetadata/operations/changed/impl"
 	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval/impl"
-	auditproducerimpl "grovehub/services/identity/internal/app/events/producers/audit/impl"
+	approvaloperation "grovehub/services/identity/internal/app/events/producers/approval/operations/changed/impl"
 	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
 	registrationproducer "grovehub/services/identity/internal/app/events/producers/registration/impl"
+	registrationoperation "grovehub/services/identity/internal/app/events/producers/registration/operations/changed/impl"
 	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
+	resourceoperation "grovehub/services/identity/internal/app/events/producers/resource/operations/changed/impl"
 	metadataproducer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
+	metadataoperation "grovehub/services/identity/internal/app/events/producers/rolemetadata/operations/changed/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	account "grovehub/services/identity/internal/app/services/account"
 	rolescontract "grovehub/services/identity/internal/app/services/account/operations/roles"
@@ -60,8 +64,10 @@ type serviceGraph struct {
 
 func (b *builder) newServices(repositories repositories, cfg config.Config) (serviceGraph, error) {
 	credentials := credentialimpl.New(repositories.credentials)
-	invitations := invitationimpl.New(repositories.tokens, repositories.mail, cfg, repositories.unit, auditproducerimpl.New(infrastructureaccessor.NewEventStore(b.events)))
+	invitations := invitationimpl.New(repositories.tokens, repositories.mail, cfg, repositories.unit, b.audit)
 	accountEvents := b.newEvents()
+	approvalEvents := approvalproducer.New(approvaloperation.New(b.audit, approvalmapper.New()))
+	resourceEvents := resourceproducer.New(resourceoperation.New(b.audit))
 
 	reader := repositories.accounts
 	accountValidator := validator.New()
@@ -78,7 +84,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		Config:      cfg,
 		TenantState: b.tenantState,
 		Unit:        repositories.unit,
-		Audit:       auditproducerimpl.New(infrastructureaccessor.NewEventStore(b.events)),
+		Audit:       b.audit,
 	})
 
 	if utils.IsNull(repositories.authorization) || utils.IsNull(repositories.authority) || utils.IsNull(repositories.administrator) {
@@ -112,8 +118,8 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		Mapper:               accountMapper,
 		Validator:            accountValidator,
 		Events:               accountEvents,
-		RegistrationEvents:   registrationproducer.New(b.audit),
-		MetadataEvents:       accountmetadataevent.New(b.audit),
+		RegistrationEvents:   registrationproducer.New(registrationoperation.New(b.audit)),
+		MetadataEvents:       accountmetadataevent.New(accountmetadataoperation.New(b.audit, mapper.New())),
 	})
 	if err != nil {
 		return serviceGraph{}, err
@@ -143,7 +149,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		Assignments: repositories.accountRoles,
 		Steps:       repositories.approvalSteps,
 		Decisions:   repositories.approvalDecisions,
-		Events:      approvalproducer.New(b.audit),
+		Events:      approvalEvents,
 	})
 	if err != nil {
 		return serviceGraph{}, err
@@ -173,8 +179,8 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		TenantPermissions:       repositories.permissionCatalog,
 		Mapper:                  accountMapper,
 		Events:                  accountEvents,
-		ApprovalEvents:          approvalproducer.New(b.audit),
-		Audit:                   resourceproducer.New(b.audit),
+		ApprovalEvents:          approvalEvents,
+		Audit:                   resourceEvents,
 		Invitations:             approved,
 		Gate:                    gate,
 	})
@@ -205,7 +211,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 			Locker:      repositories.authority,
 			States:      repositories.roleStates,
 			Assignments: repositories.roleAssignmentCounter,
-			Recorder:    metadataproducer.New(b.audit),
+			Recorder:    metadataproducer.New(metadataoperation.New(b.audit)),
 		}),
 	}, nil
 }

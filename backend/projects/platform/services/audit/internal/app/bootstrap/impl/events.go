@@ -9,8 +9,8 @@ import (
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/constants/events"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity"
-	"grovehub/services/audit/internal/app/events/projection"
 	"grovehub/services/audit/internal/app/services/monitoring"
+	validationhelpers "grovehub/services/audit/internal/app/validators/events/helpers"
 )
 
 type consumerWorker struct {
@@ -54,7 +54,7 @@ func (w *consumerWorker) Run(ctx context.Context) {
 
 func (w *consumerWorker) process(ctx context.Context, message messaging.Message) error {
 	started := time.Now()
-	outcome, err := w.processor.Process(ctx, projection.DeliveryType(message.Metadata), message)
+	outcome, err := w.processor.Process(ctx, validationhelpers.DeliveryType(message.Metadata), message)
 	w.monitor.Delivery(ctx, events.ActivityTopic, outcome, time.Since(started), err)
 
 	if err != nil {

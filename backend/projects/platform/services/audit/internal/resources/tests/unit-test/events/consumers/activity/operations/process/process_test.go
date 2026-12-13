@@ -5,11 +5,11 @@ import (
 	"testing"
 
 	messaging "grovehub/services/audit/internal/app/accessor/infrastructure"
-	serviceimpl "grovehub/services/audit/internal/app/events/consumers/activity/operations/process"
+	processimpl "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/impl"
 )
 
 func TestProcessRejectsMissingStrategy(t *testing.T) {
-	operation := &serviceimpl.ProcessOperation{}
+	operation := processimpl.New(nil)
 	if _, err := operation.Process(context.Background(), "activity", messaging.Message{}); err == nil {
 		t.Fatal("Process accepted a missing strategy")
 	}

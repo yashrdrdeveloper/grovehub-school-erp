@@ -14,6 +14,7 @@ import (
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -43,6 +44,9 @@ type fixture struct {
 type eventStore struct{}
 
 func (eventStore) Enqueue(context.Context, infrastructure.Event) error { return nil }
+func (eventStore) RecordActivity(context.Context, entity.Connection, string, time.Time) error {
+	return nil
+}
 
 func (f *fixture) step(name string) error {
 	f.calls = append(f.calls, name)

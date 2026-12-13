@@ -7,7 +7,7 @@ import (
 	"go.uber.org/mock/gomock"
 	ops "grovehub/services/foundation/internal/app/constants/events"
 	producer "grovehub/services/foundation/internal/app/events/producers/person/impl"
-	changed "grovehub/services/foundation/internal/app/events/producers/person/operations/changed"
+	changed "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/impl"
 	strategies "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/strategies/impl"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
 	mocks "grovehub/services/foundation/internal/resources/tests/mocks/person"
@@ -20,13 +20,13 @@ func Specs() {
 			outbox := mocks.NewMockOutboxStore(gomock.NewController(GinkgoT()))
 			next := fixtures.Response()
 			outbox.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil)
-			p := producer.New(changed.NewChangedPipeline(strategies.New(), outbox), nil)
+			p := producer.New(changed.New(strategies.New(), outbox))
 			Expect(p.Enqueue(fixtures.Execution(context.Background()), ops.Created, nil, &next)).To(Succeed())
 		})
 		It("suppresses unchanged updates", func() {
 			outbox := mocks.NewMockOutboxStore(gomock.NewController(GinkgoT()))
 			old := fixtures.Response()
-			p := producer.New(changed.NewChangedPipeline(strategies.New(), outbox), nil)
+			p := producer.New(changed.New(strategies.New(), outbox))
 			Expect(p.Enqueue(context.Background(), ops.Updated, &old, &old)).To(Succeed())
 		})
 	})

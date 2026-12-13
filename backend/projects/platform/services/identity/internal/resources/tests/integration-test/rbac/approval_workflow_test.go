@@ -30,7 +30,9 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	producerimpl "grovehub/services/identity/internal/app/events/producers/approval/impl"
+	approvaloperation "grovehub/services/identity/internal/app/events/producers/approval/operations/changed/impl"
 	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
+	resourceoperation "grovehub/services/identity/internal/app/events/producers/resource/operations/changed/impl"
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentrepo "grovehub/services/identity/internal/app/repository/accountrole"
@@ -110,8 +112,8 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(db.Exec("INSERT INTO identity.account_roles(tenant_id, account_id, role_id, assignment_type) VALUES (?, ?, ?, 'PRIMARY'), (?, ?, ?, 'PRIMARY')", tenant, requester, managementRole, tenant, reviewer, requiredRole).Error).NotTo(HaveOccurred())
 	snapshots := newAuthorizationReadModel(db)
 	store := infrastructure.NewEventStore(db)
-	recorder := producerimpl.New(identityevents.New(store))
-	approvalEvents := producerimpl.New(identityevents.New(store))
+	recorder := producerimpl.New(approvaloperation.New(identityevents.New(store), approvalmapper.New()))
+	approvalEvents := producerimpl.New(approvaloperation.New(identityevents.New(store), approvalmapper.New()))
 	requestRepository := repository.New(db)
 	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
 		Repository:  requestRepository,
@@ -368,7 +370,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	stateLocker := roleimpl.NewStateLocker(db)
 	roleAssignmentCounter := assignmentimpl.NewRoleAssignmentCounter(db)
 	tenantPermissions := permissionrepo.NewTenantCatalogReader(db)
-	effects := execute.Effects{Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents, Permissions: rolepermissions.New(roles, authimpl.New(snapshots), nil, guard, stateLocker, roleAssignmentCounter, tenantPermissions, rolepermissionrepo.New(db), roleimpl.NewDraftPermissionVersionWriter(db)), Assignment: replaceoperationimpl.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), tenantPermissions)), RoleLifecycle: lifecycle.New(guard, stateLocker, roles, roleAssignmentCounter, tenantPermissions, tenantfeatureimpl.NewReader(db), roleimpl.NewLifecycleWriter(db))}
+	effects := execute.Effects{Audit: resourceproducer.New(resourceoperation.New(identityevents.New(store))), ApprovalEvents: approvalEvents, Permissions: rolepermissions.New(roles, authimpl.New(snapshots), nil, guard, stateLocker, roleAssignmentCounter, tenantPermissions, rolepermissionrepo.New(db), roleimpl.NewDraftPermissionVersionWriter(db)), Assignment: replaceoperationimpl.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), tenantPermissions)), RoleLifecycle: lifecycle.New(guard, stateLocker, roles, roleAssignmentCounter, tenantPermissions, tenantfeatureimpl.NewReader(db), roleimpl.NewLifecycleWriter(db))}
 	buildExecutor := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: requestRepository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roles, Assignments: assignments, Effects: effects})
 	}
@@ -395,7 +397,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(db.Raw("SELECT * FROM identity.approval_requests WHERE tenant_id = ? AND request_id = ?", tenant, approvedPermission.RequestID).Scan(&persisted).Error).NotTo(HaveOccurred())
 	Expect(persisted.Status).To(Equal(kind.Approved))
 
-	failingRecorder := producerimpl.New(identityevents.New(failingOutbox{}))
+	failingRecorder := producerimpl.New(approvaloperation.New(identityevents.New(failingOutbox{}), approvalmapper.New()))
 	failingEffects := effects
 	failingEffects.ApprovalEvents = failingRecorder
 	failingExecutor := executebootstrap.New(executebootstrap.Dependencies{Repository: repository.New(db), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authimpl.New(snapshots), Snapshots: snapshots, Accounts: accountimpl.New(db), Roles: roleimpl.New(db), Assignments: assignmentimpl.New(db), Effects: failingEffects})
@@ -413,7 +415,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	auditCount = countIdentityAuditActivities(db, tenant, approvedPermission.RequestID, "ROLE", draftID, "")
 	Expect(auditCount).To(BeZero())
 	fault = effects
-	fault.Audit = resourceproducer.New(identityevents.New(failingOutbox{}))
+	fault.Audit = resourceproducer.New(resourceoperation.New(identityevents.New(failingOutbox{})))
 	_, err = buildExecutor(fault).Execute(requesterCtx, approvedPermission.RequestID, approvedPermission.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	grantSet, err = roleimpl.New(db).Permissions(ctx, tenant, draftID)

@@ -18,11 +18,11 @@ import (
 
 	messagingclient "grovehub/services/infrastructure/client/messaging"
 	integrationconfig "grovehub/services/integration/internal/app/config"
+	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
-	mailboxevents "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
 
 	producerimpl "grovehub/services/integration/internal/app/events/producers/connection/impl"
-	changed "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
+	mailboxoperation "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/impl"
 	changedimpl "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/strategies/impl"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	mapperimpl "grovehub/services/integration/internal/app/mappers/connection/impl"
@@ -148,10 +148,10 @@ var _ = Describe("Provider push event ownership", func() {
 		registry, err := register.NewRegistry(gmail.New())
 		Expect(err).NotTo(HaveOccurred())
 		messaging := &messagingFake{}
-		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), messaging))
+		producer := producerimpl.New(mailboxoperation.New(changedimpl.New(), messaging), nil)
 		service, err := integrationimpl.NewConnectionService(
-			nil, nil, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
-			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), nil, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", producer, validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
+			nil, producer, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
+			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), nil, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
 		)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(service.ProcessPush(context.Background(), gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"})).To(MatchError(scope.ErrDenied))
@@ -164,10 +164,10 @@ var _ = Describe("Provider push event ownership", func() {
 		Expect(messaging.published).To(HaveLen(2))
 		ids := map[string]bool{}
 		for _, published := range messaging.published {
-			Expect(published.topic).To(Equal(mailboxevents.ChangedTopic))
-			var envelope mailboxevents.Changed
+			Expect(published.topic).To(Equal(connectiondto.MailboxChangedTopic))
+			var envelope connectiondto.MailboxChangedEnvelope
 			Expect(json.Unmarshal(published.data, &envelope)).To(Succeed())
-			Expect(envelope.EventType).To(Equal(mailboxevents.ChangedEventType))
+			Expect(envelope.EventType).To(Equal(connectiondto.ChangedEventType))
 			Expect(envelope.ProjectID).To(Equal(pushProject))
 			Expect(envelope.Data.HistoryHint).To(Equal("10001"))
 			ids[envelope.Data.ConnectionID] = true
@@ -180,13 +180,13 @@ var _ = Describe("Provider push event ownership", func() {
 		Expect(err).NotTo(HaveOccurred())
 		sentinel := errors.New("broker unavailable")
 		transport := &messagingFake{failure: sentinel}
-		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), transport))
+		producer := producerimpl.New(mailboxoperation.New(changedimpl.New(), transport), nil)
 		service, err := integrationimpl.NewConnectionService(
-			nil, nil, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
+			nil, producer, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
 			gmail.NewClient(integrationconfig.Gmail{}), nil,
 			[]byte("01234567890123456789012345678901"),
-			"projects/test/topics/gmail", producer,
+			"projects/test/topics/gmail",
 			validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
 		)
 		Expect(err).NotTo(HaveOccurred())
@@ -204,13 +204,13 @@ var _ = Describe("School lifecycle for provider push", func() {
 		registry, err := register.NewRegistry(gmail.New())
 		Expect(err).NotTo(HaveOccurred())
 		transport := &messagingFake{}
-		producer := producerimpl.New(changed.NewChangedPipeline(changedimpl.New(), transport))
+		producer := producerimpl.New(mailboxoperation.New(changedimpl.New(), transport), nil)
 		service, err := integrationimpl.NewConnectionService(
-			nil, nil, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
+			nil, producer, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
 			gmail.NewClient(integrationconfig.Gmail{}), nil,
 			[]byte("01234567890123456789012345678901"),
-			"projects/test/topics/gmail", producer,
+			"projects/test/topics/gmail",
 			validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
 		)
 		Expect(err).NotTo(HaveOccurred())
@@ -228,7 +228,7 @@ var _ = Describe("School lifecycle for provider push", func() {
 		push := gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"}
 		Expect(guarded.ProcessPush(verifiedPush(), push)).To(Succeed())
 		Expect(transport.published).To(HaveLen(1))
-		var envelope mailboxevents.Changed
+		var envelope connectiondto.MailboxChangedEnvelope
 		Expect(json.Unmarshal(transport.published[0].data, &envelope)).To(Succeed())
 		Expect(envelope.Data.ConnectionID).To(Equal("connection-2"))
 		unavailable = true

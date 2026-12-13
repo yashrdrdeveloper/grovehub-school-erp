@@ -3,9 +3,9 @@ package rolemetadata
 import (
 	"context"
 
-	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
+	approvaldto "grovehub/services/identity/internal/app/dto/approval"
 )
 
 type Recorder interface {
-	Record(ctx context.Context, before *changed.Snapshot, after changed.Snapshot) error
+	Record(ctx context.Context, before *approvaldto.ResourceSnapshot, after approvaldto.ResourceSnapshot) error
 }

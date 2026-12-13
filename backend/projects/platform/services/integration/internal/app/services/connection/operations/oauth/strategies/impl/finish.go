@@ -6,6 +6,7 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/services/integration/internal/app/constants/authorization"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
+	eventconstants "grovehub/services/integration/internal/app/constants/events"
 	"time"
 
 	coreannotation "grovehub/libs/core/annotation"
@@ -134,7 +135,38 @@ func (s *oauthStrategy) activate(ctx context.Context, state *flows.Finish) corep
 		state.Connection.Status = domainconstants.Active
 		state.Connection.ExternalID = &state.Mailbox
 		state.Connection.UpdatedAt = now
-		return connectionhelpers.RecordActivity(tx, state.Connection, "ACTIVATED", now, s.events)
+		execution, ok := scope.From(tx)
+		if !ok || scope.ValidateExecution(execution) != nil || utils.IsInvalidUUID(state.Connection.TenantID) {
+			return connectionhelpers.ErrOAuthInvalid
+		}
+		activityCtx := tx
+		switch execution.Target.Level {
+		case scope.Project:
+			if execution.Capability != authorization.OAuthCallbackCapability ||
+				execution.PrincipalType != scope.Workload || state.OAuthState.ProjectID == nil ||
+				execution.CallerProjectID != *state.OAuthState.ProjectID ||
+				execution.Target.ProjectID != *state.OAuthState.ProjectID {
+				return connectionhelpers.ErrOAuthInvalid
+			}
+			// The consumed OAuth state and owned Connection were verified before
+			// this transaction. Narrow only this callback execution to that tenant.
+			execution.Target = scope.Target{
+				Level: scope.Tenant, ProjectID: *state.OAuthState.ProjectID,
+				TenantID: state.Connection.TenantID,
+			}
+			var err error
+			activityCtx, err = scope.WithVerifiedExecution(tx, execution)
+			if err != nil {
+				return connectionhelpers.ErrOAuthInvalid
+			}
+		case scope.Tenant:
+			if execution.Target.TenantID != state.Connection.TenantID {
+				return connectionhelpers.ErrOAuthInvalid
+			}
+		default:
+			return connectionhelpers.ErrOAuthInvalid
+		}
+		return s.events.RecordActivity(activityCtx, state.Connection, eventconstants.ActivityActivated, now)
 	})
 	if err != nil {
 		return corepipeline.Fail[connectiondto.OAuthCompletion](err)

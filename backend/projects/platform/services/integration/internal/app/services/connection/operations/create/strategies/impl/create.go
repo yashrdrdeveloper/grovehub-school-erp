@@ -5,13 +5,14 @@ import (
 	coreannotation "grovehub/libs/core/annotation"
 	coredatabase "grovehub/libs/core/database"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
+	eventconstants "grovehub/services/integration/internal/app/constants/events"
 	"time"
 
 	coreid "grovehub/libs/core/id"
 	corepipeline "grovehub/libs/core/pipeline"
-	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
+	connectionevents "grovehub/services/integration/internal/app/events/producers/connection"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
 	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
@@ -24,7 +25,7 @@ import (
 // @Strategy
 type createStrategy struct {
 	unit       coredatabase.UnitOfWork
-	events     infrastructure.EventStore
+	events     connectionevents.ActivityProducer
 	mapper     mapper.ConnectionMapper
 	validator  connectionvalidator.ConnectionValidator
 	repository connectionrepo.ConnectionRepository
@@ -33,7 +34,7 @@ type createStrategy struct {
 
 var _ strategies.Strategy = (*createStrategy)(nil)
 
-func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, registry providercontracts.Registry, validator connectionvalidator.ConnectionValidator, eventMapper mapper.ConnectionMapper) strategies.Strategy {
+func New(unit coredatabase.UnitOfWork, events connectionevents.ActivityProducer, repository connectionrepo.ConnectionRepository, registry providercontracts.Registry, validator connectionvalidator.ConnectionValidator, eventMapper mapper.ConnectionMapper) strategies.Strategy {
 	return &createStrategy{unit: unit, events: events, repository: repository, registry: registry, validator: validator, mapper: eventMapper}
 }
 
@@ -87,7 +88,7 @@ func (s *createStrategy) persist(ctx context.Context, state *flows.Create) corep
 		if err := s.repository.Create(tx, state.Connection); err != nil {
 			return err
 		}
-		return connectionhelpers.RecordActivity(tx, state.Connection, "CREATED", state.Connection.CreatedAt, s.events)
+		return s.events.RecordActivity(tx, state.Connection, eventconstants.ActivityCreated, state.Connection.CreatedAt)
 	})
 	if err != nil {
 		return corepipeline.Fail[connectiondto.Connection](err)

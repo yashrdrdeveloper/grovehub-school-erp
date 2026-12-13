@@ -1,0 +1,34 @@
+package helpers
+
+import (
+	"encoding/json"
+	"math"
+
+	coreevents "grovehub/libs/core/events"
+	"grovehub/libs/core/utils"
+	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	auditdto "grovehub/services/identity/internal/app/dto/audit"
+	invitationdto "grovehub/services/identity/internal/app/dto/invitation"
+)
+
+func projectInvitation(eventType string, payload []byte) (coreevents.AuditActivity, bool) {
+	var event coreevents.Envelope[invitationdto.DeliveryEvent]
+	if json.Unmarshal(payload, &event) != nil || utils.IsNotEqual(event.EventType, eventType) ||
+		!ValidateInvitation(event.Data) || utils.IsInvalidUUID(event.Data.AccountID) ||
+		int64(event.Data.Attempt) == math.MaxInt64 {
+		return coreevents.AuditActivity{}, false
+	}
+	data := event.Data
+	details, err := json.Marshal(auditdto.InvitationDetails{
+		AccountID: data.AccountID, Purpose: data.Purpose, Operation: data.Operation,
+		Attempt: data.Attempt, Reason: data.Reason, NextAttemptAt: data.NextAttemptAt,
+	})
+	if err != nil {
+		return coreevents.AuditActivity{}, false
+	}
+	return coreevents.AuditActivity{
+		TenantID: data.TenantID, Source: eventconstants.Source, AssetType: eventconstants.AssetInvitation,
+		AssetID: event.AggregateID, Operation: data.Operation, AssetVersion: int64(data.Attempt) + 1,
+		SubjectAccountID: data.AccountID, OccurredAt: event.OccurredAt.UTC(), Data: details,
+	}, true
+}

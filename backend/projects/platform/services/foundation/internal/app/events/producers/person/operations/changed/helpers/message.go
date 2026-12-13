@@ -11,7 +11,7 @@ import (
 
 	infrastructure "grovehub/services/foundation/internal/app/accessor/infrastructure"
 	foundationevents "grovehub/services/foundation/internal/app/constants/events"
-	personevents "grovehub/services/foundation/internal/app/events/producers/person/operations/changed"
+	persondto "grovehub/services/foundation/internal/app/dto/person"
 	eventflows "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/flows"
 )
 
@@ -44,7 +44,7 @@ func BuildMessage(ctx context.Context, change eventflows.Change) (infrastructure
 	}
 	return infrastructure.Event{
 		EventID:  eventID,
-		Topic:    personevents.ChangedTopic,
+		Topic:    persondto.ChangedTopic,
 		Payload:  payload,
 		Metadata: metadata,
 	}, nil

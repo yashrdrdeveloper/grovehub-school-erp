@@ -9,6 +9,7 @@ const (
 	JetStreamAccountUnavailableMessage                                = "JetStream account unavailable"
 	JetStreamUnavailableMessage                                       = "JetStream unavailable"
 	MissingBrokerHealthContextMessage                                 = "missing broker health context"
+	MissingMessagingConsumerDependenciesMessage                       = "messaging consumer dependencies are required"
 	MissingScopedEventIdentityMessage                                 = "missing scoped event identity"
 	NATSAuthenticationOrConnectionUnavailableMessage                  = "NATS authentication or connection unavailable"
 )

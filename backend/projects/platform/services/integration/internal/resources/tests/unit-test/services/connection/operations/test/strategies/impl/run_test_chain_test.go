@@ -69,6 +69,9 @@ var _ testrepo.Repository = probeTestRepository{}
 type probeEvents struct{}
 
 func (probeEvents) Enqueue(context.Context, infrastructure.Event) error { return nil }
+func (probeEvents) RecordActivity(context.Context, entity.Connection, string, time.Time) error {
+	return nil
+}
 
 type probeTokens struct {
 	calls int

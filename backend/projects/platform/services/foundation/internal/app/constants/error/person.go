@@ -1,13 +1,15 @@
 package errorcode
 
 import (
+	stderrors "errors"
 	"net/http"
 
 	coreerrors "grovehub/libs/core/errors"
 )
 
 var (
-	InvalidPersonGID = coreerrors.NewDefinition(
+	ErrFoundationEventTransactionRequired = stderrors.New("foundation event publication requires an active transaction")
+	InvalidPersonGID                      = coreerrors.NewDefinition(
 		"FOUNDATION_PERSON_INVALID_GID",
 		"Person GID is invalid",
 		http.StatusBadRequest,

@@ -2,6 +2,7 @@ package outbox_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/platform/scope"
 	"grovehub/services/infrastructure/bootstrap"
+	clientmessaging "grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/infrastructure/internal/app/dto/messaging"
 	messagingmapper "grovehub/services/infrastructure/internal/app/mappers/messaging/impl"
 	messagingrepo "grovehub/services/infrastructure/internal/app/repository/messaging/impl"
@@ -72,5 +74,50 @@ func TestOutboxEnqueueSharesBusinessTransaction(t *testing.T) {
 	}
 	if err := db.Table("infrastructure.messaging").Where("event_id = ?", event.EventID).Count(&count).Error; err != nil || count != 1 {
 		t.Fatalf("committed outbox row missing: count=%d err=%v", count, err)
+	}
+
+	// Match Integration's OAuth boundary: a project workload is narrowed only
+	// after trusted state and the owned Connection resolve the tenant.
+	callback, err := scope.WithVerifiedExecution(ctx, scope.Execution{
+		Target: scope.Target{Level: scope.Project, ProjectID: projectID}, Capability: "integration.oauth.callback",
+		CallerProjectID: projectID, PrincipalType: scope.Workload, PrincipalID: workloadID, WorkloadID: workloadID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	activityID := uuid.NewString()
+	activityEvent := clientmessaging.Event{
+		EventID: activityID, Topic: "audit_activity", Payload: []byte(`{"eventType":"audit.activity.occurred.v1"}`),
+		Metadata: map[string]string{
+			"event-id": activityID, "event-type": "audit.activity.occurred.v1",
+			"project-id": projectID, "tenant-id": tenantID, "scope-level": "TENANT",
+		},
+	}
+	if err := uow.Run(callback, func(tx context.Context) error { return store.Enqueue(tx, activityEvent) }); !errors.Is(err, scope.ErrDenied) {
+		t.Fatalf("Infrastructure accepted tenant ownership under project scope: %v", err)
+	}
+	narrowed := scope.Execution{Target: scope.Target{Level: scope.Tenant, ProjectID: projectID, TenantID: tenantID},
+		Capability: "integration.oauth.callback", CallerProjectID: projectID,
+		PrincipalType: scope.Workload, PrincipalID: workloadID, WorkloadID: workloadID}
+	tenantExecution, err := scope.WithVerifiedExecution(ctx, narrowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceBound := clientmessaging.BindEventSource(store, "integration")
+	if err := uow.Run(tenantExecution, func(tx context.Context) error { return sourceBound.Enqueue(tx, activityEvent) }); err != nil {
+		t.Fatalf("Infrastructure rejected trusted tenant-narrowed activity: %v", err)
+	}
+	var stored struct {
+		ScopeLevel string          `gorm:"column:scope_level"`
+		ProjectID  string          `gorm:"column:project_id"`
+		TenantID   string          `gorm:"column:tenant_id"`
+		Metadata   json.RawMessage `gorm:"column:metadata"`
+	}
+	if err := db.Table("infrastructure.messaging").Select("scope_level, project_id, tenant_id, metadata").Where("event_id = ?", activityID).Take(&stored).Error; err != nil {
+		t.Fatal(err)
+	}
+	var storedMetadata map[string]string
+	if err := json.Unmarshal(stored.Metadata, &storedMetadata); err != nil || stored.ScopeLevel != "TENANT" || stored.ProjectID != projectID || stored.TenantID != tenantID || storedMetadata["producer-source"] != "integration" {
+		t.Fatalf("outbox metadata did not retain verified tenant/project/source ownership: row=%+v metadata=%+v err=%v", stored, storedMetadata, err)
 	}
 }

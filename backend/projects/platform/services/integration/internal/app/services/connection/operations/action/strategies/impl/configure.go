@@ -4,6 +4,7 @@ import (
 	"context"
 	"grovehub/libs/core/utils"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
+	eventconstants "grovehub/services/integration/internal/app/constants/events"
 	"grovehub/services/integration/internal/app/entity"
 	"time"
 
@@ -60,7 +61,7 @@ func (s *actionStrategy) persistSender(ctx context.Context, state *flows.Configu
 		if err := s.senders.Set(tx, entity.SystemMailSender{TenantID: state.TenantID, ConnectionID: state.ConnectionID, UpdatedAt: now}); err != nil {
 			return err
 		}
-		return connectionhelpers.RecordActivity(tx, state.Sender, "SYSTEM_MAIL_SENDER_CONFIGURED", now, s.events)
+		return s.events.RecordActivity(tx, state.Sender, eventconstants.ActivitySystemMailSenderSetup, now)
 	})
 	if err != nil {
 		return corepipeline.Fail[struct{}](err)

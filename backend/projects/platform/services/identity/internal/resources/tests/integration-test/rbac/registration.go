@@ -17,6 +17,7 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	producer "grovehub/services/identity/internal/app/events/producers/registration/impl"
+	registrationoperation "grovehub/services/identity/internal/app/events/producers/registration/operations/changed/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
@@ -66,7 +67,7 @@ func verifyNormalizedRegistration(ctx context.Context, db *gorm.DB, tenant strin
 			Locker:     locker,
 			Readiness:  readiness,
 			Authorizer: authorizer,
-			Events:     producer.New(identityevents.New(store)),
+			Events:     producer.New(registrationoperation.New(identityevents.New(store))),
 		})
 	}
 	operation := build(store)

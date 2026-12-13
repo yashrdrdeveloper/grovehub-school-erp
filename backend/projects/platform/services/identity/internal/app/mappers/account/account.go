@@ -3,8 +3,6 @@ package account
 import (
 	accountdto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
-	changed "grovehub/services/identity/internal/app/events/producers/account/operations/changed"
-	metadata "grovehub/services/identity/internal/app/events/producers/accountmetadata/operations/changed"
 )
 
 // @Mapper Mapper
@@ -28,10 +26,10 @@ type Mapper interface {
 	// @Mapping Username=account.Username
 	// @Mapping Status=string(account.Status)
 	// @Mapping Version=account.Version
-	ToSnapshot(account entity.Account) changed.Snapshot
+	ToSnapshot(account entity.Account) accountdto.Snapshot
 
 	// @Mapping AccountID=account.AccountID
 	// @Mapping Username=account.Username
 	// @Mapping Version=account.Version
-	ToMetadataSnapshot(account entity.Account) metadata.Snapshot
+	ToMetadataSnapshot(account entity.Account) accountdto.MetadataSnapshot
 }

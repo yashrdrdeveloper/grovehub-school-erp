@@ -10,7 +10,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	ops "grovehub/services/foundation/internal/app/constants/events"
-	changed "grovehub/services/foundation/internal/app/events/producers/person/operations/changed"
+	persondto "grovehub/services/foundation/internal/app/dto/person"
 	flows "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/flows"
 	helpers "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/helpers"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
@@ -24,11 +24,11 @@ func MessageSpecs() {
 			message, err := helpers.BuildMessage(fixtures.Execution(context.Background()), flows.Change{Operation: ops.Created, New: &next})
 			Expect(err).NotTo(HaveOccurred())
 			Expect(message.EventID).NotTo(BeEmpty())
-			Expect(message.Topic).To(Equal(changed.ChangedTopic))
+			Expect(message.Topic).To(Equal(persondto.ChangedTopic))
 			Expect(message.Metadata["event-id"]).To(Equal(message.EventID))
 			var payload map[string]any
 			Expect(json.Unmarshal(message.Payload, &payload)).To(Succeed())
-			Expect(payload["eventType"]).To(Equal(changed.ChangedType))
+			Expect(payload["eventType"]).To(Equal(persondto.ChangedType))
 			Expect(payload["aggregateId"]).To(Equal(next.GID))
 			Expect(payload["projectId"]).To(Equal("11111111-1111-4111-8111-111111111111"))
 			Expect(message.Metadata["tenant-id"]).To(Equal("test-tenant"))

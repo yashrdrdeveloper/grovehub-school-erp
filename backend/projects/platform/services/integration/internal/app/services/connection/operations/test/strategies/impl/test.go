@@ -13,10 +13,11 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
-	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
+	eventconstants "grovehub/services/integration/internal/app/constants/events"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
+	connectionevents "grovehub/services/integration/internal/app/events/producers/connection"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
 	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	providerdto "grovehub/services/integration/internal/app/providers/dto"
@@ -35,7 +36,7 @@ import (
 // @Strategy
 type testStrategy struct {
 	unit       coredatabase.UnitOfWork
-	events     infrastructure.EventStore
+	events     connectionevents.ActivityProducer
 	tests      connectiontestrepo.Repository
 	mapper     mapper.ConnectionMapper
 	repository connectionrepo.ConnectionRepository
@@ -46,7 +47,7 @@ type testStrategy struct {
 
 var _ teststrategies.Strategy = (*testStrategy)(nil)
 
-func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, tests connectiontestrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper, validator connectionvalidator.ConnectionValidator) teststrategies.Strategy {
+func New(unit coredatabase.UnitOfWork, events connectionevents.ActivityProducer, repository connectionrepo.ConnectionRepository, tests connectiontestrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, eventMapper mapper.ConnectionMapper, validator connectionvalidator.ConnectionValidator) teststrategies.Strategy {
 	return &testStrategy{unit: unit, events: events, repository: repository, tests: tests, actions: actions, tokens: tokens, mapper: eventMapper, validator: validator}
 }
 
@@ -157,7 +158,7 @@ func (s *testStrategy) persistTest(ctx context.Context, state *flows.RunTest) co
 		if err := s.repository.UpdateTestSummary(tx, state.ID, state.Test.Status, state.Test.CompletedAt); err != nil {
 			return err
 		}
-		return connectionhelpers.RecordActivity(tx, state.Connection, "TESTED", state.Test.CompletedAt, s.events)
+		return s.events.RecordActivity(tx, state.Connection, eventconstants.ActivityTested, state.Test.CompletedAt)
 	})
 	if err != nil {
 		return corepipeline.Fail[connectiondto.ConnectionTest](err)

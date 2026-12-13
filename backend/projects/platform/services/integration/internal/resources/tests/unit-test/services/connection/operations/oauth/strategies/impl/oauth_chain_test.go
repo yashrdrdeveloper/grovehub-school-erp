@@ -18,6 +18,7 @@ import (
 	"grovehub/libs/platform/session"
 	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	authorizationconstants "grovehub/services/integration/internal/app/constants/authorization"
+	eventconstants "grovehub/services/integration/internal/app/constants/events"
 	"grovehub/services/integration/internal/app/entity"
 	contracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
 	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
@@ -69,9 +70,19 @@ func (s credentialStore) Update(_ context.Context, value entity.OAuthCredential)
 }
 func (credentialStore) DeleteByConnection(context.Context, string) error { return nil }
 
-type events struct{}
+type events struct {
+	execution   scope.Execution
+	action      string
+	transaction bool
+}
 
 func (events) Enqueue(context.Context, infrastructure.Event) error { return nil }
+func (e *events) RecordActivity(ctx context.Context, _ entity.Connection, action string, _ time.Time) error {
+	e.execution, _ = scope.From(ctx)
+	e.action = action
+	e.transaction = coredatabase.TransactionActive(ctx)
+	return nil
+}
 
 func (s *chainOAuthStore) Get(_ context.Context, _, _ string) (entity.Connection, error) {
 	return s.connection, nil
@@ -162,7 +173,8 @@ func TestOAuthStateChain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := impl.New(coredatabase.NewUnitOfWork(db), events{}, store, stateStore{store}, credentialStore{store}, chainOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
+	eventRecorder := &events{}
+	service := impl.New(coredatabase.NewUnitOfWork(db), eventRecorder, store, stateStore{store}, credentialStore{store}, chainOAuthRegistry{provider: provider}, cipher, validatorimpl.NewConnectionValidator())
 	ctx, err := scope.WithVerifiedExecution(context.Background(), scope.Execution{Target: scope.Target{Level: scope.Tenant, TenantID: store.connection.TenantID, ProjectID: "323e4567-e89b-42d3-a456-426614174000"}, Capability: "integration.connection.oauth", PrincipalType: scope.System, PrincipalID: "integration"})
 	if err != nil {
 		t.Fatal(err)
@@ -192,6 +204,9 @@ func TestOAuthStateChain(t *testing.T) {
 	finish, err := service.FinishOAuth(callbackCtx, "provider", "code", rawState)
 	if err != nil || finish.Status != domainconstants.Active {
 		t.Fatalf("unexpected completion: %v, %v", finish, err)
+	}
+	if eventRecorder.action != eventconstants.ActivityActivated || !eventRecorder.transaction || eventRecorder.execution.Target != (scope.Target{Level: scope.Tenant, ProjectID: callbackProject, TenantID: store.connection.TenantID}) || eventRecorder.execution.Capability != authorizationconstants.OAuthCallbackCapability || eventRecorder.execution.PrincipalType != scope.Workload || eventRecorder.execution.PrincipalID != "integration" || eventRecorder.execution.WorkloadID != "integration" || eventRecorder.execution.CallerProjectID != callbackProject {
+		t.Fatalf("OAuth activation audit did not receive the trusted tenant-narrowed execution: %+v action=%s", eventRecorder.execution, eventRecorder.action)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatal(err)

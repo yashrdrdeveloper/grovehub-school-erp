@@ -6,10 +6,10 @@ import (
 
 	"grovehub/libs/core/utils"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
-	resource "grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
+	approvaldto "grovehub/services/identity/internal/app/dto/approval"
 )
 
-func TransitionOperation(before *resource.Snapshot, after resource.Snapshot) (string, bool) {
+func TransitionOperation(before *approvaldto.ResourceSnapshot, after approvaldto.ResourceSnapshot) (string, bool) {
 	if after.Role == nil || after.Account != nil {
 		return "", false
 	}

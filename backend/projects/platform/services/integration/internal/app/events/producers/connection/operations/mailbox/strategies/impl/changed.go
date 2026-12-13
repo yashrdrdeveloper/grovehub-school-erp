@@ -8,7 +8,7 @@ import (
 	"grovehub/libs/platform/scope"
 	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 
-	mailbox "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
+	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	helpers "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/helpers"
 	strategies "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/strategies"
 )
@@ -19,7 +19,7 @@ var _ strategies.ChangedStrategy = (*ChangedStrategy)(nil)
 
 func New() strategies.ChangedStrategy { return &ChangedStrategy{} }
 
-func (strategy *ChangedStrategy) Build(ctx context.Context, payload mailbox.Payload) (string, []byte, map[string]string, error) {
+func (strategy *ChangedStrategy) Build(ctx context.Context, payload connectiondto.MailboxChanged) (string, []byte, map[string]string, error) {
 	if ctx == nil || ctx.Err() != nil {
 		return "", nil, nil, scope.ErrDenied
 	}
@@ -36,5 +36,5 @@ func (strategy *ChangedStrategy) Build(ctx context.Context, payload mailbox.Payl
 	if err != nil {
 		return "", nil, nil, err
 	}
-	return mailbox.ChangedTopic, encoded, helpers.ChangedMetadata(event), nil
+	return connectiondto.MailboxChangedTopic, encoded, helpers.ChangedMetadata(event), nil
 }

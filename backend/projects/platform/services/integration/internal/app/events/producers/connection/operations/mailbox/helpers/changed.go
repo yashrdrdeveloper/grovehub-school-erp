@@ -7,26 +7,35 @@ import (
 	"github.com/google/uuid"
 
 	coreevents "grovehub/libs/core/events"
-	mailboxevents "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
+	"grovehub/libs/platform/scope"
+	integrationevents "grovehub/services/integration/internal/app/constants/events"
+	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 )
 
-func BuildChanged(ctx context.Context, payload mailboxevents.Payload) mailboxevents.Changed {
+func BuildChanged(ctx context.Context, payload connectiondto.MailboxChanged) connectiondto.MailboxChangedEnvelope {
 	return coreevents.NewEnvelope(ctx, coreevents.Metadata{
 		EventID:     uuid.NewString(),
-		EventType:   mailboxevents.ChangedEventType,
-		Version:     mailboxevents.ChangedVersion,
+		EventType:   connectiondto.ChangedEventType,
+		Version:     connectiondto.MailboxChangedVersion,
 		AggregateID: payload.ConnectionID,
 		OccurredAt:  time.Now().UTC(),
 	}, payload)
 }
 
-func ChangedMetadata(event mailboxevents.Changed) map[string]string {
-	return map[string]string{
-		"event-id":    event.EventID,
-		"event-type":  event.EventType,
-		"source":      "integration",
-		"scope-level": "TENANT",
-		"project-id":  event.ProjectID,
-		"tenant-id":   event.Data.TenantID,
+func ChangedMetadata(event connectiondto.MailboxChangedEnvelope) map[string]string {
+	metadata := map[string]string{
+		coreevents.EventIDMetadata:    event.EventID,
+		coreevents.EventTypeMetadata:  event.EventType,
+		coreevents.SourceMetadata:     integrationevents.Source,
+		coreevents.ScopeLevelMetadata: string(scope.Tenant),
+		coreevents.ProjectIDMetadata:  event.ProjectID,
+		coreevents.TenantIDMetadata:   event.Data.TenantID,
 	}
+	if event.CorrelationID != "" {
+		metadata[coreevents.CorrelationIDMetadata] = event.CorrelationID
+	}
+	if event.CausationID != "" {
+		metadata[coreevents.CausationIDMetadata] = event.CausationID
+	}
+	return metadata
 }

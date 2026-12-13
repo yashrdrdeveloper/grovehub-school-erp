@@ -12,12 +12,10 @@ import (
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
-	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
 	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
 	"grovehub/services/identity/internal/app/config"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
-	auditproducer "grovehub/services/identity/internal/app/events/producers/audit/impl"
 	authenticationevent "grovehub/services/identity/internal/app/events/producers/authentication/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account/impl"
@@ -43,7 +41,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"}
 	store := infrastructure.NewEventStore(db)
-	sender := invitationimpl.New(tokens, mailrepo.New(db), cfg, coredatabase.NewUnitOfWork(db), auditproducer.New(infrastructureaccessor.NewEventStore(store)))
+	sender := invitationimpl.New(tokens, mailrepo.New(db), cfg, coredatabase.NewUnitOfWork(db), identityevents.New(store))
 	unit := coredatabase.NewUnitOfWork(db)
 	locker := newAuthorityLocker(db)
 	service, err := authbootstrap.New(authbootstrap.Dependencies{

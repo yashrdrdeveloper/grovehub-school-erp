@@ -8,7 +8,7 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
 	providerconstants "grovehub/services/integration/internal/app/constants/provider"
-	mailboxevents "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox"
+	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/flows"
@@ -59,7 +59,7 @@ func (s *watchStrategy) publishPush(ctx context.Context, state *flows.Push) core
 		if s.events == nil {
 			return corepipeline.Fail[struct{}](errors.New(errorconstants.IntegrationMessagingIsUnavailableMessage))
 		}
-		payload := mailboxevents.Payload{
+		payload := connectiondto.MailboxChanged{
 			Provider:     providerconstants.Gmail,
 			ConnectionID: connection.ID,
 			TenantID:     connection.TenantID,

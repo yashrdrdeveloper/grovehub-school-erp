@@ -4,7 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	coredatabase "grovehub/libs/core/database"
-	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
+	connectionevents "grovehub/services/integration/internal/app/events/producers/connection"
 
 	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
@@ -19,7 +19,7 @@ import (
 type oauthStrategy struct {
 	repository  connectionrepo.ConnectionRepository
 	unit        coredatabase.UnitOfWork
-	events      infrastructure.EventStore
+	events      connectionevents.ActivityProducer
 	states      oauthstaterepo.Repository
 	credentials oauthcredentialrepo.Repository
 	oauth       mailcontracts.OAuthRegistry
@@ -29,7 +29,7 @@ type oauthStrategy struct {
 
 var _ strategies.Strategy = (*oauthStrategy)(nil)
 
-func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, states oauthstaterepo.Repository, credentials oauthcredentialrepo.Repository, oauth mailcontracts.OAuthRegistry, cipher connectionhelpers.TokenCipher, validator connectionvalidator.ConnectionValidator) strategies.Strategy {
+func New(unit coredatabase.UnitOfWork, events connectionevents.ActivityProducer, repository connectionrepo.ConnectionRepository, states oauthstaterepo.Repository, credentials oauthcredentialrepo.Repository, oauth mailcontracts.OAuthRegistry, cipher connectionhelpers.TokenCipher, validator connectionvalidator.ConnectionValidator) strategies.Strategy {
 	return &oauthStrategy{unit: unit, events: events, repository: repository, states: states, credentials: credentials, oauth: oauth, cipher: cipher, validator: validator}
 }
 

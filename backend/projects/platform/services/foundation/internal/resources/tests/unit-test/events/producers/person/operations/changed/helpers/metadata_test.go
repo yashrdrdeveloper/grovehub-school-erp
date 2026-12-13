@@ -3,7 +3,7 @@ package helpers_test
 import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	changed "grovehub/services/foundation/internal/app/events/producers/person/operations/changed"
+	persondto "grovehub/services/foundation/internal/app/dto/person"
 	helpers "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/helpers"
 )
 
@@ -13,7 +13,7 @@ func MetadataSpecs() {
 		It("builds stable event transport metadata without PII", func() {
 			metadata := helpers.ChangedMetadata("event-42")
 			Expect(metadata).To(Equal(map[string]string{
-				"event-id": "event-42", "event-type": changed.ChangedType, "source": changed.Source,
+				"event-id": "event-42", "event-type": persondto.ChangedType, "source": persondto.Source,
 			}))
 		})
 	})

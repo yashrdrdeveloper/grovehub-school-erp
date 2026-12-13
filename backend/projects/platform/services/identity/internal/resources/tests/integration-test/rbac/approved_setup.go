@@ -30,9 +30,13 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	accountproducer "grovehub/services/identity/internal/app/events/producers/account/impl"
+	accountchangedimpl "grovehub/services/identity/internal/app/events/producers/account/operations/changed/impl"
 	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval/impl"
-	auditproducer "grovehub/services/identity/internal/app/events/producers/audit/impl"
+	approvaloperation "grovehub/services/identity/internal/app/events/producers/approval/operations/changed/impl"
 	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
+	resourceoperation "grovehub/services/identity/internal/app/events/producers/resource/operations/changed/impl"
+	accountmapperimpl "grovehub/services/identity/internal/app/mappers/account/impl"
+	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
 	assignmentrepo "grovehub/services/identity/internal/app/repository/accountrole"
@@ -89,11 +93,11 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), SetupURL: "https://school.example/set-password"}
 	eventStore := infrastructureaccessor.NewEventStore(store)
-	audit := auditproducer.New(eventStore)
+	audit := identityevents.New(store)
 	unit := coredatabase.NewUnitOfWork(db)
 	sender := invitationimpl.New(tokens, mailrepo.New(db), cfg, unit, audit)
 	approvedInvitations := invitationimpl.NewApproved(accounts, assignments, snapshots, sender)
-	approvalEvents := approvalproducer.New(identityevents.New(store))
+	approvalEvents := approvalproducer.New(approvaloperation.New(audit, approvalmapper.New()))
 	repository := approvalrepo.New(db)
 	service, err := approvalbootstrap.New(approvalbootstrap.Dependencies{
 		Repository:  repository,
@@ -118,12 +122,12 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(err).NotTo(HaveOccurred())
 	approved, err := service.Decide(reviewerCtx, dto.Review{RequestID: pending.RequestID, Version: pending.Version, Decision: kind.Approve})
 	Expect(err).NotTo(HaveOccurred())
-	effects := execute.Effects{Assignment: replaceoperationimpl.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), permissionimpl.NewTenantCatalogReader(db))), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(identityevents.New(store)), ApprovalEvents: approvalEvents}
+	effects := execute.Effects{Assignment: replaceoperationimpl.New(guard, replaceimpl.New(assignments, accountimpl.NewAssignmentLocker(db), roleimpl.NewCandidateLocker(db), assignmentimpl.NewAssignmentWriter(db), accountimpl.NewVersionWriter(db), permissionimpl.NewTenantCatalogReader(db))), PendingInvitation: approvedInvitations, Audit: resourceproducer.New(resourceoperation.New(identityevents.New(store))), ApprovalEvents: approvalEvents}
 	build := func(effects execute.Effects) approval.Executor {
 		return executebootstrap.New(executebootstrap.Dependencies{Repository: repository, Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roles, Assignments: assignments, Effects: effects})
 	}
 	fault := effects
-	fault.Audit = resourceproducer.New(identityevents.New(failingOutbox{}))
+	fault.Audit = resourceproducer.New(resourceoperation.New(identityevents.New(failingOutbox{})))
 	_, err = build(fault).Execute(requesterCtx, approved.RequestID, approved.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	var count int64
@@ -218,7 +222,7 @@ func verifyApprovedSetup(ctx context.Context, db *gorm.DB, tenant string, reques
 	Expect(*suppressed.SuppressionReason).To(Equal("INVALID_PROOF"))
 	Expect(suppressed.SentAt).To(BeNil())
 
-	setup := setupimpl.NewNormalized(accounts, accountimpl.NewSetupWriter(db), tokens, credentials, locker, readiness, assignments, snapshots, accountproducer.New(store))
+	setup := setupimpl.NewNormalized(accounts, accountimpl.NewSetupWriter(db), tokens, credentials, locker, readiness, assignments, snapshots, accountproducer.New(accountchangedimpl.New(eventStore, accountmapperimpl.New())))
 	onboarding := accountservice.NewService(accountservice.Operations{
 		Setup:       setupimpl.NewGuarded(setup, proofs),
 		SetupStatus: setupstatusimpl.New(proofs),

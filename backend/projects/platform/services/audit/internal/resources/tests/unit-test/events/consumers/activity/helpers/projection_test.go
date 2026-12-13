@@ -7,7 +7,9 @@ import (
 	"time"
 
 	coreevents "grovehub/libs/core/events"
-	"grovehub/services/audit/internal/app/events/projection"
+	processhelpers "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/helpers"
+	activitymapper "grovehub/services/audit/internal/app/mappers/activity/impl"
+	eventvalidator "grovehub/services/audit/internal/app/validators/events/impl"
 )
 
 const projectID = "11111111-1111-4111-8111-111111111111"
@@ -35,19 +37,19 @@ func TestGenericVersionedActivityDeduplicates(t *testing.T) {
 		ProjectID: projectID, EventID: data.OccurrenceID, EventType: coreevents.AuditActivityEventType,
 		Version: 1, AggregateID: assetID, OccurredAt: now, Data: data,
 	}
-	first, err := projection.Project(context.Background(), event.EventType, marshalEvent(t, event))
+	first, err := processhelpers.Project(context.Background(), event.EventType, marshalEvent(t, event), eventvalidator.New(), activitymapper.NewActivityMapper())
 	if err != nil || first.AssetType != "ACCOUNT" || first.AssetVersion != 2 || first.TenantID != "tenant" ||
 		first.ActorID == nil || *first.ActorID != assetID || len(first.SemanticHash) != 64 {
 		t.Fatalf("unexpected projection: %+v, %v", first, err)
 	}
 
 	event.Data.Data = json.RawMessage(`{"old":{"version":1},"new":{"version":2}}`)
-	second, err := projection.Project(context.Background(), event.EventType, marshalEvent(t, event))
+	second, err := processhelpers.Project(context.Background(), event.EventType, marshalEvent(t, event), eventvalidator.New(), activitymapper.NewActivityMapper())
 	if err != nil || second.AuditID != first.AuditID || second.SemanticHash != first.SemanticHash {
 		t.Fatal("generic replay did not preserve logical identity", err)
 	}
 
-	if _, err := projection.Project(context.Background(), "identity.account.changed.v1", marshalEvent(t, event)); err == nil {
+	if _, err := processhelpers.Project(context.Background(), "identity.account.changed.v1", marshalEvent(t, event), eventvalidator.New(), activitymapper.NewActivityMapper()); err == nil {
 		t.Fatal("foreign event schema accepted")
 	}
 }
@@ -63,7 +65,7 @@ func TestOpaqueGenericActivityProjection(t *testing.T) {
 		ProjectID: projectID, EventID: eventID, EventType: coreevents.AuditActivityEventType,
 		Version: 1, AggregateID: assetID, OccurredAt: now, Data: data,
 	}
-	got, err := projection.Project(context.Background(), event.EventType, marshalEvent(t, event))
+	got, err := processhelpers.Project(context.Background(), event.EventType, marshalEvent(t, event), eventvalidator.New(), activitymapper.NewActivityMapper())
 	if err != nil || got.AssetType != "INVITATION" || got.SubjectAccountID == nil ||
 		*got.SubjectAccountID != assetID || string(got.Data) != `{"attempt":0,"purpose":"ACCOUNT_SETUP"}` {
 		t.Fatalf("unexpected generic projection: %+v, %v", got, err)

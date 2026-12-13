@@ -27,6 +27,7 @@ const (
 	IntegrationEncryptionKeyMustBeBase64Encoded32BytesMessage                = "integration encryption key must be base64-encoded 32 bytes"
 	IntegrationEncryptionKeyMustHave32BytesMessage                           = "integration encryption key must have 32 bytes"
 	IntegrationMailboxPublisherIsUnavailableMessage                          = "integration mailbox publisher is unavailable"
+	IntegrationEventStoreIsRequiredMessage                                   = "integration event store is required"
 	IntegrationMessagingIsUnavailableMessage                                 = "integration messaging is unavailable"
 	IntegrationMigrationsRequireADatabaseMessage                             = "integration migrations require a database"
 	InvalidBase64urlEmailMessage                                             = "invalid base64url email"

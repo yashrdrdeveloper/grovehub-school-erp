@@ -6,9 +6,10 @@ import (
 
 	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
-	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
+	eventconstants "grovehub/services/integration/internal/app/constants/events"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
+	connectionevents "grovehub/services/integration/internal/app/events/producers/connection"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	oauthcredentialrepo "grovehub/services/integration/internal/app/repository/oauthcredential"
@@ -22,7 +23,7 @@ import (
 // @Strategy
 type disconnectStrategy struct {
 	unit        coredatabase.UnitOfWork
-	events      infrastructure.EventStore
+	events      connectionevents.ActivityProducer
 	credentials oauthcredentialrepo.Repository
 	states      oauthstaterepo.Repository
 	mapper      mapper.ConnectionMapper
@@ -32,7 +33,7 @@ type disconnectStrategy struct {
 
 var _ strategies.Strategy = (*disconnectStrategy)(nil)
 
-func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, credentials oauthcredentialrepo.Repository, states oauthstaterepo.Repository, validator connectionvalidator.ConnectionValidator, eventMapper mapper.ConnectionMapper) strategies.Strategy {
+func New(unit coredatabase.UnitOfWork, events connectionevents.ActivityProducer, repository connectionrepo.ConnectionRepository, credentials oauthcredentialrepo.Repository, states oauthstaterepo.Repository, validator connectionvalidator.ConnectionValidator, eventMapper mapper.ConnectionMapper) strategies.Strategy {
 	return &disconnectStrategy{unit: unit, events: events, repository: repository, credentials: credentials, states: states, validator: validator, mapper: eventMapper}
 }
 
@@ -78,7 +79,7 @@ func (s *disconnectStrategy) persist(ctx context.Context, state *flows.Disconnec
 		if err := s.states.DeleteByConnection(tx, state.ID); err != nil {
 			return err
 		}
-		return connectionhelpers.RecordActivity(tx, connection, "DISCONNECTED", connection.UpdatedAt, s.events)
+		return s.events.RecordActivity(tx, connection, eventconstants.ActivityDisconnected, connection.UpdatedAt)
 	})
 	if err != nil {
 		return corepipeline.Fail[connectiondto.Connection](err)

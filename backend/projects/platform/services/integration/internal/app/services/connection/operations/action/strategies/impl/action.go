@@ -2,7 +2,7 @@ package impl
 
 import (
 	coredatabase "grovehub/libs/core/database"
-	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
+	connectionevents "grovehub/services/integration/internal/app/events/producers/connection"
 	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	sendermailrepo "grovehub/services/integration/internal/app/repository/systemmailsender"
@@ -15,7 +15,7 @@ import (
 // @Strategy
 type actionStrategy struct {
 	unit       coredatabase.UnitOfWork
-	events     infrastructure.EventStore
+	events     connectionevents.ActivityProducer
 	senders    sendermailrepo.Repository
 	repository connectionrepo.ConnectionRepository
 	actions    providercontracts.ActionRegistry
@@ -26,7 +26,7 @@ type actionStrategy struct {
 
 var _ actionstrategy.Strategy = (*actionStrategy)(nil)
 
-func New(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, senders sendermailrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, validator connectionvalidator.ConnectionValidator, dispatchers ...*delivery.Dispatcher) actionstrategy.Strategy {
+func New(unit coredatabase.UnitOfWork, events connectionevents.ActivityProducer, repository connectionrepo.ConnectionRepository, senders sendermailrepo.Repository, actions providercontracts.ActionRegistry, tokens oauth.TokenProvider, validator connectionvalidator.ConnectionValidator, dispatchers ...*delivery.Dispatcher) actionstrategy.Strategy {
 	strategy := &actionStrategy{unit: unit, events: events, repository: repository, senders: senders, actions: actions, tokens: tokens, validator: validator}
 	if len(dispatchers) > 0 {
 		strategy.delivery = dispatchers[0]

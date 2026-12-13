@@ -16,14 +16,14 @@ import (
 	providerimpl "grovehub/services/integration/internal/app/services/provider/impl"
 )
 
-func (b *builder) newServices(providers providerDependencies, producer eventproducer.ChangedProducer) (connectionservice.ConnectionService, providerservice.ProviderService, error) {
+func (b *builder) newServices(providers providerDependencies, producer eventproducer.Producer) (connectionservice.ConnectionService, providerservice.ProviderService, error) {
 	connections, watches := b.newRepository()
 	service, err := connectionimpl.NewConnectionService(
-		coredatabase.NewUnitOfWork(b.db), b.eventStore, connections,
+		coredatabase.NewUnitOfWork(b.db), producer, connections,
 		oauthstateimpl.New(b.db), oauthcredentialimpl.New(b.db), connectiontestimpl.New(b.db), sendermailimpl.New(b.db), watches,
 		providers.registry, providers.actions, providers.oauth,
 		providers.gmail, providers.outlook, providers.key,
-		providers.push.Topic, producer, b.connectionValidator, mapperimpl.NewConnectionMapper(),
+		providers.push.Topic, b.connectionValidator, mapperimpl.NewConnectionMapper(),
 		delivery.New(deliveryrepo.New(b.db)),
 	)
 	if err != nil {

@@ -1,6 +1,7 @@
 package activity
 
 import (
+	coreevents "grovehub/libs/core/events"
 	dto "grovehub/services/audit/internal/app/dto/activity"
 	"grovehub/services/audit/internal/app/entity"
 )
@@ -24,4 +25,5 @@ type ActivityMapper interface {
 	// @Mapping IngestedAt=value.IngestedAt
 	ToResponse(value entity.Activity) dto.ActivityResponse
 	ToResponses(values []entity.Activity) []dto.ActivityResponse
+	FromEvent(value coreevents.Envelope[coreevents.AuditActivity]) entity.Activity
 }

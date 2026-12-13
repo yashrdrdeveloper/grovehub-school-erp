@@ -2,54 +2,25 @@ package impl
 
 import (
 	"context"
-	"encoding/json"
 
-	"github.com/google/uuid"
-
-	coredatabase "grovehub/libs/core/database"
-	coreevents "grovehub/libs/core/events"
-	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	"grovehub/libs/core/utils"
 	"grovehub/services/identity/internal/app/entity"
-	eventscope "grovehub/services/identity/internal/app/events/helpers"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata"
-	"grovehub/services/identity/internal/app/events/producers/accountmetadata/helpers"
 	"grovehub/services/identity/internal/app/events/producers/accountmetadata/operations/changed"
-	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
-	accountmapper "grovehub/services/identity/internal/app/mappers/account"
-	mapperimpl "grovehub/services/identity/internal/app/mappers/account/impl"
 	"grovehub/services/identity/internal/app/repository/account"
-	"grovehub/services/identity/internal/app/services/security/principal"
 )
 
-type Recorder struct {
-	events auditproducer.Producer
-	mapper accountmapper.Mapper
-}
+type Recorder struct{ operation changed.Operation }
 
-func New(events auditproducer.Producer) accountmetadata.Recorder {
-	return &Recorder{events: events, mapper: mapperimpl.New()}
+var _ accountmetadata.Recorder = (*Recorder)(nil)
+
+func New(operation changed.Operation) accountmetadata.Recorder {
+	return &Recorder{operation: operation}
 }
 
 func (recorder *Recorder) Record(ctx context.Context, before entity.Account, after entity.Account) error {
-	actor, err := principal.RequireTenant(ctx)
-	if err != nil {
-		return err
-	}
-	if recorder.events == nil || !coredatabase.TransactionActive(ctx) || !helpers.ValidTransition(actor.TenantID, before, after) {
+	if utils.IsNull(recorder) || utils.IsNull(recorder.operation) {
 		return account.ErrConflict
 	}
-	data := changed.Changed{TenantID: actor.TenantID, ActorID: actor.AccountID, Operation: eventconstants.Updated, Old: recorder.mapper.ToMetadataSnapshot(before), New: recorder.mapper.ToMetadataSnapshot(after)}
-	projectID, err := eventscope.TenantProject(ctx, actor.TenantID)
-	if err != nil {
-		return err
-	}
-	envelope := coreevents.NewEnvelope(ctx, coreevents.Metadata{ProjectID: projectID, EventID: uuid.NewString(), EventType: eventconstants.AccountMetadataChanged, Version: 1, AggregateID: after.AccountID, OccurredAt: after.UpdatedAt}, data)
-	if envelope.CorrelationID == "" {
-		envelope.CorrelationID = envelope.EventID
-	}
-	payload, err := json.Marshal(envelope)
-	if err != nil {
-		return err
-	}
-	return recorder.events.Project(ctx, envelope.EventType, payload)
+	return recorder.operation.Record(ctx, before, after)
 }

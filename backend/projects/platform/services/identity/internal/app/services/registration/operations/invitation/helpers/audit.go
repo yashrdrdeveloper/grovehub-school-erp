@@ -14,9 +14,9 @@ import (
 	"grovehub/libs/platform/scope"
 	errorcode "grovehub/services/identity/internal/app/constants/error"
 	eventconstants "grovehub/services/identity/internal/app/constants/events"
+	invitationdto "grovehub/services/identity/internal/app/dto/invitation"
 	"grovehub/services/identity/internal/app/entity"
 	auditproducer "grovehub/services/identity/internal/app/events/producers/audit"
-	invitationevent "grovehub/services/identity/internal/app/events/producers/invitation"
 	"grovehub/services/identity/internal/app/services/security/execution"
 	executionconstants "grovehub/services/identity/internal/app/services/security/execution/constants"
 )
@@ -46,8 +46,8 @@ func RecordDelivery(ctx context.Context, audit auditproducer.Producer, tenantID 
 		purpose = eventconstants.PurposeUnknown
 	}
 	eventID := uuid.NewSHA1(deliveryNamespace, []byte(entry.ID+"/"+strconv.Itoa(entry.Attempts)+"/"+operation)).String()
-	data := invitationevent.Delivery{TenantID: tenantID, AccountID: entry.AccountID, Purpose: purpose, Operation: operation, Attempt: entry.Attempts, Reason: reason, NextAttemptAt: next}
-	event := coreevents.NewEnvelope(verifiedCtx, coreevents.Metadata{ProjectID: verified.Target.ProjectID, EventID: eventID, EventType: invitationevent.EventType, Version: 1, AggregateID: entry.ID, OccurredAt: at}, data)
+	data := invitationdto.DeliveryEvent{TenantID: tenantID, AccountID: entry.AccountID, Purpose: purpose, Operation: operation, Attempt: entry.Attempts, Reason: reason, NextAttemptAt: next}
+	event := coreevents.NewEnvelope(verifiedCtx, coreevents.Metadata{ProjectID: verified.Target.ProjectID, EventID: eventID, EventType: eventconstants.InvitationDeliveryChanged, Version: 1, AggregateID: entry.ID, OccurredAt: at}, data)
 	payload, err := json.Marshal(event)
 	if err != nil {
 		return err

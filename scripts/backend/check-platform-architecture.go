@@ -28,6 +28,7 @@ func main() {
 	violations = append(violations, constantsFunctionViolations(root)...)
 	violations = append(violations, controllerArchitectureViolations(root)...)
 	violations = append(violations, controllerStructureViolations(root)...)
+	violations = append(violations, eventArchitectureViolations(root)...)
 	violations = append(violations, identityServicePersistenceViolations()...)
 	violations = append(violations, registryServicePersistenceViolations()...)
 	violations = append(violations, allServicePersistenceViolations()...)
@@ -87,6 +88,32 @@ func (*Controller) Get(w http.ResponseWriter, r *http.Request) { _ = r.PathValue
 		controllerAccessLayoutIssue("audit", "receipt", "restricted", []string{"wrong.go"}, true, []string{"receipt.go"}) == "" ||
 		controllerAccessLayoutIssue("identity", "account", "public", []string{"account.go"}, false, nil) == "" {
 		violations = append(violations, "controller access contract checker self-test failed")
+	}
+	if eventRootIssue("producers", "account", []string{"account.go"}) != "" ||
+		eventRootIssue("producers", "account", []string{"producer.go"}) == "" ||
+		eventOperationRootIssue("changed", []string{"changed.go"}) != "" ||
+		eventOperationRootIssue("changed", []string{"pipeline.go"}) == "" ||
+		!eventPayloadOutsideDTO("services/example/internal/app/events/producers/account/account.go", []byte("// @Event topic=x type=x.v1\ntype Changed struct{}")) {
+		violations = append(violations, "event architecture checker self-test failed")
+	}
+	if eventImplementationRootIssue("person", nil) == "" ||
+		eventContractSourceViolation([]byte("package person\ntype Producer interface { Publish() error }")) != "" ||
+		eventContractSourceViolation([]byte("package person\ntype producer struct{}\nfunc New() {}")) == "" ||
+		!eventFilesystemFixtureRejected() {
+		violations = append(violations, "event resource and operation implementation checker self-test failed")
+	}
+	if !eventPayloadOutsideDTO("services/example/internal/app/events/producers/account/operations/changed/flows/changed.go", []byte("package flows\ntype Event struct { ID string `json:\"id\"` }")) ||
+		!eventPayloadOutsideDTO("services/example/internal/app/events/dto/account/events.go", []byte("package dto\ntype Event struct{}")) ||
+		eventPayloadOutsideDTO("services/example/internal/app/dto/account/events.go", []byte("package dto\n// @Event topic=x type=x.v1\ntype Event struct{}")) ||
+		eventDirectoryIssue("backend/projects/platform/services/audit/internal/app/events/consumers/helpers") != "" ||
+		eventDirectoryIssue("backend/projects/platform/services/audit/internal/app/events/identity") == "" ||
+		eventImportViolation("backend/projects/platform/services/audit/internal/app/events/consumers/activity/impl/activity.go", "grovehub/services/audit/internal/app/mappers/activity") ||
+		!eventImportViolation("backend/projects/platform/services/audit/internal/app/events/consumers/activity/impl/activity.go", "grovehub/services/audit/internal/app/mappers/activity/impl") ||
+		!eventImportViolation("backend/projects/platform/services/audit/internal/app/events/consumers/activity/impl/activity.go", "grovehub/services/infrastructure/client/messaging") ||
+		eventImportViolation("backend/projects/platform/services/infrastructure/internal/app/events/x.go", "github.com/nats-io/nats.go") ||
+		!eventImportViolation("backend/projects/platform/services/audit/internal/app/events/x.go", "github.com/nats-io/nats.go") ||
+		!eventImportViolation("backend/projects/platform/services/audit/internal/app/events/x.go", "grovehub/services/identity/internal/app/services/account/impl") {
+		violations = append(violations, "event ownership dependency checker self-test failed")
 	}
 	if !negativePolicyFixtureRejected() {
 		violations = append(violations, "architecture checker self-test did not reject the relocated identityPolicies fixture")
@@ -168,6 +195,412 @@ func (*Controller) Get(w http.ResponseWriter, r *http.Request) { _ = r.PathValue
 		os.Exit(1)
 	}
 	fmt.Println("[INFO] Platform service import boundaries passed")
+}
+
+func eventArchitectureViolations(root string) []string {
+	var violations []string
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		normalized := filepath.ToSlash(path)
+		if entry.IsDir() && strings.Contains(normalized, "/internal/app/events/") {
+			if issue := eventDirectoryIssue(normalized); issue != "" {
+				violations = append(violations, fmt.Sprintf("%s: %s", path, issue))
+			}
+		}
+		if entry.IsDir() && (strings.Contains(normalized, "/internal/resources/tests/") || strings.Contains(normalized, "/internal/generated/")) {
+			return filepath.SkipDir
+		}
+		if entry.IsDir() {
+			if strings.HasSuffix(normalized, "/internal/app/events/projection") {
+				violations = append(violations, fmt.Sprintf("%s retains the legacy parallel event projection package", path))
+			}
+			return nil
+		}
+		if strings.HasSuffix(path, "_test.go") {
+			if strings.Contains(normalized, "/internal/app/events/") {
+				violations = append(violations, fmt.Sprintf("%s contains event tests; place them under internal/resources/tests", path))
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		source, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if eventPayloadOutsideDTO(path, source) {
+			violations = append(violations, fmt.Sprintf("%s declares an event schema outside the DTO layer", path))
+		}
+		if eventContractRoot(path) {
+			if issue := eventContractSourceViolation(source); issue != "" {
+				violations = append(violations, fmt.Sprintf("%s: %s", path, issue))
+			}
+		}
+		if strings.Contains(normalized, "/internal/app/events/") {
+			file, err := parser.ParseFile(token.NewFileSet(), path, source, parser.ParseComments)
+			if err != nil {
+				return fmt.Errorf("parse event source %s: %w", path, err)
+			}
+			for _, spec := range file.Imports {
+				importPath, err := strconv.Unquote(spec.Path.Value)
+				if err != nil {
+					continue
+				}
+				if eventImportViolation(normalized, importPath) {
+					violations = append(violations, fmt.Sprintf("%s imports concrete or broker dependency %s", path, importPath))
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return append(violations, fmt.Sprintf("event architecture scan failed: %v", err))
+	}
+	for _, service := range []string{"foundation", "identity", "integration", "audit", "infrastructure", "registry"} {
+		serviceRoot := filepath.Join(root, service, "internal", "app", "events")
+		for _, kind := range []string{"producers", "consumers"} {
+			resourceRoot := filepath.Join(serviceRoot, kind)
+			resources, err := os.ReadDir(resourceRoot)
+			if os.IsNotExist(err) {
+				continue
+			}
+			if err != nil {
+				violations = append(violations, fmt.Sprintf("read event %s %s: %v", service, kind, err))
+				continue
+			}
+			for _, resource := range resources {
+				if !resource.IsDir() {
+					if resource.Name() == "helpers" || resource.Name() == "constants" {
+						continue
+					}
+					violations = append(violations, fmt.Sprintf("%s has a source file at the %s collection root", filepath.Join(resourceRoot, resource.Name()), kind))
+					continue
+				}
+				if resource.Name() == "helpers" || resource.Name() == "constants" {
+					continue
+				}
+				resourcePath := filepath.Join(resourceRoot, resource.Name())
+				resourceChildren, childErr := os.ReadDir(resourcePath)
+				if childErr == nil {
+					for _, child := range resourceChildren {
+						if child.IsDir() && child.Name() != "impl" && child.Name() != "operations" && child.Name() != "helpers" && child.Name() != "constants" {
+							violations = append(violations, fmt.Sprintf("%s: unapproved resource subdirectory %s", resourcePath, child.Name()))
+						}
+					}
+				}
+				resourceFiles, err := goSourceNames(resourcePath)
+				if err != nil {
+					violations = append(violations, fmt.Sprintf("read event resource %s: %v", resourcePath, err))
+					continue
+				}
+				if issue := eventRootIssue(kind, resource.Name(), resourceFiles); issue != "" {
+					violations = append(violations, fmt.Sprintf("%s: %s", resourcePath, issue))
+				}
+				implementationPath := filepath.Join(resourcePath, "impl")
+				if issue, err := eventImplementationDirectoryIssue(implementationPath, resource.Name()); err != nil {
+					violations = append(violations, fmt.Sprintf("%s: required resource implementation directory is missing or unreadable", implementationPath))
+				} else if issue != "" {
+					violations = append(violations, fmt.Sprintf("%s: %s", implementationPath, issue))
+				}
+				for _, category := range []string{"operations"} {
+					categoryPath := filepath.Join(resourcePath, category)
+					children, err := os.ReadDir(categoryPath)
+					if os.IsNotExist(err) {
+						continue
+					}
+					if err != nil {
+						violations = append(violations, fmt.Sprintf("read event category %s: %v", categoryPath, err))
+						continue
+					}
+					for _, child := range children {
+						if !child.IsDir() {
+							if strings.HasSuffix(child.Name(), ".go") && !strings.HasSuffix(child.Name(), "_test.go") {
+								violations = append(violations, fmt.Sprintf("%s: operation collection may contain operation directories only", filepath.Join(categoryPath, child.Name())))
+							}
+							continue
+						}
+						files, err := goSourceNames(filepath.Join(categoryPath, child.Name()))
+						if err != nil {
+							violations = append(violations, fmt.Sprintf("read event operation %s: %v", child.Name(), err))
+							continue
+						}
+						if category == "operations" {
+							if issue := eventOperationRootIssue(child.Name(), files); issue != "" {
+								violations = append(violations, fmt.Sprintf("%s: %s", filepath.Join(categoryPath, child.Name()), issue))
+							}
+							operationImpl := filepath.Join(categoryPath, child.Name(), "impl")
+							if issue, implErr := eventImplementationDirectoryIssue(operationImpl, child.Name()); implErr != nil {
+								violations = append(violations, fmt.Sprintf("%s: required operation implementation directory is missing or unreadable", operationImpl))
+							} else if issue != "" {
+								violations = append(violations, fmt.Sprintf("%s: %s", operationImpl, issue))
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	return violations
+}
+
+func eventImplementationDirectoryIssue(root, name string) (string, error) {
+	var files []string
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		if strings.HasSuffix(entry.Name(), ".go") && !strings.HasSuffix(entry.Name(), "_test.go") {
+			rel, err := filepath.Rel(root, path)
+			if err != nil {
+				return err
+			}
+			files = append(files, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	if len(files) != 1 || files[0] != name+".go" {
+		return fmt.Sprintf("implementation directory must contain only %s.go", name), nil
+	}
+	return "", nil
+}
+
+func goSourceNames(root string) ([]string, error) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".go") && !strings.HasSuffix(entry.Name(), "_test.go") {
+			names = append(names, entry.Name())
+		}
+	}
+	return names, nil
+}
+
+func eventRootIssue(kind, resource string, files []string) string {
+	return eventFileIssue(kind, resource, files)
+}
+
+func eventContractRoot(path string) bool {
+	normalized := filepath.ToSlash(path)
+	if !strings.Contains(normalized, "/internal/app/events/") || !strings.HasSuffix(normalized, ".go") {
+		return false
+	}
+	base := filepath.Base(path)
+	parent := filepath.Base(filepath.Dir(path))
+	return base == parent+".go" && (strings.Contains(normalized, "/producers/") || strings.Contains(normalized, "/consumers/"))
+}
+
+func eventContractSourceViolation(source []byte) string {
+	file, err := parser.ParseFile(token.NewFileSet(), "event-contract.go", source, parser.ParseComments)
+	if err != nil {
+		return "contract source does not parse"
+	}
+	foundInterface := false
+	for _, declaration := range file.Decls {
+		switch value := declaration.(type) {
+		case *ast.FuncDecl:
+			return "contract root contains executable function declarations"
+		case *ast.GenDecl:
+			for _, spec := range value.Specs {
+				typeSpec, ok := spec.(*ast.TypeSpec)
+				if !ok {
+					continue
+				}
+				switch typeSpec.Type.(type) {
+				case *ast.InterfaceType:
+					foundInterface = true
+				case *ast.StructType:
+					if typeSpec.Name.IsExported() {
+						continue // exported value types may be part of a public contract
+					}
+					return "contract root contains a concrete implementation struct"
+				}
+			}
+		}
+	}
+	if !foundInterface {
+		return "contract root must declare an interface"
+	}
+	return ""
+}
+
+func eventFilesystemFixtureRejected() bool {
+	root, err := os.MkdirTemp("", "event-layout-*")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(root)
+	missing := filepath.Join(root, "missing", "impl")
+	if err := os.MkdirAll(filepath.Dir(missing), 0o755); err != nil {
+		return false
+	}
+	if _, err := goSourceNames(missing); !os.IsNotExist(err) {
+		return false
+	}
+	empty := filepath.Join(root, "empty", "impl")
+	if err := os.MkdirAll(empty, 0o755); err != nil {
+		return false
+	}
+	files, err := goSourceNames(empty)
+	if err != nil || eventImplementationRootIssue("empty", files) == "" {
+		return false
+	}
+	wrong := filepath.Join(root, "wrong", "impl")
+	if err := os.MkdirAll(wrong, 0o755); err != nil {
+		return false
+	}
+	if err := os.WriteFile(filepath.Join(wrong, "producer.go"), []byte("package impl"), 0o600); err != nil {
+		return false
+	}
+	files, err = goSourceNames(wrong)
+	if err != nil || eventImplementationRootIssue("wrong", files) == "" {
+		return false
+	}
+	extra := filepath.Join(root, "extra", "impl")
+	if err := os.MkdirAll(extra, 0o755); err != nil {
+		return false
+	}
+	for _, name := range []string{"extra.go", "changed.go"} {
+		if err := os.WriteFile(filepath.Join(extra, name), []byte("package impl"), 0o600); err != nil {
+			return false
+		}
+	}
+	files, err = goSourceNames(extra)
+	if err != nil || eventImplementationRootIssue("extra", files) == "" {
+		return false
+	}
+	valid := filepath.Join(root, "valid", "impl")
+	if err := os.MkdirAll(valid, 0o755); err != nil {
+		return false
+	}
+	if err := os.WriteFile(filepath.Join(valid, "valid.go"), []byte("package impl"), 0o600); err != nil {
+		return false
+	}
+	files, err = goSourceNames(valid)
+	if err != nil || eventImplementationRootIssue("valid", files) != "" {
+		return false
+	}
+	nested := filepath.Join(root, "nested", "impl")
+	if err := os.MkdirAll(filepath.Join(nested, "helpers"), 0o755); err != nil {
+		return false
+	}
+	if err := os.WriteFile(filepath.Join(nested, "nested.go"), []byte("package impl"), 0o600); err != nil {
+		return false
+	}
+	if err := os.WriteFile(filepath.Join(nested, "helpers", "hidden.go"), []byte("package helpers"), 0o600); err != nil {
+		return false
+	}
+	issue, err := eventImplementationDirectoryIssue(nested, "nested")
+	return err == nil && issue != ""
+}
+
+func eventOperationRootIssue(operation string, files []string) string {
+	return eventFileIssue("operation", operation, files)
+}
+
+func eventImplementationRootIssue(resource string, files []string) string {
+	return eventFileIssue("implementation", resource, files)
+}
+
+func eventFileIssue(kind, resource string, files []string) string {
+	expected := resource + ".go"
+	if kind == "implementation" {
+		expected = resource + ".go"
+	}
+	if kind == "operation" {
+		expected = resource + ".go"
+	}
+	if len(files) != 1 || files[0] != expected {
+		return fmt.Sprintf("%s root must contain only %s", kind, expected)
+	}
+	return ""
+}
+
+func eventPayloadOutsideDTO(path string, source []byte) bool {
+	normalized := filepath.ToSlash(path)
+	if !strings.Contains(normalized, "/internal/app/events/") {
+		return false
+	}
+	if strings.Contains(normalized, "/internal/app/events/dto/") {
+		return true
+	}
+	if strings.Contains(string(source), "@Event") {
+		return true
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), path, source, 0)
+	if err != nil {
+		return false
+	}
+	for _, declaration := range file.Decls {
+		general, ok := declaration.(*ast.GenDecl)
+		if !ok || general.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range general.Specs {
+			typeSpec, ok := spec.(*ast.TypeSpec)
+			if !ok {
+				continue
+			}
+			structure, ok := typeSpec.Type.(*ast.StructType)
+			if !ok {
+				continue
+			}
+			for _, field := range structure.Fields.List {
+				if field.Tag != nil && strings.Contains(field.Tag.Value, "json:") {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func eventImportViolation(sourcePath, importPath string) bool {
+	service := serviceName(sourcePath)
+	if service != "infrastructure" && (importPath == "github.com/nats-io/nats.go" || strings.HasPrefix(importPath, "github.com/nats-io/nats.go/") ||
+		importPath == "github.com/ThreeDotsLabs/watermill" || strings.HasPrefix(importPath, "github.com/ThreeDotsLabs/watermill/") ||
+		importPath == "github.com/ThreeDotsLabs/watermill-nats/v2" || strings.HasPrefix(importPath, "github.com/ThreeDotsLabs/watermill-nats/v2/")) {
+		return true
+	}
+	return strings.Contains(importPath, "/mappers/") && strings.HasSuffix(importPath, "/impl") ||
+		strings.Contains(importPath, "/validators/") && strings.HasSuffix(importPath, "/impl") ||
+		(strings.Contains(importPath, "/repository/") || strings.Contains(importPath, "/providers/") || strings.Contains(importPath, "/externalService/")) && strings.HasSuffix(importPath, "/impl") ||
+		strings.Contains(importPath, "/internal/app/services/") && strings.HasSuffix(importPath, "/impl") ||
+		importPath == "grovehub/services/infrastructure/client/messaging"
+}
+
+func eventDirectoryIssue(path string) string {
+	normalized := filepath.ToSlash(path)
+	marker := "/internal/app/events/"
+	index := strings.Index(normalized, marker)
+	if index < 0 {
+		return ""
+	}
+	relative := strings.Trim(normalized[index+len(marker):], "/")
+	parts := strings.Split(relative, "/")
+	if len(parts) == 1 {
+		switch parts[0] {
+		case "producers", "consumers", "helpers", "constants":
+			return ""
+		default:
+			return "unapproved standalone event package"
+		}
+	}
+	if len(parts) == 2 && (parts[0] == "producers" || parts[0] == "consumers") && (parts[1] == "helpers" || parts[1] == "constants") {
+		return ""
+	}
+	return ""
 }
 
 func controllerArchitectureViolations(root string) []string {

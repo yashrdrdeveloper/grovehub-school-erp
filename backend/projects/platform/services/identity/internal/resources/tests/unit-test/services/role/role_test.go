@@ -14,9 +14,9 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
 	apperrors "grovehub/services/identity/internal/app/constants/error"
+	approvaldto "grovehub/services/identity/internal/app/dto/approval"
 	roledto "grovehub/services/identity/internal/app/dto/role"
 	"grovehub/services/identity/internal/app/entity"
-	"grovehub/services/identity/internal/app/events/producers/resource/operations/changed"
 	rolerepo "grovehub/services/identity/internal/app/repository/role"
 	"grovehub/services/identity/internal/app/repository/rolepersona"
 	"grovehub/services/identity/internal/app/services/authorization"
@@ -119,7 +119,7 @@ func (assignmentCounter) CountForRole(context.Context, string, string) (int64, e
 
 type recorder struct{}
 
-func (recorder) Record(context.Context, *changed.Snapshot, changed.Snapshot) error {
+func (recorder) Record(context.Context, *approvaldto.ResourceSnapshot, approvaldto.ResourceSnapshot) error {
 	return nil
 }
 

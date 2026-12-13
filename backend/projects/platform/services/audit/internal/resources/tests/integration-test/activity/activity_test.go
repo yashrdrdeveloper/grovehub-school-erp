@@ -22,8 +22,11 @@ import (
 	auditbootstrap "grovehub/services/audit/bootstrap"
 	"grovehub/services/audit/internal/app/accessor/identity"
 	dto "grovehub/services/audit/internal/app/dto/activity"
+	"grovehub/services/audit/internal/app/entity"
 	consumer "grovehub/services/audit/internal/app/events/consumers/activity/impl"
-	helpers "grovehub/services/audit/internal/app/events/projection"
+	processhelpers "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/helpers"
+	processimpl "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/impl"
+	processstrategy "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies/impl"
 	activitymapper "grovehub/services/audit/internal/app/mappers/activity/impl"
 	"grovehub/services/audit/internal/app/repository/activity"
 	repo "grovehub/services/audit/internal/app/repository/activity/impl"
@@ -31,6 +34,7 @@ import (
 	rejection "grovehub/services/audit/internal/app/repository/rejectedevent/impl"
 	service "grovehub/services/audit/internal/app/services/activity/impl"
 	activityvalidator "grovehub/services/audit/internal/app/validators/activity/impl"
+	eventvalidator "grovehub/services/audit/internal/app/validators/events/impl"
 	"grovehub/services/infrastructure"
 	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	"grovehub/services/infrastructure/client/messaging"
@@ -65,6 +69,10 @@ func (access) Register(context.Context, identity.Registration) (identity.Registr
 }
 
 func (access) AccessVerifier() session.AccessVerifier { return nil }
+
+func projectActivity(ctx context.Context, eventType string, payload []byte) (entity.Activity, error) {
+	return processhelpers.Project(ctx, eventType, payload, eventvalidator.New(), activitymapper.NewActivityMapper())
+}
 
 func TestAuditProjectionAndPersistence(t *testing.T) {
 	dsn := os.Getenv("AUDIT_TEST_DSN")
@@ -116,11 +124,11 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		return rawWithTime(eventID, tenantID, name, version, occurredAt)
 	}
 	repository := repo.New(db)
-	first, err := helpers.Project(ctx, eventType, raw(uuid.NewString(), tenant, "name", 2))
+	first, err := projectActivity(ctx, eventType, raw(uuid.NewString(), tenant, "name", 2))
 	if err != nil {
 		t.Fatal(err)
 	}
-	duplicate, err := helpers.Project(ctx, eventType, raw(uuid.NewString(), tenant, "name", 2))
+	duplicate, err := projectActivity(ctx, eventType, raw(uuid.NewString(), tenant, "name", 2))
 	if err != nil || first.AuditID != duplicate.AuditID {
 		t.Fatal("logical replay generated different ID")
 	}
@@ -130,26 +138,26 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := repository.Insert(ctx, duplicate); err != nil {
 		t.Fatal(err)
 	}
-	changedTime, err := helpers.Project(ctx, eventType, rawWithTime(uuid.NewString(), tenant, "name", 2, occurredAt.Add(time.Second)))
+	changedTime, err := projectActivity(ctx, eventType, rawWithTime(uuid.NewString(), tenant, "name", 2, occurredAt.Add(time.Second)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := repository.Insert(ctx, changedTime); !errors.Is(err, activity.ErrConflict) {
 		t.Fatalf("expected occurrence-time conflict: %v", err)
 	}
-	conflict, _ := helpers.Project(ctx, eventType, raw(uuid.NewString(), tenant, "changed", 2))
+	conflict, _ := projectActivity(ctx, eventType, raw(uuid.NewString(), tenant, "changed", 2))
 	if err := repository.Insert(ctx, conflict); !errors.Is(err, activity.ErrConflict) {
 		t.Fatalf("expected collision: %v", err)
 	}
-	foreign, _ := helpers.Project(ctx, eventType, raw(uuid.NewString(), uuid.NewString(), "name", 2))
+	foreign, _ := projectActivity(ctx, eventType, raw(uuid.NewString(), uuid.NewString(), "name", 2))
 	if err := repository.Insert(ctx, foreign); err != nil {
 		t.Fatal(err)
 	}
-	second, _ := helpers.Project(ctx, eventType, rawWithTime(uuid.NewString(), tenant, "new", 3, occurredAt.Add(time.Minute)))
+	second, _ := projectActivity(ctx, eventType, rawWithTime(uuid.NewString(), tenant, "new", 3, occurredAt.Add(time.Minute)))
 	if err := repository.Insert(ctx, second); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := helpers.Project(ctx, eventType, raw(uuid.NewString(), "", "name", 2)); err == nil {
+	if _, err := projectActivity(ctx, eventType, raw(uuid.NewString(), "", "name", 2)); err == nil {
 		t.Fatal("unscoped event accepted")
 	}
 	// Reuse an envelope ID and tenant in a different project. Both
@@ -165,7 +173,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		ProjectID: otherProject, EventID: foreignData.OccurrenceID, EventType: eventType,
 		Version: 1, AggregateID: account, OccurredAt: foreignData.OccurredAt, Data: foreignData,
 	}
-	foreignProjectEntry, err := helpers.Project(ctx, eventType, mustJSON(t, foreignEnvelope))
+	foreignProjectEntry, err := projectActivity(ctx, eventType, mustJSON(t, foreignEnvelope))
 	if err != nil || foreignProjectEntry.AuditID == first.AuditID {
 		t.Fatal("project identity collision", err)
 	}
@@ -214,7 +222,8 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := db.Exec("DELETE FROM audit.activities WHERE audit_id = ?", first.AuditID).Error; err == nil {
 		t.Fatal("audit was mutable")
 	}
-	handler := consumer.New(coredatabase.NewUnitOfWork(db), repository, eventreceiptrepo.New(db), rejection.New(db))
+	validator := eventvalidator.New()
+	handler := consumer.New(processimpl.New(processstrategy.New(coredatabase.NewUnitOfWork(db), repository, eventreceiptrepo.New(db), rejection.New(db), validator, activitymapper.NewActivityMapper())))
 	malformed := messaging.Message{Payload: []byte("never-store invalid data")}
 	for range 2 {
 		if _, err := handler.Process(ctx, eventType, malformed); err != nil {
@@ -248,7 +257,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		}
 		return raw
 	}
-	entry, err := helpers.Project(ctx, coreevents.AuditActivityEventType, envelope(failed))
+	entry, err := projectActivity(ctx, coreevents.AuditActivityEventType, envelope(failed))
 	if err != nil || entry.ActorID != nil || entry.SubjectAccountID == nil || *entry.SubjectAccountID != account {
 		t.Fatalf("failed login projection: %v", err)
 	}
@@ -258,7 +267,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 		}
 	}
 	failed.ActorID = "invalid-uuid"
-	if _, err := helpers.Project(ctx, coreevents.AuditActivityEventType, envelope(failed)); err == nil {
+	if _, err := projectActivity(ctx, coreevents.AuditActivityEventType, envelope(failed)); err == nil {
 		t.Fatal("malformed actor accepted")
 	}
 	self, err := reader.Search(authCtx, dto.Search{Scope: "ME", Request: coresearch.Request{Filters: []coresearch.Filter{{Field: "operation", Operator: coresearch.OperatorEquals, Values: []string{"LOGIN_FAILED"}}}}})
@@ -268,7 +277,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	// A forged but otherwise valid payload must not create an audit row.
 	forgedID := uuid.NewString()
 	forgedPayload := raw(forgedID, tenant, "forged", 88)
-	forgedEntry, err := helpers.Project(ctx, eventType, forgedPayload)
+	forgedEntry, err := projectActivity(ctx, eventType, forgedPayload)
 	if err != nil {
 		t.Fatal(err)
 	}

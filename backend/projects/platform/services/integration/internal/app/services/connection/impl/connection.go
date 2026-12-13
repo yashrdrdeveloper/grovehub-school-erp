@@ -3,7 +3,6 @@ package impl
 
 import (
 	coredatabase "grovehub/libs/core/database"
-	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	eventproducer "grovehub/services/integration/internal/app/events/producers/connection"
 	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	"grovehub/services/integration/internal/app/externalService/mail/outlook"
@@ -73,23 +72,23 @@ type ConnectionService struct {
 
 var _ connectionservices.ConnectionService = (*ConnectionService)(nil)
 
-func NewConnectionService(unit coredatabase.UnitOfWork, events infrastructure.EventStore, repository connectionrepo.ConnectionRepository, states oauthstaterepo.Repository, credentials oauthcredentialrepo.Repository, tests connectiontestrepo.Repository, senders sendermailrepo.Repository, watchRepository watchrepo.WatchRepository, registry providercontracts.Registry, actions providercontracts.ActionRegistry, oauthRegistry mailcontracts.OAuthRegistry, gmailClient *gmail.Client, outlookClient *outlook.Client, encryptionKey []byte, pushTopic string, producer eventproducer.ChangedProducer, validator connectionvalidator.ConnectionValidator, mapper connectionmapper.ConnectionMapper, dispatchers ...*delivery.Dispatcher) (connectionservices.ConnectionService, error) {
+func NewConnectionService(unit coredatabase.UnitOfWork, producer eventproducer.Producer, repository connectionrepo.ConnectionRepository, states oauthstaterepo.Repository, credentials oauthcredentialrepo.Repository, tests connectiontestrepo.Repository, senders sendermailrepo.Repository, watchRepository watchrepo.WatchRepository, registry providercontracts.Registry, actions providercontracts.ActionRegistry, oauthRegistry mailcontracts.OAuthRegistry, gmailClient *gmail.Client, outlookClient *outlook.Client, encryptionKey []byte, pushTopic string, validator connectionvalidator.ConnectionValidator, mapper connectionmapper.ConnectionMapper, dispatchers ...*delivery.Dispatcher) (connectionservices.ConnectionService, error) {
 	cipher, err := helpers.NewTokenCipher(encryptionKey)
 	if err != nil && (gmailClient != nil || outlookClient != nil) {
 		return nil, err
 	}
 
-	oauthOperation := oauthoperationimpl.New(oauthimpl.New(unit, events, repository, states, credentials, oauthRegistry, cipher, validator))
-	actionOperation := actionoperationimpl.New(actionimpl.New(unit, events, repository, senders, actions, oauthOperation, validator, dispatchers...))
+	oauthOperation := oauthoperationimpl.New(oauthimpl.New(unit, producer, repository, states, credentials, oauthRegistry, cipher, validator))
+	actionOperation := actionoperationimpl.New(actionimpl.New(unit, producer, repository, senders, actions, oauthOperation, validator, dispatchers...))
 	return &ConnectionService{
-		CreateOperation:     createoperationimpl.New(createimpl.New(unit, events, repository, registry, validator, mapper)),
+		CreateOperation:     createoperationimpl.New(createimpl.New(unit, producer, repository, registry, validator, mapper)),
 		GetOperation:        getoperationimpl.New(getimpl.New(repository, validator, mapper)),
 		ListOperation:       listoperationimpl.New(listimpl.New(repository, validator, mapper)),
-		DisconnectOperation: disconnectoperationimpl.New(disconnectimpl.New(unit, events, repository, credentials, states, validator, mapper)),
+		DisconnectOperation: disconnectoperationimpl.New(disconnectimpl.New(unit, producer, repository, credentials, states, validator, mapper)),
 		OAuthOperation:      oauthOperation,
 		ActionOperation:     actionOperation,
 		SendMailOperation:   sendmailimpl.New(actionOperation),
-		TestOperation:       testoperationimpl.New(testimpl.New(unit, events, repository, tests, actions, oauthOperation, mapper, validator)),
+		TestOperation:       testoperationimpl.New(testimpl.New(unit, producer, repository, tests, actions, oauthOperation, mapper, validator)),
 		WatchOperation:      watchoperationimpl.New(watchimpl.New(repository, watchRepository, gmailClient, pushTopic, producer, oauthOperation, validator)),
 	}, nil
 }

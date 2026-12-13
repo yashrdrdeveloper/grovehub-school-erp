@@ -3,7 +3,6 @@ package approval
 import (
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
-	"grovehub/services/identity/internal/app/events/producers/approval/operations/changed"
 )
 
 // @Mapper Mapper
@@ -34,5 +33,5 @@ type Mapper interface {
 	// @Mapping CurrentStep=request.CurrentStep
 	// @Mapping StepCount=request.StepCount
 	// @Mapping ExpiresAt=request.ExpiresAt
-	ToSnapshot(request entity.ApprovalRequest) changed.Snapshot
+	ToSnapshot(request entity.ApprovalRequest) dto.Snapshot
 }

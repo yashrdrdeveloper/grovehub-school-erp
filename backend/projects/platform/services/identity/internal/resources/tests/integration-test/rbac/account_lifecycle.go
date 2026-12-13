@@ -18,12 +18,15 @@ import (
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
+	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
 	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	accountproducer "grovehub/services/identity/internal/app/events/producers/account/impl"
+	accountchangedimpl "grovehub/services/identity/internal/app/events/producers/account/operations/changed/impl"
 	approvalproducer "grovehub/services/identity/internal/app/events/producers/approval"
 	resourceproducer "grovehub/services/identity/internal/app/events/producers/resource/impl"
+	resourceoperation "grovehub/services/identity/internal/app/events/producers/resource/operations/changed/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
@@ -63,9 +66,9 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	authorizer := authimpl.New(snapshots)
 	sessions := sessionimpl.New(db)
 	effects := execute.Effects{
-		Audit:            resourceproducer.New(identityevents.New(store)),
+		Audit:            resourceproducer.New(resourceoperation.New(identityevents.New(store))),
 		ApprovalEvents:   recorder,
-		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, accounts, accountimpl.NewStatusWriter(db), assignments, sessions, mapper.New(), accountproducer.New(store)),
+		AccountLifecycle: transition.NewNormalized(guard, readiness, authorizer, accounts, accountimpl.NewStatusWriter(db), assignments, sessions, mapper.New(), accountproducer.New(accountchangedimpl.New(infrastructureaccessor.NewEventStore(store), mapper.New()))),
 	}
 	build := func(effects execute.Effects) approval.Executor {
 		return cutover.Wrap(cutover.New(testTenantLookup(tenant)), executebootstrap.New(executebootstrap.Dependencies{Repository: approvalrepo.New(db), Locker: locker, Guard: guard, Readiness: readiness, Authorizer: authorizer, Snapshots: snapshots, Accounts: accounts, Roles: roleimpl.New(db), Assignments: assignments, Effects: effects}))
@@ -86,7 +89,7 @@ func verifyAccountLifecycleCutover(ctx context.Context, db *gorm.DB, tenant stri
 	Expect(err).NotTo(HaveOccurred())
 	suspended := submit("suspend", before.Version)
 	fault := effects
-	fault.Audit = resourceproducer.New(identityevents.New(failingOutbox{}))
+	fault.Audit = resourceproducer.New(resourceoperation.New(identityevents.New(failingOutbox{})))
 	_, err = build(fault).Execute(requesterCtx, suspended.RequestID, suspended.Version)
 	Expect(err).To(MatchError(errInjectedOutbox))
 	preserved, err := accounts.FindByID(ctx, target)

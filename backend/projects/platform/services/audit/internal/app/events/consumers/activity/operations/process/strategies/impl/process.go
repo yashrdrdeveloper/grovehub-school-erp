@@ -13,11 +13,13 @@ import (
 	"grovehub/services/audit/internal/app/entity"
 	processconstants "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/constants"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/flows"
+	processhelpers "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/helpers"
 	"grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies"
-	"grovehub/services/audit/internal/app/events/projection"
+	activitymapper "grovehub/services/audit/internal/app/mappers/activity"
 	"grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/repository/eventreceipt"
 	"grovehub/services/audit/internal/app/repository/rejectedevent"
+	eventvalidator "grovehub/services/audit/internal/app/validators/events"
 )
 
 // @Strategy
@@ -26,16 +28,18 @@ type Processor struct {
 	receipts   eventreceipt.Repository
 	unit       coredatabase.UnitOfWork
 	rejected   rejection.Repository
+	validator  eventvalidator.EventValidator
+	mapper     activitymapper.ActivityMapper
 }
 
 var _ strategies.ProcessStrategy = (*Processor)(nil)
 
-func New(unit coredatabase.UnitOfWork, repository activity.Repository, receipts eventreceipt.Repository, rejected rejection.Repository) strategies.ProcessStrategy {
-	return &Processor{unit: unit, repository: repository, receipts: receipts, rejected: rejected}
+func New(unit coredatabase.UnitOfWork, repository activity.Repository, receipts eventreceipt.Repository, rejected rejection.Repository, validator eventvalidator.EventValidator, mapper activitymapper.ActivityMapper) strategies.ProcessStrategy {
+	return &Processor{unit: unit, repository: repository, receipts: receipts, rejected: rejected, validator: validator, mapper: mapper}
 }
 
 func (strategy *Processor) Project(ctx context.Context, state *flows.Process) corepipeline.Outcome[string] {
-	entry, err := projection.Project(ctx, state.EventType, state.Message.Payload)
+	entry, err := processhelpers.Project(ctx, state.EventType, state.Message.Payload, strategy.validator, strategy.mapper)
 	if errors.Is(err, apperrors.ErrInvalidEvent) {
 		return strategy.reject(ctx, state, constants.InvalidEvent, constants.InvalidEventReason, err)
 	}
@@ -48,7 +52,7 @@ func (strategy *Processor) Project(ctx context.Context, state *flows.Process) co
 
 func (strategy *Processor) VerifyDelivery(ctx context.Context, state *flows.Process) corepipeline.Outcome[string] {
 	// A payload cannot establish its own tenant ownership.
-	if !projection.MatchesDelivery(state.Entry, state.Message.Metadata) {
+	if !strategy.validator.MatchesDelivery(state.Entry, state.Message.Metadata) {
 		return strategy.reject(ctx, state, constants.InvalidEvent, constants.InvalidEventReason, apperrors.ErrInvalidEvent)
 	}
 	return corepipeline.Next[string]()
@@ -70,11 +74,11 @@ func (strategy *Processor) Persist(ctx context.Context, state *flows.Process) co
 		return strategy.reject(ctx, state, constants.IdentityConflict, constants.IdentityConflictReason, err)
 	}
 
-	// Preserve the existing monitoring outcome even when storage returns a retryable error.
-	state.Outcome = constants.Accepted
 	if err != nil {
+		state.Outcome = constants.Retry
 		return corepipeline.Fail[string](err)
 	}
+	state.Outcome = constants.Accepted
 	return corepipeline.Return(state.Outcome, false)
 }
 

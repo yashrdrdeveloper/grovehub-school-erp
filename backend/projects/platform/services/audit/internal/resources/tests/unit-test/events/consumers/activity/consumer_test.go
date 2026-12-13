@@ -11,8 +11,13 @@ import (
 	coresearch "grovehub/libs/core/search"
 	constants "grovehub/services/audit/internal/app/constants/events"
 	"grovehub/services/audit/internal/app/entity"
-	activity "grovehub/services/audit/internal/app/events/consumers/activity/impl"
+	consumercontract "grovehub/services/audit/internal/app/events/consumers/activity"
+	activityimpl "grovehub/services/audit/internal/app/events/consumers/activity/impl"
+	processimpl "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/impl"
+	processstrategy "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/strategies/impl"
+	activitymapper "grovehub/services/audit/internal/app/mappers/activity/impl"
 	repo "grovehub/services/audit/internal/app/repository/activity"
+	eventvalidator "grovehub/services/audit/internal/app/validators/events/impl"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
@@ -85,7 +90,7 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 		{"foreign delivery", constants.InvalidEvent, constants.InvalidEventReason, func(m *messaging.Message) { m.Metadata["project-id"] = account }, nil, nil, nil, 0},
 		{"wrong type", constants.InvalidEvent, constants.InvalidEventReason, func(m *messaging.Message) { m.Metadata["event-type"] = "identity.role.changed.v1" }, nil, nil, nil, 0},
 		{"identity conflict", constants.IdentityConflict, constants.IdentityConflictReason, nil, repo.ErrConflict, nil, nil, 1},
-		{"insert failure", constants.Accepted, "", nil, failure, nil, failure, 1},
+		{"insert failure", constants.Retry, "", nil, failure, nil, failure, 1},
 		{"quarantine failure", constants.IdentityConflict, constants.IdentityConflictReason, nil, repo.ErrConflict, failure, failure, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -97,7 +102,7 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 			}
 			a := &activities{err: tc.insertErr}
 			r := &rejected{err: tc.rejectErr}
-			outcome, err := activity.New(unit{}, a, receipts{}, r).Process(context.Background(), kind, m)
+			outcome, err := newConsumer(a, receipts{}, r).Process(context.Background(), kind, m)
 			if outcome != tc.outcome || !errors.Is(err, tc.wantErr) || a.calls != tc.inserts || r.reason != tc.reason {
 				t.Fatalf("unexpected outcome=%s error=%v inserts=%d rejection=%s", outcome, err, a.calls, r.reason)
 			}
@@ -107,13 +112,18 @@ func TestConsumerDeliveryOutcomes(t *testing.T) {
 		})
 	}
 	a := &activities{}
-	if _, err := activity.New(unit{}, a, receipts{}, nil).Process(context.Background(), kind, messaging.Message{}); err == nil || a.calls != 0 {
+	if _, err := newConsumer(a, receipts{}, nil).Process(context.Background(), kind, messaging.Message{}); err == nil || a.calls != 0 {
 		t.Fatal("invalid event without quarantine was acknowledged")
 	}
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
-	outcome, err := activity.New(unit{}, a, receipts{}, &rejected{}).Process(cancelled, kind, messaging.Message{Payload: raw})
+	outcome, err := newConsumer(a, receipts{}, &rejected{}).Process(cancelled, kind, messaging.Message{Payload: raw})
 	if outcome != constants.Retry || !errors.Is(err, context.Canceled) || a.calls != 0 {
 		t.Fatal("cancelled processing did not retry")
 	}
+}
+
+func newConsumer(a repo.Repository, receiptRepo receipts, rejectedRepo *rejected) consumercontract.Consumer {
+	strategy := processstrategy.New(unit{}, a, receiptRepo, rejectedRepo, eventvalidator.New(), activitymapper.NewActivityMapper())
+	return activityimpl.New(processimpl.New(strategy))
 }

@@ -39,7 +39,6 @@ var _ messagingstrategies.Strategy = (*Adapter)(nil)
 type Adapter struct {
 	url              string
 	publisher        message.Publisher
-	subscriber       message.Subscriber
 	subscriberConfig watermillnats.SubscriberConfig
 }
 
@@ -70,16 +69,9 @@ func New(config infrastructureconfig.Messaging) (*Adapter, error) {
 		SubscribeTimeout: config.SubscribeTimeout,
 		JetStream:        jetStream,
 	}
-	subscriber, err := watermillnats.NewSubscriber(subscriberConfig, watermill.NopLogger{})
-	if err != nil {
-		_ = publisher.Close()
-		return nil, err
-	}
-
 	return &Adapter{
 		url:              config.NATSURL,
 		publisher:        publisher,
-		subscriber:       subscriber,
 		subscriberConfig: subscriberConfig,
 	}, nil
 }
@@ -120,21 +112,35 @@ func (adapter *Adapter) Consume(
 	topic string,
 	handler inframessaging.Handler,
 ) error {
-	subscriber := adapter.subscriber
+	if adapter == nil || adapter.publisher == nil || ctx == nil || handler == nil {
+		return errors.New(errorconstants.MissingMessagingConsumerDependenciesMessage)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	config := adapter.subscriberConfig
 	if group := inframessaging.ConsumerGroup(ctx); group != "" {
 		if !consumerGroupPattern.MatchString(group) {
 			return errors.New(errorconstants.InvalidConsumerGroupMessage)
 		}
-		config := adapter.subscriberConfig
 		config.QueueGroupPrefix += "-" + group
 		config.JetStream.DurablePrefix += "-" + group
-		var err error
-		subscriber, err = watermillnats.NewSubscriber(config, watermill.NopLogger{})
-		if err != nil {
-			return err
-		}
-		defer subscriber.Close()
 	}
+	durable := config.JetStream.CalculateDurableName(topic)
+	if durable == "" {
+		return errors.New(errorconstants.InvalidConsumerGroupMessage)
+	}
+	if err := adapter.ensureDurableConsumer(ctx, topic, config.QueueGroupPrefix, durable, config.AckWaitTimeout, config.SubscribeTimeout); err != nil {
+		return err
+	}
+	// Watermill's nats.Durable subscription deletes the consumer on unsubscribe.
+	// Bind marks it as externally owned so cancellation retains its ack floor.
+	config.JetStream.SubscribeOptions = append(append([]nats.SubOpt(nil), config.JetStream.SubscribeOptions...), nats.Bind(topic, durable))
+	subscriber, err := watermillnats.NewSubscriber(config, watermill.NopLogger{})
+	if err != nil {
+		return err
+	}
+	defer subscriber.Close()
 	messages, err := subscriber.Subscribe(ctx, topic)
 	if err != nil {
 		return err
@@ -192,7 +198,55 @@ func (adapter *Adapter) Health(ctx context.Context) error {
 }
 
 func (adapter *Adapter) Close() error {
-	return errors.Join(adapter.subscriber.Close(), adapter.publisher.Close())
+	if adapter == nil || adapter.publisher == nil {
+		return nil
+	}
+	return adapter.publisher.Close()
+}
+
+func (adapter *Adapter) ensureDurableConsumer(ctx context.Context, topic, queue, durable string, ackWait, subscribeTimeout time.Duration) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if subscribeTimeout <= 0 {
+		subscribeTimeout = 5 * time.Second
+	}
+	connection, err := nats.Connect(adapter.url, nats.NoReconnect(), nats.Timeout(subscribeTimeout))
+	if err != nil {
+		return err
+	}
+	defer connection.Close()
+	js, err := connection.JetStream()
+	if err != nil {
+		return err
+	}
+	if _, err := js.StreamInfo(topic, nats.Context(ctx)); err != nil {
+		if !errors.Is(err, nats.ErrStreamNotFound) {
+			return err
+		}
+		if _, err := js.AddStream(&nats.StreamConfig{Name: topic, Subjects: []string{topic}}, nats.Context(ctx)); err != nil {
+			if _, infoErr := js.StreamInfo(topic, nats.Context(ctx)); infoErr != nil {
+				return err
+			}
+		}
+	}
+	if _, err := js.ConsumerInfo(topic, durable, nats.Context(ctx)); err == nil {
+		return nil
+	} else if !errors.Is(err, nats.ErrConsumerNotFound) {
+		return err
+	}
+	config := &nats.ConsumerConfig{
+		Durable: durable, Name: durable, DeliverPolicy: nats.DeliverAllPolicy,
+		AckPolicy: nats.AckExplicitPolicy, AckWait: ackWait, MaxDeliver: -1,
+		FilterSubject: topic, DeliverSubject: nats.NewInbox(), DeliverGroup: queue,
+	}
+	if _, err := js.AddConsumer(topic, config, nats.Context(ctx)); err != nil {
+		if _, infoErr := js.ConsumerInfo(topic, durable, nats.Context(ctx)); infoErr == nil {
+			return nil
+		}
+		return err
+	}
+	return nil
 }
 
 func cloneMetadata(metadata message.Metadata) map[string]string {

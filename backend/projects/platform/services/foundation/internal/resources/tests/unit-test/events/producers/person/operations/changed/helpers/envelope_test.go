@@ -8,7 +8,7 @@ import (
 
 	coreevents "grovehub/libs/core/events"
 	ops "grovehub/services/foundation/internal/app/constants/events"
-	changed "grovehub/services/foundation/internal/app/events/producers/person/operations/changed"
+	persondto "grovehub/services/foundation/internal/app/dto/person"
 	helpers "grovehub/services/foundation/internal/app/events/producers/person/operations/changed/helpers"
 	ids "grovehub/services/foundation/internal/resources/tests/constants/person"
 	fixtures "grovehub/services/foundation/internal/resources/tests/helpers/person"
@@ -23,8 +23,8 @@ func EnvelopeSpecs() {
 			ctx = coreevents.WithCausationID(ctx, "command-1")
 			e := helpers.BuildChanged(ctx, "event-1", ops.Created, nil, &next)
 			Expect(e.EventID).To(Equal("event-1"))
-			Expect(e.EventType).To(Equal(changed.ChangedType))
-			Expect(e.Version).To(Equal(changed.ChangedVersion))
+			Expect(e.EventType).To(Equal(persondto.ChangedType))
+			Expect(e.Version).To(Equal(persondto.ChangedVersion))
 			Expect(e.AggregateID).To(Equal(ids.GID))
 			Expect(e.CorrelationID).To(Equal("correlation-1"))
 			Expect(e.CausationID).To(Equal("command-1"))

@@ -28,3 +28,17 @@ var _ = Describe("Event output failures", func() {
 		Expect(events.GenerateAll(root)).NotTo(Succeed())
 	})
 })
+
+var _ = Describe("Event DTO discovery", func() {
+	It("generates event identities beside service-owned DTO payloads", func() {
+		root := GinkgoT().TempDir()
+		owner := filepath.Join(root, "services", "demo")
+		sourceFixture.Write(owner, "internal/app/dto/person/events.go", "package person\n// @Event topic=person_changed type=person.changed.v1 source=demo typeConst=ChangedType\ntype Changed struct{}")
+		Expect(events.GenerateAll(root)).To(Succeed())
+		out := filepath.Join(owner, ".generated", "internal", "app", "dto", "person", "zz_events.gen.go")
+		data, err := os.ReadFile(out)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(string(data)).To(ContainSubstring("ChangedTopic"))
+		Expect(string(data)).To(ContainSubstring("person_changed"))
+	})
+})

@@ -20,6 +20,7 @@ import (
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	eventimpl "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"
+	metadataoperation "grovehub/services/identity/internal/app/events/producers/accountmetadata/operations/changed/impl"
 	mapper "grovehub/services/identity/internal/app/mappers/account/impl"
 	repo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
@@ -54,7 +55,7 @@ func verifyAccountMetadata(ctx context.Context, db *gorm.DB, tenant string, requ
 	tokens := tokenimpl.New(db)
 	locker := newAuthorityLocker(db)
 	build := func(events messaging.EventStore) update.Operation {
-		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, newPolicyReadiness(db, locker), authorizer, mapper.New(), validator.New(), eventimpl.New(identityevents.New(events)), policy, gate)
+		return updateimpl.NewNormalized(accounts, accountimpl.NewMetadataWriter(db), assignmentimpl.New(db), tokens, locker, newPolicyReadiness(db, locker), authorizer, mapper.New(), validator.New(), eventimpl.New(metadataoperation.New(identityevents.New(events), mapper.New())), policy, gate)
 	}
 	operation := build(store)
 	before, err := accounts.FindByID(ctx, target)

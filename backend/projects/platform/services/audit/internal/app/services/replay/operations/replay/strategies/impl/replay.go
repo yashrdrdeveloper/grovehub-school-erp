@@ -14,12 +14,14 @@ import (
 	"grovehub/services/audit/internal/app/constants/events"
 	dto "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/entity"
-	"grovehub/services/audit/internal/app/events/projection"
+	processhelpers "grovehub/services/audit/internal/app/events/consumers/activity/operations/process/helpers"
+	activitymapper "grovehub/services/audit/internal/app/mappers/activity"
 	"grovehub/services/audit/internal/app/repository/activity"
 	"grovehub/services/audit/internal/app/repository/eventreceipt"
 	replayrepo "grovehub/services/audit/internal/app/repository/replayrun"
 	"grovehub/services/audit/internal/app/services/replay/operations/replay/flows"
 	"grovehub/services/audit/internal/app/services/replay/operations/replay/strategies"
+	eventvalidator "grovehub/services/audit/internal/app/validators/events"
 	validator "grovehub/services/audit/internal/app/validators/replay"
 	"grovehub/services/audit/internal/app/validators/replay/constants"
 )
@@ -32,17 +34,20 @@ type Replayer struct {
 	receipts   eventreceipt.Repository
 	runs       replayrepo.Repository
 	validator  validator.ReplayValidator
+	events     eventvalidator.EventValidator
+	mapper     activitymapper.ActivityMapper
 }
 
 var _ strategies.ReplayStrategy = (*Replayer)(nil)
 
-func New(unit coredatabase.UnitOfWork, source messaging.ReplaySource, activities activity.Repository, receipts eventreceipt.Repository, runs replayrepo.Repository, rules validator.ReplayValidator) strategies.ReplayStrategy {
-	return &Replayer{unit: unit, source: source, activities: activities, receipts: receipts, runs: runs, validator: rules}
+func New(unit coredatabase.UnitOfWork, source messaging.ReplaySource, activities activity.Repository, receipts eventreceipt.Repository, runs replayrepo.Repository, rules validator.ReplayValidator, events eventvalidator.EventValidator, mapper activitymapper.ActivityMapper) strategies.ReplayStrategy {
+	return &Replayer{unit: unit, source: source, activities: activities, receipts: receipts, runs: runs, validator: rules, events: events, mapper: mapper}
 }
 
 func (strategy *Replayer) Prepare(ctx context.Context, state *flows.Replay) corepipeline.Outcome[dto.Result] {
 	if utils.IsNull(ctx) || utils.IsNull(strategy.unit) || utils.IsNull(strategy.source) ||
-		utils.IsNull(strategy.activities) || utils.IsNull(strategy.receipts) || utils.IsNull(strategy.runs) || utils.IsNull(strategy.validator) || coredatabase.TransactionActive(ctx) {
+		utils.IsNull(strategy.activities) || utils.IsNull(strategy.receipts) || utils.IsNull(strategy.runs) ||
+		utils.IsNull(strategy.validator) || utils.IsNull(strategy.events) || utils.IsNull(strategy.mapper) || coredatabase.TransactionActive(ctx) {
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
 	validated, err := coreannotation.Process(state.Request, strategy.validator.ReplayRules())
@@ -63,9 +68,9 @@ func (strategy *Replayer) Resolve(ctx context.Context, state *flows.Replay) core
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
 
-	entry, err := projection.Project(ctx, projection.DeliveryType(event.Metadata), event.Payload)
+	entry, err := processhelpers.Project(ctx, strategy.events.DeliveryType(event.Metadata), event.Payload, strategy.events, strategy.mapper)
 	if err != nil || entry.ProjectID != input.ProjectID || entry.TenantID != input.TenantID ||
-		entry.SourceEventID != input.EventID || !projection.MatchesDelivery(entry, event.Metadata) {
+		entry.SourceEventID != input.EventID || !strategy.events.MatchesDelivery(entry, event.Metadata) {
 		return corepipeline.Fail[dto.Result](constants.ErrInvalid)
 	}
 	state.Entry = entry

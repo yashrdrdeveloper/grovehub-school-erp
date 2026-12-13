@@ -3,9 +3,12 @@ package audit
 
 import (
 	"context"
+	"errors"
 
 	coreevents "grovehub/libs/core/events"
 )
+
+var ErrUnavailable = errors.New("Identity event outbox unavailable")
 
 type Producer interface {
 	Record(context.Context, coreevents.AuditActivity) error

@@ -4,6 +4,7 @@ import (
 	coreannotation "grovehub/libs/core/annotation"
 	coreevents "grovehub/libs/core/events"
 	eventtypes "grovehub/services/audit/internal/app/constants/events"
+	"grovehub/services/audit/internal/app/entity"
 	"grovehub/services/audit/internal/app/validators/events"
 	"grovehub/services/audit/internal/app/validators/events/helpers"
 )
@@ -28,4 +29,12 @@ func (validator *EventValidator) Occurrence(raw []byte) (coreevents.Envelope[cor
 		return event, err
 	}
 	return coreannotation.Process(event, validator.OccurrenceRules())
+}
+
+func (*EventValidator) DeliveryType(metadata map[string]string) string {
+	return helpers.DeliveryType(metadata)
+}
+
+func (*EventValidator) MatchesDelivery(entry entity.Activity, metadata map[string]string) bool {
+	return helpers.MatchesDelivery(entry, metadata)
 }
