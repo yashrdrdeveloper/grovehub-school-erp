@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	"grovehub/services/registry/client/workload"
+	"grovehub/services/registry/internal/app/client/workload"
 )
 
 type workloadClient struct {

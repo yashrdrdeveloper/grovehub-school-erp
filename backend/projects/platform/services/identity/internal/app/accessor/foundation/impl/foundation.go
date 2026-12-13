@@ -5,8 +5,8 @@ import (
 	"grovehub/services/identity/internal/app/accessor/foundation"
 )
 
-type accessor struct{ person.Client }
+type foundationAccessor struct{ person person.Client }
 
-var _ foundation.Accessor = (*accessor)(nil)
+var _ foundation.Accessor = (*foundationAccessor)(nil)
 
-func New(client person.Client) foundation.Accessor { return &accessor{Client: client} }
+func New(client person.Client) foundation.Accessor { return &foundationAccessor{person: client} }

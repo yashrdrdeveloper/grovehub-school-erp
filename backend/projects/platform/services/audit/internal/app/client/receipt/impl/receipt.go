@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	"grovehub/services/audit/client/receipt"
+	"grovehub/services/audit/internal/app/client/receipt"
 )
 
 // receiptClient dispatches through the generated restricted HTTP routes.

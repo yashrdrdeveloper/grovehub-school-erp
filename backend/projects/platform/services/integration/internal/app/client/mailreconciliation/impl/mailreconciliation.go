@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	"grovehub/services/integration/client/mailreconciliation"
+	"grovehub/services/integration/internal/app/client/mailreconciliation"
 )
 
 type reconciliationClient struct {

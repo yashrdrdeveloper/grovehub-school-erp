@@ -10,6 +10,7 @@ import (
 
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
+	foundationclient "grovehub/services/foundation/client/person"
 	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
 	foundationaccessorimpl "grovehub/services/identity/internal/app/accessor/foundation/impl"
 	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
@@ -31,14 +32,15 @@ import (
 )
 
 type builder struct {
-	logger      *slog.Logger
-	db          *gorm.DB
-	foundation  foundationaccessor.Accessor
-	integration integrationaccessor.Accessor
-	events      infrastructure.EventStore
-	audit       identityaudit.Producer
-	tenantState session.TenantStateLookup
-	registry    registryaccessor.Accessor
+	logger           *slog.Logger
+	db               *gorm.DB
+	foundation       foundationaccessor.Accessor
+	foundationClient foundationclient.Client
+	integration      integrationaccessor.Accessor
+	events           infrastructure.EventStore
+	audit            identityaudit.Producer
+	tenantState      session.TenantStateLookup
+	registry         registryaccessor.Accessor
 }
 
 var _ bootstrap.Builder = (*builder)(nil)
@@ -49,13 +51,14 @@ func New(input bootstrap.Dependencies) bootstrap.Builder {
 		tenantState = input.Registry.TenantState()
 	}
 	return &builder{
-		logger:      input.Logger,
-		db:          input.DB,
-		foundation:  foundationaccessorimpl.New(input.Foundation),
-		integration: integrationaccessorimpl.New(input.Integration),
-		events:      input.Events,
-		tenantState: tenantState,
-		registry:    input.Registry,
+		logger:           input.Logger,
+		db:               input.DB,
+		foundation:       foundationaccessorimpl.New(input.Foundation),
+		foundationClient: input.Foundation,
+		integration:      integrationaccessorimpl.New(input.Integration),
+		events:           input.Events,
+		tenantState:      tenantState,
+		registry:         input.Registry,
 	}
 }
 
@@ -63,7 +66,7 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if b.registry == nil || b.registry.Authorization() == nil || b.registry.TenantState() == nil {
 		return nil, errors.New(errorconstants.IdentityBootstrapRequiresRegistryAuthorizationAndTenantStateMessage)
 	}
-	if err := helpers.ValidateDependencies(b.db, b.foundation, b.integration, b.events, b.tenantState); err != nil {
+	if err := helpers.ValidateDependencies(b.db, b.foundationClient, b.integration, b.events, b.tenantState); err != nil {
 		return nil, err
 	}
 	if utils.IsNull(b.logger) {

@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	"grovehub/services/audit/client/projectactivity"
+	"grovehub/services/audit/internal/app/client/projectactivity"
 )
 
 // projectActivityClient uses generated RequestLine methods and the supplied

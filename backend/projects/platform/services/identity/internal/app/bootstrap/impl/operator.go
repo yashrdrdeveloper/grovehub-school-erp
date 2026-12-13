@@ -8,6 +8,8 @@ import (
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	"grovehub/libs/platform/command"
 	foundationperson "grovehub/services/foundation/client/person"
+	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
+	foundationaccessorimpl "grovehub/services/identity/internal/app/accessor/foundation/impl"
 	integrationaccessor "grovehub/services/identity/internal/app/accessor/integration"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
 	adminserviceimpl "grovehub/services/identity/internal/app/services/bootstrapadmin/impl"
@@ -30,10 +32,20 @@ func NewOperatorRegistrationWithFactories(
 	personClientFactory func(*gorm.DB) (foundationperson.Client, error),
 	mailClientFactory func(context.Context) (integrationaccessor.MailClient, func(), error),
 ) platformbootstrap.Service[*gorm.DB] {
+	var accessorFactory func(*gorm.DB) (foundationaccessor.Accessor, error)
+	if personClientFactory != nil {
+		accessorFactory = func(db *gorm.DB) (foundationaccessor.Accessor, error) {
+			client, err := personClientFactory(db)
+			if err != nil {
+				return nil, err
+			}
+			return foundationaccessorimpl.New(client), nil
+		}
+	}
 	return platformbootstrap.Registration[*gorm.DB]{
 		ServiceName: constants.ServiceName,
 		RegisterCommands: func(db command.Database[*gorm.DB]) map[string]command.Command {
-			bootstrapAdmin := bootstrapadmin.New(db, bootstrapadmin.FoundationClientFactory(personClientFactory), adminserviceimpl.New(provisionimpl.New()))
+			bootstrapAdmin := bootstrapadmin.New(db, bootstrapadmin.FoundationClientFactory(accessorFactory), adminserviceimpl.New(provisionimpl.New()))
 			return map[string]command.Command{
 				constants.BootstrapAdminCommand: bootstrapAdmin,
 				constants.MailReconcileCommand:  mailreconcile.New(db, mailClientFactory),

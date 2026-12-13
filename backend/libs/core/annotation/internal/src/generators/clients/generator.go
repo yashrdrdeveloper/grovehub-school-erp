@@ -24,12 +24,15 @@ func GenerateAll(backend string) error {
 			continue
 		}
 		owner := filepath.Join(backend, "services", service.Name())
-		clientDir := filepath.Join(owner, "client")
-		if info, err := os.Stat(clientDir); err != nil || !info.IsDir() {
+		publicDir := filepath.Join(owner, "client")
+		if info, err := os.Stat(publicDir); err != nil || !info.IsDir() {
 			continue
 		}
-		// Discover both legacy flat clients and client/<resource> contracts.
-		entries, err := os.ReadDir(clientDir)
+		// Platform keeps authoritative contracts in internal/app/client while
+		// School and Internal Tool still use the public client layout. Select
+		// the internal contract per resource so a partially migrated service
+		// can be generated without duplicating the public and internal methods.
+		entries, err := os.ReadDir(publicDir)
 		if err != nil {
 			return err
 		}
@@ -40,10 +43,15 @@ func GenerateAll(backend string) error {
 			}
 		}
 		for _, rel := range directories {
-			dir := filepath.Join(clientDir, rel)
+			dir := filepath.Join(publicDir, rel)
+			internalDir := filepath.Join(owner, "internal", "app", "client", rel)
 			generatedRoutes := filepath.Join(owner, ".generated", "routes", "zz_routes.gen.go")
 			if _, err := os.Stat(filepath.Join(owner, "internal", "app", "routes")); err == nil {
 				generatedRoutes = filepath.Join(owner, ".generated", "internal", "app", "routes", "zz_routes.gen.go")
+			}
+			internalContracts, err := helpers.Discover(internalDir, generatedRoutes)
+			if err == nil && len(internalContracts) > 0 {
+				dir = internalDir
 			}
 			proxies, err := helpers.Discover(dir, generatedRoutes)
 			if err != nil {
@@ -53,8 +61,19 @@ func GenerateAll(backend string) error {
 			if rel != "." {
 				outDir = filepath.Join(outDir, rel)
 			}
-			if _, err := os.Stat(filepath.Join(owner, "internal", "app", "client", rel, "impl")); err == nil {
+			_, hasInternalImplementation := os.Stat(filepath.Join(internalDir, "impl"))
+			if dir == internalDir || hasInternalImplementation == nil {
 				outDir = filepath.Join(owner, ".generated", "internal", "app", "client", rel)
+			}
+			if dir == internalDir {
+				// Remove the former public-layout output after an interface moves.
+				legacyOutput := filepath.Join(owner, ".generated", "client", rel, "impl", "zz_clients.gen.go")
+				if rel == "." {
+					legacyOutput = filepath.Join(owner, ".generated", "client", "impl", "zz_clients.gen.go")
+				}
+				if err := os.Remove(legacyOutput); err != nil && !os.IsNotExist(err) {
+					return err
+				}
 			}
 			output := filepath.Join(outDir, "impl", "zz_clients.gen.go")
 			if len(proxies) == 0 {

@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	foundationclient "grovehub/services/foundation/client/person"
+	person "grovehub/services/foundation/internal/app/client/person"
 )
 
 // personClient dispatches annotated requests through the owning controller's
@@ -12,8 +12,8 @@ type personClient struct {
 	handler http.Handler
 }
 
-var _ foundationclient.Client = (*personClient)(nil)
+var _ person.Client = (*personClient)(nil)
 
-func NewPersonClient(handler http.Handler) foundationclient.Client {
+func NewPersonClient(handler http.Handler) person.Client {
 	return &personClient{handler: handler}
 }

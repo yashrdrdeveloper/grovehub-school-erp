@@ -108,7 +108,7 @@ func (b *builder) newServices(repositories repositories, cfg config.Config) (ser
 		Locker:               repositories.authority,
 		Readiness:            readiness,
 		Cooldown:             repositories.cooldown,
-		Foundation:           b.foundation,
+		Foundation:           b.foundationClient,
 		Credentials:          credentials,
 		Authorizer:           authorizer,
 		Policy:               policy,

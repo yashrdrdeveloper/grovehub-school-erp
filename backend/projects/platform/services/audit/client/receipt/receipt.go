@@ -1,9 +1,9 @@
 package receipt
 
 import (
-	"context"
-
 	"grovehub/libs/core/request"
+	internal "grovehub/services/audit/internal/app/client/receipt"
+	implementation "grovehub/services/audit/internal/app/client/receipt/impl"
 	dto "grovehub/services/audit/internal/app/dto/receipt"
 )
 
@@ -21,14 +21,6 @@ type (
 )
 
 // Client dispatches tenant receipt requests through authenticated HTTP routes.
-// @Client receiptClient
-type Client interface {
-	// @RequestLine POST /restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts
-	Write(ctx context.Context, input dto.WriteRequest) (request.Empty, error)
+type Client = internal.Client
 
-	// @RequestLine GET /restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts/{executionId}
-	Get(ctx context.Context, input dto.GetRequest) (dto.Response, error)
-
-	// @RequestLine POST /restricted/projects/{projectId}/tenants/{tenantId}/mutation-receipts/search
-	Search(ctx context.Context, input dto.SearchRequest) (dto.SearchPage, error)
-}
+var New = implementation.NewReceiptClient

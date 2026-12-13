@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	"grovehub/services/registry/client/project"
+	"grovehub/services/registry/internal/app/client/project"
 )
 
 type projectClient struct {

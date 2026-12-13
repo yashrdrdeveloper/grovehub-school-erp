@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	"grovehub/services/registry/client/capability"
+	"grovehub/services/registry/internal/app/client/capability"
 )
 
 type capabilityClient struct{ handler http.Handler }

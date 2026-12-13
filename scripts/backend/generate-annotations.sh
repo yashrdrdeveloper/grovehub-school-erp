@@ -112,6 +112,12 @@ log_info "Generating annotated in-process client proxies"
   go run "${CORE_MODULE}/annotation/cmd" clients "${BACKEND_DIR}"
 )
 
+log_info "Generating annotated service Accessor forwarding"
+(
+  cd -- "${BACKEND_DIR}"
+  go run "${CORE_MODULE}/annotation/cmd" accessors "${BACKEND_DIR}"
+)
+
 log_info "Generating annotated repository searches"
 (
   cd -- "${BACKEND_DIR}"

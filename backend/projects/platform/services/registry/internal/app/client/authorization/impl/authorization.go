@@ -1,4 +1,4 @@
-package authorization
+package impl
 
 import (
 	"crypto/ed25519"
@@ -8,6 +8,7 @@ import (
 
 	coregateway "grovehub/libs/core/gateway"
 	"grovehub/libs/platform/scope"
+	"grovehub/services/registry/internal/app/client/authorization"
 	capability "grovehub/services/registry/internal/app/constants/authorization"
 	validator "grovehub/services/registry/internal/app/validators/helpers"
 )
@@ -26,7 +27,7 @@ type RemoteConfig struct {
 // NewRemoteHandler signs the exact Registry operation and scope for each
 // generated client call. It grants no permissions: the remote Registry
 // independently checks the credential against its current database grants.
-func NewRemoteHandler(config RemoteConfig) (http.Handler, error) {
+func NewRemoteHandler(config authorization.RemoteConfig) (http.Handler, error) {
 	origin, err := url.Parse(config.Origin)
 	if err != nil {
 		return nil, scope.ErrDenied

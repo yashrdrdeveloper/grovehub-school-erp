@@ -1,11 +1,13 @@
 // Package foundation defines Identity's dependency on Foundation person operations.
 package foundation
 
-import person "grovehub/services/foundation/client/person"
+import (
+	"context"
+
+	person "grovehub/services/foundation/client/person"
+)
 
 type (
-	Client                = person.Client
-	Accessor              = person.Client
 	GetPersonByGIDRequest = person.GetPersonByGIDRequest
 	PersonByGID           = person.PersonByGID
 	Person                = person.Person
@@ -18,3 +20,11 @@ type (
 	Contacts              = person.Contacts
 	ContactValue          = person.ContactValue
 )
+
+// @Accessor foundationAccessor
+type Accessor interface {
+	// @RequestConsumer person.GetPersonByGID
+	GetPersonByGID(ctx context.Context, request person.GetPersonByGIDRequest) (person.Person, error)
+	// @RequestConsumer person.ResolvePerson
+	ResolvePerson(ctx context.Context, request person.ResolvePersonRequest) (person.Person, error)
+}

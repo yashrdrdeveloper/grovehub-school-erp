@@ -3,7 +3,7 @@ package impl
 import (
 	"net/http"
 
-	accountclient "grovehub/services/identity/client/account"
+	accountclient "grovehub/services/identity/internal/app/client/account"
 )
 
 // identityAccountClient uses the generated RequestLine dispatch through the

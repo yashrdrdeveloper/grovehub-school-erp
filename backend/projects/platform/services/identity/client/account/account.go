@@ -1,9 +1,8 @@
 package account
 
 import (
-	"context"
-
-	coresearch "grovehub/libs/core/search"
+	internal "grovehub/services/identity/internal/app/client/account"
+	implementation "grovehub/services/identity/internal/app/client/account/impl"
 	dto "grovehub/services/identity/internal/app/dto/account"
 )
 
@@ -18,11 +17,6 @@ type (
 	SearchRequest = dto.SearchRequest
 )
 
-// @Client identityAccountClient
-type Client interface {
-	// @RequestLine GET /protected/accounts/{accountId}
-	Get(ctx context.Context, request dto.GetRequest) (dto.Account, error)
+type Client = internal.Client
 
-	// @RequestLine POST /protected/accounts/search
-	Search(ctx context.Context, request dto.SearchRequest) (coresearch.Result[dto.Account], error)
-}
+var New = implementation.NewAccountClient

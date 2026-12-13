@@ -2,18 +2,14 @@
 package authorization
 
 import (
-	"context"
-
-	platformauthorization "grovehub/libs/platform/authorization"
+	internal "grovehub/services/registry/internal/app/client/authorization"
+	implementation "grovehub/services/registry/internal/app/client/authorization/impl"
 )
 
-// Client combines live verification with Registry tenant directory lookup.
-type Client interface {
-	platformauthorization.Verifier
-	TenantState(ctx context.Context, projectID, tenantID string) (TenantState, error)
-}
+type (
+	Client       = internal.Client
+	TenantState  = internal.TenantState
+	RemoteConfig = internal.RemoteConfig
+)
 
-type TenantState struct {
-	Active            bool
-	SessionGeneration int64
-}
+var NewRemoteHandler = implementation.NewRemoteHandler

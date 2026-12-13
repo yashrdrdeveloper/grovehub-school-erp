@@ -14,7 +14,7 @@ import (
 type Registration struct {
 	accounts   repo.Creator
 	receipts   registrationreceipt.Repository
-	foundation foundation.Client
+	foundation foundation.Accessor
 	readiness  approvalpolicy.Readiness
 	authorizer authorization.Service
 	events     producer.Producer
@@ -22,6 +22,6 @@ type Registration struct {
 
 var _ strategies.Registration = (*Registration)(nil)
 
-func New(accounts repo.Creator, receipts registrationreceipt.Repository, foundationClient foundation.Client, readiness approvalpolicy.Readiness, authorizer authorization.Service, events producer.Producer) strategies.Registration {
+func New(accounts repo.Creator, receipts registrationreceipt.Repository, foundationClient foundation.Accessor, readiness approvalpolicy.Readiness, authorizer authorization.Service, events producer.Producer) strategies.Registration {
 	return &Registration{accounts: accounts, receipts: receipts, foundation: foundationClient, readiness: readiness, authorizer: authorizer, events: events}
 }

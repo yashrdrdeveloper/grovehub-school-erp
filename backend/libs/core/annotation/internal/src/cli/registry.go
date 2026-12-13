@@ -3,6 +3,7 @@ package cli
 import (
 	"io"
 
+	"grovehub/libs/core/annotation/internal/src/generators/accessors"
 	"grovehub/libs/core/annotation/internal/src/generators/check"
 	"grovehub/libs/core/annotation/internal/src/generators/clients"
 	"grovehub/libs/core/annotation/internal/src/generators/entities"
@@ -22,6 +23,7 @@ func commands() map[string]command {
 	return map[string]command{
 		"check":     oneArgument("<backend-directory>", check.CheckServices),
 		"clients":   oneArgument("<backend-directory>", clients.GenerateAll),
+		"accessors": oneArgument("<backend-directory>", accessors.GenerateAll),
 		"entities":  oneArgument("<backend-directory>", entities.GenerateAll),
 		"events":    oneArgument("<backend-directory>", events.GenerateAll),
 		"expand":    oneArgument("<staging-entity-directory>", expand.Expand),
