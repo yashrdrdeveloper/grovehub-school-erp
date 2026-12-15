@@ -96,6 +96,88 @@ func TestValidateRoutesFailsClosedWithoutOwnerVerifier(t *testing.T) {
 	}
 }
 
+func TestValidateRoutesDistinguishesProviderAndRegistryWorkloadAuthentication(t *testing.T) {
+	verifier := func(ctx context.Context, _ *http.Request, _ bootstrap.RoutePolicy) (context.Context, error) {
+		return ctx, nil
+	}
+	provider := bootstrap.Route{
+		Service: "integration", Method: http.MethodPost, Pattern: "/integrations/restricted/webhooks/provider",
+		Handler: http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}), Access: bootstrap.Restricted, Exposure: bootstrap.Internal,
+		Policy: bootstrap.RoutePolicy{RequireWorkload: true, RequireProvider: true}, WorkloadVerifier: verifier,
+	}
+	if err := bootstrap.ValidateRoutes(bootstrap.Routes{provider}); err != nil {
+		t.Fatalf("provider-authenticated route rejected: %v", err)
+	}
+
+	t.Run("provider without verifier", func(t *testing.T) {
+		missing := provider
+		missing.WorkloadVerifier = nil
+		if err := bootstrap.ValidateRoutes(bootstrap.Routes{missing}); err == nil {
+			t.Fatal("provider route without owner verifier was accepted")
+		}
+	})
+	t.Run("provider mixed with registry policy", func(t *testing.T) {
+		mixed := provider
+		mixed.Policy.Capability = "provider.read"
+		mixed.Policy.TargetScope = "PLATFORM"
+		if err := bootstrap.ValidateRoutes(bootstrap.Routes{mixed}); err == nil {
+			t.Fatal("mixed provider and Registry authorization policy was accepted")
+		}
+	})
+	t.Run("Registry workload without capability", func(t *testing.T) {
+		registry := provider
+		registry.Pattern = "/registry/restricted/resource"
+		registry.Service = "registry"
+		registry.Policy.RequireProvider = false
+		if err := bootstrap.ValidateRoutes(bootstrap.Routes{registry}); err == nil {
+			t.Fatal("Registry workload without capability was accepted")
+		}
+	})
+	t.Run("Registry workload without target scope", func(t *testing.T) {
+		registry := provider
+		registry.Pattern = "/registry/restricted/resource"
+		registry.Service = "registry"
+		registry.Policy = bootstrap.RoutePolicy{Capability: "registry.resource.read", RequireWorkload: true}
+		if err := bootstrap.ValidateRoutes(bootstrap.Routes{registry}); err == nil {
+			t.Fatal("Registry workload without target scope was accepted")
+		}
+	})
+}
+
+func TestValidateRoutesBindsDelegatedAliasToEquivalentCanonicalPolicy(t *testing.T) {
+	canonical := validRoute(http.MethodPost, "/identity/protected/accounts/{projectId}")
+	canonical.Service, canonical.Access = "identity", bootstrap.Protected
+	canonical.RateLimit, canonical.RateLimitKey = 20, "identity.account.write"
+	canonical.Policy = bootstrap.RoutePolicy{Capability: "identity.account.write", TargetScope: "PROJECT", RequireActor: true, RequireAuthorization: true, TargetProjectSource: "projectId"}
+	alias := validRoute(http.MethodPost, "/identity/restricted/accounts/{projectId}")
+	alias.Service, alias.Access, alias.Exposure = "identity", bootstrap.Restricted, bootstrap.Internal
+	alias.RateLimit, alias.RateLimitKey = canonical.RateLimit, canonical.RateLimitKey
+	alias.Policy = bootstrap.RoutePolicy{Capability: "identity.account.write", TargetScope: "PROJECT", RequireActor: true, RequireWorkload: true, TargetProjectSource: "projectId", AuthorizationRoute: "POST /identity/protected/accounts/{projectId}"}
+	alias.WorkloadVerifier = func(ctx context.Context, _ *http.Request, _ bootstrap.RoutePolicy) (context.Context, error) {
+		return ctx, nil
+	}
+	if err := bootstrap.ValidateRoutes(bootstrap.Routes{canonical, alias}); err != nil {
+		t.Fatalf("equivalent delegated alias rejected: %v", err)
+	}
+	for name, mutate := range map[string]func(*bootstrap.Route){
+		"wrong service":            func(route *bootstrap.Route) { route.Service = "audit" },
+		"wrong method":             func(route *bootstrap.Route) { route.Method = http.MethodPut },
+		"wrong capability":         func(route *bootstrap.Route) { route.Policy.Capability = "identity.account.read" },
+		"wrong target":             func(route *bootstrap.Route) { route.Policy.TargetScope = "TENANT" },
+		"wrong binding":            func(route *bootstrap.Route) { route.Policy.TargetProjectSource = "otherProject" },
+		"different rate limit":     func(route *bootstrap.Route) { route.RateLimit++ },
+		"different rate limit key": func(route *bootstrap.Route) { route.RateLimitKey = "identity.other.operation" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			changed := alias
+			mutate(&changed)
+			if err := bootstrap.ValidateRoutes(bootstrap.Routes{canonical, changed}); err == nil {
+				t.Fatal("incompatible delegated alias was accepted")
+			}
+		})
+	}
+}
+
 func TestCollectCapabilitiesUsesOwnerRouteMetadata(t *testing.T) {
 	runtimes := []bootstrap.Runtime{routeRuntime{routes: bootstrap.Routes{
 		{Service: "new-owner", Method: http.MethodGet, Pattern: "/new-owner/protected/item", Access: bootstrap.Protected, Exposure: bootstrap.External,

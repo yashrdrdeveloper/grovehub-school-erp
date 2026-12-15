@@ -36,12 +36,14 @@ def free_port():
         return sock.getsockname()[1]
 
 def main():
-    school_upstream, internal_upstream = free_port(), free_port()
-    while internal_upstream == school_upstream:
+    school_upstream, internal_upstream, platform_upstream = free_port(), free_port(), free_port()
+    while internal_upstream == school_upstream or platform_upstream in (school_upstream, internal_upstream):
         internal_upstream = free_port()
+        platform_upstream = free_port()
     servers = [
         ThreadingHTTPServer(("127.0.0.1", school_upstream), Upstream),
         ThreadingHTTPServer(("127.0.0.1", internal_upstream), Upstream),
+        ThreadingHTTPServer(("127.0.0.1", platform_upstream), Upstream),
     ]
     for server in servers:
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -56,7 +58,7 @@ def main():
             school_snippet.write_text(
                 (ROOT / "nginx/school.conf.example").read_text().replace(
                     "127.0.0.1:8081", f"127.0.0.1:{school_upstream}"
-                )
+                ).replace("127.0.0.1:8080", f"127.0.0.1:{platform_upstream}")
             )
             internal_snippet = folder / "internal-tool.conf.example"
             internal_snippet.write_text(
@@ -114,6 +116,10 @@ http {{
                 assert status == 200 and data["authorization"] == data["proof"] == ""
                 for path in ("/identity/restricted/auth/login", "/school/restricted/registry/lookup", "/internal/protected/requests", "/health/ready"):
                     assert call(school, path)[0] == 404, path
+                status, data = call(school, "/integrations/restricted/webhooks/gmail", "POST", "provider-token")
+                assert status == 200 and data["authorization"] == "provider-token" and data["proof"] == "", (status, data)
+                assert call(school, "/integrations/restricted/webhooks/gmail/extra", "POST")[0] == 404
+                assert call(school, "/integrations/restricted/webhooks/gmail", "GET")[0] == 403
                 for path in ("/identity/public/auth/login", "/internal/restricted/example", "/health/ready"):
                     assert call(internal, path)[0] == 404, path
             finally:

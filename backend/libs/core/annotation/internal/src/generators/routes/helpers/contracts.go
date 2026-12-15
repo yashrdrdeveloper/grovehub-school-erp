@@ -12,6 +12,7 @@ type route struct {
 	requireActor         bool
 	requireAuthorization bool
 	requireWorkload      bool
+	requireProvider      bool
 	requireIdentityProof bool
 	identityProofTarget  string
 	requireCSRF          bool

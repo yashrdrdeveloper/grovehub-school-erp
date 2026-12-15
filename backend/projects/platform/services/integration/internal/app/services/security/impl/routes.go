@@ -27,10 +27,13 @@ func NewRouteVerifier(enabled bool, verifier webhookrestricted.PushVerifier, reg
 var _ coregateway.WorkloadVerifier = (*RouteVerifier)(nil)
 
 func (module *RouteVerifier) VerifyRouteWorkload(ctx context.Context, request *http.Request, policy platformbootstrap.RoutePolicy) (context.Context, error) {
-	if policy.Capability == "" {
+	if policy.RequireProvider {
+		if policy.Capability != "" || policy.RequireActor || policy.RequireAuthorization || policy.TargetScope != "" {
+			return nil, coregateway.ErrWorkloadDenied
+		}
 		return module.VerifyWorkload(ctx, request)
 	}
-	if ctx == nil || ctx.Err() != nil || request == nil || request.URL == nil || utils.IsNull(module.registry) {
+	if policy.Capability == "" || ctx == nil || ctx.Err() != nil || request == nil || request.URL == nil || utils.IsNull(module.registry) {
 		return nil, coregateway.ErrWorkloadDenied
 	}
 	if request.URL.RawPath != "" || request.URL.ForceQuery {

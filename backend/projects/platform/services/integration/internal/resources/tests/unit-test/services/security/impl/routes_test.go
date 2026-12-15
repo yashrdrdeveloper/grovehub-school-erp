@@ -103,4 +103,26 @@ func TestGmailWebhookKeepsProviderSignatureVerification(t *testing.T) {
 	}
 }
 
+func TestProviderAuthenticationIsExplicitAndFailClosed(t *testing.T) {
+	provider := &pushVerifier{value: "Bearer provider-token"}
+	verifier := security.NewRouteVerifier(true, provider, nil, nil)
+	request := httptest.NewRequest(http.MethodPost, constants.GmailWebhookPath, nil)
+	request.Header.Set(constants.AuthorizationHeader, "Bearer provider-token")
+	ctx, err := verifier.VerifyRouteWorkload(context.Background(), request, platformbootstrap.RoutePolicy{RequireWorkload: true, RequireProvider: true})
+	if err != nil || ctx == nil || !provider.called {
+		t.Fatalf("explicit provider authentication failed: ctx=%v err=%v called=%v", ctx, err, provider.called)
+	}
+	provider.called = false
+	if _, err := verifier.VerifyRouteWorkload(context.Background(), request, platformbootstrap.RoutePolicy{RequireWorkload: true}); err == nil || provider.called {
+		t.Fatal("missing Registry capability silently selected provider authentication")
+	}
+	if _, err := verifier.VerifyRouteWorkload(context.Background(), request, platformbootstrap.RoutePolicy{RequireWorkload: true, RequireProvider: true, Capability: "registry.capability", TargetScope: "PLATFORM"}); err == nil || provider.called {
+		t.Fatal("mixed provider and Registry policy was accepted")
+	}
+	disabled := security.NewRouteVerifier(false, provider, nil, nil)
+	if _, err := disabled.VerifyRouteWorkload(context.Background(), request, platformbootstrap.RoutePolicy{RequireWorkload: true, RequireProvider: true}); err == nil {
+		t.Fatal("disabled provider route did not fail closed")
+	}
+}
+
 var _ webhook.PushVerifier = (*pushVerifier)(nil)

@@ -32,6 +32,9 @@ type RoutePolicy struct {
 	RequireActor         bool
 	RequireAuthorization bool
 	RequireWorkload      bool
+	// RequireProvider identifies external-provider credentials handled by the
+	// owning service verifier. It is distinct from Registry capability auth.
+	RequireProvider      bool
 	RequireIdentityProof bool
 	IdentityProofTarget  string
 	RequireCSRF          bool

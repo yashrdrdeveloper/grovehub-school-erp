@@ -28,6 +28,25 @@ location ~ ^/(identity|audit|foundation|integrations)/(public|protected)(/|$) {
     proxy_connect_timeout 3s;
     proxy_read_timeout 35s;
 }
+# Gmail Pub/Sub is the only provider-authenticated route admitted from public
+# ingress. Platform verifies the provider credential and keeps all other
+# restricted Integration routes private.
+location = /integrations/restricted/webhooks/gmail {
+    limit_except POST { deny all; }
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header Cookie "";
+    proxy_set_header X-GH-Identity-Proof "";
+    proxy_set_header X-GH-Project-ID "";
+    proxy_set_header X-GH-Tenant-ID "";
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 35s;
+    access_log off;
+}
 # Deny every other API tier, cross-product route and private health probe.
 location ~ ^/(identity|audit|foundation|integrations|integration|infrastructure|school|internal|health|ready)(/|$) {
     return 404;

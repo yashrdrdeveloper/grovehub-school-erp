@@ -15,6 +15,7 @@ type PushVerifier interface {
 // @Exposure INTERNAL
 type WebhookController interface {
 	// @RequireWorkload true
+	// @RequireProvider true
 	// @POST /gmail
 	GmailPush(http.ResponseWriter, *http.Request)
 }

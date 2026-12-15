@@ -13,6 +13,13 @@ import (
 func Validate(routes contracts.Routes) error {
 	seen := make(map[string]string, len(routes))
 	byPattern := make(map[string]contracts.Route, len(routes))
+	type quota struct {
+		service string
+		method  string
+		path    string
+		limit   int
+	}
+	quotas := make(map[string]quota)
 	combined := http.NewServeMux()
 	external := http.NewServeMux()
 	internal := http.NewServeMux()
@@ -74,9 +81,15 @@ func Validate(routes contracts.Routes) error {
 			if utils.IsNull(route.WorkloadVerifier) {
 				return fmt.Errorf("%w: workload route lacks owner verifier: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
 			}
-			if policy.Capability == "" || policy.TargetScope == "" {
+			if policy.RequireProvider {
+				if policy.Capability != "" || policy.TargetScope != "" || policy.TargetProjectSource != "" || policy.TargetTenantSource != "" || policy.RequireActor || policy.RequireAuthorization || policy.RequireIdentityProof || policy.RequireCSRF {
+					return fmt.Errorf("%w: provider authentication cannot include Registry authorization metadata: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
+				}
+			} else if policy.Capability == "" || policy.TargetScope == "" {
 				return fmt.Errorf("%w: workload route has incomplete capability target: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
 			}
+		} else if policy.RequireProvider {
+			return fmt.Errorf("%w: provider authentication requires an owner workload verifier: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
 		}
 		if policy.RequireAuthorization && (route.Access != constants.Protected || !policy.RequireActor || policy.Capability == "") {
 			return fmt.Errorf("%w: authorization requirement is invalid for route access: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
@@ -98,6 +111,13 @@ func Validate(routes contracts.Routes) error {
 		}
 		if route.RateLimitKey != "" && (route.RateLimit == 0 || strings.TrimSpace(route.RateLimitKey) != route.RateLimitKey || strings.ContainsRune(route.RateLimitKey, '\x00')) {
 			return fmt.Errorf("%w: invalid rate-limit key: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
+		}
+		if route.RateLimitKey != "" {
+			current := quota{service: route.Service, method: route.Method, path: quotaPath(route.Pattern), limit: route.RateLimit}
+			if previous, exists := quotas[route.RateLimitKey]; exists && previous != current {
+				return fmt.Errorf("%w: shared rate-limit key has incompatible owner, method, or limit: %q", contracts.ErrMissingRoute, route.RateLimitKey)
+			}
+			quotas[route.RateLimitKey] = current
 		}
 		key := route.Method + " " + route.Pattern
 		if owner, exists := seen[key]; exists {
@@ -121,8 +141,15 @@ func Validate(routes contracts.Routes) error {
 			continue
 		}
 		canonical, exists := byPattern[route.Policy.AuthorizationRoute]
-		if !exists || canonical.Access != constants.Protected || !canonical.Policy.RequireActor || !canonical.Policy.RequireAuthorization {
+		if !exists || canonical.Service != route.Service || canonical.Method != route.Method ||
+			canonical.Access != constants.Protected || !canonical.Policy.RequireActor || !canonical.Policy.RequireAuthorization ||
+			canonical.Policy.AuthorizationRoute != "" || !route.Policy.RequireWorkload || !route.Policy.RequireActor ||
+			canonical.Policy.Capability != route.Policy.Capability || canonical.Policy.TargetScope != route.Policy.TargetScope ||
+			canonical.Policy.TargetProjectSource != route.Policy.TargetProjectSource || canonical.Policy.TargetTenantSource != route.Policy.TargetTenantSource {
 			return fmt.Errorf("%w: delegated alias does not target an authorized protected route: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
+		}
+		if route.RateLimit != canonical.RateLimit || route.RateLimitKey != canonical.RateLimitKey {
+			return fmt.Errorf("%w: delegated alias must preserve canonical rate limit: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
 		}
 	}
 	return nil
@@ -152,4 +179,13 @@ func validMethod(method string) bool {
 
 func hasPathParameter(pattern, name string) bool {
 	return strings.Contains(pattern, "{"+name+"}") || strings.Contains(pattern, "{"+name+"...")
+}
+
+func quotaPath(pattern string) string {
+	for _, tier := range []string{"public", "protected", "restricted"} {
+		if strings.Contains(pattern, "/"+tier+"/") {
+			return strings.Replace(pattern, "/"+tier+"/", "/restricted/", 1)
+		}
+	}
+	return pattern
 }

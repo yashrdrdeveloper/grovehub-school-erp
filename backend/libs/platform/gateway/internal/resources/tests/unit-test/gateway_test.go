@@ -153,25 +153,117 @@ func TestGatewayRequiresAuthenticationDependenciesAtConstruction(t *testing.T) {
 }
 
 func TestIdentityProofFailureAlwaysRejectsWithoutExecutingHandler(t *testing.T) {
-	calls := 0
-	route := platformbootstrap.Route{
-		Service: "identity", Method: http.MethodGet, Pattern: "/identity/public/proof/check",
-		Access: platformbootstrap.Public, Exposure: platformbootstrap.External,
-		Policy: platformbootstrap.RoutePolicy{RequireIdentityProof: true, IdentityProofTarget: "BEARER:Recovery"},
-		IdentityProofAdapter: func(http.ResponseWriter, *http.Request, platformbootstrap.RoutePolicy, context.Context) bool {
+	newRoute := func(adapter func(http.ResponseWriter, *http.Request, platformbootstrap.RoutePolicy, context.Context) bool) platformbootstrap.Route {
+		return platformbootstrap.Route{
+			Service: "identity", Method: http.MethodGet, Pattern: "/identity/public/proof/check",
+			Access: platformbootstrap.Public, Exposure: platformbootstrap.External,
+			Policy:               platformbootstrap.RoutePolicy{RequireIdentityProof: true, IdentityProofTarget: "BEARER:Recovery"},
+			IdentityProofAdapter: adapter,
+			Handler:              http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}),
+		}
+	}
+	t.Run("missing adapter rejected during construction", func(t *testing.T) {
+		if _, err := platformgateway.New(platformgateway.Config{Routes: platformbootstrap.Routes{newRoute(nil)}}); err == nil {
+			t.Fatal("proof route without adapter was accepted")
+		}
+	})
+	t.Run("false without response writes rejection", func(t *testing.T) {
+		calls := 0
+		route := newRoute(func(http.ResponseWriter, *http.Request, platformbootstrap.RoutePolicy, context.Context) bool {
 			return false
-		},
-		Handler: http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls++ }),
-	}
-	gateway, err := platformgateway.New(platformgateway.Config{Routes: platformbootstrap.Routes{route}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	response := httptest.NewRecorder()
-	gateway.ServeHTTP(response, httptest.NewRequest(http.MethodGet, route.Pattern, nil))
-	if response.Code != http.StatusForbidden || calls != 0 {
-		t.Fatalf("failed identity proof status/calls=%d/%d", response.Code, calls)
-	}
+		})
+		route.Handler = http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls++ })
+		gateway, err := platformgateway.New(platformgateway.Config{Routes: platformbootstrap.Routes{route}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		response := httptest.NewRecorder()
+		gateway.ServeHTTP(response, httptest.NewRequest(http.MethodGet, route.Pattern, nil))
+		if response.Code != http.StatusForbidden || calls != 0 {
+			t.Fatalf("status/calls=%d/%d", response.Code, calls)
+		}
+	})
+	t.Run("false after response preserves rejection", func(t *testing.T) {
+		route := newRoute(func(w http.ResponseWriter, _ *http.Request, _ platformbootstrap.RoutePolicy, _ context.Context) bool {
+			http.Error(w, "proof denied", http.StatusUnauthorized)
+			return false
+		})
+		gateway, err := platformgateway.New(platformgateway.Config{Routes: platformbootstrap.Routes{route}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		response := httptest.NewRecorder()
+		gateway.ServeHTTP(response, httptest.NewRequest(http.MethodGet, route.Pattern, nil))
+		if response.Code != http.StatusUnauthorized || response.Body.String() != "proof denied\n" {
+			t.Fatalf("response was overwritten: %d %q", response.Code, response.Body.String())
+		}
+	})
+	t.Run("false after success response converts to rejection", func(t *testing.T) {
+		route := newRoute(func(w http.ResponseWriter, _ *http.Request, _ platformbootstrap.RoutePolicy, _ context.Context) bool {
+			w.WriteHeader(http.StatusNoContent)
+			return false
+		})
+		gateway, err := platformgateway.New(platformgateway.Config{Routes: platformbootstrap.Routes{route}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		response := httptest.NewRecorder()
+		gateway.ServeHTTP(response, httptest.NewRequest(http.MethodGet, route.Pattern, nil))
+		if response.Code != http.StatusForbidden {
+			t.Fatalf("failed adapter retained a successful status: %d", response.Code)
+		}
+	})
+	t.Run("success after writing rejection cannot execute controller", func(t *testing.T) {
+		calls := 0
+		route := newRoute(func(w http.ResponseWriter, _ *http.Request, _ platformbootstrap.RoutePolicy, _ context.Context) bool {
+			http.Error(w, "proof denied", http.StatusForbidden)
+			return true
+		})
+		route.Handler = http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls++ })
+		gateway, err := platformgateway.New(platformgateway.Config{Routes: platformbootstrap.Routes{route}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		response := httptest.NewRecorder()
+		gateway.ServeHTTP(response, httptest.NewRequest(http.MethodGet, route.Pattern, nil))
+		if response.Code != http.StatusForbidden || calls != 0 {
+			t.Fatalf("status/calls=%d/%d", response.Code, calls)
+		}
+	})
+	t.Run("canceled request is rejected before adapter", func(t *testing.T) {
+		called := false
+		route := newRoute(func(http.ResponseWriter, *http.Request, platformbootstrap.RoutePolicy, context.Context) bool {
+			called = true
+			return true
+		})
+		gateway, err := platformgateway.New(platformgateway.Config{Routes: platformbootstrap.Routes{route}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		response := httptest.NewRecorder()
+		gateway.ServeHTTP(response, httptest.NewRequest(http.MethodGet, route.Pattern, nil).WithContext(ctx))
+		if response.Code != http.StatusForbidden || called {
+			t.Fatalf("status/adapter-called=%d/%t", response.Code, called)
+		}
+	})
+	t.Run("successful adaptation invokes controller", func(t *testing.T) {
+		calls := 0
+		route := newRoute(func(http.ResponseWriter, *http.Request, platformbootstrap.RoutePolicy, context.Context) bool {
+			return true
+		})
+		route.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { calls++; w.WriteHeader(http.StatusNoContent) })
+		gateway, err := platformgateway.New(platformgateway.Config{Routes: platformbootstrap.Routes{route}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		response := httptest.NewRecorder()
+		gateway.ServeHTTP(response, httptest.NewRequest(http.MethodGet, route.Pattern, nil))
+		if response.Code != http.StatusNoContent || calls != 1 {
+			t.Fatalf("status/calls=%d/%d", response.Code, calls)
+		}
+	})
 }
 
 func TestOriginValidationRejectsMalformedAndAllowsConfiguredLoopbackDevelopment(t *testing.T) {

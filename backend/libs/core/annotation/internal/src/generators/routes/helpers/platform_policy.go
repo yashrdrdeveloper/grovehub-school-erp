@@ -8,11 +8,11 @@ import (
 )
 
 type platformPolicy struct {
-	access, exposure                                                                       string
-	capability, targetScope                                                                string
-	targetProjectSource, targetTenantSource                                                string
-	identityProofTarget                                                                    string
-	requireActor, requireAuthorization, requireWorkload, requireIdentityProof, requireCSRF bool
+	access, exposure                                                                                        string
+	capability, targetScope                                                                                 string
+	targetProjectSource, targetTenantSource                                                                 string
+	identityProofTarget                                                                                     string
+	requireActor, requireAuthorization, requireWorkload, requireProvider, requireIdentityProof, requireCSRF bool
 }
 
 func validateMethodPolicy(policy platformPolicy, access string) error {
@@ -21,6 +21,12 @@ func validateMethodPolicy(policy platformPolicy, access string) error {
 	}
 	if policy.requireWorkload && access == "protected" {
 		return fmt.Errorf("protected routes cannot combine session and workload authentication")
+	}
+	if policy.requireProvider && !policy.requireWorkload {
+		return fmt.Errorf("provider authentication requires workload verification")
+	}
+	if policy.requireProvider && (policy.capability != "" || policy.targetScope != "" || policy.requireActor || policy.requireAuthorization) {
+		return fmt.Errorf("provider authentication cannot be combined with Registry capability authorization")
 	}
 	if policy.requireAuthorization && (access != "protected" || !policy.requireActor || policy.capability == "") {
 		return fmt.Errorf("authorization requires a protected actor route with a capability")
@@ -43,7 +49,7 @@ func platformRoutePolicy(doc *ast.CommentGroup, interfaceTarget bool) (platformP
 		}
 		value = strings.TrimSpace(value)
 		switch name {
-		case "@Access", "@Exposure", "@Capability", "@TargetScope", "@TargetProject", "@TargetTenant", "@RequireActor", "@RequireAuthorization", "@RequireWorkload", "@IdentityProof", "@CSRF":
+		case "@Access", "@Exposure", "@Capability", "@TargetScope", "@TargetProject", "@TargetTenant", "@RequireActor", "@RequireAuthorization", "@RequireWorkload", "@RequireProvider", "@IdentityProof", "@CSRF":
 			found = true
 			if seen[name] {
 				return result, true, fmt.Errorf("duplicate %s directive", name)
@@ -86,7 +92,7 @@ func platformRoutePolicy(doc *ast.CommentGroup, interfaceTarget bool) (platformP
 				}
 				result.identityProofTarget = value
 				result.requireIdentityProof = true
-			case "@RequireActor", "@RequireAuthorization", "@RequireWorkload", "@CSRF":
+			case "@RequireActor", "@RequireAuthorization", "@RequireWorkload", "@RequireProvider", "@CSRF":
 				parsed, err := strconv.ParseBool(value)
 				if err != nil {
 					return result, true, fmt.Errorf("%s requires true or false", name)
@@ -98,6 +104,8 @@ func platformRoutePolicy(doc *ast.CommentGroup, interfaceTarget bool) (platformP
 					result.requireAuthorization = parsed
 				case "@RequireWorkload":
 					result.requireWorkload = parsed
+				case "@RequireProvider":
+					result.requireProvider = parsed
 				case "@CSRF":
 					result.requireCSRF = parsed
 				}
