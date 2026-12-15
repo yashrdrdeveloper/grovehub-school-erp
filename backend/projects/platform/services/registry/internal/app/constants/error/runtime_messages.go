@@ -1,6 +1,7 @@
 package errorcode
 
 const (
+	RegistryDatabaseOwnerRequiredMessage                 = "registry initialization requires the database owner"
 	AccessRegistryMigrationDatabaseFormat                = "access Registry migration database: %w"
 	RegistryWorkloadsAlreadyInitializedMessage           = "registry workloads already initialized"
 	AdministratorKeyExpiredDuringInitializationMessage   = "administrator key expired during initialization"

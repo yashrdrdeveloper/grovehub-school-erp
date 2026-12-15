@@ -8,6 +8,6 @@ import (
 )
 
 // Events owns the dispatcher lifecycle, not the HTTP client or publisher.
-func (b *builder) newEvents(store repository.Repository, publisher client.Publisher) dispatch.Operation {
+func (b *composition) newEvents(store repository.Repository, publisher client.Publisher) dispatch.Operation {
 	return dispatchimpl.NewDispatcher(store, publisher, b.logger)
 }

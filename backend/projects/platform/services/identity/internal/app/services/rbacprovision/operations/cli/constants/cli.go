@@ -3,6 +3,7 @@ package constants
 import "time"
 
 const (
+	RunnerRequiredMessage                = "Identity RBAC command runner required"
 	BootstrapCommand                     = "bootstrap"
 	DiagnosticPrefix                     = "identity-rbac-provision:"
 	PoliciesCommand                      = "policies"

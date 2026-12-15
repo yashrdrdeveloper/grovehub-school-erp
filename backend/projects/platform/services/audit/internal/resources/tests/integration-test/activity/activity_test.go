@@ -35,7 +35,6 @@ import (
 	service "grovehub/services/audit/internal/app/services/activity/impl"
 	activityvalidator "grovehub/services/audit/internal/app/validators/activity/impl"
 	eventvalidator "grovehub/services/audit/internal/app/validators/events/impl"
-	"grovehub/services/infrastructure"
 	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	"grovehub/services/infrastructure/client/messaging"
 )
@@ -307,7 +306,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := messaging.BindEventSource(infrastructure.NewEventStore(db), "identity")
+	store := messaging.BindEventSource(infrastructurebootstrap.NewEventStore(db), "identity")
 	event := messaging.Event{EventID: replayEvent, Topic: coreevents.AuditActivityTopic, Payload: replayPayload, Metadata: map[string]string{"project-id": projectID, "tenant-id": tenant, "source": "identity", "event-type": eventType}}
 	if err := store.Enqueue(ctx, event); !errors.Is(err, scope.ErrDenied) {
 		t.Fatalf("unverified ownership accepted: %v", err)
@@ -339,7 +338,7 @@ func TestAuditProjectionAndPersistence(t *testing.T) {
 	if err := store.Enqueue(otherCtx, otherEvent); err != nil {
 		t.Fatal("same ID in another project conflicts", err)
 	}
-	source := infrastructure.NewReplaySource(db)
+	source := infrastructurebootstrap.NewReplaySource(db)
 	request := audit.ReplayRequest{ProjectID: projectID, TenantID: tenant, EventID: replayEvent}
 	if _, err := audit.Replay(ctx, db, source, request); err == nil {
 		t.Fatal("unpublished replay accepted")

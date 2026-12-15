@@ -38,10 +38,17 @@ func NewWithDependencies(dependencies Dependencies) command.Command {
 	return &strategy{dependencies: dependencies}
 }
 
-func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
+func (s *strategy) Run(ctx context.Context, args []string, output, diagnostics io.Writer) int {
+	if ctx == nil || ctx.Err() != nil {
+		return commandconstants.ExitFailure
+	}
 	if len(args) != 0 {
 		_, _ = fmt.Fprintln(diagnostics, serveconstants.UsageMessage)
 		return commandconstants.ExitUsage
+	}
+	if s.dependencies.Logger == nil || s.dependencies.Initialize == nil || s.dependencies.Run == nil {
+		_, _ = fmt.Fprintln(diagnostics, serveconstants.ConfigurationRequiredMessage)
+		return commandconstants.ExitFailure
 	}
 
 	logger, err := s.dependencies.Logger(output)
@@ -50,7 +57,7 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 		return commandconstants.ExitFailure
 	}
 
-	shutdownTelemetry := s.dependencies.Initialize(context.Background(), logger)
+	shutdownTelemetry := s.dependencies.Initialize(ctx, logger)
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.Background(), serveconstants.TelemetryShutdownTimeout)
 		defer cancel()

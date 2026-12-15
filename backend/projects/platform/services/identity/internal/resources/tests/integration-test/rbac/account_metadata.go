@@ -7,14 +7,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
-	. "github.com/onsi/gomega"
-	"gorm.io/gorm"
 	"net/http"
 	"net/http/httptest"
 
+	"github.com/google/uuid"
+	. "github.com/onsi/gomega"
+	"gorm.io/gorm"
+
 	schoolgateway "grovehub/libs/platform/session"
-	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	authimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/authorization"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	controller "grovehub/services/identity/internal/app/controller/account/protected/impl"
 	dto "grovehub/services/identity/internal/app/dto/account"

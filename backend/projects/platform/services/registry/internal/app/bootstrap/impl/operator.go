@@ -2,6 +2,10 @@ package impl
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	errorconstants "grovehub/services/registry/internal/app/constants/error"
+	"grovehub/services/registry/internal/resources/migrations"
 
 	"gorm.io/gorm"
 
@@ -25,4 +29,21 @@ func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error) plat
 			Run:    migrate,
 		},
 	}
+}
+
+func NewOperatorBootstrap() platformbootstrap.Service[*gorm.DB] {
+	return NewOperatorRegistration(runMigration)
+}
+
+func runMigration(ctx context.Context, db *gorm.DB) error {
+	if db == nil || db.Config == nil {
+		return errors.New(errorconstants.RegistryMigrationsRequireADatabaseMessage)
+	}
+
+	sqlDB, err := db.DB()
+	if err != nil {
+		return fmt.Errorf(errorconstants.AccessRegistryMigrationDatabaseFormat, err)
+	}
+
+	return migrations.Migrate(ctx, sqlDB)
 }

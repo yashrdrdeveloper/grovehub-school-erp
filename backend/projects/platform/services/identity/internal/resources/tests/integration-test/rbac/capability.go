@@ -10,8 +10,8 @@ import (
 	"gorm.io/gorm"
 
 	schoolgateway "grovehub/libs/platform/session"
-	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
-	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/capability"
+	authimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/authorization"
+	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/capability"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	controller "grovehub/services/identity/internal/app/controller/capability/protected/impl"
 	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"

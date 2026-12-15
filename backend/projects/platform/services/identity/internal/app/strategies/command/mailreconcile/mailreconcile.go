@@ -68,8 +68,8 @@ func NewWithSearch(db command.Database[*gorm.DB], search SearchOperation) comman
 	return &strategy{database: db, search: search}
 }
 
-func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
-	if err := s.run(args, output, diagnostics); err != nil {
+func (s *strategy) Run(parent context.Context, args []string, output, diagnostics io.Writer) int {
+	if err := s.run(parent, args, output, diagnostics); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
@@ -81,7 +81,10 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 	return 0
 }
 
-func (s *strategy) run(args []string, output, diagnostics io.Writer) error {
+func (s *strategy) run(parent context.Context, args []string, output, diagnostics io.Writer) error {
+	if s.search == nil {
+		return errors.New(mailreconcileconstants.ClientUnavailableMessage)
+	}
 	flags := flag.NewFlagSet(mailreconcileconstants.CommandName, flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	tenant := flags.String(mailreconcileconstants.TenantFlag, "", mailreconcileconstants.TenantFlagDescription)
@@ -98,7 +101,10 @@ func (s *strategy) run(args []string, output, diagnostics io.Writer) error {
 		return errors.New(mailreconcileconstants.DatabaseURLMessage)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), mailreconcileconstants.MaximumRunTime)
+	if parent == nil {
+		return context.Canceled
+	}
+	ctx, cancel := context.WithTimeout(parent, mailreconcileconstants.MaximumRunTime)
 	defer cancel()
 
 	db, closeDB, err := s.database.Business(ctx)

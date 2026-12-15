@@ -50,3 +50,8 @@ func AfterCommit(ctx context.Context, callback func()) bool {
 func DetachedContext(ctx context.Context) context.Context {
 	return transaction.DetachedContext(ctx)
 }
+
+// NewDBContext opens and verifies a PostgreSQL pool within the caller's context.
+func NewDBContext(ctx context.Context, dsn string) (*gorm.DB, error) {
+	return postgres.NewDBContext(ctx, dsn)
+}

@@ -3,7 +3,7 @@ package rbac_test
 import (
 	"gorm.io/gorm"
 
-	registrybootstrap "grovehub/services/identity/internal/app/bootstrap/registry"
+	registrybootstrap "grovehub/services/identity/internal/app/bootstrap/impl/services/registry"
 	featureimpl "grovehub/services/identity/internal/app/repository/feature/impl"
 	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"
 	receiptimpl "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt/impl"

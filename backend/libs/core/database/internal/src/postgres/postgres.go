@@ -18,3 +18,7 @@ func NewDB(databaseURL string) (*gorm.DB, error) {
 func OpenProjectPool(ctx context.Context, dsn string) (*sql.DB, error) {
 	return projectpool.OpenProjectPool(ctx, dsn)
 }
+
+func NewDBContext(ctx context.Context, dsn string) (*gorm.DB, error) {
+	return connection.NewDBContext(ctx, dsn)
+}

@@ -149,6 +149,9 @@ func discoverWithTier(dir, servicePath string, configured, restrictedOnly, launc
 						if err != nil {
 							return nil, fmt.Errorf("%s.%s: %w", group.name, member.Names[0].Name, err)
 						}
+						if err := validateMethodPolicy(methodPolicy, group.access); err != nil {
+							return nil, fmt.Errorf("%s.%s: %w", group.name, member.Names[0].Name, err)
+						}
 						item.capability = methodPolicy.capability
 						item.targetScope = methodPolicy.targetScope
 						item.targetProjectSource = methodPolicy.targetProjectSource

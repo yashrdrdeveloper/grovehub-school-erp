@@ -10,7 +10,7 @@ import (
 
 	coresearch "grovehub/libs/core/search"
 	schoolgateway "grovehub/libs/platform/session"
-	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/role"
+	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/impl/services/role"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
 	apperrors "grovehub/services/identity/internal/app/constants/error"

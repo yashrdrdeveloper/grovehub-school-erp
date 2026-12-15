@@ -13,7 +13,7 @@ const (
 	ServiceRuntimeRoleSuffix                 = "_runtime"
 	CurrentUserQuery                         = "SELECT current_user"
 	CurrentDatabaseQuery                     = "SELECT current_database()"
-	DatabaseIdentityQuery                    = "SELECT current_database(), COALESCE(inet_server_addr()::text, 'local'), COALESCE(inet_server_port(), 0), pg_postmaster_start_time()"
+	DatabaseIdentityQuery                    = "SELECT current_database() AS database, COALESCE(inet_server_addr()::text, 'local') AS address, COALESCE(inet_server_port(), 0) AS port, pg_postmaster_start_time() AS started_at"
 	ServiceDatabaseURLErrorFormat            = "%w: %s"
 	UnexpectedServiceDatabaseRoleErrorFormat = "%w: %s"
 	CreatePostgresErrorFormat                = "create postgres gorm db: %w"

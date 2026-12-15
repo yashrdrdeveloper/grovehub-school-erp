@@ -36,7 +36,13 @@ def free_port():
         return sock.getsockname()[1]
 
 def main():
-    servers = [ThreadingHTTPServer(("127.0.0.1", port), Upstream) for port in (8081, 8082)]
+    school_upstream, internal_upstream = free_port(), free_port()
+    while internal_upstream == school_upstream:
+        internal_upstream = free_port()
+    servers = [
+        ThreadingHTTPServer(("127.0.0.1", school_upstream), Upstream),
+        ThreadingHTTPServer(("127.0.0.1", internal_upstream), Upstream),
+    ]
     for server in servers:
         threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -44,8 +50,20 @@ def main():
             folder = pathlib.Path(tmp)
             school, internal = free_port(), free_port()
             assert school != internal
-            for name in ("body", "proxy", "fastcgi", "uwsgi", "scgi"):
+            for name in ("logs", "body", "proxy", "fastcgi", "uwsgi", "scgi"):
                 (folder / name).mkdir()
+            school_snippet = folder / "school.conf.example"
+            school_snippet.write_text(
+                (ROOT / "nginx/school.conf.example").read_text().replace(
+                    "127.0.0.1:8081", f"127.0.0.1:{school_upstream}"
+                )
+            )
+            internal_snippet = folder / "internal-tool.conf.example"
+            internal_snippet.write_text(
+                (ROOT / "nginx/internal-tool.conf.example").read_text().replace(
+                    "127.0.0.1:8082", f"127.0.0.1:{internal_upstream}"
+                )
+            )
             config = folder / "nginx.conf"
             config.write_text(f"""
 daemon off;
@@ -60,8 +78,8 @@ http {{
   fastcgi_temp_path {folder}/fastcgi;
   uwsgi_temp_path {folder}/uwsgi;
   scgi_temp_path {folder}/scgi;
-  server {{ listen 127.0.0.1:{school}; include {ROOT}/nginx/school.conf.example; }}
-  server {{ listen 127.0.0.1:{internal}; include {ROOT}/nginx/internal-tool.conf.example; }}
+  server {{ listen 127.0.0.1:{school}; include {school_snippet}; }}
+  server {{ listen 127.0.0.1:{internal}; include {internal_snippet}; }}
 }}
 """)
             proc = subprocess.Popen(["nginx", "-p", tmp, "-c", str(config)])

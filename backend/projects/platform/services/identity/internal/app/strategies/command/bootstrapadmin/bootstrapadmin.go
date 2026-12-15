@@ -23,7 +23,7 @@ import (
 	advisorylockimpl "grovehub/services/identity/internal/app/transactions/advisorylock/impl"
 )
 
-type Runner func([]string, io.Reader, io.Writer, io.Writer) error
+type Runner func(context.Context, []string, io.Reader, io.Writer, io.Writer) error
 
 type FoundationClientFactory func(*gorm.DB) (foundationaccessor.Accessor, error)
 
@@ -33,10 +33,8 @@ type strategy struct {
 }
 
 func New(database command.Database[*gorm.DB], factory FoundationClientFactory, service adminservice.Service) command.Command {
-	return NewWithRunner(func(args []string, input io.Reader, output, diagnostics io.Writer) error {
-		return service.RunArgsWithDependencies(args, input, output, diagnostics, func() (provision.Dependencies, func(), error) {
-			ctx, cancel := context.WithTimeout(context.Background(), adminconstants.OperationTimeout)
-			defer cancel()
+	return NewWithRunner(func(ctx context.Context, args []string, input io.Reader, output, diagnostics io.Writer) error {
+		return service.RunArgsWithDependencies(ctx, args, input, output, diagnostics, func(ctx context.Context) (provision.Dependencies, func(), error) {
 			if database == nil {
 				return provision.Dependencies{}, nil, coredb.ErrMissingDatabase
 			}
@@ -54,7 +52,12 @@ func New(database command.Database[*gorm.DB], factory FoundationClientFactory, s
 				Credentials:       credentialimpl.New(db),
 			}
 			if factory != nil {
-				dependencies.Foundation = func() (foundationaccessor.Accessor, error) { return factory(db) }
+				dependencies.Foundation = func() (foundationaccessor.Accessor, error) {
+					if db == nil || db.Config == nil || db.Statement == nil {
+						return factory(db)
+					}
+					return factory(db.WithContext(ctx))
+				}
 			}
 			return dependencies, closeDB, nil
 		})
@@ -65,8 +68,12 @@ func NewWithRunner(run Runner) command.Command {
 	return &strategy{run: run}
 }
 
-func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
-	if err := s.run(args, os.Stdin, output, diagnostics); err != nil {
+func (s *strategy) Run(ctx context.Context, args []string, output, diagnostics io.Writer) int {
+	if s.run == nil {
+		_, _ = fmt.Fprintln(diagnostics, adminconstants.RunnerRequiredMessage)
+		return 1
+	}
+	if err := s.run(ctx, args, os.Stdin, output, diagnostics); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}

@@ -1,6 +1,7 @@
 package provision
 
 import (
+	"context"
 	"io"
 
 	coredb "grovehub/libs/core/database"
@@ -24,9 +25,9 @@ type Dependencies struct {
 	Foundation        func() (foundationaccessor.Accessor, error)
 }
 
-type DependenciesFactory func() (Dependencies, func(), error)
+type DependenciesFactory func(context.Context) (Dependencies, func(), error)
 
 // Operation provisions the first tenant administrator from the operator command.
 type Operation interface {
-	RunArgsWithDependencies(args []string, input io.Reader, output, diagnostics io.Writer, createDependencies DependenciesFactory) error
+	RunArgsWithDependencies(context.Context, []string, io.Reader, io.Writer, io.Writer, DependenciesFactory) error
 }

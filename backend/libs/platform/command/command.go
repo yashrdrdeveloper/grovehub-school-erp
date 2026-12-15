@@ -8,7 +8,7 @@ import (
 
 // Command executes isolated arguments and returns a process exit code.
 type Command interface {
-	Run(args []string, output, diagnostics io.Writer) int
+	Run(ctx context.Context, args []string, output, diagnostics io.Writer) int
 }
 
 // Database describes operator-owned connections without coupling the library to GORM.

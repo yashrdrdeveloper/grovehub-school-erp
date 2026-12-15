@@ -1,6 +1,8 @@
 package impl
 
 import (
+	"context"
+
 	"gorm.io/gorm"
 
 	"grovehub/services/audit/internal/app/bootstrap/constants"
@@ -46,8 +48,8 @@ func newRepositories(db *gorm.DB) repositories {
 	}
 }
 
-func (r repositories) checkSchema() error {
-	return helpers.CheckSchema(contracts.SchemaChecks{
+func (r repositories) checkSchema(ctx context.Context) error {
+	return helpers.CheckSchema(ctx, contracts.SchemaChecks{
 		constants.ActivitySchema:        {Run: r.activity.Check, Definition: constants.ActivityMigrationRequired},
 		constants.RejectionSchema:       {Run: r.rejection.Check, Definition: constants.RejectionMigrationRequired},
 		constants.EventReceiptsSchema:   {Run: r.eventReceipt.Check, Definition: constants.ReceiptMigrationRequired},

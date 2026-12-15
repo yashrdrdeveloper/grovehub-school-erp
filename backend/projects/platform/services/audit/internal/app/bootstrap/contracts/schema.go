@@ -1,12 +1,13 @@
 package contracts
 
 import (
+	"context"
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 )
 
 type SchemaCheck struct {
-	Run        func() error
+	Run        func(context.Context) error
 	Definition coreerrors.Definition
 }
 

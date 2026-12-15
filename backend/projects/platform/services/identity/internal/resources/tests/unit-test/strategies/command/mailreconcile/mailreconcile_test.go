@@ -89,7 +89,7 @@ func TestMailReconcile(t *testing.T) {
 			if tc.stage == "output" {
 				output = fixture.Writer{}
 			}
-			code := strategy.Run(tc.args, output, &f.Diagnostics)
+			code := strategy.Run(context.Background(), tc.args, output, &f.Diagnostics)
 			if code != tc.code || !reflect.DeepEqual(f.Closed, tc.closed) {
 				t.Fatalf("code=%d cleanup=%v diagnostics=%s", code, f.Closed, f.Diagnostics.String())
 			}
@@ -100,5 +100,24 @@ func TestMailReconcile(t *testing.T) {
 				t.Fatalf("client close calls=%d want=1", clientCloseCalls)
 			}
 		})
+	}
+}
+
+func TestMailReconcileRejectsMissingSearch(t *testing.T) {
+	t.Setenv("DATABASE_URL", "configured")
+	args := []string{"--tenant-id", "school", "--database", "business"}
+	if code := mailreconcile.NewWithSearch(nil, nil).Run(context.Background(), args, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("missing search exit code=%d", code)
+	}
+}
+
+func TestMailReconcileRejectsMissingContext(t *testing.T) {
+	t.Setenv("DATABASE_URL", "configured")
+	args := []string{"--tenant-id", "school", "--database", "business"}
+	strategy := mailreconcile.NewWithSearch(nil, func(context.Context, *gorm.DB, mail.SearchRequest) (mailreconcile.OperatorReport, error) {
+		return mailreconcile.OperatorReport{}, nil
+	})
+	if code := strategy.Run(nil, args, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("missing context exit code=%d", code)
 	}
 }

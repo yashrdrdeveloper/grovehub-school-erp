@@ -45,7 +45,7 @@ import (
 	authorityimpl "grovehub/services/identity/internal/app/services/authorization/authority/impl"
 	authorizationrepo "grovehub/services/identity/internal/app/services/authorization/readmodel"
 	authorizationimpl "grovehub/services/identity/internal/app/services/authorization/readmodel/impl"
-	"grovehub/services/identity/internal/app/services/capability/readmodel"
+	capability "grovehub/services/identity/internal/app/services/capability/readmodel"
 	capabilityimpl "grovehub/services/identity/internal/app/services/capability/readmodel/impl"
 	projectcatalogrepo "grovehub/services/identity/internal/app/services/projectcatalog"
 	projectcatalogimpl "grovehub/services/identity/internal/app/services/projectcatalog/impl"
@@ -103,7 +103,7 @@ type repositories struct {
 	projectCatalogValidator projectcatalogvalidator.Validator
 }
 
-func (b *builder) newRepository() repositories {
+func (b *composition) newRepository() repositories {
 	uow := coredatabase.NewUnitOfWork(b.db)
 	locks := advisorylockimpl.New(b.db)
 	locker := authorityimpl.New(uow, locks)

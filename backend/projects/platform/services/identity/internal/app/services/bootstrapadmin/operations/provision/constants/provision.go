@@ -3,6 +3,7 @@ package constants
 import "time"
 
 const (
+	RunnerRequiredMessage           = "Identity administrator command runner required"
 	CommandName                     = "identity-bootstrap-admin"
 	DiagnosticPrefix                = "bootstrap-admin:"
 	OperationTimeout                = 30 * time.Second

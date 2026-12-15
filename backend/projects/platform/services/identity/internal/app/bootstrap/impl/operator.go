@@ -2,6 +2,9 @@ package impl
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"grovehub/services/identity/internal/resources/migrations"
 
 	"gorm.io/gorm"
 
@@ -57,4 +60,30 @@ func NewOperatorRegistrationWithFactories(
 			Run:    migrate,
 		},
 	}
+}
+
+func NewOperatorBootstrap() platformbootstrap.Service[*gorm.DB] {
+	return NewOperatorRegistration(runMigration)
+}
+
+func NewOperatorBootstrapWithFoundation(factory func(*gorm.DB) (foundationperson.Client, error)) platformbootstrap.Service[*gorm.DB] {
+	return NewOperatorRegistration(runMigration, factory)
+}
+
+func NewOperatorBootstrapWithClients(
+	foundationFactory func(*gorm.DB) (foundationperson.Client, error),
+	mailFactory func(context.Context) (integrationaccessor.MailClient, func(), error),
+) platformbootstrap.Service[*gorm.DB] {
+	return NewOperatorRegistrationWithFactories(runMigration, foundationFactory, mailFactory)
+}
+
+func runMigration(ctx context.Context, db *gorm.DB) error {
+	if db == nil || db.Config == nil {
+		return errors.New(constants.DatabaseRequired)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return fmt.Errorf(constants.MigrationDatabaseError, err)
+	}
+	return migrations.Migrate(ctx, sqlDB)
 }

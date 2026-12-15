@@ -9,7 +9,7 @@ import (
 )
 
 // newEvents follows Foundation's event-producer composition pattern.
-func (b *builder) newEvents() producer.Producer {
+func (b *composition) newEvents() producer.Producer {
 	operation := mailboximpl.New(changedimpl.New(), b.publisher)
 	return producerimpl.New(operation, activityimpl.New(b.eventStore))
 }

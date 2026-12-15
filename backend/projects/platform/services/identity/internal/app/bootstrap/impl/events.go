@@ -7,6 +7,6 @@ import (
 	accountmapper "grovehub/services/identity/internal/app/mappers/account/impl"
 )
 
-func (b *builder) newEvents() producer.ChangedProducer {
+func (b *composition) newEvents() producer.ChangedProducer {
 	return producerimpl.New(changedimpl.New(b.events, accountmapper.New()))
 }

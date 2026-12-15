@@ -3,14 +3,14 @@ package bootstrap
 
 import (
 	"context"
-	"fmt"
-	"sort"
 
 	"grovehub/libs/platform/bootstrap/internal/src/constants"
 	"grovehub/libs/platform/bootstrap/internal/src/contracts"
 	routehelpers "grovehub/libs/platform/bootstrap/internal/src/helpers/routes"
+	capabilitiesimpl "grovehub/libs/platform/bootstrap/internal/src/operations/capabilities/impl"
 	lifecycleimpl "grovehub/libs/platform/bootstrap/internal/src/operations/lifecycle/impl"
 	registrationimpl "grovehub/libs/platform/bootstrap/internal/src/operations/registration/impl"
+	workersimpl "grovehub/libs/platform/bootstrap/internal/src/operations/workers/impl"
 	"grovehub/libs/platform/command"
 )
 
@@ -57,54 +57,22 @@ func NewBootstrap[D any, R Runtime](build func(context.Context, D) (R, error)) B
 	return registrationimpl.NewRuntime(build)
 }
 
-func ValidateRoutes(routes Routes) error { return routehelpers.Validate(routes) }
+var (
+	ValidateRoutes      = routehelpers.Validate
+	BuildAll            = lifecycle.BuildAll
+	CollectRoutes       = lifecycle.CollectRoutes
+	CollectCapabilities = capabilitiesimpl.Collect
+)
 
-func BuildAll(ctx context.Context, entries []Entry) ([]Runtime, error) {
-	return lifecycle.BuildAll(ctx, entries)
-}
+type Workers = workersimpl.Workers
 
-func CollectRoutes(runtimes []Runtime) (Routes, error) {
-	return lifecycle.CollectRoutes(runtimes)
-}
+var ErrContextRequired = workersimpl.ErrContextRequired
+var ErrNotStarted = workersimpl.ErrNotStarted
+var ErrClosed = workersimpl.ErrClosed
+var ErrWorkerStopped = workersimpl.ErrWorkerStopped
 
-// CollectCapabilities derives the capability catalog from owning-service
-// route metadata. It does not register capabilities or grant workloads.
-func CollectCapabilities(runtimes []Runtime) ([]CapabilityDefinition, error) {
-	byCode := make(map[string]string)
-	for _, runtime := range runtimes {
-		if runtime == nil {
-			return nil, fmt.Errorf("cannot collect capabilities from a nil runtime")
-		}
-		for _, route := range runtime.Routes() {
-			if route.Policy.Capability == "" {
-				continue
-			}
-			code, target := route.Policy.Capability, route.Policy.TargetScope
-			if code == "" || target == "" || (target != "PLATFORM" && target != "PROJECT" && target != "TENANT") {
-				return nil, fmt.Errorf("invalid capability metadata on %s %s", route.Method, route.Pattern)
-			}
-			if previous, exists := byCode[code]; exists && previous != target {
-				return nil, fmt.Errorf("capability %q has conflicting scopes %s and %s", code, previous, target)
-			}
-			byCode[code] = target
-		}
-	}
-	result := make([]CapabilityDefinition, 0, len(byCode))
-	for code, target := range byCode {
-		result = append(result, CapabilityDefinition{Code: code, Scope: target})
-	}
-	sort.Slice(result, func(i, j int) bool { return result[i].Code < result[j].Code })
-	return result, nil
-}
-
-func StartAll(ctx context.Context, runtimes []Runtime) error {
-	return lifecycle.StartAll(ctx, runtimes)
-}
-
-func ReadyAll(ctx context.Context, runtimes []Runtime) error {
-	return lifecycle.ReadyAll(ctx, runtimes)
-}
-
-func CloseAll(ctx context.Context, runtimes []Runtime) error {
-	return lifecycle.CloseAll(ctx, runtimes)
-}
+var (
+	StartAll = lifecycle.StartAll
+	ReadyAll = lifecycle.ReadyAll
+	CloseAll = lifecycle.CloseAll
+)

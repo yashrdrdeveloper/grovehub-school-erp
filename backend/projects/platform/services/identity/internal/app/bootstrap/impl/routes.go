@@ -1,6 +1,7 @@
 package impl
 
 import (
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	accountprotected "grovehub/services/identity/internal/app/controller/account/protected"
 	accountprotectedimpl "grovehub/services/identity/internal/app/controller/account/protected/impl"
 	accountroleprotected "grovehub/services/identity/internal/app/controller/accountrole/protected"
@@ -17,8 +18,10 @@ import (
 	capabilityimpl "grovehub/services/identity/internal/app/controller/capability/protected/impl"
 	roleprotected "grovehub/services/identity/internal/app/controller/role/protected"
 	roleprotectedimpl "grovehub/services/identity/internal/app/controller/role/protected/impl"
+	sessioncontroller "grovehub/services/identity/internal/app/controller/session/restricted/impl"
 	accountrolemapper "grovehub/services/identity/internal/app/mappers/accountrole/impl"
 	approvalmapper "grovehub/services/identity/internal/app/mappers/approval/impl"
+	identityroutes "grovehub/services/identity/internal/app/routes"
 	profileimpl "grovehub/services/identity/internal/app/services/account/operations/personprofile/impl"
 	cookieimpl "grovehub/services/identity/internal/app/transport/cookies/impl"
 )
@@ -34,7 +37,7 @@ type controllerGraph struct {
 	approvalController    approvalprotected.ApprovalController
 }
 
-func (b *builder) newControllers(services serviceGraph) controllerGraph {
+func (b *composition) newControllers(services serviceGraph) controllerGraph {
 	manager := cookieimpl.New()
 	return controllerGraph{
 		capabilityController:  capabilityimpl.New(services.capabilities),
@@ -46,4 +49,13 @@ func (b *builder) newControllers(services serviceGraph) controllerGraph {
 		accountroleController: accountroleprotectedimpl.New(services.accountRoles, accountrolemapper.New()),
 		approvalController:    approvalprotectedimpl.New(services.approvalReads, services.approvalMutations, services.approvalExecutor, approvalmapper.New()),
 	}
+}
+
+func (module *runtime) Routes() platformbootstrap.Routes {
+	return identityroutes.WithAliases(identityroutes.PlatformRoutes(
+		module.routes.publicAuth, module.routes.protectedAuth, module.routes.publicActivation,
+		module.routes.protectedAccount, module.routes.roleController, module.routes.accountroleController,
+		module.routes.approvalController, module.routes.capabilityController, module.projectCatalog,
+		sessioncontroller.New(module.verifier),
+	), module.routeVerifier.VerifyRouteWorkload, module.routeVerifier.AdaptIdentityProof)
 }

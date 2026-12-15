@@ -8,7 +8,7 @@ import (
 )
 
 // Foundation enqueues atomically but never runs the shared messaging worker.
-func (bootstrap *builder) newEvents() personproducer.ChangedProducer {
+func (bootstrap *composition) newEvents() personproducer.ChangedProducer {
 	store := changedoperation.NewTransactionalStore(bootstrap.events)
 	operation := changedoperation.New(changedimpl.New(), store)
 	return producerimpl.New(operation)

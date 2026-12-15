@@ -9,7 +9,9 @@ import (
 	inframessaging "grovehub/services/infrastructure/client/messaging"
 	"grovehub/services/infrastructure/client/messaging/constants"
 	errorconstants "grovehub/services/infrastructure/internal/app/constants/error"
+	"net"
 	"regexp"
+	"sync/atomic"
 	"time"
 
 	"github.com/ThreeDotsLabs/watermill"
@@ -40,7 +42,37 @@ type Adapter struct {
 	subscriberConfig watermillnats.SubscriberConfig
 }
 
-func New(config infrastructureconfig.Messaging) (*Adapter, error) {
+// connectDialer observes construction cancellation. Once connected, NATS may
+// reconnect independently of the construction context.
+type connectDialer struct {
+	ctx       context.Context
+	dialer    net.Dialer
+	connected atomic.Bool
+}
+
+func (d *connectDialer) Dial(network, address string) (net.Conn, error) {
+	ctx := d.ctx
+	if d.connected.Load() {
+		ctx = context.Background()
+	}
+	return d.dialer.DialContext(ctx, network, address)
+}
+
+func New(ctx context.Context, config infrastructureconfig.Messaging) (*Adapter, error) {
+	if ctx == nil {
+		return nil, errors.New(errorconstants.MissingMessagingConsumerDependenciesMessage)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	timeout := nats.DefaultTimeout
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < timeout {
+		timeout = time.Until(deadline)
+	}
+	if timeout <= 0 {
+		return nil, context.DeadlineExceeded
+	}
+	dialer := &connectDialer{ctx: ctx, dialer: net.Dialer{Timeout: timeout}}
 	jetStream := watermillnats.JetStreamConfig{
 		AutoProvision: true,
 		TrackMsgID:    true,
@@ -50,12 +82,23 @@ func New(config infrastructureconfig.Messaging) (*Adapter, error) {
 
 	publisher, err := watermillnats.NewPublisher(
 		watermillnats.PublisherConfig{
-			URL:       config.NATSURL,
-			JetStream: jetStream,
+			URL:         config.NATSURL,
+			NatsOptions: []nats.Option{nats.Timeout(timeout), nats.SetCustomDialer(dialer)},
+			JetStream:   jetStream,
 		},
 		watermill.NopLogger{},
 	)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, err
+	}
+
+	dialer.connected.Store(true)
+	// The SDK's synchronous handshake has a timeout but no context API.
+	if err := ctx.Err(); err != nil {
+		_ = publisher.Close()
 		return nil, err
 	}
 

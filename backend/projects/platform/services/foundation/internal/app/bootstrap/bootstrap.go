@@ -13,8 +13,3 @@ type Runtime interface {
 	platformbootstrap.Runtime
 	Client() foundationclient.Client
 }
-
-// Bootstrap assembles Foundation dependencies; Infrastructure owns event delivery.
-type Builder interface {
-	Build() (Runtime, error)
-}

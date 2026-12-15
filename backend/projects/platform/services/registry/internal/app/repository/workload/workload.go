@@ -13,3 +13,8 @@ type WorkloadRepository interface {
 	Create(ctx context.Context, value entity.Workload) (entity.Workload, error)
 	ChangeStatus(ctx context.Context, workloadID string, expectedVersion int64, next status.Status) (entity.Workload, error)
 }
+
+// InitializationRepository provides the lock required by offline initialization.
+type InitializationRepository interface {
+	LockForInitialization(context.Context) (bool, error)
+}

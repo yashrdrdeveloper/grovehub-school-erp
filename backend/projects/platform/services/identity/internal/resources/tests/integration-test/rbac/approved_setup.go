@@ -20,8 +20,8 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
-	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
-	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/impl/services/approval"
+	authimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/authorization"
 	"grovehub/services/identity/internal/app/config"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"

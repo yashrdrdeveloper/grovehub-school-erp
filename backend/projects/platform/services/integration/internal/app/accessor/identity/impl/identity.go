@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	"grovehub/services/integration/internal/app/accessor/identity"
 )
@@ -15,5 +16,9 @@ func (a *accessor) AccessVerifier() session.AccessVerifier {
 	if a == nil || a.resolve == nil {
 		return nil
 	}
-	return a.resolve()
+	verifier := a.resolve()
+	if utils.IsNull(verifier) {
+		return nil
+	}
+	return verifier
 }

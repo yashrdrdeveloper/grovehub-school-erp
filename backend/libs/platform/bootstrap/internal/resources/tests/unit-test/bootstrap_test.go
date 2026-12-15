@@ -11,7 +11,7 @@ import (
 
 type strategy struct{}
 
-func (strategy) Run([]string, io.Writer, io.Writer) int { return 0 }
+func (strategy) Run(context.Context, []string, io.Writer, io.Writer) int { return 0 }
 
 func TestRegistration(t *testing.T) {
 	called := false

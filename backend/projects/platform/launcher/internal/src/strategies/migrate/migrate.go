@@ -29,7 +29,10 @@ func New(db command.Database[*gorm.DB], targets []Target) command.Command {
 	return &strategy{database: db, targets: targets}
 }
 
-func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
+func (s *strategy) Run(parent context.Context, args []string, _ io.Writer, diagnostics io.Writer) int {
+	if parent == nil || parent.Err() != nil {
+		return commandconstants.ExitFailure
+	}
 	names := make([]string, 0, len(s.targets)+1)
 	selected := make([]Target, 0, len(s.targets))
 	for _, target := range s.targets {
@@ -45,7 +48,7 @@ func (s *strategy) Run(args []string, _ io.Writer, diagnostics io.Writer) int {
 		return commandconstants.ExitUsage
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), migrateconstants.MigrationTimeout)
+	ctx, cancel := context.WithTimeout(parent, migrateconstants.MigrationTimeout)
 	defer cancel()
 
 	var business *gorm.DB

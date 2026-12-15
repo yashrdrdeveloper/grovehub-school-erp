@@ -40,9 +40,9 @@ type provisioningStub struct {
 	foundation   bool
 }
 
-func (service *provisioningStub) RunArgsWithDependencies(_ []string, _ io.Reader, _, _ io.Writer, factory provision.DependenciesFactory) error {
+func (service *provisioningStub) RunArgsWithDependencies(ctx context.Context, _ []string, _ io.Reader, _, _ io.Writer, factory provision.DependenciesFactory) error {
 	service.factoryCalls++
-	dependencies, closeDatabase, err := factory()
+	dependencies, closeDatabase, err := factory(ctx)
 	if closeDatabase != nil {
 		defer closeDatabase()
 	}
@@ -60,6 +60,9 @@ var _ command.Database[*gorm.DB] = (*databaseStub)(nil)
 var _ adminservice.Service = (*provisioningStub)(nil)
 
 func TestBootstrapAdmin(t *testing.T) {
+	if code := bootstrapadmin.NewWithRunner(nil).Run(context.Background(), nil, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("missing runner exit code=%d", code)
+	}
 	for _, tc := range []struct {
 		err  error
 		code int
@@ -70,7 +73,7 @@ func TestBootstrapAdmin(t *testing.T) {
 	} {
 		var output, diagnostics bytes.Buffer
 		args := []string{"--email", "operator@example.com"}
-		strategy := bootstrapadmin.NewWithRunner(func(got []string, input io.Reader, out, diag io.Writer) error {
+		strategy := bootstrapadmin.NewWithRunner(func(_ context.Context, got []string, input io.Reader, out, diag io.Writer) error {
 			if !reflect.DeepEqual(got, args) || input == nil || out != &output || diag != &diagnostics {
 				t.Fatal("operator arguments or streams were not forwarded")
 			}
@@ -78,7 +81,7 @@ func TestBootstrapAdmin(t *testing.T) {
 			return tc.err
 		})
 
-		if code := strategy.Run(args, &output, &diagnostics); code != tc.code {
+		if code := strategy.Run(context.Background(), args, &output, &diagnostics); code != tc.code {
 			t.Fatalf("code=%d want=%d", code, tc.code)
 		}
 	}
@@ -92,7 +95,7 @@ func TestNewBuildsOperatorDependencies(t *testing.T) {
 		factoryCalled = true
 		return nil, nil
 	}, service)
-	if code := cmd.Run(nil, io.Discard, io.Discard); code != 0 {
+	if code := cmd.Run(context.Background(), nil, io.Discard, io.Discard); code != 0 {
 		t.Fatalf("Run returned %d", code)
 	}
 	if service.factoryCalls != 1 || !service.foundation || !factoryCalled || database.closed != 1 {
@@ -103,7 +106,7 @@ func TestNewBuildsOperatorDependencies(t *testing.T) {
 func TestNewRejectsMissingDatabase(t *testing.T) {
 	service := &provisioningStub{}
 	cmd := bootstrapadmin.New(nil, nil, service)
-	if code := cmd.Run(nil, io.Discard, io.Discard); code != 1 {
+	if code := cmd.Run(context.Background(), nil, io.Discard, io.Discard); code != 1 {
 		t.Fatalf("Run returned %d, want 1", code)
 	}
 }
@@ -112,7 +115,7 @@ func TestNewReturnsDatabaseOpenFailure(t *testing.T) {
 	database := &databaseStub{err: errors.New("database unavailable")}
 	service := &provisioningStub{}
 	cmd := bootstrapadmin.New(database, nil, service)
-	if code := cmd.Run(nil, io.Discard, io.Discard); code != 1 {
+	if code := cmd.Run(context.Background(), nil, io.Discard, io.Discard); code != 1 {
 		t.Fatalf("Run returned %d, want 1", code)
 	}
 	if database.closed != 1 {

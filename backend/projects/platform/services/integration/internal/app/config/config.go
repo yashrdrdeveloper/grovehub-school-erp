@@ -43,3 +43,13 @@ type Loader interface {
 	GmailPush() GmailPush
 	CredentialKey() ([]byte, error)
 }
+
+// Providers holds validated optional provider configuration.
+type Providers struct {
+	Gmail            Gmail
+	GmailAvailable   bool
+	Outlook          Outlook
+	OutlookAvailable bool
+	CredentialKey    []byte
+	Push             GmailPush
+}

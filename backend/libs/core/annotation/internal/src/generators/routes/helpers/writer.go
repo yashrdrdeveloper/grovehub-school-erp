@@ -69,6 +69,10 @@ func writeRoutes(modulePath, service string, groups []routeGroup, output string,
 			fmt.Fprintf(&b, "func describe%s(c %s.%s) platformbootstrap.Routes {\nreturn platformbootstrap.Routes{\n", exportedRegistrationName(group), groupImportAlias(group), group.name)
 			for _, item := range group.routes {
 				pattern := item.verb + " " + item.path
+				rateLimitKey := ""
+				if item.limit > 0 {
+					rateLimitKey = pattern
+				}
 				policy := "platformbootstrap.RoutePolicy{"
 				if item.capability != "" {
 					policy += fmt.Sprintf("Capability: %q, TargetScope: %q, TargetProjectSource: %q, TargetTenantSource: %q, RequireActor: %t, ", item.capability, item.targetScope, item.targetProjectSource, item.targetTenantSource, item.requireActor)
@@ -88,8 +92,8 @@ func writeRoutes(modulePath, service string, groups []routeGroup, output string,
 					policy += "RequireAuthorization: true, "
 				}
 				policy += "}"
-				fmt.Fprintf(&b, "{Service: %q, Method: %q, Pattern: %q, Handler: httptracing.ServiceHandler(%q, %q, http.HandlerFunc(c.%s)), Access: %s, Exposure: %s, Policy: %s, RateLimit: %d},\n",
-					service, item.verb, item.path, service, pattern, item.method, access, exposure, policy, item.limit)
+				fmt.Fprintf(&b, "{Service: %q, Method: %q, Pattern: %q, Handler: httptracing.ServiceHandler(%q, %q, http.HandlerFunc(c.%s)), Access: %s, Exposure: %s, Policy: %s, RateLimitKey: %q, RateLimit: %d},\n",
+					service, item.verb, item.path, service, pattern, item.method, access, exposure, policy, rateLimitKey, item.limit)
 			}
 			b.WriteString("}\n}\n\n")
 		} else {

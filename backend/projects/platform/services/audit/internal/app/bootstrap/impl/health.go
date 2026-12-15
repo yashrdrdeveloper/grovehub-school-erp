@@ -17,10 +17,8 @@ type probeWorker struct {
 	monitor monitoring.Monitor
 }
 
-var _ worker = (*probeWorker)(nil)
-
-func newProbeWorker(db *gorm.DB, client messaging.MessagingClient, monitor monitoring.Monitor) worker {
-	return &probeWorker{db: db, client: client, monitor: monitor}
+func newProbeWorker(db *gorm.DB, client messaging.MessagingClient, monitor monitoring.Monitor) func(context.Context) {
+	return (&probeWorker{db: db, client: client, monitor: monitor}).Run
 }
 
 func (w *probeWorker) Run(ctx context.Context) {

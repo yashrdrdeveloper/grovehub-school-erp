@@ -5,7 +5,6 @@ const (
 	RequestLogGroup            = "request"
 	MethodLogKey               = "method"
 	RouteLogKey                = "route"
-	PathLogKey                 = "path"
 	ContentLengthLogKey        = "contentLength"
 	ResponseLogGroup           = "response"
 	StatusLogKey               = "status"

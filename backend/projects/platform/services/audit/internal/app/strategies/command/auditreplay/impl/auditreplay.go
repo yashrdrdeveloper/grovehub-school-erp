@@ -7,9 +7,9 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/command"
-	bootstrap "grovehub/services/audit/internal/app/bootstrap/constants"
 	dto "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay"
+	constants "grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay/helpers"
 	shared "grovehub/services/audit/internal/app/strategies/command/helpers"
 )
@@ -37,8 +37,8 @@ func NewWithReplay(db command.Database[*gorm.DB], operation auditreplay.ReplayOp
 	return &strategy{database: db, replay: operation}
 }
 
-func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
-	return shared.RunJSON(args, output, diagnostics, bootstrap.AuditReplay+":", helpers.Parse,
+func (s *strategy) Run(ctx context.Context, args []string, output, diagnostics io.Writer) int {
+	return shared.RunJSON(ctx, args, output, diagnostics, constants.Name+":", helpers.Parse,
 		func(ctx context.Context, options auditreplay.Options) (dto.Result, error) {
 			return helpers.Execute(ctx, s.database, s.replay, options)
 		},

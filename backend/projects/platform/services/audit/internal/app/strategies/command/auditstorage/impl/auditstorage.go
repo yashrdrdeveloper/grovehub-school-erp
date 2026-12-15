@@ -27,8 +27,8 @@ func NewWithInspector(db command.Database[*gorm.DB], operation auditstorage.Insp
 	return &strategy{database: db, inspect: operation}
 }
 
-func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
-	return shared.RunJSON(args, output, diagnostics, "", helpers.Parse,
+func (s *strategy) Run(ctx context.Context, args []string, output, diagnostics io.Writer) int {
+	return shared.RunJSON(ctx, args, output, diagnostics, "", helpers.Parse,
 		func(ctx context.Context, options string) ([]dto.StorageTable, error) {
 			return helpers.Execute(ctx, s.database, s.inspect, options)
 		},

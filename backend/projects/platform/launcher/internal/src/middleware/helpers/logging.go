@@ -20,7 +20,6 @@ func RecordLog(logger *slog.Logger, ctx context.Context, request *http.Request, 
 			constants.RequestLogGroup,
 			constants.MethodLogKey, request.Method,
 			constants.RouteLogKey, route,
-			constants.PathLogKey, request.URL.Path,
 			constants.ContentLengthLogKey, request.ContentLength,
 		),
 		slog.Group(

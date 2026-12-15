@@ -22,6 +22,16 @@ type Config struct {
 	RegistryAudience string `env:"PLATFORM_REGISTRY_AUDIENCE" default:"platform"`
 }
 
+type loggingEnvironment struct {
+	// @Env
+	LogLevels string `env:"GROVEHUB_LOG_LEVELS"`
+}
+
+func LogLevelsFromEnv() (string, error) {
+	value, err := annotation.ConfigurationFromEnv[loggingEnvironment]()
+	return value.LogLevels, err
+}
+
 func FromEnv() (Config, error) {
 	value, err := annotation.ConfigurationFromEnv[Config]()
 	rawAudience := os.Getenv(configconstants.RegistryAudienceEnv)

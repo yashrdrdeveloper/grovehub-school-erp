@@ -87,7 +87,7 @@ Paths are relative to services/foundation. KEEP means preserve architecture, not
 | `internal/app/bootstrap/dependencies.go` | KEEP | Typed dependencies already present; standard import grouping and explicit required contracts. |
 | `internal/app/bootstrap/impl/bootstrap.go` | SPLIT | Separate builder/build.go and runtime.go; typed nil/GORM handle checks, canonical bootstrap errors/log constants, compose explicitly, schema readiness checks without migrations at startup. |
 | `internal/app/bootstrap/impl/client.go` | REFACTOR | Separate internal mux construction from builder; preserve private mux trust boundary and generated routes; ensure no exported unauthenticated listener. |
-| `internal/app/bootstrap/impl/entrypoint.go` | REFACTOR | Use shared database checks and bootstrap error definitions; preserve migration target; wrap underlying errors without duplicating strings. |
+| `internal/app/bootstrap/impl/operator.go` | REFACTOR | Use shared database checks and bootstrap error definitions; preserve migration target; wrap underlying errors without duplicating strings. |
 | `internal/app/bootstrap/impl/events.go` | REFACTOR | Explicit event producer and Audit dependency construction; central domain policy; keep transactional outbox owned by Infrastructure. |
 | `internal/app/bootstrap/impl/operator.go` | REFACTOR | Use service-name constant; retain business database migration registration, no unnecessary operator command scaffolding. |
 | `internal/app/bootstrap/impl/routes.go` | SPLIT | Move repo constructors to repository.go and service composition to services.go; routes.go only controller construction/registration; share mapper and validator instances. |

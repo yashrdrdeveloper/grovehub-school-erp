@@ -19,6 +19,34 @@ const importPrefix = "grovehub/services/"
 func main() {
 	root := "backend/projects/platform/services"
 	violations := sharedLibraryViolations()
+	violations = append(violations, gatewayArchitectureViolations()...)
+	if !phase12ImportForbidden("shared", "grovehub/services/identity/bootstrap") ||
+		phase12ImportForbidden("shared", "grovehub/libs/core/database") ||
+		!phase12ImportForbidden("launcher", "grovehub/services/identity/internal/app/bootstrap/impl") ||
+		!phase12ImportForbidden("launcher", "grovehub/services/identity/internal") ||
+		phase12ImportForbidden("launcher", "grovehub/services/identity/bootstrap") ||
+		!phase12ImportForbidden("cmd", "database/sql") ||
+		phase12ImportForbidden("cmd", "grovehub/launcher") {
+		violations = append(violations, "Phase 12 dependency checker self-test failed")
+	}
+	violations = append(violations, phase12ArchitectureViolations()...)
+	violations = append(violations, phase12FacadeViolations()...)
+	violations = append(violations, phase12ConfigurationViolations()...)
+	violations = append(violations, phase12CommandViolations()...)
+	violations = append(violations, bootstrapArchitectureViolations(root)...)
+	if len(publicBootstrapViolations("package bootstrap\ntype Runtime = internal.Runtime\nvar New = impl.New")) != 0 ||
+		len(publicBootstrapViolations("package bootstrap\nfunc New() { work() }")) == 0 ||
+		bootstrapImportViolation("backend/projects/platform/services/identity/internal/app/services/account/impl/account.go", "grovehub/services/identity/internal/app/bootstrap") == "" ||
+		bootstrapImportViolation("backend/projects/platform/services/identity/internal/app/bootstrap/impl/bootstrap.go", "grovehub/services/identity/internal/app/bootstrap") != "" {
+		violations = append(violations, "bootstrap architecture checker self-test failed")
+	}
+	if bootstrapImportViolation("backend/projects/platform/services/identity/internal/app/bootstrap/impl/bootstrap.go", "grovehub/services/integration/internal/app/bootstrap/impl") == "" ||
+		bootstrapDirectoryViolation("backend/projects/platform/services/identity/internal/app/bootstrap/account") == "" ||
+		bootstrapDirectoryViolation("backend/projects/platform/services/identity/internal/app/bootstrap/impl/services/account") != "" ||
+		bootstrapImportViolation("backend/projects/platform/services/identity/internal/app/services/account/impl/account.go", "grovehub/services/identity/internal/app/services/account/operations/bootstrap/impl") != "" {
+		violations = append(violations, "bootstrap ownership checker self-test failed")
+	}
+
 	violations = append(violations, adapterArchitectureViolations(root)...)
 	violations = append(violations, clientAccessorSurfaceViolations(root)...)
 	violations = append(violations, policyOwnershipViolations()...)
@@ -39,7 +67,7 @@ func main() {
 		adapterImportSourceViolation("backend/projects/platform/services/integration/internal/app/services/connection/impl/connection.go", "grovehub/services/integration/internal/app/adapters/mail/gmail") == "" ||
 		adapterImportSourceViolation("backend/projects/platform/services/integration/internal/app/adapters/mail/gmail/impl/mail.go", "grovehub/services/integration/internal/app/repository/connection") == "" ||
 		adapterImportSourceViolation("backend/projects/platform/services/infrastructure/internal/app/adapters/messaging/nats/impl/messaging.go", "github.com/nats-io/nats.go") != "" ||
-		adapterDirectorySourceViolation("backend/projects/platform/services/integration/internal/app/providers") == "" ||
+		adapterDirectorySourceViolation("backend/projects/platform/services/identity/internal/app/providers") == "" ||
 		adapterDirectorySourceViolation("backend/projects/platform/services/integration/internal/app/adapters/mail/gmail/impl") != "" {
 		violations = append(violations, "adapter architecture checker self-test failed")
 	}
@@ -211,6 +239,361 @@ func (*Controller) Get(w http.ResponseWriter, r *http.Request) { _ = r.PathValue
 		os.Exit(1)
 	}
 	fmt.Println("[INFO] Platform service import boundaries passed")
+}
+
+func phase12ArchitectureViolations() []string {
+	var violations []string
+	sharedRoot := "backend/libs/platform"
+	launcherRoot := "backend/projects/platform/launcher"
+	cmdRoot := "backend/projects/platform/cmd"
+	servicesRoot := "backend/projects/platform/services"
+	workerFiles := 0
+	for _, root := range []string{sharedRoot, launcherRoot, cmdRoot, servicesRoot} {
+		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if entry.IsDir() {
+				if strings.Contains(path, "/internal/resources/tests") || strings.Contains(path, "/.generated") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if strings.HasSuffix(path, "/services/audit/internal/app/bootstrap/helpers/workers.go") ||
+				strings.HasSuffix(path, "/services/identity/internal/app/bootstrap/helpers/workers.go") ||
+				strings.HasSuffix(path, "/services/infrastructure/internal/app/bootstrap/helpers/workers.go") ||
+				strings.HasSuffix(path, "/services/integration/internal/app/bootstrap/helpers/workers.go") {
+				workerFiles++
+			}
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+			if err != nil {
+				return fmt.Errorf("parse %s: %w", path, err)
+			}
+			for _, spec := range file.Imports {
+				importPath, err := strconv.Unquote(spec.Path.Value)
+				if err != nil {
+					continue
+				}
+				layer := map[string]string{sharedRoot: "shared", launcherRoot: "launcher", cmdRoot: "cmd", servicesRoot: "service"}[root]
+				if phase12ImportForbidden(layer, importPath) {
+					violations = append(violations, fmt.Sprintf("%s boundary violation: import %s from %s", layer, importPath, path))
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			violations = append(violations, fmt.Sprintf("Phase 12 architecture scan failed for %s: %v", root, err))
+		}
+	}
+	if workerFiles != 0 {
+		violations = append(violations, fmt.Sprintf("service-owned duplicate worker lifecycle implementations remain: %d", workerFiles))
+	}
+	if err := filepath.WalkDir(servicesRoot, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() && (strings.Contains(path, "/internal/resources/tests") || strings.Contains(path, "/.generated")) {
+			return filepath.SkipDir
+		}
+		if entry.IsDir() {
+			if strings.ToLower(entry.Name()) != entry.Name() {
+				violations = append(violations, fmt.Sprintf("mixed-case service package directory: %s", path))
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		file, parseErr := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if parseErr != nil {
+			return parseErr
+		}
+		for _, spec := range file.Imports {
+			importPath, _ := strconv.Unquote(spec.Path.Value)
+			if strings.HasPrefix(importPath, "grovehub/launcher/") || strings.HasPrefix(importPath, "grovehub/cmd/") {
+				violations = append(violations, fmt.Sprintf("service imports forbidden application package %s: %s", importPath, path))
+			}
+		}
+		return nil
+	}); err != nil {
+		violations = append(violations, fmt.Sprintf("service dependency scan failed: %v", err))
+	}
+	if _, err := os.Stat("backend/libs/platform/bootstrap/internal/src/operations/workers/impl/workers.go"); err != nil {
+		violations = append(violations, "shared worker lifecycle implementation is missing")
+	}
+	for _, obsolete := range []string{
+		"backend/projects/platform/cmd/internal/src/bootstrap",
+		"backend/projects/platform/cmd/internal/src/operations/execution",
+		"backend/projects/platform/launcher/internal/src/services/serviceConfiguration",
+	} {
+		if exactDirectoryExists(obsolete) {
+			violations = append(violations, fmt.Sprintf("obsolete Phase 12 package remains: %s", obsolete))
+		}
+	}
+	return violations
+}
+
+func phase12FacadeViolations() []string {
+	var violations []string
+	launcher := "backend/projects/platform/launcher/launcher.go"
+	if source, err := os.ReadFile(launcher); err != nil {
+		violations = append(violations, err.Error())
+	} else if file, err := parser.ParseFile(token.NewFileSet(), launcher, source, parser.ParseComments); err != nil {
+		violations = append(violations, err.Error())
+	} else {
+		for _, declaration := range file.Decls {
+			if fn, ok := declaration.(*ast.FuncDecl); ok && fn.Body != nil && len(fn.Body.List) != 0 {
+				violations = append(violations, fmt.Sprintf("public Launcher contains operational function %s", fn.Name.Name))
+			}
+		}
+	}
+	bootstrap := "backend/libs/platform/bootstrap/bootstrap.go"
+	if source, err := os.ReadFile(bootstrap); err != nil {
+		violations = append(violations, err.Error())
+	} else if file, err := parser.ParseFile(token.NewFileSet(), bootstrap, source, parser.ParseComments); err != nil {
+		violations = append(violations, err.Error())
+	} else {
+		for _, declaration := range file.Decls {
+			fn, ok := declaration.(*ast.FuncDecl)
+			if !ok || fn.Body == nil || len(fn.Body.List) == 0 {
+				continue
+			}
+			if fn.Name.Name != "NewRegistration" && fn.Name.Name != "NewBootstrap" {
+				violations = append(violations, fmt.Sprintf("shared bootstrap public package contains operational function %s", fn.Name.Name))
+			}
+		}
+	}
+	commandBootstrap := "backend/projects/platform/launcher/internal/src/operations/command/bootstrap/bootstrap.go"
+	if source, err := os.ReadFile(commandBootstrap); err != nil {
+		violations = append(violations, err.Error())
+	} else if publicFacadeSourceRejected(string(source)) {
+		violations = append(violations, "public command bootstrap contains operational function bodies")
+	}
+	if !publicFacadeSourceRejected("package launcher\nfunc Run() { run() }") || publicFacadeSourceRejected("package launcher\nvar Run = impl.Run") {
+		violations = append(violations, "public Launcher facade checker self-test failed")
+	}
+	if !sharedBootstrapSourceRejected("package bootstrap\nfunc BuildAll() { work() }") || sharedBootstrapSourceRejected("package bootstrap\nfunc NewBootstrap[T any]() {}") {
+		violations = append(violations, "shared bootstrap facade checker self-test failed")
+	}
+	return violations
+}
+
+func publicFacadeSourceRejected(source string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "launcher.go", source, 0)
+	if err != nil {
+		return true
+	}
+	for _, declaration := range file.Decls {
+		if fn, ok := declaration.(*ast.FuncDecl); ok && fn.Body != nil && len(fn.Body.List) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func sharedBootstrapSourceRejected(source string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "bootstrap.go", source, 0)
+	if err != nil {
+		return true
+	}
+	for _, declaration := range file.Decls {
+		if fn, ok := declaration.(*ast.FuncDecl); ok && fn.Body != nil && len(fn.Body.List) > 0 && fn.Name.Name != "NewRegistration" && fn.Name.Name != "NewBootstrap" {
+			return true
+		}
+	}
+	return false
+}
+
+func phase12CommandViolations() []string {
+	var violations []string
+	contractPath := "backend/libs/platform/command/command.go"
+	source, err := os.ReadFile(contractPath)
+	if err != nil {
+		return []string{fmt.Sprintf("read command contract: %v", err)}
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), contractPath, source, 0)
+	if err != nil {
+		return []string{fmt.Sprintf("parse command contract: %v", err)}
+	}
+	contextAware := false
+	for _, declaration := range file.Decls {
+		gen, ok := declaration.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			typeSpec, ok := spec.(*ast.TypeSpec)
+			if !ok || typeSpec.Name.Name != "Command" {
+				continue
+			}
+			iface, ok := typeSpec.Type.(*ast.InterfaceType)
+			if !ok {
+				continue
+			}
+			for _, method := range iface.Methods.List {
+				fn, ok := method.Type.(*ast.FuncType)
+				if !ok || len(method.Names) == 0 || method.Names[0].Name != "Run" || fn.Params == nil || len(fn.Params.List) == 0 {
+					continue
+				}
+				selector, ok := fn.Params.List[0].Type.(*ast.SelectorExpr)
+				if ok && selector.Sel.Name == "Context" {
+					if pkg, ok := selector.X.(*ast.Ident); ok && pkg.Name == "context" {
+						contextAware = true
+					}
+				}
+			}
+		}
+	}
+	if !contextAware {
+		violations = append(violations, "shared command contract does not accept context.Context")
+	}
+	if !commandContextSourceRejected("package command\ntype Command interface { Run(args []string) int }") || commandContextSourceRejected("package command\ntype Command interface { Run(ctx context.Context, args []string) int }") {
+		violations = append(violations, "command context checker self-test failed")
+	}
+	for _, root := range []string{"backend/projects/platform/launcher/internal/src/strategies", "backend/projects/platform/services"} {
+		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if entry.IsDir() && (strings.Contains(path, "/resources/tests") || strings.Contains(path, "/.generated")) {
+				return filepath.SkipDir
+			}
+			if entry.IsDir() {
+				return nil
+			}
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			if !strings.Contains(filepath.ToSlash(path), "/strategies/command/") && !strings.Contains(filepath.ToSlash(path), "/operations/cli/") {
+				return nil
+			}
+			contents, readErr := os.ReadFile(path)
+			if readErr != nil {
+				return readErr
+			}
+			if strings.Contains(string(contents), "context.WithTimeout(context.Background()") {
+				violations = append(violations, fmt.Sprintf("operator command detaches its timeout from command context: %s", path))
+			}
+			return nil
+		})
+		if err != nil {
+			violations = append(violations, fmt.Sprintf("command context scan failed for %s: %v", root, err))
+		}
+	}
+	return violations
+}
+
+func commandContextSourceRejected(source string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "command.go", source, 0)
+	if err != nil {
+		return true
+	}
+	for _, declaration := range file.Decls {
+		gen, ok := declaration.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			typeSpec, ok := spec.(*ast.TypeSpec)
+			if !ok || typeSpec.Name.Name != "Command" {
+				continue
+			}
+			iface, ok := typeSpec.Type.(*ast.InterfaceType)
+			if !ok {
+				continue
+			}
+			for _, method := range iface.Methods.List {
+				if method.Names[0].Name == "Run" {
+					fn := method.Type.(*ast.FuncType)
+					return len(fn.Params.List) == 0 || func() bool {
+						if selector, ok := fn.Params.List[0].Type.(*ast.SelectorExpr); ok {
+							return selector.Sel.Name != "Context"
+						}
+						return true
+					}()
+				}
+			}
+		}
+	}
+	return true
+}
+
+func phase12ConfigurationViolations() []string {
+	var violations []string
+	root := "backend/projects/platform/launcher/internal/src"
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() && (strings.Contains(path, "/resources/tests") || strings.Contains(path, "/.generated")) {
+			return filepath.SkipDir
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.Contains(filepath.ToSlash(path), "/config/") {
+			return nil
+		}
+		source, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, source, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, spec := range file.Imports {
+			importPath, _ := strconv.Unquote(spec.Path.Value)
+			if importPath == "os" {
+				if strings.Contains(string(source), "os.Getenv") {
+					violations = append(violations, fmt.Sprintf("environment loading outside Launcher config: %s", path))
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		violations = append(violations, fmt.Sprintf("configuration ownership scan failed: %v", err))
+	}
+	return violations
+}
+
+func phase12ImportForbidden(layer, importPath string) bool {
+	switch layer {
+	case "shared":
+		return strings.HasPrefix(importPath, "grovehub/services/") ||
+			strings.HasPrefix(importPath, "grovehub/launcher/") ||
+			strings.HasPrefix(importPath, "grovehub/projects/")
+	case "launcher":
+		return strings.HasPrefix(importPath, "grovehub/services/") &&
+			(strings.HasSuffix(importPath, "/internal") || strings.Contains(importPath, "/internal/"))
+	case "cmd":
+		switch importPath {
+		case "grovehub/launcher", "context", "io", "os", "os/signal", "syscall":
+			return false
+		default:
+			return true
+		}
+	default:
+		return false
+	}
+}
+
+func exactDirectoryExists(path string) bool {
+	parent, name := filepath.Dir(path), filepath.Base(path)
+	entries, err := os.ReadDir(parent)
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		if entry.IsDir() && entry.Name() == name {
+			return true
+		}
+	}
+	return false
 }
 
 // clientAccessorSurfaceViolations keeps public Client packages contract-only
@@ -1608,7 +1991,7 @@ func adapterDirectorySourceViolation(path string) string {
 	if strings.HasSuffix(normalized, "/internal/app/externalService") || strings.Contains(normalized, "/internal/app/externalService/") {
 		return normalized + " uses the legacy externalService hierarchy; use internal/app/adapters"
 	}
-	if normalized == "backend/projects/platform/services/integration/internal/app/providers" || strings.HasPrefix(normalized, "backend/projects/platform/services/integration/internal/app/providers/") {
+	if strings.HasSuffix(normalized, "/internal/app/providers") || strings.Contains(normalized, "/internal/app/providers/") {
 		return normalized + " uses the legacy standalone providers hierarchy; use internal/app/adapters"
 	}
 	if strings.Contains(normalized, "/internal/app/adapters/adapters/") || strings.Contains(normalized, "/internal/app/adapters/mail/mail/") || strings.Contains(normalized, "/internal/app/adapters/messaging/messaging/") {
@@ -1646,10 +2029,22 @@ func adapterImportSourceViolation(sourcePath, importPath string) string {
 	return ""
 }
 
+// Concrete adapters expose an entrypoint alongside an impl directory. Discover
+// those boundaries from the service tree so new vendors are covered as well.
 func concreteAdapterImport(importPath string) bool {
-	for _, marker := range []string{"/internal/app/adapters/mail/gmail", "/internal/app/adapters/mail/outlook", "/internal/app/adapters/messaging/nats"} {
-		if importPath == "grovehub/services/integration"+marker || importPath == "grovehub/services/infrastructure"+marker || strings.HasPrefix(importPath, "grovehub/services/integration"+marker+"/") || strings.HasPrefix(importPath, "grovehub/services/infrastructure"+marker+"/") {
-			return true
+	parts := strings.Split(importPath, "/")
+	if len(parts) < 7 || parts[0] != "grovehub" || parts[1] != "services" ||
+		parts[3] != "internal" || parts[4] != "app" || parts[5] != "adapters" {
+		return false
+	}
+	// Only an adapter entrypoint or its implementation is concrete. Sibling
+	// contracts, constants and DTO packages remain capability-neutral.
+	for end := 7; end <= len(parts); end++ {
+		candidate := filepath.Join(append([]string{"backend/projects/platform/services"}, parts[2:end]...)...)
+		if info, err := os.Stat(filepath.Join(candidate, "impl")); err == nil && info.IsDir() {
+			if end == len(parts) || parts[end] == "impl" {
+				return true
+			}
 		}
 	}
 	return false
@@ -1676,4 +2071,287 @@ func serviceName(path string) string {
 func documentedCompositionException(path, importPath string) bool {
 	return filepath.ToSlash(path) == "backend/projects/platform/launcher/internal/src/operations/command/bootstrap/bootstrap.go" &&
 		importPath == "grovehub/services/infrastructure"
+}
+
+// Public bootstrap packages expose aliases and constructor references only.
+func publicBootstrapViolations(source string) []string {
+	file, err := parser.ParseFile(token.NewFileSet(), "bootstrap.go", source, 0)
+	if err != nil {
+		return []string{err.Error()}
+	}
+	var issues []string
+	for _, decl := range file.Decls {
+		switch d := decl.(type) {
+		case *ast.FuncDecl:
+			issues = append(issues, "public bootstrap implements "+d.Name.Name)
+		case *ast.GenDecl:
+			if d.Tok == token.IMPORT {
+				continue
+			}
+			for _, spec := range d.Specs {
+				switch v := spec.(type) {
+				case *ast.TypeSpec:
+					if !v.Assign.IsValid() {
+						issues = append(issues, "public bootstrap defines type "+v.Name.Name)
+					}
+				case *ast.ValueSpec:
+					for _, value := range v.Values {
+						switch value.(type) {
+						case *ast.SelectorExpr, *ast.BasicLit:
+						default:
+							issues = append(issues, "public bootstrap contains an initialized expression")
+						}
+					}
+				}
+			}
+		}
+	}
+	return issues
+}
+
+func bootstrapImportViolation(path, imp string) string {
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(imp, importPrefix) {
+		return ""
+	}
+	parts := strings.Split(imp, "/")
+	if len(parts) < 4 || !(parts[3] == "bootstrap" || (len(parts) >= 6 && parts[3] == "internal" && parts[4] == "app" && parts[5] == "bootstrap")) {
+		return ""
+	}
+	owner := serviceName(path)
+	if path == "backend/projects/platform/services/"+owner+"/main.go" && owner == parts[2] {
+		return ""
+	}
+	if owner != parts[2] {
+		return path + " imports foreign service bootstrap " + imp
+	}
+	if strings.Contains(path, "/internal/app/bootstrap/") || strings.Contains(path, "/internal/app/bootstrap.") ||
+		strings.Contains(path, "/"+owner+"/bootstrap/") {
+		return ""
+	}
+	return path + " imports service bootstrap " + imp
+}
+
+func bootstrapDirectoryViolation(path string) string {
+	path = filepath.ToSlash(path)
+	marker := "/internal/app/bootstrap/"
+	_, relative, ok := strings.Cut(path, marker)
+	if !ok || relative == "" {
+		return ""
+	}
+	first, _, _ := strings.Cut(relative, "/")
+	switch first {
+	case "impl", "constants", "helpers", "contracts":
+		return ""
+	default:
+		return path + " is an obsolete bootstrap composition directory"
+	}
+}
+
+func bootstrapArchitectureViolations(root string) []string {
+	var issues []string
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			if issue := bootstrapDirectoryViolation(path); issue != "" {
+				issues = append(issues, issue)
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.Contains(filepath.ToSlash(path), "/resources/") {
+			return nil
+		}
+		source, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel := filepath.ToSlash(path)
+		if strings.HasSuffix(rel, "/bootstrap/bootstrap.go") && !strings.Contains(rel, "/internal/") && strings.Count(rel, "/") == 6 {
+			for _, issue := range publicBootstrapViolations(string(source)) {
+				issues = append(issues, path+": "+issue)
+			}
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, source, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, spec := range file.Imports {
+			imp, err := strconv.Unquote(spec.Path.Value)
+			if err != nil {
+				return err
+			}
+			if issue := bootstrapImportViolation(path, imp); issue != "" {
+				issues = append(issues, issue)
+			}
+		}
+		if strings.Contains(rel, "/internal/app/bootstrap/") && (strings.HasSuffix(rel, "/build.go") || strings.HasSuffix(rel, "/entrypoint.go")) {
+			issues = append(issues, path+" is a redundant bootstrap entrypoint")
+		}
+		return nil
+	})
+	if err != nil {
+		issues = append(issues, err.Error())
+	}
+	return issues
+}
+
+func gatewayArchitectureViolations() []string {
+	var issues []string
+	for _, root := range []string{"backend/libs/core/gateway", "backend/libs/platform/gateway"} {
+		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if entry.IsDir() {
+				return nil
+			}
+			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			source, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			file, err := parser.ParseFile(token.NewFileSet(), path, source, parser.ParseComments)
+			if err != nil {
+				return err
+			}
+			for _, spec := range file.Imports {
+				imp, err := strconv.Unquote(spec.Path.Value)
+				if err != nil {
+					return err
+				}
+				if strings.HasPrefix(imp, importPrefix) || strings.Contains(imp, "/internal/app/repository") || strings.Contains(imp, "/internal/app/services/") {
+					issues = append(issues, fmt.Sprintf("%s imports service/business implementation %s", path, imp))
+				}
+			}
+			if isGatewayFacade(path) {
+				for _, issue := range gatewayFacadeSourceViolations(file) {
+					issues = append(issues, path+": "+issue)
+				}
+			}
+			for _, declaration := range file.Decls {
+				general, ok := declaration.(*ast.GenDecl)
+				if !ok || general.Tok != token.VAR {
+					continue
+				}
+				for _, spec := range general.Specs {
+					value, ok := spec.(*ast.ValueSpec)
+					if !ok {
+						continue
+					}
+					if containsMutableGatewayState(value.Type) {
+						issues = append(issues, fmt.Sprintf("%s declares global mutable Gateway state", path))
+					}
+					for _, expression := range value.Values {
+						if containsMutableGatewayState(expression) {
+							issues = append(issues, fmt.Sprintf("%s declares global mutable Gateway state", path))
+						}
+					}
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			issues = append(issues, err.Error())
+		}
+	}
+	if len(gatewayFacadeSourceViolations(parseSource("package gateway\nfunc New() { run() }"))) == 0 ||
+		!containsMutableGatewayState(parseExpression("map[string]int{}")) {
+		issues = append(issues, "Gateway architecture checker self-test failed")
+	}
+	return issues
+}
+
+func isGatewayFacade(path string) bool {
+	rel := filepath.ToSlash(path)
+	return rel == "backend/libs/core/gateway/gateway.go" || rel == "backend/libs/platform/gateway/gateway.go" ||
+		rel == "backend/libs/platform/gateway/workload/delegation/delegation.go"
+}
+
+func gatewayFacadeSourceViolations(file *ast.File) []string {
+	var issues []string
+	for _, declaration := range file.Decls {
+		switch value := declaration.(type) {
+		case *ast.FuncDecl:
+			if value.Body != nil {
+				issues = append(issues, "public Gateway facade contains operational function body")
+			}
+		case *ast.GenDecl:
+			if value.Tok != token.VAR {
+				continue
+			}
+			for _, item := range value.Specs {
+				spec, ok := item.(*ast.ValueSpec)
+				if !ok {
+					continue
+				}
+				if len(spec.Names) == 1 && spec.Names[0].Name == "_" {
+					continue // compile-time interface assertions are not facade operations.
+				}
+				for _, expression := range spec.Values {
+					if _, ok := expression.(*ast.CallExpr); ok {
+						issues = append(issues, "public Gateway facade constructs an implementation instead of exposing a reference")
+					}
+				}
+			}
+		}
+	}
+	return issues
+}
+
+func containsMutableGatewayState(node ast.Node) bool {
+	if node == nil {
+		return false
+	}
+	mutable := false
+	ast.Inspect(node, func(candidate ast.Node) bool {
+		switch value := candidate.(type) {
+		case *ast.MapType:
+			mutable = true
+			return false
+		case *ast.ArrayType:
+			if value.Len == nil {
+				mutable = true
+				return false
+			}
+			mutable = true
+			return false
+		case *ast.SelectorExpr:
+			if value.Sel.Name == "Mutex" || value.Sel.Name == "RWMutex" {
+				mutable = true
+				return false
+			}
+		case *ast.CallExpr:
+			if function, ok := value.Fun.(*ast.Ident); ok && function.Name == "make" && len(value.Args) > 0 {
+				switch value.Args[0].(type) {
+				case *ast.MapType:
+					mutable = true
+					return false
+				case *ast.ArrayType:
+					mutable = true
+					return false
+				}
+			}
+		case *ast.CompositeLit:
+			if _, ok := value.Type.(*ast.MapType); ok {
+				mutable = true
+				return false
+			}
+		}
+		return true
+	})
+	return mutable
+}
+
+func parseSource(source string) *ast.File {
+	file, _ := parser.ParseFile(token.NewFileSet(), "fixture.go", source, 0)
+	return file
+}
+
+func parseExpression(source string) ast.Expr {
+	expression, _ := parser.ParseExpr(source)
+	return expression
 }

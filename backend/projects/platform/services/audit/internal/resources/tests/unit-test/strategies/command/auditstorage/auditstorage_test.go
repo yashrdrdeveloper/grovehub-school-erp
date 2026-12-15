@@ -55,7 +55,7 @@ func TestAuditStorage(t *testing.T) {
 			if tc.stage == "output" {
 				output = fixture.Writer{}
 			}
-			code := strategy.Run(tc.args, output, &f.Diagnostics)
+			code := strategy.Run(context.Background(), tc.args, output, &f.Diagnostics)
 			if code != tc.code || !reflect.DeepEqual(f.Closed, tc.closed) {
 				t.Fatalf("code=%d cleanup=%v diagnostics=%s", code, f.Closed, f.Diagnostics.String())
 			}

@@ -15,7 +15,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	coresearch "grovehub/libs/core/search"
 	schoolgateway "grovehub/libs/platform/session"
-	authorizationimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	authorizationimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/authorization"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
 

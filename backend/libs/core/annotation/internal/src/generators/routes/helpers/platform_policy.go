@@ -15,6 +15,19 @@ type platformPolicy struct {
 	requireActor, requireAuthorization, requireWorkload, requireIdentityProof, requireCSRF bool
 }
 
+func validateMethodPolicy(policy platformPolicy, access string) error {
+	if policy.requireActor && access == "public" {
+		return fmt.Errorf("public routes cannot require an actor")
+	}
+	if policy.requireWorkload && access == "protected" {
+		return fmt.Errorf("protected routes cannot combine session and workload authentication")
+	}
+	if policy.requireAuthorization && (access != "protected" || !policy.requireActor || policy.capability == "") {
+		return fmt.Errorf("authorization requires a protected actor route with a capability")
+	}
+	return nil
+}
+
 func platformRoutePolicy(doc *ast.CommentGroup, interfaceTarget bool) (platformPolicy, bool, error) {
 	var result platformPolicy
 	found := false

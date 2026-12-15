@@ -65,7 +65,7 @@ func TestOperatorRegistrationPropagatesFoundationClientFactoryError(t *testing.T
 	cmd := registration.Commands(operatorDatabase{db: db})[bootstrapconstants.BootstrapAdminCommand]
 	var diagnostics strings.Builder
 	operatorInput(t)
-	code := cmd.Run(operatorArgs(), &strings.Builder{}, &diagnostics)
+	code := cmd.Run(context.Background(), operatorArgs(), &strings.Builder{}, &diagnostics)
 	if code != 1 || !called || !strings.Contains(diagnostics.String(), "could not initialize Foundation Person accessor") {
 		t.Fatalf("code=%d called=%v diagnostics=%q", code, called, diagnostics.String())
 	}
@@ -81,7 +81,7 @@ func TestOperatorRegistrationBuildsFoundationAccessor(t *testing.T) {
 	}, nil)
 	cmd := registration.Commands(operatorDatabase{db: db})[bootstrapconstants.BootstrapAdminCommand]
 	operatorInput(t)
-	code := cmd.Run(operatorArgs(), &strings.Builder{}, &strings.Builder{})
+	code := cmd.Run(context.Background(), operatorArgs(), &strings.Builder{}, &strings.Builder{})
 	if code != 1 || !called {
 		t.Fatalf("code=%d factory called=%v, want failed database preflight after successful Accessor construction", code, called)
 	}

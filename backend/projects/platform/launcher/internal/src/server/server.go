@@ -5,7 +5,11 @@ import (
 	"net"
 )
 
-type Server interface{ Run(context.Context) error }
+type Server interface {
+	Bind() error
+	Run(context.Context) error
+	Close() error
+}
 
 // Lifecycle is the HTTP transport lifecycle managed by the server operation.
 type Lifecycle interface {

@@ -2,8 +2,6 @@
 package gateway
 
 import (
-	"context"
-	"crypto/ed25519"
 	"net/http"
 
 	"grovehub/libs/core/gateway/internal/src/config"
@@ -34,30 +32,12 @@ type WorkloadTransport = transport.WorkloadTransport
 
 var ErrWorkloadDenied = contracts.ErrWorkloadDenied
 
-func NewEd25519Credentials(keys []WorkloadKeyConfig) (Ed25519Credentials, error) {
-	return config.NewEd25519Credentials(keys)
-}
-
-func SignWorkload(keyID, issuer string, key ed25519.PrivateKey, claims WorkloadClaims) (string, error) {
-	return credential.SignWorkload(keyID, issuer, key, claims)
-}
-
-func RestrictedOnly(mux *http.ServeMux, downstream http.Handler) http.Handler {
-	return restricted.RestrictedOnly(mux, downstream)
-}
-
-func NewWorkloadHTTPClient(value *WorkloadTransport) (*http.Client, error) {
-	return transport.NewWorkloadHTTPClient(value)
-}
-
-// NewRemoteHandler connects handler-based typed clients to a fixed remote origin.
-func NewRemoteHandler(value *WorkloadTransport) (http.Handler, error) {
-	return transport.NewRemoteHandler(value)
-}
-
-func WorkloadFrom(ctx context.Context) (WorkloadClaims, bool) {
-	return workload.WorkloadFrom(ctx)
-}
+var NewEd25519Credentials = config.NewEd25519Credentials
+var SignWorkload = credential.SignWorkload
+var RestrictedOnly = restricted.RestrictedOnly
+var NewWorkloadHTTPClient = transport.NewWorkloadHTTPClient
+var NewRemoteHandler = transport.NewRemoteHandler
+var WorkloadFrom = workload.WorkloadFrom
 
 var (
 	_ WorkloadVerifier   = ScopedWorkloadVerifier{}

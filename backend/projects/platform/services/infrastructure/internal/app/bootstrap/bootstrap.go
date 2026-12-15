@@ -11,7 +11,3 @@ type Runtime interface {
 	MessagingClient() client.Client
 	EventStore() client.EventStore
 }
-
-type Builder interface {
-	Build() (Runtime, error)
-}

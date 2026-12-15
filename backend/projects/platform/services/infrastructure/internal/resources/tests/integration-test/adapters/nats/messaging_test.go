@@ -23,7 +23,7 @@ func TestJetStreamPublishConsumeRetryDedupDurabilityAndCancellation(t *testing.T
 	prefix := fmt.Sprintf("codex-%d", time.Now().UnixNano())
 	newAdapter := func() *adapters.Adapter {
 		t.Helper()
-		value, err := adapters.New(config.Messaging{
+		value, err := adapters.New(context.Background(), config.Messaging{
 			Provider: config.ProviderNATS, NATSURL: url,
 			QueueGroupPrefix: prefix, DurablePrefix: prefix,
 			CloseTimeout: 2 * time.Second, AckWaitTimeout: 2 * time.Second,

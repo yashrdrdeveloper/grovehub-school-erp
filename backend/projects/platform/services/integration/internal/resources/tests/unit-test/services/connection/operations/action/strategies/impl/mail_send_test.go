@@ -59,18 +59,45 @@ func TestMailSendBusinessValidationRunsBeforeAdapterDispatch(t *testing.T) {
 	})); err != nil {
 		t.Fatal(err)
 	}
-	service := actionimpl.New(nil, nil, mailActionRepository{}, nil, actions, mailActionTokenProvider{}, validatorimpl.NewConnectionValidator())
+	service := actionimpl.New(nil, nil, mailActionRepository{}, mailSenderFixture{}, actions, mailActionTokenProvider{}, validatorimpl.NewConnectionValidator())
 	tenantID := mailTestTenantID
 	connectionID := mailTestConnectionID
 	ownerID := mailTestOwnerID
 	ctx := session.WithTenantCheck(context.Background(), func(context.Context, string) (int64, error) { return 1, nil })
 	ctx = session.WithPrincipal(ctx, session.Principal{TenantID: tenantID, PersonGID: ownerID, Admin: true, SessionGeneration: 1})
 
-	input := json.RawMessage(`{"to":["bad address"],"subject":"Hello","body":{"text":"message"}}`)
-	if _, err := service.ExecuteAction(ctx, tenantID, connectionID, mailconstants.MailSend, input); !errors.Is(err, providerhelpers.ErrInvalidActionInput) {
-		t.Fatalf("mail send error = %v, want invalid action input", err)
-	}
-	if called {
-		t.Fatal("invalid mail reached the external adapter")
+	for name, input := range map[string]string{
+		"recipient":     `{"to":["bad address"],"subject":"Hello","body":{"text":"message"}}`,
+		"subject":       `{"to":["recipient@example.test"],"subject":"Hello\nBcc:bad@example.test","body":{"text":"message"}}`,
+		"attachment":    `{"to":["recipient@example.test"],"subject":"Hello","body":{"text":"message"},"attachments":[{"filename":"a.txt","contentType":"text/plain","contentBase64":"invalid!"}]}`,
+		"body":          `{"to":["recipient@example.test"],"subject":"Hello","body":{}}`,
+		"unknown field": `{"to":["recipient@example.test"],"subject":"Hello","body":{"text":"message"},"unknown":true}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, system := range []bool{false, true} {
+				var err error
+				if system {
+					_, err = service.ExecuteSystemMail(ctx, tenantID, json.RawMessage(input))
+				} else {
+					_, err = service.ExecuteAction(ctx, tenantID, connectionID, mailconstants.MailSend, json.RawMessage(input))
+				}
+				if err == nil {
+					t.Fatalf("invalid mail accepted (system=%t)", system)
+				}
+				if !system && !errors.Is(err, providerhelpers.ErrInvalidActionInput) {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if called {
+					t.Fatal("invalid mail reached the external adapter")
+				}
+			}
+		})
 	}
 }
+
+type mailSenderFixture struct{}
+
+func (mailSenderFixture) Get(context.Context, string) (entity.SystemMailSender, error) {
+	return entity.SystemMailSender{ConnectionID: mailTestConnectionID}, nil
+}
+func (mailSenderFixture) Set(context.Context, entity.SystemMailSender) error { return nil }

@@ -8,7 +8,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	registrybootstrap "grovehub/services/identity/internal/app/bootstrap/registry"
+	registrybootstrap "grovehub/services/identity/internal/app/bootstrap/impl/services/registry"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	authhelpers "grovehub/services/identity/internal/app/helpers/authorization"
 

@@ -2,20 +2,18 @@ package impl
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
-	"time"
 
 	"gorm.io/gorm"
 
-	"grovehub/launcher/internal/src/bootstrap"
 	bootstrapconstants "grovehub/launcher/internal/src/bootstrap/constants"
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
-	serviceconfigurationconstants "grovehub/launcher/internal/src/services/serviceConfiguration/constants"
-	serviceconfigurationimpl "grovehub/launcher/internal/src/services/serviceConfiguration/impl"
+	"grovehub/launcher/internal/src/services"
+	serviceconfigurationconstants "grovehub/launcher/internal/src/services/serviceconfiguration/constants"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
-	platformsession "grovehub/libs/platform/session"
 	auditbootstrap "grovehub/services/audit/bootstrap"
 	foundationbootstrap "grovehub/services/foundation/bootstrap"
 	identitybootstrap "grovehub/services/identity/bootstrap"
@@ -35,67 +33,47 @@ type serviceModules struct {
 	databases      map[string]*gorm.DB
 }
 
-type postgresIdentity struct {
-	Database  string
-	Address   string
-	Port      int
-	StartedAt time.Time
-}
-
 type serviceWiring struct {
-	logger       *slog.Logger
-	config       config.Config
-	dependencies bootstrap.Dependencies
-	cleanup      *helpers.Cleanup
-	modules      serviceModules
+	logger          *slog.Logger
+	config          config.Config
+	databaseManager *RuntimeDatabaseManager
+	modules         serviceModules
+	binding         identityBinding
 }
 
 // buildServices is the Launcher-owned ordered registry. Every service has the
 // same typed Build(ctx, dependencies) contract; this table supplies typed ports
 // and exposes only the common Runtime to the iteration mechanism.
-func (b *builder) buildServices(ctx context.Context, cleanup *helpers.Cleanup) (serviceModules, []platformbootstrap.Runtime, error) {
-	wiring := &serviceWiring{logger: b.logger, config: b.config, dependencies: b.dependencies, cleanup: cleanup, modules: serviceModules{databases: make(map[string]*gorm.DB)}}
-	configurations := serviceconfigurationimpl.DefaultConfigurations()
-	entries := make([]platformbootstrap.Entry, 0, len(configurations))
-	configured := make(map[string]struct{}, len(configurations))
-	builders := map[string]func(context.Context) (platformbootstrap.Runtime, error){
-		serviceconfigurationconstants.Registry:       wiring.buildRegistry,
-		serviceconfigurationconstants.Infrastructure: wiring.buildInfrastructure,
-		serviceconfigurationconstants.Foundation:     wiring.buildFoundation,
-		serviceconfigurationconstants.Integration:    wiring.buildIntegration,
-		serviceconfigurationconstants.Identity:       wiring.buildIdentity,
-		serviceconfigurationconstants.Audit:          wiring.buildAudit,
+func (b *builder) buildServices(ctx context.Context, cleanup *helpers.Cleanup) (serviceModules, []platformbootstrap.Runtime, []services.Configuration, error) {
+	databases := make(map[string]*gorm.DB)
+	wiring := &serviceWiring{logger: b.logger, config: b.config, modules: serviceModules{databases: databases}}
+	wiring.databaseManager = NewRuntimeDatabaseManager(b.dependencies.OpenServiceDatabase, cleanup, databases)
+	registrations := []ServiceRegistration{
+		{Configuration: services.Configuration{Name: serviceconfigurationconstants.Registry}, Build: wiring.buildRegistry},
+		{Configuration: services.Configuration{Name: serviceconfigurationconstants.Infrastructure}, Build: wiring.buildInfrastructure},
+		{Configuration: services.Configuration{Name: serviceconfigurationconstants.Foundation, Dependencies: []string{serviceconfigurationconstants.Registry, serviceconfigurationconstants.Infrastructure}}, Build: wiring.buildFoundation},
+		{Configuration: services.Configuration{Name: serviceconfigurationconstants.Integration, Dependencies: []string{serviceconfigurationconstants.Infrastructure, serviceconfigurationconstants.Registry}}, DeferredDependencies: []string{serviceconfigurationconstants.Identity}, Build: wiring.buildIntegration},
+		{Configuration: services.Configuration{Name: serviceconfigurationconstants.Identity, Dependencies: []string{serviceconfigurationconstants.Foundation, serviceconfigurationconstants.Integration, serviceconfigurationconstants.Infrastructure, serviceconfigurationconstants.Registry}}, Build: wiring.buildIdentity},
+		{Configuration: services.Configuration{Name: serviceconfigurationconstants.Audit, Dependencies: []string{serviceconfigurationconstants.Infrastructure, serviceconfigurationconstants.Identity, serviceconfigurationconstants.Registry}}, Build: wiring.buildAudit},
 	}
-	for _, service := range configurations {
-		for _, dependency := range service.Dependencies {
-			if _, exists := configured[dependency]; !exists {
-				return serviceModules{}, nil, fmt.Errorf(bootstrapconstants.ServiceDependencyOrderError, service.Name, dependency)
-			}
-		}
-		if _, exists := configured[service.Name]; exists {
-			return serviceModules{}, nil, fmt.Errorf(bootstrapconstants.DuplicateServiceConfigurationError, service.Name)
-		}
-		build, exists := builders[service.Name]
-		if !exists {
-			return serviceModules{}, nil, fmt.Errorf(bootstrapconstants.MissingTypedServiceBootstrapError, service.Name)
-		}
-		configured[service.Name] = struct{}{}
-		entries = append(entries, platformbootstrap.Entry{
-			Name: service.Name,
-			Build: func(ctx context.Context) (platformbootstrap.Runtime, error) {
-				return build(ctx)
-			},
-		})
-	}
-	if len(configured) != len(builders) {
-		return serviceModules{}, nil, fmt.Errorf(bootstrapconstants.ServiceConfigurationCountError, len(configured), len(builders))
-	}
-	runtimes, err := platformbootstrap.BuildAll(ctx, entries)
+	entries, configurations, err := ValidateRegistrations(registrations)
 	if err != nil {
-		return serviceModules{}, nil, err
+		return serviceModules{}, nil, nil, err
 	}
-	cleanup.Add(func() { _ = platformbootstrap.CloseAll(context.Background(), runtimes) })
-	return wiring.modules, runtimes, nil
+
+	runtimes, err := platformbootstrap.BuildAll(ctx, entries)
+	if len(runtimes) > 0 {
+		if registerErr := cleanup.AddContext(func(ctx context.Context) error { return platformbootstrap.CloseAll(ctx, runtimes) }); registerErr != nil {
+			return wiring.modules, runtimes, nil, errors.Join(err, registerErr)
+		}
+	}
+	if err != nil {
+		return wiring.modules, runtimes, nil, err
+	}
+	if err := wiring.binding.bind(wiring.modules.identity); err != nil {
+		return serviceModules{}, nil, nil, err
+	}
+	return wiring.modules, runtimes, configurations, nil
 }
 
 func (w *serviceWiring) buildRegistry(ctx context.Context) (platformbootstrap.Runtime, error) {
@@ -146,11 +124,7 @@ func (w *serviceWiring) buildIntegration(ctx context.Context) (platformbootstrap
 		Logger: w.logger, DB: db, Events: w.modules.infrastructure.MessagingClient(),
 		EventStore: w.modules.infrastructure.EventStore(),
 		Registry:   integrationbootstrap.NewRegistryAccessor(w.modules.registry.Authorization(), w.modules.registry.TenantStateLookup()),
-		Identity: integrationbootstrap.NewIdentityAccessor(func() platformsession.AccessVerifier {
-			// Identity builds after Integration; routes invoke this resolver only
-			// after BuildAll has constructed every service runtime.
-			return w.modules.identity
-		}),
+		Identity:   integrationbootstrap.NewIdentityAccessor(w.binding.resolve),
 	})
 	if err != nil {
 		return nil, fmt.Errorf(bootstrapconstants.InitializeIntegrationError, err)
@@ -193,39 +167,5 @@ func (w *serviceWiring) buildAudit(ctx context.Context) (platformbootstrap.Runti
 }
 
 func (w *serviceWiring) database(ctx context.Context, service string) (*gorm.DB, error) {
-	if db := w.modules.databases[service]; db != nil {
-		return db, nil
-	}
-	if w.dependencies.OpenServiceDatabase == nil {
-		return nil, fmt.Errorf(bootstrapconstants.DatabaseOpenerUnavailable, service)
-	}
-	databaseCtx, cancel := context.WithTimeout(ctx, bootstrapconstants.ServiceDatabaseTimeout)
-	defer cancel()
-	db, err := w.dependencies.OpenServiceDatabase(databaseCtx, service)
-	if err != nil {
-		return nil, fmt.Errorf(bootstrapconstants.OpenServiceDatabaseError, service, err)
-	}
-	if db == nil {
-		return nil, fmt.Errorf(bootstrapconstants.NilServiceDatabaseError, service)
-	}
-	raw, err := db.DB()
-	if err != nil {
-		return nil, fmt.Errorf(bootstrapconstants.AccessServicePoolError, service, err)
-	}
-	w.cleanup.Add(func() { _ = raw.Close() })
-	var identity postgresIdentity
-	if err := db.Raw(bootstrapconstants.DatabaseIdentityQuery).Scan(&identity).Error; err != nil {
-		return nil, fmt.Errorf(bootstrapconstants.IdentifyRuntimeDatabaseError, service, err)
-	}
-	for existingName, existingDB := range w.modules.databases {
-		var existing postgresIdentity
-		if err := existingDB.Raw(bootstrapconstants.DatabaseIdentityQuery).Scan(&existing).Error; err != nil {
-			return nil, fmt.Errorf(bootstrapconstants.IdentifyRuntimeDatabaseError, existingName, err)
-		}
-		if identity != existing {
-			return nil, fmt.Errorf(bootstrapconstants.DatabaseIdentityMismatch, existingName, service)
-		}
-	}
-	w.modules.databases[service] = db
-	return db, nil
+	return w.databaseManager.Open(ctx, service)
 }

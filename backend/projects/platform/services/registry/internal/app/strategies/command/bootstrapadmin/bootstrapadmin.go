@@ -9,9 +9,10 @@ import (
 
 	"gorm.io/gorm"
 
+	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/command"
-	"grovehub/services/registry/internal/app/bootstrap/administrator"
 	bootstrapconstants "grovehub/services/registry/internal/app/strategies/command/bootstrapadmin/constants"
+	administrator "grovehub/services/registry/internal/app/strategies/command/bootstrapadmin/initialization"
 )
 
 type strategy struct {
@@ -22,7 +23,7 @@ func New(db command.Database[*gorm.DB]) command.Command {
 	return &strategy{db: db}
 }
 
-func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
+func (s *strategy) Run(parent context.Context, args []string, output, diagnostics io.Writer) int {
 	flags := flag.NewFlagSet(bootstrapconstants.Name, flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 
@@ -57,12 +58,15 @@ func (s *strategy) Run(args []string, output, diagnostics io.Writer) int {
 		fmt.Fprintln(diagnostics, bootstrapconstants.InvalidValidUntilMessage)
 		return bootstrapconstants.ExitInvalidArguments
 	}
-	if s.db == nil {
+	if utils.IsNull(s.db) {
 		fmt.Fprintln(diagnostics, bootstrapconstants.DatabaseProviderRequiredMessage)
 		return bootstrapconstants.ExitUnavailable
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), bootstrapconstants.CommandTimeout)
+	if parent == nil {
+		return bootstrapconstants.ExitUnavailable
+	}
+	ctx, cancel := context.WithTimeout(parent, bootstrapconstants.CommandTimeout)
 	defer cancel()
 
 	db, closeDB, err := s.db.Business(ctx)

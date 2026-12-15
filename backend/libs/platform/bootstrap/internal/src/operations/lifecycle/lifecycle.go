@@ -9,7 +9,7 @@ import (
 type Operation interface {
 	BuildAll(context.Context, []contracts.Entry) ([]contracts.Runtime, error)
 	CollectRoutes([]contracts.Runtime) (contracts.Routes, error)
-	StartAll(context.Context, []contracts.Runtime) error
+	StartAll(context.Context, context.Context, []contracts.Runtime) error
 	ReadyAll(context.Context, []contracts.Runtime) error
 	CloseAll(context.Context, []contracts.Runtime) error
 }

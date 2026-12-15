@@ -35,6 +35,9 @@ type RoutePolicy struct {
 	RequireIdentityProof bool
 	IdentityProofTarget  string
 	RequireCSRF          bool
+	// AuthorizationRoute explicitly binds a restricted alias to the canonical
+	// service policy used for its delegated actor authorization.
+	AuthorizationRoute string
 }
 
 type Route struct {
@@ -46,6 +49,8 @@ type Route struct {
 	Exposure  RouteExposure
 	Policy    RoutePolicy
 	RateLimit int
+	// RateLimitKey identifies a shared quota across canonical and alias routes.
+	RateLimitKey string
 	// WorkloadVerifier is supplied by the owning service when its route needs
 	// workload authentication. The shared gateway only invokes this generic port.
 	WorkloadVerifier func(context.Context, *http.Request, RoutePolicy) (context.Context, error)
@@ -64,7 +69,7 @@ type Routes []Route
 
 type Runtime interface {
 	Routes() Routes
-	Start(context.Context) error
+	Start(startup context.Context, workers context.Context) error
 	Ready(context.Context) error
 	Close(context.Context) error
 }

@@ -2,97 +2,47 @@ package impl
 
 import (
 	"context"
-	"net/http"
-	"strings"
-	"sync"
 
-	coregateway "grovehub/libs/core/gateway"
-	"grovehub/libs/platform/authorization"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
-	"grovehub/libs/platform/gateway/workload/delegation"
-	"grovehub/libs/platform/scope"
-	"grovehub/libs/platform/session"
-	"grovehub/services/audit/internal/app/accessor/identity"
 	"grovehub/services/audit/internal/app/bootstrap"
 	"grovehub/services/audit/internal/app/routes"
 	"grovehub/services/audit/internal/app/services/monitoring"
+	"grovehub/services/audit/internal/app/services/security"
 )
 
 type runtime struct {
-	controllers   routes.Controllers
-	monitor       monitoring.Monitor
-	workers       []worker
-	identity      identity.Accessor
-	authorization authorization.Verifier
-	stop          context.CancelFunc
-	wait          sync.WaitGroup
-	once          sync.Once
+	routeVerifier    security.RouteVerifier
+	controllers      routes.Controllers
+	monitor          monitoring.Monitor
+	workers          []func(context.Context)
+	workersLifecycle platformbootstrap.Workers
 }
 
 var _ bootstrap.Runtime = (*runtime)(nil)
 
-func (module *runtime) Routes() platformbootstrap.Routes {
-	registered := routes.PlatformRoutes(module.controllers)
-	aliases := make(platformbootstrap.Routes, 0, 1)
-	for index := range registered {
-		if registered[index].Policy.RequireWorkload {
-			registered[index].WorkloadVerifier = module.verifyRouteWorkload
-		}
-		if registered[index].Method != http.MethodPost || registered[index].Pattern != "/audit/protected/search" {
-			continue
-		}
-		legacy := registered[index]
-		legacy.Pattern = strings.Replace(legacy.Pattern, "/protected/", "/restricted/", 1)
-		legacy.Access = platformbootstrap.Restricted
-		legacy.Exposure = platformbootstrap.Internal
-		legacy.Policy.RequireWorkload = true
-		legacy.Policy.RequireAuthorization = false
-		legacy.WorkloadVerifier = module.verifyRouteWorkload
-		aliases = append(aliases, legacy)
+func (module *runtime) Start(startup, workers context.Context) error {
+	if err := startup.Err(); err != nil {
+		return err
 	}
-	return append(registered, aliases...)
+	return module.workersLifecycle.Start(workers, module.workers...)
 }
 
-func (module *runtime) verifyRouteWorkload(ctx context.Context, request *http.Request, policy platformbootstrap.RoutePolicy) (context.Context, error) {
-	if ctx == nil || ctx.Err() != nil || request == nil || request.URL == nil || module.authorization == nil ||
-		policy.Capability != "audit.search" || policy.TargetScope != string(scope.Tenant) ||
-		request.Method != http.MethodPost || request.Pattern != "POST /audit/restricted/search" ||
-		request.URL.Path != "/audit/restricted/search" || request.URL.RawPath != "" ||
-		request.URL.RawQuery != "" || request.URL.ForceQuery ||
-		len(request.Header.Values("X-GH-Project-ID")) != 0 {
-		return nil, coregateway.ErrWorkloadDenied
+func (module *runtime) Ready(ctx context.Context) error {
+	if ctx == nil {
+		return platformbootstrap.ErrContextRequired
 	}
-	actors := module.identity.AccessVerifier()
-	if actors == nil {
-		return nil, coregateway.ErrWorkloadDenied
+	if err := ctx.Err(); err != nil {
+		return err
 	}
-	return delegation.Verify(ctx, request, module.authorization, actors, policy.Capability, func(verified context.Context, actor session.Principal, _ string) error {
-		if session.CheckTenantSession(verified, actor.TenantID, actor.SessionGeneration) != nil {
-			return coregateway.ErrWorkloadDenied
-		}
-		return nil
-	})
-}
-
-func (module *runtime) Start(ctx context.Context) error {
-	module.startWorkers(ctx, module.workers...)
-	return nil
-}
-
-func (module *runtime) Ready(context.Context) error {
+	if err := module.workersLifecycle.Ready(ctx, len(module.workers) > 0); err != nil {
+		return err
+	}
 	if !module.monitor.Ready() {
 		return context.DeadlineExceeded
 	}
 	return nil
 }
 
-func (module *runtime) Close(context.Context) error {
-	module.once.Do(func() {
-		module.monitor.Close()
-		if module.stop != nil {
-			module.stop()
-		}
-		module.wait.Wait()
-	})
-	return nil
+func (module *runtime) Close(ctx context.Context) error {
+	return module.workersLifecycle.Close(ctx, func() error { module.monitor.Close(); return nil })
 }

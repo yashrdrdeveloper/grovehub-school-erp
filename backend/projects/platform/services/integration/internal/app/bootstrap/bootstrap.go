@@ -15,7 +15,3 @@ type Runtime interface {
 	MailClient() mailclient.Client
 	coregateway.WorkloadVerifier
 }
-
-type Builder interface {
-	Build() (Runtime, error)
-}

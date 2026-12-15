@@ -7,14 +7,13 @@ import (
 
 	"grovehub/libs/platform/command"
 	infrastructure "grovehub/services/audit/internal/app/accessor/infrastructure"
-	bootstraphelpers "grovehub/services/audit/internal/app/bootstrap/helpers"
 	replay "grovehub/services/audit/internal/app/dto/replay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
 )
 
 func Replay(ctx context.Context, auditDB *gorm.DB, source infrastructure.ReplaySource, request replay.Request) (replay.Result, error) {
-	return bootstraphelpers.NewReplayService(auditDB, source).Replay(ctx, request)
+	return NewReplayService(auditDB, source).Replay(ctx, request)
 }
 
 func Execute(ctx context.Context, database command.Database[*gorm.DB], operation auditreplay.ReplayOperation, options auditreplay.Options) (replay.Result, error) {

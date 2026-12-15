@@ -5,13 +5,12 @@ import (
 	"io"
 
 	"grovehub/libs/core/utils"
-	bootstrap "grovehub/services/audit/internal/app/bootstrap/constants"
-	"grovehub/services/audit/internal/app/strategies/command/auditstorage/constants"
+	constants "grovehub/services/audit/internal/app/strategies/command/auditstorage/constants"
 	shared "grovehub/services/audit/internal/app/strategies/command/constants"
 )
 
 func Parse(args []string, diagnostics io.Writer) (string, error) {
-	flags := flag.NewFlagSet(bootstrap.AuditStorage, flag.ContinueOnError)
+	flags := flag.NewFlagSet(constants.Name, flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	database := flags.String(shared.DatabaseFlag, "", constants.DatabaseDescription)
 

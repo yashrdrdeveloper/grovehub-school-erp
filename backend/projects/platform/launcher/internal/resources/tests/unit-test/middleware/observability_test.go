@@ -21,7 +21,7 @@ func ObservabilitySpecs() {
 			Expect(observed.log).To(HaveKeyWithValue("level", "ERROR"))
 			Expect(observed.log).To(HaveKeyWithValue("traceId", observed.traceID))
 			Expect(observed.log).To(HaveKeyWithValue("spanId", observed.spanID))
-			Expect(observed.log["request"]).To(HaveKeyWithValue("path", failedPath))
+			Expect(observed.log["request"]).To(HaveKeyWithValue("route", "unmatched"))
 			Expect(observed.log["response"]).To(HaveKeyWithValue("status", float64(http.StatusNotFound)))
 			Expect(endedSpans).To(HaveLen(1))
 			Expect(endedSpans[0].Status().Code).To(Equal(codes.Error))

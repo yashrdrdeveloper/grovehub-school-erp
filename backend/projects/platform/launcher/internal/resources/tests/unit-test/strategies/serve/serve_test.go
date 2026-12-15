@@ -13,6 +13,9 @@ import (
 )
 
 func TestServe(t *testing.T) {
+	if code := serve.NewWithDependencies(serve.Dependencies{}).Run(nil, nil, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("missing context exit code=%d", code)
+	}
 	for _, tc := range []struct {
 		name                              string
 		args                              []string
@@ -21,6 +24,7 @@ func TestServe(t *testing.T) {
 		started                           bool
 	}{
 		{name: "unexpected args", args: []string{"extra"}, code: 2},
+		{name: "missing dependencies", code: 1},
 		{name: "logger failure", loggerError: true, code: 1},
 		{name: "success", started: true},
 		{name: "run failure", runError: true, code: 1, started: true},
@@ -56,8 +60,11 @@ func TestServe(t *testing.T) {
 					return nil
 				},
 			}
+			if tc.name == "missing dependencies" {
+				dependencies = serve.Dependencies{}
+			}
 
-			code := serve.NewWithDependencies(dependencies).Run(tc.args, &output, &diagnostics)
+			code := serve.NewWithDependencies(dependencies).Run(context.Background(), tc.args, &output, &diagnostics)
 			if code != tc.code || started != tc.started || closed != tc.started {
 				t.Fatalf("code=%d started=%v closed=%v", code, started, closed)
 			}

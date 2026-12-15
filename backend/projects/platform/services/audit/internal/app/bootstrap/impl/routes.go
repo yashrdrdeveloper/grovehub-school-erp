@@ -2,6 +2,7 @@ package impl
 
 import (
 	"grovehub/libs/platform/authorization"
+	platformbootstrap "grovehub/libs/platform/bootstrap"
 	protected "grovehub/services/audit/internal/app/controller/activity/protected"
 	activitycontroller "grovehub/services/audit/internal/app/controller/activity/protected/impl"
 	projectcontroller "grovehub/services/audit/internal/app/controller/projectactivity/restricted/impl"
@@ -25,4 +26,8 @@ func newRestrictedControllers(repositories restrictedRepositories, verifier auth
 		ProjectActivity: projectcontroller.New(projectservice.New(repositories.projectActivity, projectvalidator.New(), projectmapper.NewProjectActivityMapper()), verifier),
 		Receipt:         receiptcontroller.New(receiptservice.New(repositories.receipt, receiptvalidator.New(), receiptmapper.NewReceiptMapper()), verifier),
 	}
+}
+
+func (module *runtime) Routes() platformbootstrap.Routes {
+	return routes.WithAliases(routes.PlatformRoutes(module.controllers), module.routeVerifier.VerifyRouteWorkload)
 }

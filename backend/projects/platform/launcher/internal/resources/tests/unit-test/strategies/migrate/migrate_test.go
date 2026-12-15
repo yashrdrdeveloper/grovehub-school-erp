@@ -18,6 +18,23 @@ type database struct {
 	opened, closed            []string
 }
 
+type cancellationDatabase struct {
+	cancel context.CancelFunc
+	called bool
+}
+
+func (d *cancellationDatabase) Business(ctx context.Context) (*gorm.DB, func(), error) {
+	d.called = ctx.Err() == nil
+	d.cancel()
+	return &gorm.DB{}, func() {}, nil
+}
+func (*cancellationDatabase) Audit(context.Context, *gorm.DB) (*gorm.DB, func(), error) {
+	panic("unexpected Audit database")
+}
+func (*cancellationDatabase) CurrentName(context.Context, *gorm.DB) (string, error) {
+	panic("migration must not use operator name verification")
+}
+
 func (d *database) Business(context.Context) (*gorm.DB, func(), error) {
 	d.opened = append(d.opened, "business")
 	if d.businessError {
@@ -25,6 +42,29 @@ func (d *database) Business(context.Context) (*gorm.DB, func(), error) {
 	}
 
 	return &gorm.DB{}, func() { d.closed = append(d.closed, "business") }, nil
+}
+
+func TestMigrationUsesCanceledCommandContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	db := &cancellationDatabase{cancel: cancel}
+	var migrationCanceled bool
+	target := migrate.Target{Name: "foundation", Migration: bootstrap.Migration[*gorm.DB]{Target: bootstrap.BusinessDatabase, Run: func(ctx context.Context, _ *gorm.DB) error {
+		migrationCanceled = errors.Is(ctx.Err(), context.Canceled)
+		return ctx.Err()
+	}}}
+	if code := migrate.New(db, []migrate.Target{target}).Run(ctx, []string{"foundation"}, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("exit code=%d", code)
+	}
+	if !db.called || !migrationCanceled {
+		t.Fatalf("cancellation did not propagate through database to migration: db=%+v migrationCanceled=%v", db, migrationCanceled)
+	}
+}
+
+func TestMigrationRejectsMissingContext(t *testing.T) {
+	if code := migrate.New(&database{}, nil).Run(nil, nil, io.Discard, io.Discard); code != 1 {
+		t.Fatalf("exit code=%d", code)
+	}
 }
 
 func (d *database) Audit(_ context.Context, shared *gorm.DB) (*gorm.DB, func(), error) {
@@ -88,7 +128,7 @@ func TestMigration(t *testing.T) {
 				})
 			}
 
-			code := migrate.New(db, operations).Run(tc.args, io.Discard, io.Discard)
+			code := migrate.New(db, operations).Run(context.Background(), tc.args, io.Discard, io.Discard)
 			if code != tc.code || !reflect.DeepEqual(ran, tc.ran) || !reflect.DeepEqual(db.closed, tc.closed) {
 				t.Fatalf("code=%d ran=%v closed=%v", code, ran, db.closed)
 			}

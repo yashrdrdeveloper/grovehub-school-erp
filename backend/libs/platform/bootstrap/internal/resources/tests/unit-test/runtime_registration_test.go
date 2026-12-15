@@ -19,7 +19,7 @@ func TestRuntimeRegistrationBuild(t *testing.T) {
 
 type testRuntime struct{ value int }
 
-func (testRuntime) Routes() bootstrap.Routes    { return nil }
-func (testRuntime) Start(context.Context) error { return nil }
-func (testRuntime) Ready(context.Context) error { return nil }
-func (testRuntime) Close(context.Context) error { return nil }
+func (testRuntime) Routes() bootstrap.Routes                     { return nil }
+func (testRuntime) Start(context.Context, context.Context) error { return nil }
+func (testRuntime) Ready(context.Context) error                  { return nil }
+func (testRuntime) Close(context.Context) error                  { return nil }

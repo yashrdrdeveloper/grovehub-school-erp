@@ -3,7 +3,7 @@ package impl
 import (
 	providercontracts "grovehub/services/integration/internal/app/adapters/contracts"
 	providerdto "grovehub/services/integration/internal/app/adapters/dto"
-	"grovehub/services/integration/internal/app/adapters/mail"
+	mailprovider "grovehub/services/integration/internal/app/adapters/mail"
 	mailcontracts "grovehub/services/integration/internal/app/adapters/mail/contracts"
 )
 

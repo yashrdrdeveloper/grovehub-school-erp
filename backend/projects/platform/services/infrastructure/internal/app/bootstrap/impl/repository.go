@@ -5,6 +5,6 @@ import (
 	repositoryimpl "grovehub/services/infrastructure/internal/app/repository/messaging/impl"
 )
 
-func (b *builder) newRepository() repository.Repository {
+func (b *composition) newRepository() repository.Repository {
 	return repositoryimpl.New(b.db)
 }

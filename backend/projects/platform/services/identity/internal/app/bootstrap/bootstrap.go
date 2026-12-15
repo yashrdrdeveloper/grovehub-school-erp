@@ -18,7 +18,3 @@ type Runtime interface {
 	PermissionsClient() permissionclient.Client
 	PermissionsRegistrar() permissionclient.Registrar
 }
-
-type Builder interface {
-	Build() (Runtime, error)
-}

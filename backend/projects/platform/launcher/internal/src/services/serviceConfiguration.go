@@ -9,8 +9,9 @@ import (
 )
 
 type Configuration struct {
-	Name         string   `json:"name"`
-	Dependencies []string `json:"dependencies"`
+	Name                 string   `json:"name"`
+	Dependencies         []string `json:"dependencies"`
+	DeferredDependencies []string `json:"deferredDependencies,omitempty"`
 }
 
 type ServiceConfiguration interface {

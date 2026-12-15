@@ -15,8 +15,8 @@ import (
 	"grovehub/services/registry/client/tenant"
 	"grovehub/services/registry/client/workload"
 	internalbootstrap "grovehub/services/registry/internal/app/bootstrap"
-	"grovehub/services/registry/internal/app/bootstrap/administrator"
 	bootstrapimpl "grovehub/services/registry/internal/app/bootstrap/impl"
+	administrator "grovehub/services/registry/internal/app/strategies/command/bootstrapadmin/initialization"
 )
 
 type Dependencies = internalbootstrap.Dependencies

@@ -1,7 +1,10 @@
 package impl
 
-import "grovehub/services/audit/internal/app/repository/activity/constants/query"
+import (
+	"context"
+	"grovehub/services/audit/internal/app/repository/activity/constants/query"
+)
 
-func (r *Repository) Check() error {
-	return r.db.Exec(query.CheckStorage).Error
+func (r *Repository) Check(ctx context.Context) error {
+	return r.db.WithContext(ctx).Exec(query.CheckStorage).Error
 }

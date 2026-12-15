@@ -1,19 +1,15 @@
 package bootstrap
 
-type Bootstrap interface{ Build() (Runtime, error) }
+import "context"
 
-type Runtime interface {
-	Run() error
-	Close()
+type Bootstrap interface {
+	Build(context.Context) (Runtime, error)
 }
 
-// Run owns the built runtime and always closes it, including on server failure.
-func Run(builder Bootstrap) error {
-	runtime, err := builder.Build()
-	if err != nil {
-		return err
-	}
-
-	defer runtime.Close()
-	return runtime.Run()
+// Runtime owns the application graph. Start precedes traffic acceptance.
+type Runtime interface {
+	Start(startup context.Context, workers context.Context) error
+	Serve(context.Context) error
+	Ready(context.Context) error
+	Close(context.Context) error
 }

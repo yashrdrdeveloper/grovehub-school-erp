@@ -38,7 +38,6 @@ import (
 	secrets "grovehub/services/identity/internal/app/services/authentication/helpers"
 	reconcile "grovehub/services/identity/internal/app/services/authentication/operations/reconciletenant/impl"
 	credentials "grovehub/services/identity/internal/app/services/credential/impl"
-	infrastructure "grovehub/services/infrastructure"
 	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	"grovehub/services/infrastructure/client/messaging"
 	integrationbootstrap "grovehub/services/integration/bootstrap"
@@ -244,7 +243,7 @@ func TestCrossProjectSchoolLifecycle(t *testing.T) {
 		must(t, db.Exec("INSERT INTO identity.accounts(account_id,person_gid,tenant_id,email,status) VALUES (?,?,?,?,'ACTIVE')", row.id, row.person, row.tenant, row.id+"@example.test").Error)
 		must(t, cred.Set(ctx, row.id, password))
 	}
-	eventStore := infrastructure.NewEventStore(db)
+	eventStore := infrastructurebootstrap.NewEventStore(db)
 	t.Setenv("GROVEHUB_INTEGRATION_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	t.Setenv("IDENTITY_INVITATION_KEY_B64", base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	t.Setenv("IDENTITY_SETUP_URL", "https://school.example/setup")

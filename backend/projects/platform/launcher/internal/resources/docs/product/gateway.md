@@ -1,12 +1,11 @@
 # Launcher Gateway — Request Behavior
 
-The public edge accepts only routes that have a registered method, a matching route pattern, and a supported access tier.
+The Platform Gateway routes only registered HTTP methods and patterns. Registration validates access, exposure, security metadata and `ServeMux` pattern conflicts during startup.
 
-- **Public:** an anonymous request is eligible for routing, subject to Origin, CSRF when cookies authorize an operation, and any annotated rate limit.
-- **Protected:** a valid Identity access session is required. Unsafe requests also require CSRF and permitted Origin. A controller must independently authorize resource ownership and tenant access.
-- **Restricted:** a verified provider/workload identity is required; browser sessions do not qualify. Unknown workloads are denied.
-- **Unclassified:** denied by default, except registered health endpoints.
+- **Public:** no user session is required by default. A route may still require workload/provider verification, Origin validation or a declared limit.
+- **Protected:** Identity verifies the access session and injects the trusted principal. Declared Origin, CSRF and route authorization are enforced before the controller; resource ownership remains service-owned.
+- **Restricted:** the route is internal-only and uses its explicitly declared workload/provider verification. Browser cookies do not authenticate workload calls, and restricted routes cannot request browser CSRF.
 
-A rate-limited client receives HTTP 429 and the shared structured error envelope with a `Retry-After` header. Exact thresholds are declared at controller methods with `@RouteLimit` and generated into the gateway policy.
+A denied session returns 401; Origin, CSRF, workload, proof or authorization rejection returns 403; a route limit returns 429 with `Retry-After`. Unknown paths and unsupported methods use Go `ServeMux` 404/405 responses. Restricted responses carry `Cache-Control: no-store`.
 
-Test behavior: public login with a valid Origin and password succeeds if the account is eligible; an expired session on a protected route returns 401; an unknown restricted workload returns 403; a request exceeding the route-specific per-minute threshold returns 429. These are expected contracts, not proof of live verification.
+The Platform process listens only on loopback at `127.0.0.1:8080`. Browser traffic enters through School's loopback listener and reverse proxy; School makes signed internal requests to Platform. Internal Tool remains on a separate loopback listener. Deployments must preserve these network boundaries and must not publish Platform's combined dispatcher directly.

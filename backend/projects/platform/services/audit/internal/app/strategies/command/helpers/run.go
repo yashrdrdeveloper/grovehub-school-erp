@@ -30,6 +30,7 @@ func Run(diagnostics io.Writer, prefix string, execute func() error) int {
 // RunJSON parses arguments before opening the bounded execution context.
 // It preserves the command's existing diagnostics and exit-code handling.
 func RunJSON[O, R any](
+	parent context.Context,
 	args []string,
 	output, diagnostics io.Writer,
 	prefix string,
@@ -42,7 +43,10 @@ func RunJSON[O, R any](
 			return err
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), constants.Timeout)
+		if parent == nil {
+			return context.Canceled
+		}
+		ctx, cancel := context.WithTimeout(parent, constants.Timeout)
 		defer cancel()
 
 		result, err := execute(ctx, options)

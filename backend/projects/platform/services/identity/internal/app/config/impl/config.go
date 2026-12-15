@@ -30,3 +30,11 @@ func Load() (config.Config, error) {
 	}
 	return settings, nil
 }
+
+// LoadValidated loads the configuration required by the Identity runtime.
+func LoadValidated() (config.Config, error) {
+	settings, err := Load()
+	if err != nil { return config.Config{}, err }
+	if err := Validate(settings); err != nil { return config.Config{}, err }
+	return settings, nil
+}

@@ -16,7 +16,7 @@ import (
 	"grovehub/libs/platform/scope"
 	"grovehub/services/audit"
 	auditbootstrap "grovehub/services/audit/bootstrap"
-	"grovehub/services/infrastructure"
+	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	"grovehub/services/infrastructure/client/messaging"
 )
 
@@ -70,7 +70,7 @@ func TestSeparateAuditDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	activity := coreevents.AuditActivity{OccurrenceID: event, TenantID: tenant, Source: "identity", AssetType: "ACCOUNT", AssetID: account, ActorID: account, Operation: "LOGIN_SUCCEEDED", OccurredAt: time.Now().UTC()}
-	store := messaging.BindEventSource(infrastructure.NewEventStore(business), "identity")
+	store := messaging.BindEventSource(infrastructurebootstrap.NewEventStore(business), "identity")
 	enqueue := func(tx context.Context) error {
 		envelope := coreevents.NewEnvelope(tx, coreevents.Metadata{
 			ProjectID: projectID, EventID: event, EventType: coreevents.AuditActivityEventType,
@@ -108,7 +108,7 @@ func TestSeparateAuditDatabase(t *testing.T) {
 	if err := business.Exec("UPDATE infrastructure.messaging SET status='SENT',published_at=now() WHERE event_id = ?", event).Error; err != nil {
 		t.Fatal(err)
 	}
-	result, err := audit.Replay(ctx, target, infrastructure.NewReplaySource(business), audit.ReplayRequest{ProjectID: projectID, TenantID: tenant, EventID: event, Apply: true, OperatorLabel: "split-test"})
+	result, err := audit.Replay(ctx, target, infrastructurebootstrap.NewReplaySource(business), audit.ReplayRequest{ProjectID: projectID, TenantID: tenant, EventID: event, Apply: true, OperatorLabel: "split-test"})
 	if err != nil || !result.Applied {
 		t.Fatalf("split replay: %v", err)
 	}

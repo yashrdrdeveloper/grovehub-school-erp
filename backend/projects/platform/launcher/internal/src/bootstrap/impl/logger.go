@@ -3,14 +3,17 @@ package impl
 import (
 	"io"
 	"log/slog"
-	"os"
 
-	configconstants "grovehub/launcher/internal/src/config/constants"
+	"grovehub/launcher/internal/src/config"
 	corelogging "grovehub/libs/core/logging"
 )
 
 func NewLogger(output io.Writer) (*slog.Logger, error) {
-	levels, err := corelogging.ParseLevels(os.Getenv(configconstants.LogLevelsEnv))
+	value, err := config.LogLevelsFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	levels, err := corelogging.ParseLevels(value)
 	if err != nil {
 		return nil, err
 	}

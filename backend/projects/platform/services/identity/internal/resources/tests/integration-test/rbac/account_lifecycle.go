@@ -14,7 +14,7 @@ import (
 	"gorm.io/gorm"
 
 	schoolgateway "grovehub/libs/platform/session"
-	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	authimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/authorization"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 

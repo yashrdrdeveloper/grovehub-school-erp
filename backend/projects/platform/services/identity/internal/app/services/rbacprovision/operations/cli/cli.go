@@ -15,5 +15,5 @@ type Runtime interface {
 	Close() error
 }
 
-type RuntimeFactory func(dsn string) (Runtime, error)
-type Runner func(args []string, output, diagnostics io.Writer) error
+type RuntimeFactory func(context.Context, string) (Runtime, error)
+type Runner func(ctx context.Context, args []string, output, diagnostics io.Writer) error

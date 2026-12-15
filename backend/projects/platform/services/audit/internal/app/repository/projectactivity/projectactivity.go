@@ -18,5 +18,5 @@ type Repository interface {
 // Storage adds startup checks without expanding the business repository contract.
 type Storage interface {
 	Repository
-	Check() error
+	Check(ctx context.Context) error
 }

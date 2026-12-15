@@ -5,14 +5,14 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	authenticationconstants "grovehub/services/identity/internal/app/constants/authentication"
 	identityevents "grovehub/services/identity/internal/resources/tests/helpers/identityevents"
-	"grovehub/services/infrastructure"
+	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 	"time"
 
 	. "github.com/onsi/gomega"
 	"gorm.io/gorm"
 
 	coredatabase "grovehub/libs/core/database"
-	authbootstrap "grovehub/services/identity/internal/app/bootstrap/authentication"
+	authbootstrap "grovehub/services/identity/internal/app/bootstrap/impl/services/authentication"
 	"grovehub/services/identity/internal/app/config"
 	dto "grovehub/services/identity/internal/app/dto/authentication"
 	"grovehub/services/identity/internal/app/entity"
@@ -40,7 +40,7 @@ func verifyRecoveryGuard(ctx context.Context, db *gorm.DB, tenant string, accoun
 	sessions := sessionimpl.New(db)
 	credentials := credentialimpl.New(credentialrepo.New(db))
 	cfg := config.Config{EncryptionKey: make([]byte, 32), ResetURL: "https://school.example/reset-password"}
-	store := infrastructure.NewEventStore(db)
+	store := infrastructurebootstrap.NewEventStore(db)
 	sender := invitationimpl.New(tokens, mailrepo.New(db), cfg, coredatabase.NewUnitOfWork(db), identityevents.New(store))
 	unit := coredatabase.NewUnitOfWork(db)
 	locker := newAuthorityLocker(db)

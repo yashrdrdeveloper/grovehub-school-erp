@@ -1,8 +1,11 @@
 package registry
 
-import "io"
+import (
+	"context"
+	"io"
+)
 
 // Registry dispatches an explicitly registered command.
 type Registry interface {
-	Run(args []string, output, diagnostics io.Writer) int
+	Run(ctx context.Context, args []string, output, diagnostics io.Writer) int
 }

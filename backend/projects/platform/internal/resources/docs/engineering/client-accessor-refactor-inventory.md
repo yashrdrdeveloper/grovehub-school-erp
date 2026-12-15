@@ -2,7 +2,7 @@
 
 Reviewed baseline: `0c7ba53cd`  
 Branch: `refactor-next`  
-Status: **Phase 10 complete; Adapter phase not started**
+Status: **Phase 10 complete**
 
 ## Final inventory
 
@@ -69,4 +69,4 @@ The backend test target also ran the existing Infrastructure NATS/outbox and Int
 
 ## Remaining scope
 
-No blocking Client, Accessor, Proxy or annotation-generation gap remains in Phase 10. The intentionally in-process Proxy contracts and runtime Accessor capabilities are listed above with their semantics. The standardized External Adapter refactoring is a separate next phase and was not started here.
+No blocking Client, Accessor, Proxy or annotation-generation gap remains in Phase 10. The intentionally in-process Proxy contracts and runtime Accessor capabilities are listed above with their semantics. External adapter ownership is documented and enforced separately by the platform architecture checker.

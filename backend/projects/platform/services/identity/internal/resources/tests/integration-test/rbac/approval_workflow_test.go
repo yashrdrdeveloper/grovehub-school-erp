@@ -9,18 +9,19 @@ import (
 	"time"
 
 	"encoding/json"
-	. "github.com/onsi/gomega"
-	"gorm.io/gorm"
 	"net/http"
 	"net/http/httptest"
+
+	. "github.com/onsi/gomega"
+	"gorm.io/gorm"
 
 	coreevents "grovehub/libs/core/events"
 	headercontext "grovehub/libs/core/headercontext"
 	coresearch "grovehub/libs/core/search"
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
-	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/approval"
-	authimpl "grovehub/services/identity/internal/app/bootstrap/authorization"
+	approvalbootstrap "grovehub/services/identity/internal/app/bootstrap/impl/services/approval"
+	authimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/authorization"
 	kind "grovehub/services/identity/internal/app/constants/approval"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
@@ -60,7 +61,7 @@ import (
 	lifecycle "grovehub/services/identity/internal/app/services/role/operations/lifecycle/impl"
 	rolepermissionoperation "grovehub/services/identity/internal/app/services/role/operations/permissions"
 	rolepermissions "grovehub/services/identity/internal/app/services/role/operations/permissions/impl"
-	infrastructure "grovehub/services/infrastructure"
+	infrastructurebootstrap "grovehub/services/infrastructure/bootstrap"
 )
 
 func countIdentityAuditActivities(db *gorm.DB, tenantID, requestID, assetType, assetID, operation string) int64 {
@@ -111,7 +112,7 @@ func verifyApprovalWorkflow(ctx context.Context, db *gorm.DB) {
 	Expect(db.Exec("INSERT INTO identity.role_permissions(tenant_id, role_id, permission_id) SELECT ?, ?, permission_id FROM identity.permissions WHERE code = ?", tenant, requiredRole, authconstants.AccountRoleAssign).Error).NotTo(HaveOccurred())
 	Expect(db.Exec("INSERT INTO identity.account_roles(tenant_id, account_id, role_id, assignment_type) VALUES (?, ?, ?, 'PRIMARY'), (?, ?, ?, 'PRIMARY')", tenant, requester, managementRole, tenant, reviewer, requiredRole).Error).NotTo(HaveOccurred())
 	snapshots := newAuthorizationReadModel(db)
-	store := infrastructure.NewEventStore(db)
+	store := infrastructurebootstrap.NewEventStore(db)
 	recorder := producerimpl.New(approvaloperation.New(identityevents.New(store), approvalmapper.New()))
 	approvalEvents := producerimpl.New(approvaloperation.New(identityevents.New(store), approvalmapper.New()))
 	requestRepository := repository.New(db)

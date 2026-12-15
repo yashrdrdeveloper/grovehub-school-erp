@@ -32,6 +32,21 @@ var _ = Describe("Route metadata and category boundaries", func() {
 		_, err = helpers.DiscoverWithTier(root, "/demo", true, false)
 		Expect(err).To(MatchError(ContainSubstring("must accept http.ResponseWriter")))
 	})
+	It("rejects incompatible actor, workload and authorization annotations during generation", func() {
+		root := GinkgoT().TempDir()
+		fixture.Write(root, "protected/record.go", `package protected
+import "net/http"
+// @Routes /records
+// @Access PROTECTED
+// @Exposure EXTERNAL
+type RecordController interface {
+// @POST /
+// @RequireWorkload true
+Create(http.ResponseWriter,*http.Request)
+}`)
+		_, err := helpers.DiscoverWithTier(root, "/demo", true, false)
+		Expect(err).To(MatchError(ContainSubstring("cannot combine session and workload authentication")))
+	})
 	It("ignores unrelated service documentation and reports inaccessible prefix sources", func() {
 		root := GinkgoT().TempDir()
 		path := fixture.Write(root, "http.go", "package routes\n// Other is a maintained function.\nfunc Other(){}\n// @Routes /demo\nfunc PlatformRoutes(){}")

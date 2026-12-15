@@ -8,7 +8,6 @@ for forbidden in \
   "$service/cmd" \
   "$service/bootstrapadmin" \
   "$service/rbacmigrationcli" \
-  "$app/bootstrap/impl/bootstrap.go" \
   "$app/security" \
   "$app/controller/account/public" \
   "$service/client/account/impl"; do
@@ -19,7 +18,7 @@ for forbidden in \
 done
 
 for required in \
-  "$app/bootstrap/impl/build.go" \
+  "$app/bootstrap/impl/bootstrap.go" \
   "$app/bootstrap/impl/runtime.go" \
   "$app/bootstrap/impl/client.go" \
   "$app/services/security/security.go" \

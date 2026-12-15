@@ -6,7 +6,7 @@ import (
 	providers "grovehub/services/integration/internal/app/adapters"
 	dto "grovehub/services/integration/internal/app/adapters/dto"
 	helpers "grovehub/services/integration/internal/app/adapters/helpers"
-	"grovehub/services/integration/internal/app/adapters/mail"
+	mailprovider "grovehub/services/integration/internal/app/adapters/mail"
 	oauth "grovehub/services/integration/internal/app/adapters/mail/operations/oauth"
 	execute "grovehub/services/integration/internal/app/adapters/operations/execute"
 	register "grovehub/services/integration/internal/app/adapters/operations/register"

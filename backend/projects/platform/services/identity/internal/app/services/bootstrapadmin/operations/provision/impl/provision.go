@@ -33,7 +33,10 @@ type Provisioner struct{}
 
 func New() provisioncontract.Operation { return &Provisioner{} }
 
-func (operation *Provisioner) RunArgsWithDependencies(args []string, input io.Reader, output, diagnostics io.Writer, createDependencies provisioncontract.DependenciesFactory) error {
+func (operation *Provisioner) RunArgsWithDependencies(parent context.Context, args []string, input io.Reader, output, diagnostics io.Writer, createDependencies provisioncontract.DependenciesFactory) error {
+	if parent == nil {
+		return context.Canceled
+	}
 	flags := flag.NewFlagSet(constants.CommandName, flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	var email, first, last, tenant, personGID string
@@ -92,12 +95,12 @@ func (operation *Provisioner) RunArgsWithDependencies(args []string, input io.Re
 		return fmt.Errorf(errorconstants.PasswordHashingFailedFormat, err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), constants.OperationTimeout)
+	ctx, cancel := context.WithTimeout(parent, constants.OperationTimeout)
 	defer cancel()
 	if createDependencies == nil {
 		return coredb.ErrMissingDatabase
 	}
-	dependencies, cleanup, err := createDependencies()
+	dependencies, cleanup, err := createDependencies(ctx)
 	if cleanup != nil {
 		defer cleanup()
 	}

@@ -1,6 +1,7 @@
 package helpers_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -16,7 +17,7 @@ type schemaRepository struct {
 	cause  error
 }
 
-func (r *schemaRepository) check() error {
+func (r *schemaRepository) check(context.Context) error {
 	r.calls++
 	if r.calls == r.failAt {
 		return r.cause
@@ -47,7 +48,7 @@ func TestCheckSchema(t *testing.T) {
 	for i, definition := range definitions {
 		t.Run(string(definition.Code()), func(t *testing.T) {
 			repository := &schemaRepository{failAt: i + 1, cause: cause}
-			err := helpers.CheckSchema(repository.checks())
+			err := helpers.CheckSchema(context.Background(), repository.checks())
 			var application *coreerrors.Error
 			if !errors.As(err, &application) || application.Definition().Code() != definition.Code() {
 				t.Fatalf("wrong error: %v", err)
@@ -59,7 +60,7 @@ func TestCheckSchema(t *testing.T) {
 	}
 
 	repository := &schemaRepository{}
-	if err := helpers.CheckSchema(repository.checks()); err != nil || repository.calls != len(definitions) {
+	if err := helpers.CheckSchema(context.Background(), repository.checks()); err != nil || repository.calls != len(definitions) {
 		t.Fatalf("schema check: %v, calls=%d", err, repository.calls)
 	}
 }

@@ -19,12 +19,12 @@ import (
 )
 
 func NewRunner(factory cli.RuntimeFactory) cli.Runner {
-	return func(args []string, output, diagnostics io.Writer) error {
-		return run(args, output, diagnostics, factory)
+	return func(ctx context.Context, args []string, output, diagnostics io.Writer) error {
+		return run(ctx, args, output, diagnostics, factory)
 	}
 }
 
-func run(args []string, output, diagnostics io.Writer, factory cli.RuntimeFactory) error {
+func run(parent context.Context, args []string, output, diagnostics io.Writer, factory cli.RuntimeFactory) error {
 	if len(args) == 0 || (args[0] != cliconstants.BootstrapCommand && args[0] != cliconstants.PoliciesCommand) {
 		return errors.New(errorconstants.ExpectedBootstrapOrPoliciesMessage)
 	}
@@ -56,13 +56,16 @@ func run(args []string, output, diagnostics io.Writer, factory cli.RuntimeFactor
 	if factory == nil {
 		return errors.New(errorconstants.CouldNotConnectToConfiguredDatabaseMessage)
 	}
-	runtime, err := factory(dsn)
+	if parent == nil {
+		return context.Canceled
+	}
+	ctx, cancel := context.WithTimeout(parent, cliconstants.MaximumExecutionTime)
+	defer cancel()
+	runtime, err := factory(ctx, dsn)
 	if err != nil {
 		return errors.New(errorconstants.CouldNotConnectToConfiguredDatabaseMessage)
 	}
 	defer runtime.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), cliconstants.MaximumExecutionTime)
-	defer cancel()
 	actual, err := runtime.CurrentDatabase(ctx)
 	if err != nil {
 		return err

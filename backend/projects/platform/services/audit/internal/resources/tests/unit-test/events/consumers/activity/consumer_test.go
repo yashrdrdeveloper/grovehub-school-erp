@@ -30,7 +30,7 @@ func (unit) Run(ctx context.Context, operation func(context.Context) error) erro
 type receipts struct{ err error }
 
 func (r receipts) Create(context.Context, entity.EventReceipt) error { return r.err }
-func (receipts) Check() error                                        { return nil }
+func (receipts) Check(context.Context) error                         { return nil }
 
 type activities struct {
 	calls int

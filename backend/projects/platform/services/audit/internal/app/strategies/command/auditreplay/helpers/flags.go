@@ -7,15 +7,14 @@ import (
 	"strings"
 
 	"grovehub/libs/core/utils"
-	bootstrap "grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/strategies/command/auditreplay"
-	"grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
+	constants "grovehub/services/audit/internal/app/strategies/command/auditreplay/constants"
 	shared "grovehub/services/audit/internal/app/strategies/command/constants"
 )
 
 func Parse(args []string, diagnostics io.Writer) (auditreplay.Options, error) {
 	var options auditreplay.Options
-	flags := flag.NewFlagSet(bootstrap.AuditReplay, flag.ContinueOnError)
+	flags := flag.NewFlagSet(constants.Name, flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	flags.StringVar(&options.Request.ProjectID, constants.ProjectFlag, "", constants.ProjectDescription)
 	flags.StringVar(&options.Request.TenantID, constants.TenantFlag, "", constants.TenantDescription)

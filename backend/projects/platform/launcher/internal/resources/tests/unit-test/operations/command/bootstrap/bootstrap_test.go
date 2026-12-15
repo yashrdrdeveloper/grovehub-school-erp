@@ -2,6 +2,7 @@ package bootstrap_test
 
 import (
 	"bytes"
+	"context"
 	"regexp"
 	"testing"
 
@@ -53,7 +54,7 @@ func TestRegisteredCommandsRejectInvalidInput(t *testing.T) {
 		{[]string{"identity-rbac-migrate"}, 2},
 	} {
 		var output, diagnostics bytes.Buffer
-		if code := app.Run(tc.args, &output, &diagnostics); code != tc.code || diagnostics.Len() == 0 {
+		if code := app.Run(context.Background(), tc.args, &output, &diagnostics); code != tc.code || diagnostics.Len() == 0 {
 			t.Fatalf("%v: code=%d diagnostics=%q", tc.args, code, diagnostics.String())
 		}
 	}

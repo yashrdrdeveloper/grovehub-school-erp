@@ -27,6 +27,7 @@ const (
 	IdentifyRuntimeDatabaseError       = "identify %s runtime database: %w"
 	DatabaseIdentityMismatch           = "%s and %s runtime databases must share one PostgreSQL database for transactional outbox writes"
 
-	ReadinessProbeTimeout  = 2 * time.Second
-	ServiceDatabaseTimeout = 5 * time.Second
+	ReadinessProbeTimeout      = 2 * time.Second
+	ServiceDatabaseTimeout     = 5 * time.Second
+	ApplicationShutdownTimeout = 30 * time.Second
 )

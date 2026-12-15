@@ -1,13 +1,14 @@
 package helpers
 
 import (
+	"context"
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/core/utils"
 	"grovehub/services/audit/internal/app/bootstrap/constants"
 	"grovehub/services/audit/internal/app/bootstrap/contracts"
 )
 
-func CheckSchema(checks contracts.SchemaChecks) error {
+func CheckSchema(ctx context.Context, checks contracts.SchemaChecks) error {
 	order := []constants.SchemaCheckType{
 		constants.ActivitySchema,
 		constants.RejectionSchema,
@@ -21,7 +22,7 @@ func CheckSchema(checks contracts.SchemaChecks) error {
 		if !exists || utils.IsNull(check.Run) {
 			return coreerrors.NewError(constants.DependenciesRequired)
 		}
-		if err := check.Run(); err != nil {
+		if err := check.Run(ctx); err != nil {
 			return coreerrors.Wrap(check.Definition, err)
 		}
 	}

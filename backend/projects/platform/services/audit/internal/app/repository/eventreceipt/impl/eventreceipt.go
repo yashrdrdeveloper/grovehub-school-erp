@@ -40,4 +40,6 @@ func (repository *Repository) Create(ctx context.Context, receipt entity.EventRe
 	return nil
 }
 
-func (repository *Repository) Check() error { return repository.db.Exec(query.Check).Error }
+func (repository *Repository) Check(ctx context.Context) error {
+	return repository.db.WithContext(ctx).Exec(query.Check).Error
+}

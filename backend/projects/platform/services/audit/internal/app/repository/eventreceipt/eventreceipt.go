@@ -16,5 +16,5 @@ var (
 // @Repository entity=EventReceipt
 type Repository interface {
 	Create(ctx context.Context, receipt entity.EventReceipt) error
-	Check() error
+	Check(ctx context.Context) error
 }
