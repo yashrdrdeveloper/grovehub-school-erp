@@ -8,9 +8,9 @@ import (
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
 	"testing"
 
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
+	mailconstants "grovehub/services/integration/internal/app/adapters/mail/constants"
 	"grovehub/services/integration/internal/app/entity"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	repository "grovehub/services/integration/internal/app/repository/connection"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/strategies/impl"

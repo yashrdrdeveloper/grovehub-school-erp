@@ -6,9 +6,10 @@ import (
 	"testing"
 
 	coreannotation "grovehub/libs/core/annotation"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	errorcode "grovehub/services/integration/internal/app/constants/error"
 	dto "grovehub/services/integration/internal/app/dto/connection"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	validator "grovehub/services/integration/internal/app/validators/connection"
 	impl "grovehub/services/integration/internal/app/validators/connection/impl"
 )
@@ -90,5 +91,18 @@ func TestOperationRules(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func TestMailSendValidationOwnsBusinessInputRules(t *testing.T) {
+	v := impl.NewConnectionValidator()
+	valid := maildto.Send{To: []string{"person@example.test"}, Subject: "Hello", Body: maildto.Body{Text: "message"}}
+	if _, err := coreannotation.Process(valid, v.MailSendRules()); err != nil {
+		t.Fatalf("valid mail input was rejected: %v", err)
+	}
+	invalid := valid
+	invalid.To = []string{"person@example.test\r\nBcc:other@example.test"}
+	if _, err := coreannotation.Process(invalid, v.MailSendRules()); !errors.Is(err, errorcode.ErrInvalidMail) {
+		t.Fatalf("header injection was not rejected by the service validator: %v", err)
 	}
 }

@@ -6,9 +6,9 @@ import (
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/integration/internal/app/dto/provider"
-	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
+	providercontracts "grovehub/services/integration/internal/app/adapters/contracts"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
+	mailcontracts "grovehub/services/integration/internal/app/adapters/mail/contracts"
 	"grovehub/services/integration/internal/app/services/provider/operations/get/flows"
 	"grovehub/services/integration/internal/app/services/provider/operations/get/strategies"
 )

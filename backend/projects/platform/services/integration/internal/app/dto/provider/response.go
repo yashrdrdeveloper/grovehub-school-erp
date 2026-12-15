@@ -1,7 +1,7 @@
 package provider
 
 import (
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 )
 
 type ProviderDetails struct {

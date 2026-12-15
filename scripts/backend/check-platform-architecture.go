@@ -19,6 +19,8 @@ const importPrefix = "grovehub/services/"
 func main() {
 	root := "backend/projects/platform/services"
 	violations := sharedLibraryViolations()
+	violations = append(violations, adapterArchitectureViolations(root)...)
+	violations = append(violations, clientAccessorSurfaceViolations(root)...)
 	violations = append(violations, policyOwnershipViolations()...)
 	violations = append(violations, permissionOwnershipViolations()...)
 	violations = append(violations, registryCapabilityViolations()...)
@@ -32,6 +34,15 @@ func main() {
 	violations = append(violations, identityServicePersistenceViolations()...)
 	violations = append(violations, registryServicePersistenceViolations()...)
 	violations = append(violations, allServicePersistenceViolations()...)
+	if adapterImportSourceViolation("backend/projects/platform/services/integration/internal/app/services/mail/impl/mail.go", "github.com/nats-io/nats.go") == "" ||
+		adapterImportSourceViolation("backend/projects/platform/services/integration/internal/app/services/mail/impl/mail.go", "grovehub/services/infrastructure/internal/app/adapters/messaging/nats") == "" ||
+		adapterImportSourceViolation("backend/projects/platform/services/integration/internal/app/services/connection/impl/connection.go", "grovehub/services/integration/internal/app/adapters/mail/gmail") == "" ||
+		adapterImportSourceViolation("backend/projects/platform/services/integration/internal/app/adapters/mail/gmail/impl/mail.go", "grovehub/services/integration/internal/app/repository/connection") == "" ||
+		adapterImportSourceViolation("backend/projects/platform/services/infrastructure/internal/app/adapters/messaging/nats/impl/messaging.go", "github.com/nats-io/nats.go") != "" ||
+		adapterDirectorySourceViolation("backend/projects/platform/services/integration/internal/app/providers") == "" ||
+		adapterDirectorySourceViolation("backend/projects/platform/services/integration/internal/app/adapters/mail/gmail/impl") != "" {
+		violations = append(violations, "adapter architecture checker self-test failed")
+	}
 	if validateOperationRoot("create", []string{"create.go"}) != "" ||
 		validateOperationRoot("create", []string{"create.go", "helpers.go"}) == "" {
 		violations = append(violations, "operation root checker self-test failed")
@@ -51,6 +62,11 @@ func main() {
 	if concreteRepositoryImportSourceViolation("package app\nimport _ \"grovehub/services/integration/internal/app/repository/connection/impl\"") == "" ||
 		concreteRepositoryImportSourceViolation("package app\nimport _ \"grovehub/services/integration/internal/app/repository/connection\"") != "" {
 		violations = append(violations, "concrete repository import checker self-test failed")
+	}
+	if len(publicClientSourceViolations("backend/projects/platform/services/example/client/widget/widget.go", []byte("package widget\ntype Client interface { Get() error }\nvar New = implementation.New"))) != 0 ||
+		len(publicClientSourceViolations("backend/projects/platform/services/example/client/widget/widget.go", []byte("package widget\ntype Client interface { Get() error }\nfunc New() Client { return nil }"))) == 0 ||
+		len(publicClientSourceViolations("backend/projects/platform/services/example/client/widget/widget.go", []byte("package widget\ntype Client interface { Get() error }\ntype implementation struct{}\nfunc (implementation) Get() error { return nil }"))) == 0 {
+		violations = append(violations, "public Client implementation checker self-test failed")
 	}
 	if constantsFunctionSourceViolation("package constants\nfunc Lookup() bool { return true }") == "" ||
 		constantsFunctionSourceViolation("package constants\nconst Value = 1") != "" {
@@ -195,6 +211,62 @@ func (*Controller) Get(w http.ResponseWriter, r *http.Request) { _ = r.PathValue
 		os.Exit(1)
 	}
 	fmt.Println("[INFO] Platform service import boundaries passed")
+}
+
+// clientAccessorSurfaceViolations keeps public Client packages contract-only
+// and ensures Accessor declarations stay within the consuming service's
+// internal application boundary. Cross-service Client imports are checked in
+// the package import walk in main.
+func clientAccessorSurfaceViolations(root string) []string {
+	var violations []string
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		normalized := filepath.ToSlash(path)
+		if entry.IsDir() && (strings.Contains(normalized, "/internal/resources/tests/") || strings.Contains(normalized, "/internal/generated/")) {
+			return filepath.SkipDir
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		if strings.Contains(normalized, "/client/") && !strings.Contains(normalized, "/internal/app/client/") {
+			source, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			for _, issue := range publicClientSourceViolations(path, source) {
+				violations = append(violations, fmt.Sprintf("%s: %s", path, issue))
+			}
+		}
+		if strings.Contains(normalized, "/accessor/") && !strings.Contains(normalized, "/internal/app/accessor/") {
+			violations = append(violations, fmt.Sprintf("%s declares an Accessor outside internal/app/accessor", path))
+		}
+		return nil
+	})
+	if err != nil {
+		return append(violations, fmt.Sprintf("Client/Accessor architecture scan failed: %v", err))
+	}
+	return violations
+}
+
+func publicClientSourceViolations(path string, source []byte) []string {
+	file, err := parser.ParseFile(token.NewFileSet(), path, source, parser.ParseComments)
+	if err != nil {
+		return []string{fmt.Sprintf("parse public Client source: %v", err)}
+	}
+	var violations []string
+	for _, declaration := range file.Decls {
+		function, ok := declaration.(*ast.FuncDecl)
+		if !ok || function.Body == nil || len(function.Body.List) == 0 {
+			continue
+		}
+		violations = append(violations, fmt.Sprintf("public Client package contains function implementation %s", function.Name.Name))
+	}
+	return violations
 }
 
 func eventArchitectureViolations(root string) []string {
@@ -575,7 +647,7 @@ func eventImportViolation(sourcePath, importPath string) bool {
 	}
 	return strings.Contains(importPath, "/mappers/") && strings.HasSuffix(importPath, "/impl") ||
 		strings.Contains(importPath, "/validators/") && strings.HasSuffix(importPath, "/impl") ||
-		(strings.Contains(importPath, "/repository/") || strings.Contains(importPath, "/providers/") || strings.Contains(importPath, "/externalService/")) && strings.HasSuffix(importPath, "/impl") ||
+		(strings.Contains(importPath, "/repository/") || strings.Contains(importPath, "/providers/") || strings.Contains(importPath, "/externalService/") || strings.Contains(importPath, "/adapters/")) && strings.HasSuffix(importPath, "/impl") ||
 		strings.Contains(importPath, "/internal/app/services/") && strings.HasSuffix(importPath, "/impl") ||
 		importPath == "grovehub/services/infrastructure/client/messaging"
 }
@@ -1489,6 +1561,110 @@ func registryCapabilityViolations() []string {
 		return nil
 	})
 	return violations
+}
+
+func adapterArchitectureViolations(root string) []string {
+	var violations []string
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		normalized := filepath.ToSlash(path)
+		if entry.IsDir() {
+			if strings.Contains(normalized, "/internal/resources/tests/") || strings.Contains(normalized, "/internal/generated/") {
+				return filepath.SkipDir
+			}
+			if issue := adapterDirectorySourceViolation(path); issue != "" {
+				violations = append(violations, issue)
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return fmt.Errorf("parse %s: %w", path, err)
+		}
+		for _, spec := range file.Imports {
+			importPath, err := strconv.Unquote(spec.Path.Value)
+			if err != nil {
+				return err
+			}
+			if issue := adapterImportSourceViolation(path, importPath); issue != "" {
+				violations = append(violations, issue)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return append(violations, fmt.Sprintf("adapter architecture scan failed: %v", err))
+	}
+	return violations
+}
+
+func adapterDirectorySourceViolation(path string) string {
+	normalized := filepath.ToSlash(path)
+	if strings.HasSuffix(normalized, "/internal/app/externalService") || strings.Contains(normalized, "/internal/app/externalService/") {
+		return normalized + " uses the legacy externalService hierarchy; use internal/app/adapters"
+	}
+	if normalized == "backend/projects/platform/services/integration/internal/app/providers" || strings.HasPrefix(normalized, "backend/projects/platform/services/integration/internal/app/providers/") {
+		return normalized + " uses the legacy standalone providers hierarchy; use internal/app/adapters"
+	}
+	if strings.Contains(normalized, "/internal/app/adapters/adapters/") || strings.Contains(normalized, "/internal/app/adapters/mail/mail/") || strings.Contains(normalized, "/internal/app/adapters/messaging/messaging/") {
+		return normalized + " contains a redundant nested adapter directory"
+	}
+	return ""
+}
+
+func adapterImportSourceViolation(sourcePath, importPath string) string {
+	source := filepath.ToSlash(sourcePath)
+	if strings.Contains(importPath, "/internal/app/externalService/") || strings.Contains(importPath, "/internal/app/providers/") {
+		return source + " imports legacy adapter path " + importPath
+	}
+	if strings.Contains(importPath, "/internal/app/adapters/") {
+		parts := strings.Split(importPath, "/")
+		if len(parts) > 3 && parts[0] == "grovehub" && parts[1] == "services" && serviceName(sourcePath) != parts[2] {
+			return source + " imports a concrete or private adapter owned by another service: " + importPath
+		}
+	}
+	underAdapters := strings.Contains(source, "/internal/app/adapters/")
+	underBusinessService := strings.Contains(source, "/internal/app/services/")
+	underApplicationWorkflow := strings.Contains(source, "/internal/app/services/") || strings.Contains(source, "/internal/app/events/") || strings.Contains(source, "/internal/app/controller/") || strings.Contains(source, "/internal/app/client/") || strings.Contains(source, "/internal/app/accessor/")
+	if underApplicationWorkflow && !underAdapters && !strings.Contains(source, "/internal/app/bootstrap/") && concreteAdapterImport(importPath) {
+		return source + " application workflow imports a concrete vendor adapter " + importPath
+	}
+	if underAdapters && (strings.Contains(importPath, "/internal/app/services/") || strings.Contains(importPath, "/internal/app/repository/") || strings.Contains(importPath, "/internal/app/controller/") || strings.Contains(importPath, "/internal/app/events/")) {
+		return source + " adapter imports application business workflow package " + importPath
+	}
+	if underBusinessService && concreteExternalSDKImport(importPath) {
+		return source + " business service imports concrete external SDK " + importPath
+	}
+	if (strings.Contains(source, "/client/") || strings.Contains(source, "/accessor/")) && concreteExternalSDKImport(importPath) {
+		return source + " exposes or consumes a concrete external SDK outside its adapter: " + importPath
+	}
+	return ""
+}
+
+func concreteAdapterImport(importPath string) bool {
+	for _, marker := range []string{"/internal/app/adapters/mail/gmail", "/internal/app/adapters/mail/outlook", "/internal/app/adapters/messaging/nats"} {
+		if importPath == "grovehub/services/integration"+marker || importPath == "grovehub/services/infrastructure"+marker || strings.HasPrefix(importPath, "grovehub/services/integration"+marker+"/") || strings.HasPrefix(importPath, "grovehub/services/infrastructure"+marker+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+func concreteExternalSDKImport(importPath string) bool {
+	for _, prefix := range []string{
+		"github.com/nats-io/", "github.com/ThreeDotsLabs/watermill", "github.com/ThreeDotsLabs/watermill-nats/",
+		"google.golang.org/api/", "golang.org/x/oauth2/", "github.com/microsoftgraph/", "github.com/Azure/azure-sdk-for-go/",
+	} {
+		if importPath == strings.TrimSuffix(prefix, "/") || strings.HasPrefix(importPath, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func serviceName(path string) string {

@@ -6,11 +6,11 @@ import (
 	"errors"
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
+	oauth "grovehub/services/integration/internal/app/adapters/mail/operations/oauth"
+	execute "grovehub/services/integration/internal/app/adapters/operations/execute"
+	register "grovehub/services/integration/internal/app/adapters/operations/register"
 	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 	domainconstants "grovehub/services/integration/internal/app/constants/domain"
-	oauth "grovehub/services/integration/internal/app/providers/mailprovider/operations/oauth"
-	execute "grovehub/services/integration/internal/app/providers/operations/execute"
-	register "grovehub/services/integration/internal/app/providers/operations/register"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -21,10 +21,10 @@ import (
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 
+	"grovehub/services/integration/internal/app/adapters/mail/gmail"
 	producerimpl "grovehub/services/integration/internal/app/events/producers/connection/impl"
 	mailboxoperation "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/impl"
 	changedimpl "grovehub/services/integration/internal/app/events/producers/connection/operations/mailbox/strategies/impl"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	mapperimpl "grovehub/services/integration/internal/app/mappers/connection/impl"
 	integrationimpl "grovehub/services/integration/internal/app/services/connection/impl"
 	validatorimpl "grovehub/services/integration/internal/app/validators/connection/impl"
@@ -151,7 +151,7 @@ var _ = Describe("Provider push event ownership", func() {
 		producer := producerimpl.New(mailboxoperation.New(changedimpl.New(), messaging), nil)
 		service, err := integrationimpl.NewConnectionService(
 			nil, producer, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
-			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), nil, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
+			registry, execute.NewActionRegistry(), oauth.NewRegistry(), gmail.NewClient(integrationconfig.Gmail{}), true, []byte("01234567890123456789012345678901"), "projects/test/topics/gmail", validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
 		)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(service.ProcessPush(context.Background(), gmail.PushNotification{EmailAddress: "one@gmail.com", HistoryID: "10001"})).To(MatchError(scope.ErrDenied))
@@ -184,7 +184,7 @@ var _ = Describe("Provider push event ownership", func() {
 		service, err := integrationimpl.NewConnectionService(
 			nil, producer, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
-			gmail.NewClient(integrationconfig.Gmail{}), nil,
+			gmail.NewClient(integrationconfig.Gmail{}), true,
 			[]byte("01234567890123456789012345678901"),
 			"projects/test/topics/gmail",
 			validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),
@@ -208,7 +208,7 @@ var _ = Describe("School lifecycle for provider push", func() {
 		service, err := integrationimpl.NewConnectionService(
 			nil, producer, &connectionRepositoryFake{}, nil, nil, nil, nil, &watchRepositoryFake{},
 			registry, execute.NewActionRegistry(), oauth.NewRegistry(),
-			gmail.NewClient(integrationconfig.Gmail{}), nil,
+			gmail.NewClient(integrationconfig.Gmail{}), true,
 			[]byte("01234567890123456789012345678901"),
 			"projects/test/topics/gmail",
 			validatorimpl.NewConnectionValidator(), mapperimpl.NewConnectionMapper(),

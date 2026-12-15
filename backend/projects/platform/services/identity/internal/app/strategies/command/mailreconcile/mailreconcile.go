@@ -15,10 +15,9 @@ import (
 	"gorm.io/gorm"
 
 	"grovehub/libs/platform/command"
-	invitation "grovehub/services/identity/client/invitation"
 	integrationaccessor "grovehub/services/identity/internal/app/accessor/integration"
-	invitationclient "grovehub/services/identity/internal/app/client/invitation/impl"
 	identityevents "grovehub/services/identity/internal/app/constants/events"
+	invitationcontract "grovehub/services/identity/internal/app/repository/invitation"
 	invitationrepo "grovehub/services/identity/internal/app/repository/invitation/impl"
 	mailreconcileconstants "grovehub/services/identity/internal/app/strategies/command/mailreconcile/constants"
 )
@@ -130,7 +129,7 @@ func (s *strategy) run(args []string, output, diagnostics io.Writer) error {
 
 type DeliveryPair struct {
 	ID      string
-	Job     *invitation.Delivery
+	Job     *invitationcontract.Delivery
 	Receipt *integrationaccessor.Receipt
 }
 
@@ -146,7 +145,7 @@ func Reconcile(ctx context.Context, db *gorm.DB, client integrationaccessor.Mail
 	if err != nil || parsed.String() != after {
 		return OperatorReport{}, errors.New(mailreconcileconstants.InvalidCursorMessage)
 	}
-	jobs := invitationclient.NewInvitationClient(invitationrepo.NewDeliveryReader(db))
+	jobs := invitationrepo.NewDeliveryReader(db)
 	result := OperatorReport{TenantID: request.TenantID, Rows: make([]OperatorRow, 0, request.Limit+mailreconcileconstants.LookaheadRows)}
 	now := time.Now().UTC()
 	for {
@@ -187,7 +186,7 @@ func Reconcile(ctx context.Context, db *gorm.DB, client integrationaccessor.Mail
 	}
 }
 
-func Merge(jobs []invitation.Delivery, receipts []integrationaccessor.Receipt, limit int) []DeliveryPair {
+func Merge(jobs []invitationcontract.Delivery, receipts []integrationaccessor.Receipt, limit int) []DeliveryPair {
 	pairs := make([]DeliveryPair, 0, limit)
 	i, j := 0, 0
 	for len(pairs) < limit && (i < len(jobs) || j < len(receipts)) {

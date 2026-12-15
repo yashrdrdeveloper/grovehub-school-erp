@@ -2,7 +2,7 @@ package impl
 
 import (
 	"context"
-	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	oauthcontract "grovehub/services/integration/internal/app/services/connection/operations/oauth"
 
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"

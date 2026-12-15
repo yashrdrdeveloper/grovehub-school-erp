@@ -14,9 +14,9 @@ import (
 
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
+	mailcontracts "grovehub/services/integration/internal/app/adapters/mail/contracts"
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	"grovehub/services/integration/internal/app/entity"
-	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
-	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	statecontract "grovehub/services/integration/internal/app/repository/oauthstate"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"

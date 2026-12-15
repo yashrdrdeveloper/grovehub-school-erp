@@ -18,8 +18,10 @@ type (
 	PermissionDefinition = identitypermissions.PermissionDefinition
 )
 
+// @Accessor identityAccessor
 type Accessor interface {
-	Check(context.Context, CheckRequest) (CheckResponse, error)
+	// @RequestConsumer client.Check
+	Check(ctx context.Context, request CheckRequest) (CheckResponse, error)
 	Register(context.Context, Registration) (RegistrationResult, error)
 	AccessVerifier() session.AccessVerifier
 }

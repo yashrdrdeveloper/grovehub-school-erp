@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"grovehub/libs/core/utils"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
 	actioncontract "grovehub/services/integration/internal/app/services/connection/operations/action"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/strategies"
 )

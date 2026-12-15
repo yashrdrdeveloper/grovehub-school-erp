@@ -2,9 +2,9 @@ package invitation
 
 import (
 	"context"
+	"time"
 
 	"grovehub/services/identity/internal/app/entity"
-	"time"
 )
 
 // @Repository entity=Invitation
@@ -18,4 +18,20 @@ type Repository interface {
 }
 type CooldownReader interface {
 	RecentSetup(ctx context.Context, accountID string, since time.Time) (bool, error)
+}
+
+// Delivery is the redacted persistence projection used by the Identity mail
+// reconciliation command. It deliberately contains no address, body or token.
+type Delivery struct {
+	DeliveryID        string
+	AccountID         string
+	Purpose           string
+	SentAt            *time.Time
+	SuppressedAt      *time.Time
+	SuppressionReason *string
+	LeaseUntil        *time.Time
+}
+
+type DeliveryReader interface {
+	ListDeliveryPage(ctx context.Context, tenantID, after string, limit int) ([]Delivery, error)
 }

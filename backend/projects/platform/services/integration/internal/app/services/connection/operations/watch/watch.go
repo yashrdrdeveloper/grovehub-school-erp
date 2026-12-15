@@ -2,12 +2,12 @@ package watch
 
 import (
 	"context"
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 )
 
 type WatchOperation interface {
 	Watch(context.Context, string, string) (connectiondto.Watch, error)
-	ProcessPush(context.Context, gmail.PushNotification) error
+	ProcessPush(context.Context, mailcapability.PushNotification) error
 	RenewExpiring(context.Context) error
 }

@@ -1,8 +1,8 @@
 package flows
 
 import (
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	"grovehub/services/integration/internal/app/entity"
-	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
 type Credential struct {

@@ -1,7 +1,6 @@
 package impl
 
 import (
-	"crypto/ed25519"
 	"net/http"
 	"net/url"
 	"strings"
@@ -12,17 +11,6 @@ import (
 	capability "grovehub/services/registry/internal/app/constants/authorization"
 	validator "grovehub/services/registry/internal/app/validators/helpers"
 )
-
-// RemoteConfig is owned by the calling workload. Registry never receives
-// its private key. Audience must match the destination deployment.
-type RemoteConfig struct {
-	Origin     string
-	Audience   string
-	Issuer     string
-	Subject    string
-	KeyID      string
-	PrivateKey ed25519.PrivateKey
-}
 
 // NewRemoteHandler signs the exact Registry operation and scope for each
 // generated client call. It grants no permissions: the remote Registry

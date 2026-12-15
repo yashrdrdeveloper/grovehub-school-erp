@@ -61,9 +61,7 @@ type EventStore interface {
 
 // BindEventSource binds an event store to a source chosen at service composition.
 // The Infrastructure EventStore service derives reserved provenance from this adapter.
-func BindEventSource(store EventStore, source string) EventStore {
-	return helpers.BindSource(store, source)
-}
+var BindEventSource = helpers.BindSource
 
 const ProducerSourceMetadata = constants.ProducerSource
 
@@ -79,29 +77,15 @@ type Publisher interface {
 	Publish(ctx context.Context, topic string, payload []byte, metadata map[string]string) error
 }
 
-func DefaultMessaging() Config {
-	return config.FromEnv()
-}
-
-func FromEnv() Config {
-	return config.FromEnv()
-}
+var (
+	DefaultMessaging = config.DefaultMessaging
+	FromEnv          = config.FromEnv
+)
 
 // WithConsumerGroup selects an independent logical subscriber.
-func WithConsumerGroup(ctx context.Context, group string) context.Context {
-	return helpers.WithConsumerGroup(ctx, group)
-}
-
-func ConsumerGroup(ctx context.Context) string {
-	return helpers.ConsumerGroup(ctx)
-}
-
-// WithSubscriptionObserver reports subscription readiness and termination.
-// The observer must be safe for concurrent use.
-func WithSubscriptionObserver(ctx context.Context, observer func(bool)) context.Context {
-	return helpers.WithSubscriptionObserver(ctx, observer)
-}
-
-func NotifySubscription(ctx context.Context, ready bool) {
-	helpers.NotifySubscription(ctx, ready)
-}
+var (
+	WithConsumerGroup        = helpers.WithConsumerGroup
+	ConsumerGroup            = helpers.ConsumerGroup
+	WithSubscriptionObserver = helpers.WithSubscriptionObserver
+	NotifySubscription       = helpers.NotifySubscription
+)

@@ -2,6 +2,7 @@ package impl
 
 import (
 	coreannotation "grovehub/libs/core/annotation"
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	"grovehub/services/integration/internal/app/validators/connection"
 	"grovehub/services/integration/internal/app/validators/connection/helpers"
 )
@@ -42,4 +43,8 @@ func (*connectionValidator) ListTestsRules() coreannotation.ValidationRules[conn
 
 func (*connectionValidator) ActionRules() coreannotation.ValidationRules[connection.ActionInput] {
 	return coreannotation.ValidationRules[connection.ActionInput]{Normalize: helpers.NormalizeAction, Validate: helpers.ValidateAction}
+}
+
+func (*connectionValidator) MailSendRules() coreannotation.ValidationRules[maildto.Send] {
+	return coreannotation.ValidationRules[maildto.Send]{Validate: helpers.ValidateMailSend}
 }

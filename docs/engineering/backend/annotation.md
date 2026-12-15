@@ -56,7 +56,7 @@ Category-specific metadata describes directives; private processors determine ex
 | `@RequestLine METHOD /path` | Required for public module client methods corresponding to an annotated HTTP operation | Generated against registered methods and REST contracts; preserves identical validation and access rules |
 | `@Routes` + `@GET/POST/PUT/PATCH/DELETE` | HTTP handler routing | Generated registration, not permission checks |
 | `@Event topic=... type=... source=...` | Domain event contract | Generated/checked metadata, not delivery guarantees |
-| `@ExternalService` | Third-party capability interface | Declares external boundary; bootstrap registers concrete adapter |
+| `@Adapter` | Technology-neutral adapter capability contract | Checked interface marker; bootstrap explicitly composes concrete implementations |
 | `@Provider id=NAME category=kind` | Concrete provider type | **Checked** uppercase identifier, lowercase category, unique IDs; no auto-init |
 | `@Configuration`, `@Env`, `@Secret` | Typed runtime configuration | Use only implemented features; secret redaction and validation still required |
 | `@Validator`, `@Valid`, `@NonNull`, `@Size` | Input validation/tag metadata | Match real validation processor and field tags, not comments alone |

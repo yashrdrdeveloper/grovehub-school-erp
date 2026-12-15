@@ -11,7 +11,7 @@ import (
 	connectionhelpers "grovehub/services/integration/internal/app/controller/connection/protected/helpers"
 	controllerhelpers "grovehub/services/integration/internal/app/controller/helpers"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 	connectionservice "grovehub/services/integration/internal/app/services/connection"
 )
 

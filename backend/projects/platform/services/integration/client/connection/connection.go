@@ -7,7 +7,7 @@ import (
 	"grovehub/services/integration/client/connection/constants"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	providerresponse "grovehub/services/integration/internal/app/dto/provider"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 )
 
 // Client is the in-process service-to-service API, following Foundation's

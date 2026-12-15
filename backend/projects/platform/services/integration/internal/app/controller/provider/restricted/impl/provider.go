@@ -8,7 +8,7 @@ import (
 	controllerhelpers "grovehub/services/integration/internal/app/controller/helpers"
 	"grovehub/services/integration/internal/app/controller/provider/restricted"
 	providerdto "grovehub/services/integration/internal/app/dto/provider"
-	providerdescriptor "grovehub/services/integration/internal/app/providers/dto"
+	providerdescriptor "grovehub/services/integration/internal/app/adapters/dto"
 	providerservice "grovehub/services/integration/internal/app/services/provider"
 )
 

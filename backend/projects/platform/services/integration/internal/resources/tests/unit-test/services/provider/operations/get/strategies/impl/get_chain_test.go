@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"grovehub/services/integration/internal/app/providers"
-	contracts "grovehub/services/integration/internal/app/providers/contracts"
-	dto "grovehub/services/integration/internal/app/providers/dto"
-	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
+	providers "grovehub/services/integration/internal/app/adapters"
+	contracts "grovehub/services/integration/internal/app/adapters/contracts"
+	dto "grovehub/services/integration/internal/app/adapters/dto"
+	mailcontracts "grovehub/services/integration/internal/app/adapters/mail/contracts"
 	"grovehub/services/integration/internal/app/services/provider/operations/get/strategies/impl"
 )
 

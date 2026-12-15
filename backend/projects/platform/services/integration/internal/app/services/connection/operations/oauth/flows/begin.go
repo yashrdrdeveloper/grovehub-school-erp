@@ -1,8 +1,8 @@
 package flows
 
 import (
+	"grovehub/services/integration/internal/app/adapters/mail/contracts"
 	"grovehub/services/integration/internal/app/entity"
-	"grovehub/services/integration/internal/app/providers/mailprovider/contracts"
 )
 
 type Begin struct {

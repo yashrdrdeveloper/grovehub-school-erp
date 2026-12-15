@@ -1,6 +1,7 @@
 package impl
 
 import (
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 	connectionprotected "grovehub/services/integration/internal/app/controller/connection/protected"
 	connectionprotectedimpl "grovehub/services/integration/internal/app/controller/connection/protected/impl"
@@ -17,9 +18,9 @@ import (
 // Each access tier owns its controller implementation. No cross-tier shared
 // controller implementation or redundant forwarding wrapper is required.
 
-func (b *builder) newRoutes(connections connectionservice.ConnectionService, providers providerservice.ProviderService, push integrationconfig.GmailPush, verifier webhookrestricted.PushVerifier) (connectionpublic.ConnectionController, connectionprotected.ConnectionController, providerrestricted.ProviderController, webhookrestricted.WebhookController) {
+func (b *builder) newRoutes(connections connectionservice.ConnectionService, providers providerservice.ProviderService, push integrationconfig.GmailPush, verifier webhookrestricted.PushVerifier, decoder mailcapability.PushDecoder) (connectionpublic.ConnectionController, connectionprotected.ConnectionController, providerrestricted.ProviderController, webhookrestricted.WebhookController) {
 	return connectionpublicimpl.New(connections),
 		connectionprotectedimpl.New(connections),
 		providerrestrictedimpl.NewProviderController(providers),
-		webhookrestrictedimpl.New(connections, verifier, push.Enabled())
+		webhookrestrictedimpl.New(connections, verifier, decoder, push.Enabled())
 }

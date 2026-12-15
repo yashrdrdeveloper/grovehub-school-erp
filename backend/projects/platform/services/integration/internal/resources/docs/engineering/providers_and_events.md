@@ -2,16 +2,16 @@
 
 ## 1. Generic provider engine
 
-`internal/app/providers/providers.go` contains only the generic `Provider` descriptor interface.
+`internal/app/adapters/adapters.go` contains only the generic `Provider` descriptor interface.
 
-- `providers/dto/provider.go`: generic `Action`, `Capability`, `Descriptor`, `Session`.
-- `providers/contracts/`: generic registry, action/executor contracts.
-- `providers/helpers/`: generic error mapping and strict input decoding.
-- `providers/operations/{register,resolve,catalog,execute}/`: typed registry and execution algorithms.
-- `providers/mailprovider/`: **mail-only** OAuth token DTOs/contracts, `mail.*` action/capability constants, MIME helpers, factory and OAuth registry operations.
-- `externalService/mail/{gmail,outlook}/`: actual provider SDK/HTTP/OAuth implementation.
+- `adapters/dto/provider.go`: generic `Action`, `Capability`, `Descriptor`, `Session`.
+- `adapters/contracts/`: generic registry, action/executor contracts.
+- `adapters/helpers/`: generic error mapping and strict input decoding.
+- `adapters/operations/{register,resolve,catalog,execute}/`: typed registry and execution algorithms.
+- `adapters/mail/`: **mail-only** OAuth token DTOs/contracts, `mail.*` action/capability constants, MIME helpers, factory and OAuth registry operations.
+- `adapters/mail/{gmail,outlook}/`: actual provider SDK/HTTP/OAuth implementation.
 
-Provider-neutral packages must not import `mailprovider` or vendor implementations. The `@Provider id=... category=mail` annotations identify concrete Gmail/Outlook strategy types to the annotation checker; they do **not** auto-register runtime clients or tokens. `bootstrap/impl/external_services.go` wires them explicitly.
+Provider-neutral packages must not import `mail` or vendor implementations. The `@Provider id=... category=mail` annotations identify concrete Gmail/Outlook strategy types to the annotation checker; they do **not** auto-register runtime clients or tokens. `bootstrap/impl/adapters.go` wires them explicitly.
 
 ## 2. Connection transitions
 

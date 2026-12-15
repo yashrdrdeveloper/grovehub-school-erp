@@ -8,8 +8,8 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	"grovehub/services/integration/internal/app/entity"
-	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	oauthcredential "grovehub/services/integration/internal/app/repository/oauthcredential"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"

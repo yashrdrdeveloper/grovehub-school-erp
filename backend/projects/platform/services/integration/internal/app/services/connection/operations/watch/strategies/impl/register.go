@@ -61,7 +61,7 @@ func (s *watchStrategy) registerWatch(ctx context.Context, state *flows.Watch) c
 	if err := connectionhelpers.RequireSameGeneration(ctx, state.Connection.TenantID, state.Generation); err != nil {
 		return corepipeline.Fail[connectiondto.Watch](err)
 	}
-	historyID, expiration, err := s.gmail.Watch(ctx, token, s.pushTopic)
+	historyID, expiration, err := s.gmail.Watch(ctx, token.AccessToken, s.pushTopic)
 	if err != nil {
 		return corepipeline.Fail[connectiondto.Watch](err)
 	}

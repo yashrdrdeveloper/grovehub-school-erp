@@ -38,6 +38,19 @@ var _ = Describe("CheckSource", func() {
 })
 
 var _ = Describe("CheckSource", func() {
+	It("Adapter Annotation Requires The Capability Interface Contract", func() {
+		t := GinkgoT()
+		path := filepath.Join(t.TempDir(), "adapter.go")
+		valid := "package adapters\n// @Adapter\ntype MessagingAdapter interface { Publish() error }\n"
+		Expect(os.WriteFile(path, []byte(valid), 0600)).To(Succeed())
+		Expect(check.CheckSource(path)).To(Succeed())
+		invalid := "package adapters\n// @Adapter\ntype Adapter struct{}\n"
+		Expect(os.WriteFile(path, []byte(invalid), 0600)).To(Succeed())
+		Expect(check.CheckSource(path)).To(MatchError(ContainSubstring("cannot annotate target type")))
+	})
+})
+
+var _ = Describe("CheckSource", func() {
 	It("Provider Annotation Validates Static Metadata", func() {
 		t := GinkgoT()
 		path := filepath.Join(t.TempDir(), "provider.go")

@@ -36,7 +36,7 @@
 
 **Current backend layout:** one public module facade, deliberate public `client/`, private `internal/app/` resource-first layers, `internal/resources/` SQL and OpenAPI, owner-local `internal/tests/`, module-local `docs/`, shared launcher, and technical `libs/`. No new module-local `src/`, launcher, global test buckets, duplicate DTOs, empty scaffolding or core dependency on business/provider code.
 
-**Mandatory functional boundaries:** real auth/tenant policy (never route-folder security); explicit UnitOfWork transactions and idempotency; event producers domain-owned, broker/outbox Infrastructure-owned; generic core does not own transport; provider-specific external SDKs under `externalService/<capability>/<provider>`; all generated annotation effects must be verified against the actual processor and Go overlay. Never claim a cataloged annotation enforces runtime policy.
+**Mandatory functional boundaries:** real auth/tenant policy (never route-folder security); explicit UnitOfWork transactions and idempotency; event producers domain-owned, broker/outbox Infrastructure-owned; generic core does not own transport; provider-specific external SDKs under `internal/app/adapters/<capability>/<provider>/impl`; all generated annotation effects must be verified against the actual processor and Go overlay. Never claim a cataloged annotation enforces runtime policy.
 
 **Precedence:** deployed public contract and applied SQL history > this generic master > actual owner-local engineering/product docs > historical examples in this agent document. When later sections mention obsolete flat service paths or old backend guideline filenames, follow the newer linked guide instead.
 

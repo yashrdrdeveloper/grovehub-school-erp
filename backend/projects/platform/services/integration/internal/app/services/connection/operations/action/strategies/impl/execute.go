@@ -10,8 +10,10 @@ import (
 	coreannotation "grovehub/libs/core/annotation"
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
+	mailconstants "grovehub/services/integration/internal/app/adapters/mail/constants"
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/flows"
 	connectionvalidator "grovehub/services/integration/internal/app/validators/connection"
@@ -84,6 +86,15 @@ func (s *actionStrategy) authenticateAction(ctx context.Context, state *flows.Ac
 func (s *actionStrategy) dispatchAction(ctx context.Context, state *flows.Action) corepipeline.Outcome[any] {
 	if err := connectionhelpers.RequireSameGeneration(ctx, state.Connection.TenantID, state.Generation); err != nil {
 		return corepipeline.Fail[any](err)
+	}
+	if state.Action == mailconstants.MailSend {
+		var request maildto.Send
+		if err := providerhelpers.DecodeStrictActionInput(state.Input, &request); err != nil {
+			return corepipeline.Fail[any](err)
+		}
+		if _, err := coreannotation.Process(request, s.validator.MailSendRules()); err != nil {
+			return corepipeline.Fail[any](providerhelpers.ErrInvalidActionInput)
+		}
 	}
 	send := func() (any, error) {
 		return s.actions.Execute(ctx, state.Session, state.Action, state.Input)

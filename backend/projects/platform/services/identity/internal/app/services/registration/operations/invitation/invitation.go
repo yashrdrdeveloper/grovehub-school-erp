@@ -51,7 +51,7 @@ type WorkerDependencies struct {
 	Locker      authority.Locker
 	Assignments accountrole.Repository
 	Snapshots   authrepo.Repository
-	Client      integrationclient.Client
+	Client      integrationclient.Accessor
 	Config      config.Config
 	TenantState session.TenantStateLookup
 	Unit        coredatabase.UnitOfWork

@@ -97,7 +97,7 @@ for service_dir in sorted(services.iterdir()):
             for _, imported in import_spec.findall(contents):
                 if not imported.startswith("grovehub/services/"):
                     continue
-                if "/internal/app/services/" in imported or "/internal/app/validators/" in imported or "/internal/app/mappers/" in imported or "/internal/app/events/" in imported or "/internal/app/providers/" in imported:
+                if "/internal/app/services/" in imported or "/internal/app/validators/" in imported or "/internal/app/mappers/" in imported or "/internal/app/events/" in imported or "/internal/app/providers/" in imported or "/internal/app/adapters/" in imported:
                     failures.append(f"{source_file}: repository imports service-owned behavior {imported}")
                 if repo_impl_import.fullmatch(imported):
                     failures.append(f"{source_file}: repository imports another repository implementation {imported}")

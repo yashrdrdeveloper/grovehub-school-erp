@@ -9,8 +9,8 @@ import (
 	"time"
 
 	corepipeline "grovehub/libs/core/pipeline"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
-	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
+	mailconstants "grovehub/services/integration/internal/app/adapters/mail/constants"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/flows"
 )

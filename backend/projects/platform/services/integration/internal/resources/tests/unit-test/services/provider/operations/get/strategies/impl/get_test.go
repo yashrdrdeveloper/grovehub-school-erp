@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
 	serviceimpl "grovehub/services/integration/internal/app/services/provider/operations/get/strategies/impl"
 )
 

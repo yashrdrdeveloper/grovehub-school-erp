@@ -2,8 +2,9 @@ package connection
 
 import (
 	coreannotation "grovehub/libs/core/annotation"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	dto "grovehub/services/integration/internal/app/dto/connection"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
 )
 
 // PairInput combines trusted tenant scope with a resource identifier at the
@@ -46,4 +47,5 @@ type ConnectionValidator interface {
 	WatchRules() coreannotation.ValidationRules[PairInput]
 	ListTestsRules() coreannotation.ValidationRules[PairInput]
 	ActionRules() coreannotation.ValidationRules[ActionInput]
+	MailSendRules() coreannotation.ValidationRules[maildto.Send]
 }

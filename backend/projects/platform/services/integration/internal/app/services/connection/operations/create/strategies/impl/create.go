@@ -10,11 +10,11 @@ import (
 
 	coreid "grovehub/libs/core/id"
 	corepipeline "grovehub/libs/core/pipeline"
+	providercontracts "grovehub/services/integration/internal/app/adapters/contracts"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	"grovehub/services/integration/internal/app/entity"
 	connectionevents "grovehub/services/integration/internal/app/events/producers/connection"
 	mapper "grovehub/services/integration/internal/app/mappers/connection"
-	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/create/flows"

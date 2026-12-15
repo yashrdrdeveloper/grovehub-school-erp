@@ -1097,3 +1097,8 @@ Replaceable Provider
 ```
 
 > **Infrastructure may change. Product semantics must not.**
+
+
+## Platform in-process adapter layout
+
+Platform service adapters are implemented under the owning service's `internal/app/adapters/<capability>/<technology>` tree. Capability contracts and normalized DTOs stay at the capability level; vendor SDK and protocol details stay under the concrete technology package, primarily in `impl/`. Bootstrap constructs adapters and injects capability contracts. Business services and cross-service Clients/Accessors must not import concrete adapter packages. This repository layout is separate from any future independently versioned Provider SDK package.

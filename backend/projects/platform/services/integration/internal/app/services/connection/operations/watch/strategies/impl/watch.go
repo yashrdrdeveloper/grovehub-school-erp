@@ -4,8 +4,8 @@ import (
 	"sync"
 
 	"grovehub/libs/core/utils"
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
 	changedproducer "grovehub/services/integration/internal/app/events/producers/connection"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	watchrepo "grovehub/services/integration/internal/app/repository/webhooksubscription"
 	oauth "grovehub/services/integration/internal/app/services/connection/operations/oauth"
@@ -17,7 +17,7 @@ import (
 type watchStrategy struct {
 	repository      connectionrepo.ConnectionRepository
 	watchRepository watchrepo.WatchRepository
-	gmail           *gmail.Client
+	gmail           mailcapability.Watcher
 	pushTopic       string
 	events          changedproducer.ChangedProducer
 	tokens          oauth.TokenProvider
@@ -28,7 +28,7 @@ type watchStrategy struct {
 
 var _ watchstrategies.Strategy = (*watchStrategy)(nil)
 
-func New(repository connectionrepo.ConnectionRepository, watches watchrepo.WatchRepository, gmailClient *gmail.Client, topic string, events changedproducer.ChangedProducer, tokens oauth.TokenProvider, validator connectionvalidator.ConnectionValidator) watchstrategies.Strategy {
+func New(repository connectionrepo.ConnectionRepository, watches watchrepo.WatchRepository, gmailClient mailcapability.Watcher, topic string, events changedproducer.ChangedProducer, tokens oauth.TokenProvider, validator connectionvalidator.ConnectionValidator) watchstrategies.Strategy {
 	return &watchStrategy{
 		repository:      repository,
 		watchRepository: watches,
@@ -41,5 +41,5 @@ func New(repository connectionrepo.ConnectionRepository, watches watchrepo.Watch
 }
 
 func (s *watchStrategy) pushConfigured() bool {
-	return !utils.IsNull(s) && s.gmail != nil && s.pushTopic != ""
+	return !utils.IsNull(s) && !utils.IsNull(s.gmail) && s.pushTopic != ""
 }

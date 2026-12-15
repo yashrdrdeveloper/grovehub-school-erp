@@ -24,9 +24,11 @@ services/infrastructure/
     │   │   ├── impl/messaging.go
     │   │   ├── strategies/                # provider-neutral registry
     │   │   └── operations/{publish,consume,health,dispatch}/
-    │   └── externalService/messaging/nats/
-    │       ├── nats.go                    # external service contract
-    │       └── adapters/messaging.go      # NATS/Watermill implementation
+    │   └── adapters/messaging/
+    │       ├── messaging.go               # technology-neutral messaging contract
+    │       └── nats/
+    │           ├── nats.go                # NATS adapter entrypoint
+    │           └── impl/messaging.go      # NATS/Watermill implementation
     └── resources/migrations/
         └── 000001_create_messaging.sql
 ```

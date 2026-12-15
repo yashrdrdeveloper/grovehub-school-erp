@@ -3,9 +3,9 @@ package helpers
 import (
 	"strings"
 
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
 	errorcode "grovehub/services/integration/internal/app/constants/error"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	"grovehub/services/integration/internal/app/validators/connection"
 )
 

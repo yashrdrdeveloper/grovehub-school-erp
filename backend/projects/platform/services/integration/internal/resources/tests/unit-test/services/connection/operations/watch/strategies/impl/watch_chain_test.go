@@ -9,9 +9,9 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
+	"grovehub/services/integration/internal/app/adapters/mail/gmail"
 	providers "grovehub/services/integration/internal/app/constants/provider"
 	"grovehub/services/integration/internal/app/entity"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	watchrepo "grovehub/services/integration/internal/app/repository/webhooksubscription"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"

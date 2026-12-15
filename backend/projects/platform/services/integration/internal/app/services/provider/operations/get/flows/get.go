@@ -1,6 +1,6 @@
 package flows
 
-import providerdto "grovehub/services/integration/internal/app/providers/dto"
+import providerdto "grovehub/services/integration/internal/app/adapters/dto"
 
 type Get struct {
 	ID         string

@@ -42,6 +42,7 @@ func PrepareImports(accessorImport string, methods []Method) ([]*ast.ImportSpec,
 	}
 	usedNames[accessorAlias] = true
 
+	accessorNeeded := false
 	for index := range methods {
 		method := &methods[index]
 		expression, err := parser.ParseExpr("func" + method.Signature)
@@ -63,6 +64,7 @@ func PrepareImports(accessorImport string, methods []Method) ([]*ast.ImportSpec,
 			}
 			if qualifier.Name == method.AccessorAlias {
 				qualifier.Name = accessorAlias
+				accessorNeeded = true
 				return true
 			}
 			if path := method.ImportAliases[qualifier.Name]; path != "" {
@@ -78,10 +80,12 @@ func PrepareImports(accessorImport string, methods []Method) ([]*ast.ImportSpec,
 	}
 
 	imports := make([]*ast.ImportSpec, 0, len(globalNames)+1)
-	imports = append(imports, &ast.ImportSpec{
-		Name: ast.NewIdent(accessorAlias),
-		Path: &ast.BasicLit{Kind: token.STRING, Value: strconv.Quote(accessorImport)},
-	})
+	if accessorNeeded {
+		imports = append(imports, &ast.ImportSpec{
+			Name: ast.NewIdent(accessorAlias),
+			Path: &ast.BasicLit{Kind: token.STRING, Value: strconv.Quote(accessorImport)},
+		})
+	}
 	for _, path := range pathKeys {
 		imports = append(imports, &ast.ImportSpec{
 			Name: ast.NewIdent(globalNames[path]),

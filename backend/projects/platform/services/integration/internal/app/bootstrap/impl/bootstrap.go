@@ -25,7 +25,7 @@ import (
 	infrastructure "grovehub/services/integration/internal/app/accessor/infrastructure"
 	infrastructureimpl "grovehub/services/integration/internal/app/accessor/infrastructure/impl"
 	registryaccessor "grovehub/services/integration/internal/app/accessor/registry"
-	gmail "grovehub/services/integration/internal/app/externalService/mail/gmail"
+	gmail "grovehub/services/integration/internal/app/adapters/mail/gmail"
 
 	messaging "grovehub/services/infrastructure/client/messaging"
 	integrationclient "grovehub/services/integration/client/connection"
@@ -86,7 +86,7 @@ type runtime struct {
 	mailRestricted      mailcontroller.MailReconciliationController
 	client              integrationclient.Client
 	mailClient          mailcontract.Client
-	webhookVerifier     *gmail.PushVerifier
+	webhookVerifier     webhookrestricted.PushVerifier
 	webhookEnabled      bool
 	registry            authorization.Verifier
 	identity            identityaccessor.Accessor
@@ -122,21 +122,21 @@ func (b *builder) Build() (bootstrap.Runtime, error) {
 	if b.devAuth.Enabled {
 		b.logger.Warn(bootstrapconstants.DevelopmentAuthenticationWarning)
 	}
-	providers, err := b.newProviders()
+	adapters, err := b.newAdapters()
 	if err != nil {
 		return nil, err
 	}
 	eventProducer := b.newEvents()
-	connections, providerService, err := b.newServices(providers, eventProducer)
+	connections, providerService, err := b.newServices(adapters, eventProducer)
 	if err != nil {
 		return nil, err
 	}
-	webhookVerifier := gmail.NewPushVerifier(providers.push.Audience, providers.push.ServiceAccount)
-	connectionsPublic, connectionsProtected, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, providers.push, webhookVerifier)
+	webhookVerifier := gmail.NewPushVerifier(adapters.push.Audience, adapters.push.ServiceAccount)
+	connectionsPublic, connectionsProtected, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, adapters.push, webhookVerifier, gmail.DecodePush)
 	client := b.newClient(connections, providerService)
 	mailClient := NewMailClient(b.db)
 	mailRoute := mailcontrollerimpl.New(mailClient)
-	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, mailClient: mailClient, webhookVerifier: webhookVerifier, webhookEnabled: providers.push.Enabled(), connections: connections, renewalEnabled: providers.push.Enabled() && providers.gmail != nil, registry: b.registry.Authorization(), identity: b.identity}, nil
+	return &runtime{logger: b.logger, connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, mailClient: mailClient, webhookVerifier: webhookVerifier, webhookEnabled: adapters.push.Enabled(), connections: connections, renewalEnabled: adapters.push.Enabled() && adapters.gmail != nil, registry: b.registry.Authorization(), identity: b.identity}, nil
 }
 
 func (module *runtime) Routes() platformbootstrap.Routes {

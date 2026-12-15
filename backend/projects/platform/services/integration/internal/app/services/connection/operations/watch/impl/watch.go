@@ -3,9 +3,9 @@ package impl
 import (
 	"context"
 	"grovehub/libs/core/utils"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	watchcontract "grovehub/services/integration/internal/app/services/connection/operations/watch"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/strategies"
 )
@@ -23,7 +23,7 @@ func (operation *WatchOperation) Watch(ctx context.Context, tenantID, id string)
 	return operation.strategy.Watch(ctx, tenantID, id)
 }
 
-func (operation *WatchOperation) ProcessPush(ctx context.Context, notification gmail.PushNotification) error {
+func (operation *WatchOperation) ProcessPush(ctx context.Context, notification mailcapability.PushNotification) error {
 	if utils.IsNull(operation) || utils.IsNull(operation.strategy) {
 		return providerhelpers.ErrProviderUnavailable
 	}

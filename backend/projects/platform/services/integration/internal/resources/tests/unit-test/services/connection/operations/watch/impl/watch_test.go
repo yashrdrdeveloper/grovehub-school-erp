@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
+	"grovehub/services/integration/internal/app/adapters/mail/gmail"
 	serviceimpl "grovehub/services/integration/internal/app/services/connection/operations/watch/impl"
 )
 

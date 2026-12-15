@@ -2,8 +2,8 @@ package oauth
 
 import (
 	"context"
+	maildto "grovehub/services/integration/internal/app/adapters/mail/dto"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	maildto "grovehub/services/integration/internal/app/providers/mailprovider/dto"
 )
 
 type TokenProvider interface {

@@ -3,8 +3,8 @@ package flows
 import (
 	"time"
 
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
 	"grovehub/services/integration/internal/app/entity"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 )
 
 type Watch struct {
@@ -17,7 +17,7 @@ type Watch struct {
 }
 
 type Push struct {
-	Notification gmail.PushNotification
+	Notification mailcapability.PushNotification
 	Connections  []entity.Connection
 }
 

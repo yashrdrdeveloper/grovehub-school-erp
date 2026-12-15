@@ -52,6 +52,9 @@ func GenerateAll(backend string) error {
 			if err := helpers.ValidateImplementation(implementation, methods); err != nil {
 				return fmt.Errorf("service %s accessor %s: %w", owner.Name(), target.Name(), err)
 			}
+			if err := helpers.ValidateTargets(backend, owner.Name(), target.Name(), implementation, methods); err != nil {
+				return fmt.Errorf("service %s accessor %s: %w", owner.Name(), target.Name(), err)
+			}
 			accessorImport, err := moduleImportPath(backend, owner.Name(), target.Name())
 			if err != nil {
 				return err

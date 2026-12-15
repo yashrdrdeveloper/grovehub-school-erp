@@ -4,7 +4,7 @@ import (
 	"context"
 	"grovehub/libs/core/utils"
 	dto "grovehub/services/integration/internal/app/dto/provider"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
 	get "grovehub/services/integration/internal/app/services/provider/operations/get"
 	"grovehub/services/integration/internal/app/services/provider/operations/get/strategies"
 )

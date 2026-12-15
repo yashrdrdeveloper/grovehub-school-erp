@@ -32,7 +32,7 @@ type Worker struct {
 	locker      authority.Locker
 	assignments accountrole.Repository
 	snapshots   authrepo.Repository
-	client      integrationclient.Client
+	client      integrationclient.Accessor
 	codec       codec.Codec
 	tenantState session.TenantStateLookup
 	unit        coredatabase.UnitOfWork

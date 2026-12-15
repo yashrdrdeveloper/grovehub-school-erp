@@ -2,8 +2,8 @@
 package impl
 
 import (
-	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
-	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
+	providercontracts "grovehub/services/integration/internal/app/adapters/contracts"
+	mailcontracts "grovehub/services/integration/internal/app/adapters/mail/contracts"
 	services "grovehub/services/integration/internal/app/services/provider"
 	get "grovehub/services/integration/internal/app/services/provider/operations/get"
 	getimpl "grovehub/services/integration/internal/app/services/provider/operations/get/impl"

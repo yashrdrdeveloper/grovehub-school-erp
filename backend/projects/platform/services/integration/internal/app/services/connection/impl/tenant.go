@@ -6,11 +6,11 @@ import (
 
 	"grovehub/libs/platform/scope"
 	"grovehub/libs/platform/session"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
+	mailconstants "grovehub/services/integration/internal/app/adapters/mail/constants"
 	"grovehub/services/integration/internal/app/constants/authorization"
 	dto "grovehub/services/integration/internal/app/dto/connection"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
-	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 	service "grovehub/services/integration/internal/app/services/connection"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 )
@@ -106,7 +106,7 @@ func (s *tenantService) Watch(ctx context.Context, tenant, id string) (dto.Watch
 	}
 	return s.base.Watch(ctx, tenant, id)
 }
-func (s *tenantService) ProcessPush(ctx context.Context, n gmail.PushNotification) error {
+func (s *tenantService) ProcessPush(ctx context.Context, n mailcapability.PushNotification) error {
 	return s.base.ProcessPush(s.context(ctx), n)
 }
 func (s *tenantService) RenewExpiring(ctx context.Context) error {

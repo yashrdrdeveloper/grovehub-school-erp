@@ -73,7 +73,11 @@ func Discover(root string) ([]Method, []*ast.ImportSpec, bool, error) {
 						return nil, nil, false, fmt.Errorf("%s: %w", name, err)
 					}
 					if !found {
-						return nil, nil, false, fmt.Errorf("%s is missing @RequestConsumer", name)
+						// Accessors may combine generated provider forwarding with
+						// locally composed runtime capabilities. Only methods carrying
+						// @RequestConsumer are generated; unannotated methods remain
+						// the responsibility of the handwritten implementation.
+						continue
 					}
 					parts := strings.Split(binding, ".")
 					if len(parts) != 2 || !token.IsIdentifier(parts[0]) || !token.IsIdentifier(parts[1]) {
@@ -94,13 +98,13 @@ func Discover(root string) ([]Method, []*ast.ImportSpec, bool, error) {
 					if err := format.Node(&signature, set, fn); err != nil {
 						return nil, nil, false, err
 					}
-					methodImports := usedImports(file.Imports, iface)
+					methodImports := usedImports(file.Imports, member)
 					importAliases := make(map[string]string, len(methodImports))
 					for _, importSpec := range methodImports {
 						importAliases[importName(importSpec)] = importSpec.Path.Value
 					}
 					method := Method{
-						Name: name, Receiver: receiver, Dependency: parts[0], Target: parts[1],
+						Interface: typeSpec.Name.Name, Name: name, Receiver: receiver, Dependency: parts[0], Target: parts[1],
 						Signature: strings.TrimPrefix(signature.String(), "func"), Arguments: args,
 						HasResults: fn.Results != nil && len(fn.Results.List) > 0,
 						Variadic:   variadic, Imports: methodImports, ImportAliases: importAliases, AccessorAlias: accessorAlias,
@@ -155,9 +159,9 @@ func localTypeNames(file *ast.File) map[string]bool {
 	return result
 }
 
-func usedImports(imports []*ast.ImportSpec, iface *ast.InterfaceType) []*ast.ImportSpec {
+func usedImports(imports []*ast.ImportSpec, declaration ast.Node) []*ast.ImportSpec {
 	used := map[string]bool{}
-	ast.Inspect(iface, func(node ast.Node) bool {
+	ast.Inspect(declaration, func(node ast.Node) bool {
 		selector, ok := node.(*ast.SelectorExpr)
 		if ok {
 			if ident, ok := selector.X.(*ast.Ident); ok {

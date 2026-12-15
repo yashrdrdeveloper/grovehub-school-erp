@@ -1,15 +1,5 @@
 package strategies
 
-import (
-	"context"
+import messagingadapter "grovehub/services/infrastructure/internal/app/adapters/messaging"
 
-	inframessaging "grovehub/services/infrastructure/client/messaging"
-)
-
-// @Strategy
-type Strategy interface {
-	Publish(ctx context.Context, topic string, payload []byte, metadata map[string]string) error
-	Consume(ctx context.Context, topic string, handler inframessaging.Handler) error
-	Health(ctx context.Context) error
-	Close() error
-}
+type Strategy = messagingadapter.MessagingAdapter

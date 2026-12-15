@@ -10,7 +10,7 @@ import (
 
 	coredb "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
-	"grovehub/services/identity/client/invitation"
+	"grovehub/services/identity/internal/app/repository/invitation"
 	queries "grovehub/services/identity/internal/app/repository/invitation/constants/query"
 )
 

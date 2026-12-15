@@ -6,7 +6,7 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	connectionevents "grovehub/services/integration/internal/app/events/producers/connection"
 
-	mailcontracts "grovehub/services/integration/internal/app/providers/mailprovider/contracts"
+	mailcontracts "grovehub/services/integration/internal/app/adapters/mail/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	oauthcredentialrepo "grovehub/services/integration/internal/app/repository/oauthcredential"
 	oauthstaterepo "grovehub/services/integration/internal/app/repository/oauthstate"

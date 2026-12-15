@@ -31,7 +31,7 @@ For generic normalization, never move a value into core only because a similarly
 module business code -> libs/core/<public-capability>
 module business code -> libs/infrastructure/<public-capability> (when needed)
 libs/core/<capability> -> sibling generic facade, stdlib, approved technical libs
-libs/core/<capability> -X-> services/*, vendor-specific externalService/*
+libs/core/<capability> -X-> services/*, vendor-specific services/*/internal/app/adapters/*/*
 ```
 
 A root facade should be small. Avoid re-exporting every internal helper, impl factory, validator, or generated type from it.

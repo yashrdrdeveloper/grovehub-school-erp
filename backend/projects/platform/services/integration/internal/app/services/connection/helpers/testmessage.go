@@ -1,9 +1,9 @@
 package helpers
 
 import (
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
+	mailconstants "grovehub/services/integration/internal/app/adapters/mail/constants"
 	connectionconstants "grovehub/services/integration/internal/app/constants/domain"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
-	mailconstants "grovehub/services/integration/internal/app/providers/mailprovider/constants"
 )
 
 // ProbeAction identifies provider-neutral actions; adapters implement behavior.

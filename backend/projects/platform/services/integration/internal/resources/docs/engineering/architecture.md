@@ -32,9 +32,10 @@ services/integration/
     │   ├── services/
     │   │   ├── connection/operations/{create,get,list,disconnect,oauth,action,test,watch}/
     │   │   └── provider/operations/{list,get}/
-    │   ├── providers/                      # capability-neutral registry/DTO/operations
-    │   │   └── mailprovider/              # mail-specific factory, OAuth, actions
-    │   ├── externalService/mail/{gmail,outlook}/
+    │   ├── adapters/                      # capability-neutral registry/DTO/operations
+    │   │   └── mail/                      # mail contracts, factory, OAuth, actions
+    │   │       ├── gmail/                 # Gmail adapter entrypoint and implementation
+    │   │       └── outlook/               # Outlook adapter entrypoint and implementation
     │   └── events/producers/connection/operations/mailbox/
     └── resources/{resources.go,migrations/,api/openapi/v1/,docs/,tests/unit-test/}
 ```
@@ -71,7 +72,7 @@ Tests under `internal/resources/tests/unit-test` validate provider factory/regis
 
 ## External-provider Strategy
 
-Gmail and Outlook remain independently owned adapters under `externalService/mail/{gmail,outlook}`. Each registers a concrete `@Provider` and `@Strategy` implementation of the existing `mailprovider.Strategy` contract. The provider registry, OAuth credential handling and action DTOs remain Integration-owned; Identity must only call its typed public Integration client.
+Gmail and Outlook remain independently owned adapters under `adapters/mail/{gmail,outlook}`. Each registers a concrete `@Provider` and `@Strategy` implementation of the existing `mail.Strategy` contract. The provider registry, OAuth credential handling and action DTOs remain Integration-owned; Identity must only call its typed public Integration client.
 
 
 ## Tenant-scoped system mail sender

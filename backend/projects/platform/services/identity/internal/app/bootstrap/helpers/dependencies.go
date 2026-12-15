@@ -6,12 +6,12 @@ import (
 	"grovehub/libs/core/utils"
 	"grovehub/libs/platform/session"
 	"grovehub/services/foundation/client/person"
+	identityintegration "grovehub/services/identity/internal/app/accessor/integration"
 	"grovehub/services/identity/internal/app/bootstrap/constants"
 	"grovehub/services/infrastructure/client/messaging"
-	"grovehub/services/integration/client/connection"
 )
 
-func ValidateDependencies(db *gorm.DB, foundation person.Client, integration connection.Client, events messaging.EventStore, lookup session.TenantStateLookup) error {
+func ValidateDependencies(db *gorm.DB, foundation person.Client, integration identityintegration.Accessor, events messaging.EventStore, lookup session.TenantStateLookup) error {
 	switch {
 	case utils.IsNull(db):
 		return constants.ErrDatabaseRequired

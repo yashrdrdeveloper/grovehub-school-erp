@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 	serviceimpl "grovehub/services/integration/internal/app/services/connection/operations/action/impl"
 )
 

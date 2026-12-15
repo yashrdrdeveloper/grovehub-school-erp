@@ -7,7 +7,7 @@ import (
 	coreerrors "grovehub/libs/core/errors"
 	corehttp "grovehub/libs/core/http"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
-	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
+	providercontracts "grovehub/services/integration/internal/app/adapters/contracts"
 )
 
 // MapServiceError translates Integration's stable service and provider errors

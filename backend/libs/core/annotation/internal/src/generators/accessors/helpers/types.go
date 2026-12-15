@@ -3,6 +3,7 @@ package helpers
 import "go/ast"
 
 type Method struct {
+	Interface     string
 	Name          string
 	Receiver      string
 	Dependency    string

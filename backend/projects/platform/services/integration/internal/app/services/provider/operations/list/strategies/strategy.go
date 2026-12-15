@@ -2,7 +2,7 @@ package strategies
 
 import (
 	"context"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 )
 
 // @Strategy

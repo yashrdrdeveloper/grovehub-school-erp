@@ -2,13 +2,13 @@ package strategies
 
 import (
 	"context"
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 )
 
 // @Strategy
 type Strategy interface {
 	Watch(ctx context.Context, tenantID, id string) (connectiondto.Watch, error)
-	ProcessPush(ctx context.Context, notification gmail.PushNotification) error
+	ProcessPush(ctx context.Context, notification mailcapability.PushNotification) error
 	RenewExpiring(ctx context.Context) error
 }

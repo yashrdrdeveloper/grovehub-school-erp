@@ -4,8 +4,8 @@ import (
 	"context"
 	"grovehub/libs/core/utils"
 
-	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providercontracts "grovehub/services/integration/internal/app/adapters/contracts"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 	"grovehub/services/integration/internal/app/services/provider/operations/list/strategies"
 )
 

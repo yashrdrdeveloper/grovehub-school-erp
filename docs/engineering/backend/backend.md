@@ -90,8 +90,7 @@ backend/
         │   │   ├── events/
         │   │   │   ├── producers/<aggregate>/
         │   │   │   └── consumers/<aggregate>/
-        │   │   ├── providers/                 # generic provider engine if needed
-        │   │   ├── externalService/<capability>/<vendor>/
+        │   │   ├── adapters/                  # capability contracts and vendor implementations
         │   │   └── client/<resource>/impl/     # generated client/proxy adapter
         │   ├── resources/
         │   │   ├── resources.go               # embed resources
@@ -146,8 +145,7 @@ backend/
 | `services/<resource>/helpers/` | Helpers shared by multiple operations | Shared computation, typed domain helpers | Generic global utility dump |
 | `events/producers/` | Outbound event meaning | Stable schema, envelope, emit rules | Broker implementation |
 | `events/consumers/` | Inbound event response | Decode, deduplicate, invoke authorized use case | Owning the upstream event schema |
-| `externalService/` | Third-party integration | HTTP clients/SDK, rate limits, auth tokens | Application/domain policy |
-| `providers/` | Generic provider discovery/execution | Capability-neutral contracts, registry | `mail.*`, payment-specific, vendor specifics |
+| `adapters/` | Third-party integration boundaries | Capability contracts, SDK/HTTP clients, protocol mapping | Application/domain policy |
 | `internal/resources/` | Immutable deployable assets | Embed versioned SQL/OpenAPI | Runtime policy decisions |
 | `internal/resources/tests/` | Confidence and contracts | Mocks, scenario tests, exact regression cases | Shipping test-only shims in production |
 | `internal/resources/docs/engineering/` | How this module works | Architecture, diagrams, invariants, exceptions | Duplicating this entire master |
@@ -176,7 +174,7 @@ A validator is not authorization. A mapper is not a business operation. A contro
 
 ```text
 service operation -> typed capability contract -> provider registry
-                  -> externalService/<capability>/<vendor>/adapter
+                  -> adapters/<capability>/<vendor>/impl
                   -> external API
 ```
 

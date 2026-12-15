@@ -9,8 +9,8 @@ Do not put capability-specific constants or OAuth/token models into the generic 
 ## 2. Generic provider blueprint
 
 ```text
-internal/app/providers/
-├── providers.go                        # ONLY top-level Go file: generic Provider interface
+internal/app/adapters/
+├── adapters.go                         # generic Provider descriptor contract
 ├── dto/
 │   └── provider.go                     # generic Descriptor, Capability, Action, Session
 ├── contracts/
@@ -26,13 +26,13 @@ internal/app/providers/
     └── execute/                        # typed action dispatch
 ```
 
-Operation-specific `strategies/strategy.go` and `strategies/impl/<operation>.go` exist only when a replaceable algorithm or substantial implementation exists. The generic `providers.go` MUST NOT re-export every action, token, error or capability category.
+Operation-specific `strategies/strategy.go` and `strategies/impl/<operation>.go` exist only when a replaceable algorithm or substantial implementation exists. The generic `adapters.go` MUST NOT re-export every action, token, error or capability category.
 
 ## 3. Capability specialization
 
 ```text
-providers/<capability>provider/
-├── <capability>provider.go             # typed strategy, factory, resolver
+adapters/<capability>/
+├── mail.go                             # capability strategy and factory contracts
 ├── constants/                          # <capability>.* actions and capabilities
 ├── dto/                                # capability-specific request/result models
 ├── contracts/                          # capability-only OAuth, read/write or watch
@@ -42,10 +42,13 @@ providers/<capability>provider/
     ├── authorize/                      # only if meaningful
     └── <capability-operation>/
 
-externalService/<capability>/<vendor>/
-├── <vendor>.go                          # @ExternalService contract when meaningful
-└── adapters/ or impl/                   # real HTTP/SDK behavior
+adapters/<capability>/<vendor>/
+├── <vendor>.go                          # public constructor and adapter entrypoint
+├── constants/                           # vendor protocol constants, when needed
+└── impl/                                # real HTTP/SDK behavior
 ```
+
+The `@Adapter` contract belongs to the owning service and is capability-level when multiple vendors implement it. A concrete vendor implementation is annotated `@Provider` and may implement a capability `@Strategy`; it must not create a second vendor-specific contract solely to mirror the implementation. Application bootstrap is the composition root for concrete adapters. Services, controllers, events, clients and accessors consume capability contracts and must not import concrete vendor packages.
 
 Technical OAuth mechanics may be reused if protocol behavior is stable, but scopes, credential formats, refresh policy, callbacks and token encryption remain specialized. Generic provider code must never import specialized capability DTOs.
 

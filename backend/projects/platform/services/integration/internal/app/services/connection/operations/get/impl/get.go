@@ -3,8 +3,8 @@ package impl
 import (
 	"context"
 	"grovehub/libs/core/utils"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	getcontract "grovehub/services/integration/internal/app/services/connection/operations/get"
 	"grovehub/services/integration/internal/app/services/connection/operations/get/strategies"
 )

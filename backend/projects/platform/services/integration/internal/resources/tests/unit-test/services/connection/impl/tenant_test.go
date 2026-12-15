@@ -9,9 +9,9 @@ import (
 
 	"grovehub/libs/platform/scope"
 	schoolgateway "grovehub/libs/platform/session"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 	"grovehub/services/integration/internal/app/constants/authorization"
 	dto "grovehub/services/integration/internal/app/dto/connection"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
 	service "grovehub/services/integration/internal/app/services/connection"
 	helpers "grovehub/services/integration/internal/app/services/connection/helpers"
 )

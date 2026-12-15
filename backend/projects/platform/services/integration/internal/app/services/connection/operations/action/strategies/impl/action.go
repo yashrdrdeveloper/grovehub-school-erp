@@ -2,8 +2,8 @@ package impl
 
 import (
 	coredatabase "grovehub/libs/core/database"
+	providercontracts "grovehub/services/integration/internal/app/adapters/contracts"
 	connectionevents "grovehub/services/integration/internal/app/events/producers/connection"
-	providercontracts "grovehub/services/integration/internal/app/providers/contracts"
 	connectionrepo "grovehub/services/integration/internal/app/repository/connection"
 	sendermailrepo "grovehub/services/integration/internal/app/repository/systemmailsender"
 	"grovehub/services/integration/internal/app/services/connection/operations/action/delivery"

@@ -3,8 +3,8 @@ package flows
 import (
 	"encoding/json"
 
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 	"grovehub/services/integration/internal/app/entity"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
 )
 
 type Action struct {

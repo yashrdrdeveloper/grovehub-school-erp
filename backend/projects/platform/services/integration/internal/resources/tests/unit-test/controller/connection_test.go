@@ -13,6 +13,8 @@ import (
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	platformsession "grovehub/libs/platform/session"
 	clientprincipal "grovehub/services/integration/client/principal"
+	providerdescriptor "grovehub/services/integration/internal/app/adapters/dto"
+	"grovehub/services/integration/internal/app/adapters/mail/gmail"
 	integrationconfig "grovehub/services/integration/internal/app/config"
 	protectedconnections "grovehub/services/integration/internal/app/controller/connection/protected/impl"
 	publicconnections "grovehub/services/integration/internal/app/controller/connection/public/impl"
@@ -21,8 +23,6 @@ import (
 	restrictedwebhooks "grovehub/services/integration/internal/app/controller/webhook/restricted/impl"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
 	providerresponse "grovehub/services/integration/internal/app/dto/provider"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
-	providerdescriptor "grovehub/services/integration/internal/app/providers/dto"
 	"grovehub/services/integration/internal/app/routes"
 )
 
@@ -159,7 +159,7 @@ var _ = Describe("Integration access-tier controllers", func() {
 			Audience:       "https://example.test/push",
 			ServiceAccount: "push@example.test",
 		}
-		controller := restrictedwebhooks.New(service, gmail.NewPushVerifier(configuration.Audience, configuration.ServiceAccount), configuration.Enabled())
+		controller := restrictedwebhooks.New(service, gmail.NewPushVerifier(configuration.Audience, configuration.ServiceAccount), gmail.DecodePush, configuration.Enabled())
 		recorder := httptest.NewRecorder()
 		request := httptest.NewRequest(http.MethodPost, "/integrations/restricted/webhooks/gmail", strings.NewReader("{}"))
 
@@ -170,7 +170,7 @@ var _ = Describe("Integration access-tier controllers", func() {
 
 	It("verifies Gmail push authorization before decoding and acknowledges valid messages", func() {
 		verifier := &acceptingPushVerifier{}
-		controller := restrictedwebhooks.New(service, verifier, true)
+		controller := restrictedwebhooks.New(service, verifier, gmail.DecodePush, true)
 		invalid := httptest.NewRecorder()
 		controller.GmailPush(invalid, httptest.NewRequest(http.MethodPost, "/integrations/restricted/webhooks/gmail", strings.NewReader("{")))
 		Expect(verifier.verified).To(BeTrue())
@@ -187,7 +187,7 @@ var _ = Describe("Integration access-tier controllers", func() {
 			publicconnections.New(service),
 			protectedconnections.New(service),
 			providerscontroller.NewProviderController(service),
-			restrictedwebhooks.New(service, gmail.NewPushVerifier("", ""), false),
+			restrictedwebhooks.New(service, gmail.NewPushVerifier("", ""), gmail.DecodePush, false),
 			mailcontroller.New(nil),
 		)
 		Expect(len(platformRoutes)).To(Equal(15), "Integration route descriptors include the specialized Gmail push route")

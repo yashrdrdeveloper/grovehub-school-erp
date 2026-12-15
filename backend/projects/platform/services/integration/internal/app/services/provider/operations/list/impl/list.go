@@ -3,7 +3,7 @@ package impl
 import (
 	"context"
 	"grovehub/libs/core/utils"
-	providerdto "grovehub/services/integration/internal/app/providers/dto"
+	providerdto "grovehub/services/integration/internal/app/adapters/dto"
 	list "grovehub/services/integration/internal/app/services/provider/operations/list"
 	"grovehub/services/integration/internal/app/services/provider/operations/list/strategies"
 )

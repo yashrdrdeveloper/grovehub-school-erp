@@ -7,15 +7,15 @@ import (
 
 	corepipeline "grovehub/libs/core/pipeline"
 	"grovehub/libs/core/utils"
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
 	providerconstants "grovehub/services/integration/internal/app/constants/provider"
 	connectiondto "grovehub/services/integration/internal/app/dto/connection"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	connectionhelpers "grovehub/services/integration/internal/app/services/connection/helpers"
 	"grovehub/services/integration/internal/app/services/connection/operations/watch/flows"
 )
 
 // @ChainOfResponsibility
-func (s *watchStrategy) ProcessPush(ctx context.Context, notification gmail.PushNotification) error {
+func (s *watchStrategy) ProcessPush(ctx context.Context, notification mailcapability.PushNotification) error {
 	state := flows.Push{Notification: notification}
 	_, _, err := corepipeline.RunService(ctx, &state, s.authorizePush, s.loadMailbox, s.publishPush)
 	return err

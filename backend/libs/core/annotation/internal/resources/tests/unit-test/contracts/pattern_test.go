@@ -9,6 +9,12 @@ import (
 var _ = Describe("Pattern", func() {
 	It("preserves the declared metadata contract", func() {
 		pattern := contract.Pattern{Name: "Strategy", Family: "Behavioral", Pattern: "Strategy", Purpose: "selection", Decision: "registry"}
-		Expect(pattern).To(Equal(contract.Pattern{"Strategy", "Behavioral", "Strategy", "selection", "registry"}))
+		Expect(pattern).To(Equal(contract.Pattern{
+			Name:     "Strategy",
+			Family:   "Behavioral",
+			Pattern:  "Strategy",
+			Purpose:  "selection",
+			Decision: "registry",
+		}))
 	})
 })

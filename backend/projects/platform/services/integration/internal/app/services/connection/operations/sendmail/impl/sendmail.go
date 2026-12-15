@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"grovehub/libs/core/utils"
+	providerhelpers "grovehub/services/integration/internal/app/adapters/helpers"
 	errorconstants "grovehub/services/integration/internal/app/constants/error"
 	dto "grovehub/services/integration/internal/app/dto/connection"
-	providerhelpers "grovehub/services/integration/internal/app/providers/helpers"
 	sendmailcontract "grovehub/services/integration/internal/app/services/connection/operations/sendmail"
 )
 

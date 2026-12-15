@@ -5,13 +5,13 @@ import (
 
 	coreerrors "grovehub/libs/core/errors"
 	"grovehub/libs/platform/scope"
+	mailcapability "grovehub/services/integration/internal/app/adapters/mail"
 	integrationconstants "grovehub/services/integration/internal/app/constants"
 	eventconstants "grovehub/services/integration/internal/app/constants/authorization"
 	integrationerrors "grovehub/services/integration/internal/app/constants/error"
 	controllerhelpers "grovehub/services/integration/internal/app/controller/helpers"
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
 	webhookconstants "grovehub/services/integration/internal/app/controller/webhook/restricted/constants"
-	"grovehub/services/integration/internal/app/externalService/mail/gmail"
 	integrationservices "grovehub/services/integration/internal/app/services/connection"
 )
 
@@ -19,15 +19,17 @@ type Controller struct {
 	service     integrationservices.ConnectionService
 	verifier    webhookrestricted.PushVerifier
 	pushEnabled bool
+	decodePush  mailcapability.PushDecoder
 }
 
 var _ webhookrestricted.WebhookController = (*Controller)(nil)
 
-func New(service integrationservices.ConnectionService, verifier webhookrestricted.PushVerifier, enabled bool) webhookrestricted.WebhookController {
+func New(service integrationservices.ConnectionService, verifier webhookrestricted.PushVerifier, decoder mailcapability.PushDecoder, enabled bool) webhookrestricted.WebhookController {
 	return &Controller{
 		service:     service,
 		verifier:    verifier,
 		pushEnabled: enabled,
+		decodePush:  decoder,
 	}
 }
 
@@ -45,7 +47,7 @@ func (c *Controller) GmailPush(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, webhookconstants.MaxBodyBytes)
-	data, err := gmail.DecodePush(r.Body)
+	data, err := c.decodePush(r.Body)
 	if err != nil {
 		writeError(w, r, http.StatusBadRequest, integrationerrors.Invalid)
 		return

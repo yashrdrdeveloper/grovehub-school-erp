@@ -35,7 +35,7 @@ func RenderMail(mail Mail) (string, error) {
 
 // Send renders the resource-owned template and delegates to Integration's
 // public typed client. The underlying provider owns Gmail/Outlook transport.
-func Send(ctx context.Context, client integrationclient.Client, tenantID string, recipient string, mail Mail) error {
+func Send(ctx context.Context, client integrationclient.Accessor, tenantID string, recipient string, mail Mail) error {
 	if client == nil || tenantID == "" {
 		return errorconstants.ErrMailServiceUnavailable
 	}

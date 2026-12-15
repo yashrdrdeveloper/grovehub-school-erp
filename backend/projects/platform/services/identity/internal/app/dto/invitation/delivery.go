@@ -13,14 +13,3 @@ type DeliveryEvent struct {
 	Reason        string     `json:"reason,omitempty"`
 	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
 }
-
-// Delivery intentionally excludes addresses, bodies, tokens and request hashes.
-type Delivery struct {
-	DeliveryID        string
-	AccountID         string
-	Purpose           string
-	SentAt            *time.Time
-	SuppressedAt      *time.Time
-	SuppressionReason *string
-	LeaseUntil        *time.Time
-}

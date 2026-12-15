@@ -2,8 +2,8 @@ package impl
 
 import (
 	client "grovehub/services/infrastructure/client/messaging"
+	natsadapter "grovehub/services/infrastructure/internal/app/adapters/messaging/nats"
 	config "grovehub/services/infrastructure/internal/app/config/messaging"
-	natsadapter "grovehub/services/infrastructure/internal/app/externalService/messaging/nats/adapters"
 	messagingservice "grovehub/services/infrastructure/internal/app/services/messaging"
 	serviceimpl "grovehub/services/infrastructure/internal/app/services/messaging/impl"
 	"grovehub/services/infrastructure/internal/app/services/messaging/strategies"
