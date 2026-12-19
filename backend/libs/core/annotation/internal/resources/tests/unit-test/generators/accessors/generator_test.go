@@ -15,6 +15,36 @@ import (
 )
 
 var _ = Describe("Accessor generator", func() {
+	It("discovers nested resource Accessors under a client boundary", func() {
+		root := GinkgoT().TempDir()
+		owner := filepath.Join(root, "services", "identity")
+		sourceFixture.Write(root, "go.mod", "module grovehub\n")
+		sourceFixture.Write(root, "services/integration/client/tenant/tenant.go", `package tenant
+import "context"
+type Tenant struct{}
+type Client interface { Get(context.Context, string) (Tenant, error) }
+`)
+		sourceFixture.Write(owner, "internal/app/accessor/integration/tenant/tenant.go", `package tenant
+import (
+    "context"
+    "grovehub/services/integration/client/tenant"
+)
+// @Accessor tenantAccessor
+type Accessor interface {
+    // @RequestConsumer client.Get
+    Get(ctx context.Context, id string) (tenant.Tenant, error)
+}
+`)
+		sourceFixture.Write(owner, "internal/app/accessor/integration/tenant/impl/tenant.go", `package impl
+import "grovehub/services/integration/client/tenant"
+type tenantAccessor struct { client tenant.Client }
+`)
+		Expect(accessors.GenerateAll(root)).To(Succeed())
+		generated := filepath.Join(owner, ".generated/internal/app/accessor/integration/tenant/impl/zz_accessors.gen.go")
+		Expect(sourceFixture.Read(generated)).To(ContainSubstring("return a.client.Get(ctx, id)"))
+		compileGeneratedAccessor(GinkgoT(), root, "identity", "integration/tenant")
+	})
+
 	It("generates forwarding from the annotated dependency field", func() {
 		root := GinkgoT().TempDir()
 		owner := filepath.Join(root, "services", "identity")

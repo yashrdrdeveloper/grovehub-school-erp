@@ -44,6 +44,7 @@ backend-lint:
 	@bash ./scripts/backend/check-platform-architecture.sh
 	@bash ./scripts/backend/check-identity-architecture.sh
 	@bash ./backend/deployment/check-platform-entity-repositories.sh
+	@python3 ./scripts/backend/check-school-architecture.py
 
 .PHONY: db-schema-status db-schema-init db-schema-reset
 db-schema-status:

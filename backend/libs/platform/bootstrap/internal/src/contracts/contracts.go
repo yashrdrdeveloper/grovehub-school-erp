@@ -54,6 +54,10 @@ type Route struct {
 	RateLimit int
 	// RateLimitKey identifies a shared quota across canonical and alias routes.
 	RateLimitKey string
+	// ExternalSessionVerifier allows a service at a separate application boundary
+	// to verify the access proof with its authoritative Identity provider. It
+	// verifies authentication only and does not create a local session principal.
+	ExternalSessionVerifier func(context.Context, string) error
 	// WorkloadVerifier is supplied by the owning service when its route needs
 	// workload authentication. The shared gateway only invokes this generic port.
 	WorkloadVerifier func(context.Context, *http.Request, RoutePolicy) (context.Context, error)

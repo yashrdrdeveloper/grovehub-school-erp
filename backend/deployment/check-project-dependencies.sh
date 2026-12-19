@@ -20,7 +20,8 @@ allowed() {
   # Platform may consume Core, but Core is intentionally unable to consume
   # Platform.
   case "$module:$dep" in
-    "$root/backend/projects/school:$core"|"$root/backend/projects/internal-tool:$core"|\
+    "$root/backend/projects/school:$core"|"$root/backend/projects/school:$platform"|\
+    "$root/backend/projects/internal-tool:$core"|"$root/backend/projects/internal-tool:$platform"|\
     grovehub:"$core"|grovehub:"$platform"|"$platform:$core") return 0 ;;
   esac
   case "$dep" in
