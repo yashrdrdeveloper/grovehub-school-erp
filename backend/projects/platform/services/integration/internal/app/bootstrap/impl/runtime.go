@@ -6,8 +6,7 @@ import (
 	integrationclient "grovehub/services/integration/client/connection"
 	mailcontract "grovehub/services/integration/client/mail"
 	"grovehub/services/integration/internal/app/bootstrap"
-	connectionprotected "grovehub/services/integration/internal/app/controller/connection/protected"
-	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
+	connectionrestricted "grovehub/services/integration/internal/app/controller/connection/restricted"
 	mailcontroller "grovehub/services/integration/internal/app/controller/mail/restricted"
 	providerrestricted "grovehub/services/integration/internal/app/controller/provider/restricted"
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
@@ -38,14 +37,13 @@ func (module *runtime) VerifyWorkload(ctx context.Context, request *http.Request
 }
 
 type runtime struct {
-	connectionPublic    connectionpublic.ConnectionController
-	connectionProtected connectionprotected.ConnectionController
-	providerPublic      providerrestricted.ProviderController
-	webhookRestricted   webhookrestricted.WebhookController
-	mailRestricted      mailcontroller.MailReconciliationController
-	client              integrationclient.Client
-	mailClient          mailcontract.Client
-	routeVerifier       *servicehelpers.RouteVerifier
+	connection        connectionrestricted.ConnectionController
+	providerPublic    providerrestricted.ProviderController
+	webhookRestricted webhookrestricted.WebhookController
+	mailRestricted    mailcontroller.MailReconciliationController
+	client            integrationclient.Client
+	mailClient        mailcontract.Client
+	routeVerifier     *servicehelpers.RouteVerifier
 
 	workers []func(context.Context)
 

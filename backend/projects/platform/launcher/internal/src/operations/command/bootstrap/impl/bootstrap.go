@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	platformruntime "grovehub/launcher/internal/src/bootstrap/impl"
 	bootstrapconstants "grovehub/launcher/internal/src/operations/command/bootstrap/constants"
 	commandconstants "grovehub/launcher/internal/src/operations/command/constants"
 	databaseimpl "grovehub/launcher/internal/src/operations/command/database/impl"
@@ -34,15 +35,29 @@ func New(run func(*slog.Logger) error) (registry.Registry, error) {
 		foundationbootstrap.Operator(),
 		infrastructurebootstrap.Operator(),
 		integrationbootstrap.Operator(),
-		identitybootstrap.OperatorWithClients(NewIdentityPersonClient, integrationbootstrap.NewOperatorMailClient),
+		identitybootstrap.OperatorWithClients(NewIdentityFoundationClient, integrationbootstrap.NewOperatorMailClient),
 		auditbootstrap.OperatorWithReplaySourceFactory(infrastructurebootstrap.NewReplaySource),
 	})
 }
 
-// NewIdentityPersonClient composes Identity's operator-only Foundation client
-// with the Infrastructure event store used by person mutations.
-func NewIdentityPersonClient(db *gorm.DB) (foundationperson.Client, error) {
-	return foundationbootstrap.NewOperatorPersonClient(db, infrastructurebootstrap.NewEventStore(db))
+// NewIdentityFoundationClient composes Identity's Foundation client with the
+// Infrastructure event store used by person mutations.
+func NewIdentityFoundationClient(ctx context.Context) (foundationperson.Client, func(), error) {
+	db, err := platformruntime.NewServicePostgresDB(ctx, "foundation")
+	if err != nil {
+		return nil, nil, err
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, nil, err
+	}
+	cleanup := func() { _ = sqlDB.Close() }
+	client, err := foundationbootstrap.NewPersonClient(db, infrastructurebootstrap.NewEventStore(db))
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	return client, cleanup, nil
 }
 
 // NewWithServices preserves bootstrap order for migrations and rejects collisions.

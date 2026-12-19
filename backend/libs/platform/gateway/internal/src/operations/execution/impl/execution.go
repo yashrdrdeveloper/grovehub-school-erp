@@ -56,12 +56,19 @@ func Serve(writer http.ResponseWriter, request *http.Request, route platformboot
 		return
 	}
 	if route.Access == platformbootstrap.Protected {
-		principal, ok := authentication.Verify(ctx, config.Sessions, request)
-		if !ok {
-			http.Error(writer, constants.AuthenticationRequired, http.StatusUnauthorized)
-			return
+		if route.ExternalSessionVerifier != nil {
+			if !authentication.VerifyExternalAccess(ctx, request, route.ExternalSessionVerifier) {
+				http.Error(writer, constants.AuthenticationRequired, http.StatusUnauthorized)
+				return
+			}
+		} else {
+			principal, ok := authentication.Verify(ctx, config.Sessions, request)
+			if !ok {
+				http.Error(writer, constants.AuthenticationRequired, http.StatusUnauthorized)
+				return
+			}
+			ctx = session.WithPrincipal(ctx, principal)
 		}
-		ctx = session.WithPrincipal(ctx, principal)
 	}
 	if route.Policy.RequireCSRF && !csrf.Valid(request) {
 		http.Error(writer, constants.CSRFRejected, http.StatusForbidden)

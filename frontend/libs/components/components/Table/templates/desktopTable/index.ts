@@ -1,1 +1,0 @@
-export { DesktopTable } from './DesktopTable';

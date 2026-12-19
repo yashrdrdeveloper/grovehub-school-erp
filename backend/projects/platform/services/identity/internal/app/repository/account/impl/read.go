@@ -50,7 +50,16 @@ func (repository *Repository) FindByUsername(ctx context.Context, username strin
 }
 
 func (repository *Repository) FindByPersonGID(ctx context.Context, gid string) (entity.Account, error) {
-	return repository.find(ctx, queries.FindPerson, gid)
+	if !repository.available(ctx) {
+		return entity.Account{}, coredatabase.ErrMissingDatabase
+	}
+	var account entity.Account
+	err := repository.dbFor(ctx).Table(queries.AccountTable).Select(queries.AccountProjection).
+		Where(queries.FindPerson+queries.EqualityPredicate, gid).Take(&account).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return entity.Account{}, accountrepo.ErrNotFound
+	}
+	return account, err
 }
 
 func (repository *Repository) FindByIdempotencyKey(ctx context.Context, key string) (entity.Account, error) {

@@ -1,0 +1,14 @@
+import { BREAKPOINT_TYPE } from "../../../../../../hooks/useBreakpoint";
+import { CARD_TEMPLATE_DESKTOP_DEVICE_CONFIG } from "./config/cardTemplate.desktop";
+import { CARD_TEMPLATE_LARGE_DEVICE_CONFIG } from "./config/cardTemplate.large";
+import { CARD_TEMPLATE_MOBILE_DEVICE_CONFIG } from "./config/cardTemplate.mobile";
+import { CARD_TEMPLATE_TABLET_DEVICE_CONFIG } from "./config/cardTemplate.tablet";
+const CARD_TEMPLATE_DEVICE_CONFIG = {
+    [BREAKPOINT_TYPE.MOBILE]: CARD_TEMPLATE_MOBILE_DEVICE_CONFIG,
+    [BREAKPOINT_TYPE.TABLET]: CARD_TEMPLATE_TABLET_DEVICE_CONFIG,
+    [BREAKPOINT_TYPE.DESKTOP]: CARD_TEMPLATE_DESKTOP_DEVICE_CONFIG,
+    [BREAKPOINT_TYPE.LARGE]: CARD_TEMPLATE_LARGE_DEVICE_CONFIG,
+};
+export const getCardTemplateDeviceConfig = (breakpoint) => {
+    return CARD_TEMPLATE_DEVICE_CONFIG[breakpoint];
+};

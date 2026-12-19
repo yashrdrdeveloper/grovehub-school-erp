@@ -33,7 +33,7 @@ func writeRoutes(modulePath, service string, groups []routeGroup, output string,
 	b.WriteString("package routes\n\nimport (\n\"net/http\"\n")
 	fmt.Fprintf(&b, "httptracing %q\n", layout.CoreImportPath+"/http")
 	if !launcher {
-		fmt.Fprintf(&b, "platformbootstrap %q\n", modulePath+"/libs/platform/bootstrap")
+		fmt.Fprintf(&b, "platformbootstrap %q\n", "grovehub/libs/platform/bootstrap")
 	}
 	imports := map[string]string{}
 	for _, group := range groups {

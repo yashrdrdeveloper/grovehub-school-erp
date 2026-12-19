@@ -10,6 +10,7 @@ type ReceiptController interface {
 	// @TargetScope TENANT
 	// @TargetProject projectId
 	// @TargetTenant tenantId
+	// @RequireWorkload true
 	// @POST /
 	Write(writer http.ResponseWriter, request *http.Request)
 
@@ -17,6 +18,7 @@ type ReceiptController interface {
 	// @TargetScope TENANT
 	// @TargetProject projectId
 	// @TargetTenant tenantId
+	// @RequireWorkload true
 	// @GET /{executionId}
 	Get(writer http.ResponseWriter, request *http.Request)
 
@@ -24,6 +26,7 @@ type ReceiptController interface {
 	// @TargetScope TENANT
 	// @TargetProject projectId
 	// @TargetTenant tenantId
+	// @RequireWorkload true
 	// @POST /search
 	Search(writer http.ResponseWriter, request *http.Request)
 }

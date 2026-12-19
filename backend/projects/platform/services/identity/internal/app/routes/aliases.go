@@ -12,6 +12,10 @@ func WithAliases(registered platformbootstrap.Routes, verifier func(context.Cont
 		if registered[index].Policy.RequireWorkload {
 			registered[index].WorkloadVerifier = verifier
 		}
+		if registered[index].Access == platformbootstrap.Restricted && registered[index].Policy.RequireActor && registered[index].Policy.AuthorizationRoute == "" {
+			canonical := strings.Replace(registered[index].Pattern, "/restricted/", "/protected/", 1)
+			registered[index].Policy.AuthorizationRoute = registered[index].Method + " " + canonical
+		}
 		if registered[index].Policy.RequireIdentityProof {
 			registered[index].IdentityProofAdapter = proof
 		}

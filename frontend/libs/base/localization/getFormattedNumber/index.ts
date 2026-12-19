@@ -1,1 +1,0 @@
-export { getFormattedNumber } from './getFormattedNumber';

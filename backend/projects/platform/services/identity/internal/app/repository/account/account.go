@@ -40,6 +40,11 @@ type Creator interface {
 	Create(ctx context.Context, account entity.Account) error
 }
 
+// PersonAccountReader checks the global one-account-per-Person identity rule.
+type PersonAccountReader interface {
+	FindByPersonGID(ctx context.Context, personGID string) (entity.Account, error)
+}
+
 type VersionWriter interface {
 	AdvanceRoleAssignmentVersion(ctx context.Context, tenantID, accountID string, version int64) error
 }

@@ -15,6 +15,7 @@ import (
 	"grovehub/launcher/internal/src/bootstrap/helpers"
 	"grovehub/launcher/internal/src/config"
 	databaseconfig "grovehub/launcher/internal/src/config/database"
+	"grovehub/launcher/internal/src/server"
 	serviceconfigurationconstants "grovehub/launcher/internal/src/services/serviceconfiguration/constants"
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 )
@@ -90,6 +91,10 @@ func (b *builder) Build(ctx context.Context) (result bootstrap.Runtime, err erro
 	if err != nil {
 		return nil, fmt.Errorf(bootstrapconstants.CollectRoutesError, err)
 	}
+	grpcServer, hasGRPCServices, err := newGRPCServer(b.config, runtimes)
+	if err != nil {
+		return nil, err
+	}
 	draining := &atomic.Bool{}
 	started := &atomic.Bool{}
 	gateway, err := composeGateway(b.config, modules, platformRoutes, configurations)
@@ -102,7 +107,16 @@ func (b *builder) Build(ctx context.Context) (result bootstrap.Runtime, err erro
 	if b.dependencies.NewServer == nil {
 		return nil, errors.New("server factory required")
 	}
-	transport := b.dependencies.NewServer(b.config.Address, edge, b.logger, draining)
+	var transport server.Server
+	if hasGRPCServices {
+		if b.dependencies.NewGRPCServer == nil {
+			grpcServer.Stop()
+			return nil, errors.New("gRPC server factory required")
+		}
+		transport = b.dependencies.NewGRPCServer(b.config.Address, b.config.GRPCAddress, edge, grpcServer, b.logger, draining)
+	} else {
+		transport = b.dependencies.NewServer(b.config.Address, edge, b.logger, draining)
+	}
 	if transport == nil {
 		return nil, errors.New("server required")
 	}

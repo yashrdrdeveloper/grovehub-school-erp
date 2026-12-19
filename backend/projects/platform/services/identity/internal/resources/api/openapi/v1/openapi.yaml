@@ -7,11 +7,26 @@ info:
     are never exposed as JSON secrets. Success/error envelopes are provided by
     the platform libs/core/http response writer; no separate Identity envelope.
 servers:
-  - url: /
+  - url: /platform
 security:
   - workloadBearer: []
 paths:
   /identity/restricted/auth/login:
+    parameters:
+      - name: X-GH-Project-ID
+        in: header
+        required: true
+        schema: {type: string, format: uuid, default: 01a2a3b3-05f6-7173-abb3-bf80ffd9fc17}
+        example: 01a2a3b3-05f6-7173-abb3-bf80ffd9fc17
+        description: Trusted project scope assigned by the Edge Gateway. Platform resolves the account's active tenant membership for this project.
+      - name: X-Correlation-ID
+        in: header
+        required: false
+        schema: {type: string, maxLength: 128}
+      - name: X-Request-ID
+        in: header
+        required: false
+        schema: {type: string, maxLength: 128}
     post:
       operationId: login
       summary: "Login with email and password"

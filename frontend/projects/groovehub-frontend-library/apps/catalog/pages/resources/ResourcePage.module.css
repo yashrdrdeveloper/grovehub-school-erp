@@ -1,0 +1,18 @@
+.page { width: 100%; min-width: 0; gap: 1.5rem; }
+.headingRow { width: 100%; min-width: 0; }
+.heading { min-width: 0; gap: 0.45rem; }
+.count { flex: 0 0 auto; padding-bottom: 0.2rem; }
+.group { width: 100%; gap: 0.25rem; }
+.groupTitle { width: 100%; margin: 0; padding: 0.35rem 0; border-bottom: 1px solid var(--border); }
+.list { width: 100%; gap: 0; }
+.row { width: 100%; gap: 0.55rem; padding: 1rem 0.25rem; border-bottom: 1px solid var(--border); scroll-margin-top: 5rem; }
+.activeRow { border-left: 2px solid var(--primary); padding-left: 0.65rem; }
+.rowHeading, .rowTitle { width: 100%; min-width: 0; margin: 0; padding: 0; }
+.path { width: 100%; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.contract { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.contractColumn { width: 100%; min-width: 0; gap: 0.15rem; }
+.example { max-width: 100%; overflow: auto; }
+@media (max-width: 48rem) {
+  .count { align-self: flex-start; padding-bottom: 0; }
+  .contract { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+}

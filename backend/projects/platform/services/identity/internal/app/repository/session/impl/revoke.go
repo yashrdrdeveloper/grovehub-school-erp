@@ -25,7 +25,7 @@ func (repository *Repository) Revoke(ctx context.Context, accountID string, sess
 			return sessionrepo.ErrInvalidSession
 		}
 		if utils.IsNotEmpty(actor.TenantID) || actor.SessionGeneration > 0 {
-			query = query.Where(queries.RevokeGeneration, actor.SessionGeneration)
+			query = query.Where(queries.RevokeGeneration, actor.TenantID, actor.SessionGeneration)
 		}
 	}
 	result := query.Update(queries.ColumnRevokedAt, time.Now().UTC())
@@ -43,9 +43,17 @@ func (repository *Repository) RevokeAll(ctx context.Context, accountID string) (
 		return 0, coredatabase.ErrMissingDatabase
 	}
 
-	result := coredatabase.TransactionDB(ctx, repository.db).
+	query := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
-		Where(queries.RevokeAll, accountID).
-		Update(queries.ColumnRevokedAt, time.Now().UTC())
+		Where(queries.RevokeAll, accountID)
+	if actor, ok := platformsession.PrincipalFrom(ctx); ok {
+		if utils.IsNotEqual(actor.AccountID, accountID) {
+			return 0, sessionrepo.ErrInvalidSession
+		}
+		if utils.IsNotEmpty(actor.TenantID) || actor.SessionGeneration > 0 {
+			query = query.Where(queries.RevokeGeneration, actor.TenantID, actor.SessionGeneration)
+		}
+	}
+	result := query.Update(queries.ColumnRevokedAt, time.Now().UTC())
 	return result.RowsAffected, result.Error
 }

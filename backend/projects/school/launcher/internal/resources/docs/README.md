@@ -1,9 +1,7 @@
-# school launcher
+# School Launcher
 
-Project-owned runtime composition and lifecycle.
+The School Launcher composes Integration, Identity and Registry in one process, collects their generated restricted routes, and serves them on the private HTTP listener. The Edge Gateway strips `/school` and forwards the remaining path to this listener at `127.0.0.1:8002` by default. School currently registers no gRPC services, so the Edge Gateway's School gRPC target remains unset.
 
-## Integration workload
+`SCHOOL_WORKLOAD_PUBLIC_KEY` is an inbound caller key allowlist. `SCHOOL_WORKLOAD_SCOPES` limits that key to the listed School route capabilities. These settings verify requests to School and do not grant Platform access. Integration uses the separate `SCHOOL_INTEGRATION_WORKLOAD_*` private key to call Platform; Platform Registry still checks that workload's live grants for the configured `SCHOOL_PLATFORM_PROJECT_ID`.
 
-School now requires an independent `SCHOOL_INTEGRATION_WORKLOAD_{AUDIENCE,ISSUER,SUBJECT,KEY_ID,PRIVATE_KEY}` credential and the existing `SCHOOL_PLATFORM_PROJECT_ID`. The private key is raw base64url Ed25519 and must not overlap the Identity or Audit key. Tenant calls resolve the opaque access proof through the Registry-backed Identity session-resolution client before signing. The OAuth callback uses the configured project and never resolves a browser session. No static Integration signer fallback exists. For local development, generate and apply `integration-grants.sql` after Registry migration 000007; the Platform gateway uses Registry dispatch.
-
-School Audit search requires independent SCHOOL_AUDIT_WORKLOAD_{AUDIENCE,ISSUER,SUBJECT,KEY_ID,PRIVATE_KEY} settings. Apply audit-grants.sql after Registry migration 000009. No SCHOOL_WORKLOAD_* fallback exists. The same Identity session resolver supplies the tenant signing target; Platform separately verifies it and enforces Audit permissions.
+Build and test with `make build` and `make test` from this project directory. Annotation-generated source is emitted to the ignored project overlay.

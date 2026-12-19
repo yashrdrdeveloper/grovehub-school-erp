@@ -16,4 +16,8 @@ sync_backend_go_modules() {
     cd -- "${BACKEND_DIR}"
     go mod tidy
   )
+  (
+    cd -- "${EDGE_GATEWAY_DIR}"
+    go mod tidy
+  )
 }

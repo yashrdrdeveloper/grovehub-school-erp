@@ -1,12 +1,78 @@
-// Package restricted declares the private in-process Account read contract.
 package restricted
 
 import "net/http"
 
-// AccountController is deliberately not annotated: the platform generator
-// rewrites protected routes to restricted paths in restricted-only mode.
-// Private client registration is separate from that externally mounted graph.
+// @Routes /accounts
+// @Access RESTRICTED
+// @Exposure INTERNAL
 type AccountController interface {
-	Get(writer http.ResponseWriter, request *http.Request)
+	// @Capability identity.accounts.create
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @POST /
+	Create(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.search
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @POST /search
 	Search(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.roles
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @GET /roles
+	Roles(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.get
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @GET /{accountId}
+	Get(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.person
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @GET /{accountId}/person
+	PersonProfile(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.update
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @PATCH /{accountId}
+	Update(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.suspend
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @PATCH /{accountId}/suspend
+	Suspend(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.activate
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @PATCH /{accountId}/activate
+	Activate(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.deactivate
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @PATCH /{accountId}/deactivate
+	Deactivate(writer http.ResponseWriter, request *http.Request)
+
+	// @Capability identity.accounts.resend
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @POST /{accountId}/resend-invitation
+	Resend(writer http.ResponseWriter, request *http.Request)
 }

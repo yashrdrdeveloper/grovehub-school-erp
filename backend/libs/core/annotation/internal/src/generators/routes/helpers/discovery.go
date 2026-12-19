@@ -23,27 +23,30 @@ func DiscoverLauncher(dir string) ([]routeGroup, error) {
 }
 
 func discoverWithTier(dir, servicePath string, configured, restrictedOnly, launcher bool) ([]routeGroup, error) {
-	// Support both legacy controller/<tier> and resource-owned
-	// controller/<resource>/<tier> packages.
+	// Support legacy controller/<tier>, resource-owned
+	// controller/<resource>/<tier>, and nested resource paths such as
+	// controller/integration/audit/<tier>.
 	type category struct{ dir, tier, resource string }
 	directories := []category{{dir: dir}}
-	for _, tier := range accessTiers {
-		directories = append(directories, category{dir: filepath.Join(dir, tier), tier: tier})
-	}
-	resources, err := os.ReadDir(dir)
-	if err != nil {
+	if err := filepath.WalkDir(dir, func(path string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if path == dir || !entry.IsDir() || !containsTier(entry.Name()) {
+			return nil
+		}
+		relative, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		resource := filepath.Dir(relative)
+		if resource == "." {
+			resource = ""
+		}
+		directories = append(directories, category{dir: path, tier: entry.Name(), resource: filepath.ToSlash(resource)})
+		return nil
+	}); err != nil {
 		return nil, err
-	}
-	for _, resource := range resources {
-		if !resource.IsDir() {
-			continue
-		}
-		if containsTier(resource.Name()) {
-			continue
-		}
-		for _, tier := range accessTiers {
-			directories = append(directories, category{dir: filepath.Join(dir, resource.Name(), tier), tier: tier, resource: resource.Name()})
-		}
 	}
 
 	groups := make([]routeGroup, 0)

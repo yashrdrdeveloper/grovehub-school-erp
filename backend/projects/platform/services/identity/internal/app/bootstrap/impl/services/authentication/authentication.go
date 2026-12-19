@@ -5,9 +5,11 @@ import (
 
 	"grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
+	"grovehub/libs/platform/session"
 	authenticationevents "grovehub/services/identity/internal/app/events/producers/authentication"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
+	"grovehub/services/identity/internal/app/repository/accountmembership"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	"grovehub/services/identity/internal/app/services/account/operations/setup/eligibility"
@@ -37,6 +39,8 @@ var ErrDependenciesRequired = errors.New("authentication dependencies required")
 
 type Dependencies struct {
 	Accounts    accountrepo.Repository
+	Memberships accountmembership.Repository
+	TenantState session.TenantStateLookup
 	Tokens      tokenrepo.Repository
 	Sessions    sessionrepo.Repository
 	Locker      authority.Locker
@@ -50,7 +54,7 @@ type Dependencies struct {
 
 // New composes a single authentication service with guarded operations.
 func New(input Dependencies) (auth.Service, error) {
-	if utils.IsNull(input.Accounts) || utils.IsNull(input.Tokens) ||
+	if utils.IsNull(input.Accounts) || utils.IsNull(input.Memberships) || input.TenantState == nil || utils.IsNull(input.Tokens) ||
 		utils.IsNull(input.Sessions) || utils.IsNull(input.Locker) || utils.IsNull(input.Unit) ||
 		utils.IsNull(input.Credentials) || utils.IsNull(input.Invitations) ||
 		utils.IsNull(input.Mapper) || utils.IsNull(input.Audit) || utils.IsNull(input.SetupProofs) {
@@ -60,7 +64,7 @@ func New(input Dependencies) (auth.Service, error) {
 	proofs := recoveryproofimpl.New(input.Accounts, input.Tokens, input.Locker)
 	inspect := inspectimpl.New(input.Accounts, input.Tokens)
 	validator := validatorimpl.New()
-	login := loginimpl.New(input.Accounts, input.Sessions, input.Credentials, validator)
+	login := loginimpl.New(input.Accounts, input.Memberships, input.TenantState, input.Sessions, input.Credentials, validator)
 	exchange := exchangeimpl.New(input.Accounts, input.Tokens, input.Unit)
 	reset := resetpasswordimpl.New(input.Accounts, input.Sessions, input.Tokens, input.Credentials, input.Unit)
 	reauthenticate := reauthenticateimpl.New(input.Sessions, input.Credentials)
@@ -71,7 +75,7 @@ func New(input Dependencies) (auth.Service, error) {
 
 	return authimpl.New(authimpl.Operations{
 		InspectProof:   inspectimpl.NewGuarded(inspect, proofs, input.SetupProofs, input.Tokens),
-		Login:          loginimpl.NewGuarded(login, input.Accounts, input.Locker, input.Audit),
+		Login:          loginimpl.NewGuarded(login, input.Accounts, input.Memberships, input.TenantState, input.Locker, input.Audit),
 		Refresh:        refreshimpl.New(input.Accounts, input.Sessions),
 		Forgot:         forgotimpl.New(input.Accounts, input.Locker, input.Invitations, validator),
 		Exchange:       exchangeimpl.NewGuarded(exchange, proofs, input.SetupProofs),
@@ -82,6 +86,6 @@ func New(input Dependencies) (auth.Service, error) {
 		LogoutAll:      logoutallimpl.NewGuarded(logoutAll, input.Locker, input.Audit),
 		Sessions:       sessionsimpl.New(input.Sessions),
 		RevokeSession:  revokesessionimpl.NewGuarded(revoke, input.Locker, input.Audit),
-		Me:             meimpl.New(input.Accounts, input.Mapper),
+		Me:             meimpl.New(input.Accounts, input.Memberships, input.TenantState, input.Mapper),
 	}), nil
 }

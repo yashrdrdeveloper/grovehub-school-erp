@@ -1,1 +1,0 @@
-export { DashboardNotice } from './DashboardNotice';

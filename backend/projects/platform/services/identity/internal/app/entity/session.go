@@ -7,6 +7,7 @@ type Session struct {
 	SessionID         string     `gorm:"column:session_id;primaryKey;type:uuid" json:"sessionId"`
 	SessionGeneration int64      `gorm:"column:session_generation;not null" json:"-"`
 	AccountID         string     `gorm:"column:account_id;type:uuid;not null" json:"-"`
+	TenantID          *string    `gorm:"column:tenant_id;type:text" json:"-"`
 	AccessHash        string     `gorm:"column:access_hash;type:char(64);not null" json:"-"`
 	RefreshHash       string     `gorm:"column:refresh_hash;type:char(64);not null" json:"-"`
 	AccessExpiresAt   time.Time  `gorm:"column:access_expires_at;not null" json:"-"`

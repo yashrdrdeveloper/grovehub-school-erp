@@ -1,1 +1,0 @@
-export { useRbacPage } from './useRbacPage';

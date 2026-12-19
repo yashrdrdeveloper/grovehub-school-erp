@@ -17,7 +17,7 @@ import (
 	schoolgateway "grovehub/libs/platform/session"
 	authimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/authorization"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	controller "grovehub/services/identity/internal/app/controller/account/protected/impl"
+	controller "grovehub/services/identity/internal/app/controller/account/restricted/impl"
 	dto "grovehub/services/identity/internal/app/dto/account"
 	"grovehub/services/identity/internal/app/entity"
 	eventimpl "grovehub/services/identity/internal/app/events/producers/accountmetadata/impl"

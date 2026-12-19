@@ -1,1 +1,0 @@
-export { PinnedNavigation } from './PinnedNavigation';

@@ -5,6 +5,8 @@ import (
 	"time"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
+	platformsession "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/entity"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	queries "grovehub/services/identity/internal/app/repository/session/constants/query"
@@ -15,10 +17,16 @@ func (repository *Repository) Reauthenticate(ctx context.Context, sessionID stri
 		return coredatabase.ErrMissingDatabase
 	}
 
-	result := coredatabase.TransactionDB(ctx, repository.db).
+	query := coredatabase.TransactionDB(ctx, repository.db).
 		Model(&entity.Session{}).
-		Where(queries.Reauthenticate, sessionID).
-		Update(queries.ColumnReauthenticatedAt, when)
+		Where(queries.Reauthenticate, sessionID)
+	if actor, ok := platformsession.PrincipalFrom(ctx); ok {
+		if utils.IsEmpty(actor.TenantID) {
+			return sessionrepo.ErrInvalidSession
+		}
+		query = query.Where("tenant_id = ?", actor.TenantID)
+	}
+	result := query.Update(queries.ColumnReauthenticatedAt, when)
 	if result.Error != nil {
 		return result.Error
 	}

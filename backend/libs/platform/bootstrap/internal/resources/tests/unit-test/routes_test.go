@@ -144,6 +144,26 @@ func TestValidateRoutesDistinguishesProviderAndRegistryWorkloadAuthentication(t 
 	})
 }
 
+func TestValidateRoutesAcceptsRestrictedDelegatedControllerWithoutExternalAlias(t *testing.T) {
+	route := validRoute(http.MethodPost, "/identity/restricted/accounts/{projectId}")
+	route.Service, route.Access, route.Exposure = "identity", bootstrap.Restricted, bootstrap.Internal
+	route.Policy = bootstrap.RoutePolicy{
+		Capability: "identity.account.write", TargetScope: "PROJECT", TargetProjectSource: "projectId",
+		RequireActor: true, RequireWorkload: true,
+		AuthorizationRoute: "POST /identity/protected/accounts/{projectId}",
+	}
+	route.WorkloadVerifier = func(ctx context.Context, _ *http.Request, _ bootstrap.RoutePolicy) (context.Context, error) {
+		return ctx, nil
+	}
+	if err := bootstrap.ValidateRoutes(bootstrap.Routes{route}); err != nil {
+		t.Fatalf("restricted delegated route rejected: %v", err)
+	}
+	route.Policy.AuthorizationRoute = "POST /identity/protected/roles/{projectId}"
+	if err := bootstrap.ValidateRoutes(bootstrap.Routes{route}); err == nil {
+		t.Fatal("restricted delegated route accepted an unrelated authorization policy")
+	}
+}
+
 func TestValidateRoutesBindsDelegatedAliasToEquivalentCanonicalPolicy(t *testing.T) {
 	canonical := validRoute(http.MethodPost, "/identity/protected/accounts/{projectId}")
 	canonical.Service, canonical.Access = "identity", bootstrap.Protected

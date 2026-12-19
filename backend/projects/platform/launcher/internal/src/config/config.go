@@ -14,7 +14,13 @@ import (
 type Config struct {
 	// @Env
 	// @Default
-	Address string `env:"GROOVEHUB_HTTP_ADDR" default:"127.0.0.1:8080"`
+	Address string `env:"GROOVEHUB_HTTP_ADDR" default:"127.0.0.1:8001"`
+	// @Env
+	GRPCAddress string `env:"GROOVEHUB_GRPC_ADDR"`
+	// @Env
+	GRPCTLSCertFile string `env:"GROOVEHUB_GRPC_TLS_CERT_FILE"`
+	// @Env
+	GRPCTLSKeyFile string `env:"GROOVEHUB_GRPC_TLS_KEY_FILE"`
 	// @Env
 	AllowedOrigin string `env:"IDENTITY_ALLOWED_ORIGIN"`
 	// @Env
@@ -37,6 +43,12 @@ func FromEnv() (Config, error) {
 	rawAudience := os.Getenv(configconstants.RegistryAudienceEnv)
 	if err == nil && (strings.TrimSpace(rawAudience) != rawAudience || value.RegistryAudience == "") {
 		err = errors.New(configconstants.InvalidRegistryAudience)
+	}
+	if err == nil && strings.TrimSpace(value.GRPCAddress) != "" && (strings.TrimSpace(value.GRPCTLSCertFile) == "" || strings.TrimSpace(value.GRPCTLSKeyFile) == "") {
+		err = errors.New("GROOVEHUB_GRPC_TLS_CERT_FILE and GROOVEHUB_GRPC_TLS_KEY_FILE are required when GROOVEHUB_GRPC_ADDR is set")
+	}
+	if err == nil && ((strings.TrimSpace(value.GRPCTLSCertFile) == "") != (strings.TrimSpace(value.GRPCTLSKeyFile) == "")) {
+		err = errors.New("both GROOVEHUB_GRPC_TLS_CERT_FILE and GROOVEHUB_GRPC_TLS_KEY_FILE must be configured together")
 	}
 	return value, err
 }

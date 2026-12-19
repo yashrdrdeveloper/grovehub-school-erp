@@ -30,7 +30,7 @@ func (repository *Repository) Search(ctx context.Context, tenantID string, query
 		return coresearch.QueryResult[entity.Account]{}, err
 	}
 
-	projection := repository.projection(ctx).Where(queries.SearchTenant, tenantID)
+	projection := repository.tenantProjection(ctx, tenantID)
 	db := repository.dbFor(ctx).Table(queries.SearchProjection, projection)
 
 	return searchAccounts(db, query)

@@ -102,7 +102,7 @@ Results below are from this Phase 12 implementation run on branch `refactor-next
 
 | Check | Result | Evidence |
 |---|---|---|
-| Annotation generation | Passed | `bash scripts/backend/generate-annotations.sh`; overlay generated successfully. |
+| Annotation generation | Passed | `bash scripts/backend/generation/annotations.sh`; overlay generated successfully. |
 | Platform build | Passed | `make backend-build`. |
 | Platform full tests | Passed | `make backend-test`, including Launcher and all six service package test trees. |
 | Backend lint and architecture | Passed | `make backend-lint`; Platform boundary, Identity consistency and 43/43 entity ownership checks passed. |
@@ -113,12 +113,12 @@ Results below are from this Phase 12 implementation run on branch `refactor-next
 | Audit operator pool configuration | Passed | Config tests cover explicit and fallback URLs, Audit pool defaults/overrides, shared-pool reuse, and missing configuration; existing pool tests verify borrowed versus owned close behavior. |
 | Runtime database identity and role ownership | Passed | Launcher unit tests verify cached identity and mismatch cleanup; disposable PostgreSQL 17 applied all six migrations and passed `grant-platform-runtime-roles.sql` plus `check-platform-runtime-roles.sql`. |
 | CMD coverage | Passed | `make unit-coverage package=cmd`: 4/4 statements (100%). |
-| Operator coverage | Passed | `python3 scripts/testing/platform-operator-coverage.py`: 513/513 statements (100%). |
+| Operator coverage | Passed | `python3 scripts/testing/coverage/platform_operator.py`: 513/513 statements (100%). |
 | School build/tests | Passed | `make school-backend-build`; `make school-backend-test`. |
 | Internal Tool build/tests | Passed | `make internal-backend-build`; `make internal-backend-test`. |
 | Module dependency checks | Passed | `check-project-dependencies.sh` from Core, Platform library, Platform project, School and Internal Tool module roots. |
 | PostgreSQL/NATS integration | Passed | Disposable PostgreSQL 17 outbox rollback/commit test and all six migration/runtime-role ownership checks passed; authenticated NATS 2.11.9 JetStream retry, deduplication, durability and cancellation test passed. Both containers were removed. |
 | Annotation determinism | Passed | Two successive annotation generations produced the same overlay SHA-256: `480249c94efad7db5fd38252d1400a9f3c4de9deca15ff93bace6e6bd8deca60`. |
-| Documentation and diff | Passed | `python3 scripts/backend/check-documentation-layout.py` and `git diff --check`. |
+| Documentation and diff | Passed | `python3 scripts/backend/rules/documentation/check_layout.py` and `git diff --check`. |
 
 The Foundation GORM copylock vet defect was corrected by constructing the invalid test statement without copying a synchronization-bearing `gorm.DB`. Full Platform vet now passes. No Phase 13 work was started.

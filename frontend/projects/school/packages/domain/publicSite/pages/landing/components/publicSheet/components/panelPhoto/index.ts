@@ -1,1 +1,0 @@
-export { PanelPhoto } from './PanelPhoto';

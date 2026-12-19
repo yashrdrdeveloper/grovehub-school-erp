@@ -1,0 +1,14 @@
+.panel { width: 100%; min-width: 0; padding-top: 1rem; }
+.heading { min-height: 3rem; margin-bottom: 0.5rem; }
+.header, .row { width: 100%; grid-template-columns: minmax(8rem, 0.85fr) minmax(8rem, 1fr) minmax(8rem, 0.85fr) minmax(12rem, 1.8fr); gap: 1rem; padding: 0.75rem 0.25rem; }
+.header { border-bottom: 1px solid var(--border); }
+.row { border-bottom: 1px solid var(--border); }
+.name, .value { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.name { color: var(--primary); }
+.value { color: var(--foreground); }
+.acceptedValues { display: block; margin-top: 0.25rem; color: var(--muted-foreground); font-family: inherit; font-size: 0.75rem; line-height: 1.35; }
+@media (max-width: 48rem) {
+  .header { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem 1rem; }
+  .row > :last-child { grid-column: 1 / -1; }
+}

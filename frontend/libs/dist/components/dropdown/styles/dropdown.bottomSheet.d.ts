@@ -1,0 +1,1 @@
+export declare const DROPDOWN_BOTTOM_SHEET_CONTENT_CLASSES = "left-0 right-0 h-auto max-h-[90dvh] w-screen max-w-none min-h-0 translate-x-0 overflow-y-auto overscroll-contain rounded-t-xl rounded-b-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";

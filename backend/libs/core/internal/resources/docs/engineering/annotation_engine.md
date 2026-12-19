@@ -35,7 +35,7 @@ Any proposed annotation must obtain a tested parser/generator and be moved to an
 
 ## Explicit roots and module identity
 
-Application generator entrypoints take the application root. Testing and overlay accept `<application-directory> <core-directory>`; Core-only mode uses the same directory for both. The application must have its own go.mod. The shell runner at `scripts/backend/generate-annotations.sh` accepts the same two roots, invokes the canonical Core import path and preserves owner-local generated outputs. Coverage accepts explicit Core, generation script and reports paths. The empty-overlay exception is restricted to standalone Core mode.
+Application generator entrypoints take the application root. Testing and overlay accept `<application-directory> <core-directory>`; Core-only mode uses the same directory for both. The application must have its own go.mod. The shell runner at `scripts/backend/generation/annotations.sh` accepts the same two roots, invokes the canonical Core import path and preserves owner-local generated outputs. Coverage accepts explicit Core, generation script and reports paths. The empty-overlay exception is restricted to standalone Core mode.
 
 ## Phase 1 capability encapsulation
 

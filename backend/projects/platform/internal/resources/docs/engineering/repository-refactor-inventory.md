@@ -35,8 +35,8 @@ The annotation scan discovers 43 active persisted entities and 43 matching entit
 | Check | Result |
 |---|---|
 | Annotation generation | Passed as part of the standard build and test scripts. |
-| `bash scripts/backend/build.sh` | Passed; compiled the Platform command binary with the generated annotation overlay. |
-| `bash scripts/backend/test.sh ./...` | Passed across Platform, Core, and Platform library modules. |
+| `bash scripts/backend/build/platform.sh` | Passed; compiled the Platform command binary with the generated annotation overlay. |
+| `bash scripts/backend/testing/run.sh ./...` | Passed across Platform, Core, and Platform library modules. |
 | `make backend-lint` | Passed, including Platform boundaries, Identity consistency, and entity repository ownership. |
 | `bash backend/deployment/check-platform-entity-repositories.sh` | Passed: 43 independently discovered persisted entities with 43 matching repositories. |
 | `make backend-lint LINT_SCOPE=all` | Existing formatting debt: stops at `services/audit/internal/app/controller/helpers/restricted.go:17` because that maintained function signature is multiline. No Audit source was changed in this bounded phase. |

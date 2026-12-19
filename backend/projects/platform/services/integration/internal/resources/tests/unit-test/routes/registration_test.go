@@ -10,8 +10,7 @@ import (
 	platformbootstrap "grovehub/libs/platform/bootstrap"
 	platformgateway "grovehub/libs/platform/gateway"
 	"grovehub/libs/platform/session"
-	connectionprotected "grovehub/services/integration/internal/app/controller/connection/protected"
-	connectionpublic "grovehub/services/integration/internal/app/controller/connection/public"
+	connectionrestricted "grovehub/services/integration/internal/app/controller/connection/restricted"
 	mailrestricted "grovehub/services/integration/internal/app/controller/mail/restricted"
 	providerrestricted "grovehub/services/integration/internal/app/controller/provider/restricted"
 	webhookrestricted "grovehub/services/integration/internal/app/controller/webhook/restricted"
@@ -40,8 +39,7 @@ func (controller *routeControllers) GmailPush(w http.ResponseWriter, _ *http.Req
 }
 func (*routeControllers) Search(http.ResponseWriter, *http.Request) {}
 
-var _ connectionprotected.ConnectionController = (*routeControllers)(nil)
-var _ connectionpublic.ConnectionController = (*routeControllers)(nil)
+var _ connectionrestricted.ConnectionController = (*routeControllers)(nil)
 var _ providerrestricted.ProviderController = (*routeControllers)(nil)
 var _ webhookrestricted.WebhookController = (*routeControllers)(nil)
 var _ mailrestricted.MailReconciliationController = (*routeControllers)(nil)
@@ -67,7 +65,7 @@ func (verifier routePushVerifier) Verify(_ context.Context, credential string) e
 
 func TestGeneratedPlatformRoutesCollectAndConstructGateway(t *testing.T) {
 	controllers := &routeControllers{}
-	registered := integrationroutes.PlatformRoutes(controllers, controllers, controllers, controllers, controllers)
+	registered := integrationroutes.PlatformRoutes(controllers, controllers, controllers, controllers)
 	pushVerifier := routePushVerifier{expected: "Bearer provider-valid"}
 	routeVerifier := integrationsecurity.NewRouteVerifier(true, pushVerifier, nil, nil)
 	registered = integrationroutes.WithAliases(registered, routeVerifier.VerifyRouteWorkload)

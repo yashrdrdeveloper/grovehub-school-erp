@@ -7,6 +7,7 @@ import (
 
 	coredatabase "grovehub/libs/core/database"
 	"grovehub/libs/core/utils"
+	platformsession "grovehub/libs/platform/session"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	queries "grovehub/services/identity/internal/app/repository/account/constants/query"
 )
@@ -36,7 +37,16 @@ func (repository *Repository) dbFor(ctx context.Context) *gorm.DB {
 }
 
 func (repository *Repository) projection(ctx context.Context) *gorm.DB {
+	if actor, ok := platformsession.PrincipalFrom(ctx); ok && actor.TenantID != "" {
+		return repository.dbFor(ctx).Table(queries.MembershipAccountTable).
+			Select(queries.MembershipProjection).Where("m.tenant_id = ?", actor.TenantID)
+	}
 	return repository.dbFor(ctx).Table(queries.AccountTable).Select(queries.AccountProjection)
+}
+
+func (repository *Repository) tenantProjection(ctx context.Context, tenantID string) *gorm.DB {
+	return repository.dbFor(ctx).Table(queries.MembershipAccountTable).
+		Select(queries.MembershipProjection).Where("m.tenant_id = ?", tenantID)
 }
 
 func (repository *Repository) available(ctx context.Context) bool {
@@ -47,7 +57,7 @@ func (repository *Repository) AdvanceRoleAssignmentVersion(ctx context.Context, 
 	if !repository.available(ctx) {
 		return coredatabase.ErrMissingDatabase
 	}
-	result := repository.dbFor(ctx).Exec(queries.AdvanceRoleAssignmentVersion, tenantID, accountID, version)
+	result := repository.dbFor(ctx).Exec(queries.AdvanceRoleAssignmentVersion, accountID, version, tenantID)
 	if result.Error != nil {
 		return result.Error
 	}

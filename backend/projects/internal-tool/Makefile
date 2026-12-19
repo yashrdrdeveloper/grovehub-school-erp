@@ -1,14 +1,19 @@
-.PHONY: generate-clients build test start migrate bootstrap-operator
-generate-clients:
-	bash scripts/generate-clients.sh
-build: generate-clients
-	GOWORK=off go build -mod=mod ./...
-test: generate-clients
-	GOWORK=off go test -mod=mod ./...
-start: generate-clients
-	GOWORK=off go run -mod=mod ./cmd/internal-tool
+ROOT_DIR := ../../..
+CORE_DIR := ../../libs/core
+OVERLAY := .generated/overlay.json
+OUTPUT := ../../../.runtime/bin/internal-tool-backend
 
-migrate:
-	GOWORK=off go run -mod=mod ./cmd/operator-admin migrate
-bootstrap-operator:
-	@GOWORK=off go run -mod=mod ./cmd/operator-admin bootstrap "$(EMAIL)"
+.PHONY: generate build test start
+
+generate:
+	@bash $(ROOT_DIR)/scripts/backend/generation/annotations.sh . $(CORE_DIR)
+
+build: generate
+	@mkdir -p ../../../.runtime/bin
+	@GOWORK=off go build -p=1 -overlay=$(OVERLAY) -o $(OUTPUT) ./cmd
+
+test: generate
+	@GOWORK=off go test -p=1 -vet=off -overlay=$(OVERLAY) ./...
+
+start: build
+	@set -a; if [ -f ../../../.env ]; then . ../../../.env; fi; set +a; GOWORK=off $(OUTPUT)

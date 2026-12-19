@@ -1,0 +1,1 @@
+export const ALERT_DESCRIPTION_CLASSES = "text-sm leading-5 text-muted-foreground text-balance md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4";

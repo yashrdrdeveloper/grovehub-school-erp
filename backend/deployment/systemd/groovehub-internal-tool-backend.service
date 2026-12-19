@@ -13,7 +13,7 @@ EnvironmentFile=/etc/groovehub/internal-tool-backend.env
 StateDirectory=groovehub-internal-tool-backend
 StateDirectoryMode=0700
 WorkingDirectory=/var/lib/groovehub-internal-tool-backend
-ExecStart=/usr/bin/env GROOVEHUB_HTTP_ADDR=127.0.0.1:8082 /opt/groovehub/internal-tool-backend/current/payload/internal-tool-backend
+ExecStart=/usr/bin/env INTERNAL_TOOL_HTTP_ADDR=127.0.0.1:8003 /opt/groovehub/internal-tool-backend/current/payload/internal-tool-backend
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=25

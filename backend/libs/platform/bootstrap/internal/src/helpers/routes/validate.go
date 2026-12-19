@@ -141,12 +141,20 @@ func Validate(routes contracts.Routes) error {
 			continue
 		}
 		canonical, exists := byPattern[route.Policy.AuthorizationRoute]
-		if !exists || canonical.Service != route.Service || canonical.Method != route.Method ||
-			canonical.Access != constants.Protected || !canonical.Policy.RequireActor || !canonical.Policy.RequireAuthorization ||
-			canonical.Policy.AuthorizationRoute != "" || !route.Policy.RequireWorkload || !route.Policy.RequireActor ||
-			canonical.Policy.Capability != route.Policy.Capability || canonical.Policy.TargetScope != route.Policy.TargetScope ||
-			canonical.Policy.TargetProjectSource != route.Policy.TargetProjectSource || canonical.Policy.TargetTenantSource != route.Policy.TargetTenantSource {
-			return fmt.Errorf("%w: delegated alias does not target an authorized protected route: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
+		if exists {
+			if canonical.Service != route.Service || canonical.Method != route.Method ||
+				canonical.Access != constants.Protected || !canonical.Policy.RequireActor || !canonical.Policy.RequireAuthorization ||
+				canonical.Policy.AuthorizationRoute != "" || !route.Policy.RequireWorkload || !route.Policy.RequireActor ||
+				canonical.Policy.Capability != route.Policy.Capability || canonical.Policy.TargetScope != route.Policy.TargetScope ||
+				canonical.Policy.TargetProjectSource != route.Policy.TargetProjectSource || canonical.Policy.TargetTenantSource != route.Policy.TargetTenantSource {
+				return fmt.Errorf("%w: delegated alias does not target an authorized protected route: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
+			}
+		} else {
+			legacyPattern := strings.Replace(route.Pattern, "/restricted/", "/protected/", 1)
+			if route.Access != constants.Restricted || route.Exposure != constants.Internal || !route.Policy.RequireWorkload || !route.Policy.RequireActor ||
+				legacyPattern == route.Pattern || route.Policy.AuthorizationRoute != route.Method+" "+legacyPattern {
+				return fmt.Errorf("%w: delegated route must bind to its protected authorization policy: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)
+			}
 		}
 		if route.RateLimit != canonical.RateLimit || route.RateLimitKey != canonical.RateLimitKey {
 			return fmt.Errorf("%w: delegated alias must preserve canonical rate limit: %s %s", contracts.ErrMissingRoute, route.Method, route.Pattern)

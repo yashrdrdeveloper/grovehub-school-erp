@@ -1,0 +1,1 @@
+export { useInputModality } from "./useInputModality";

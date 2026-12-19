@@ -2,10 +2,12 @@ module github.com/yashrdrdeveloper/grovehub-school-erp/backend/projects/internal
 
 go 1.27.0
 
+toolchain go1.27.3
+
 require (
-	github.com/google/uuid v1.6.0
-	golang.org/x/crypto v0.58.0
+	grovehub v0.0.0
 	grovehub/libs/core v0.0.0
+	grovehub/libs/platform v0.0.0
 )
 
 require (
@@ -14,6 +16,7 @@ require (
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
+	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0 // indirect
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
@@ -46,4 +49,8 @@ require (
 	gorm.io/gorm v1.31.2 // indirect
 )
 
+replace grovehub => ../platform
+
 replace grovehub/libs/core => ../../libs/core
+
+replace grovehub/libs/platform => ../../libs/platform

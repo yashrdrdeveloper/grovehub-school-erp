@@ -1,0 +1,1 @@
+export { DialogDescriptionText } from "./DialogDescriptionText";

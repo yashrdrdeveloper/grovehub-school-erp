@@ -26,6 +26,12 @@ func NewTenantRepository(db *gorm.DB) tenant.TenantRepository {
 	return &TenantRepository{db: db}
 }
 
+func (r *TenantRepository) ListAll(ctx context.Context) ([]entity.Tenant, error) {
+	var values []entity.Tenant
+	err := coredatabase.TransactionDB(ctx, r.db).Raw(queries.ListAll).Scan(&values).Error
+	return values, err
+}
+
 func (r *TenantRepository) Find(ctx context.Context, projectID, tenantID string) (entity.Tenant, error) {
 	var result entity.Tenant
 	err := coredatabase.TransactionDB(ctx, r.db).Where(queries.FindByID, projectID, tenantID).Take(&result).Error

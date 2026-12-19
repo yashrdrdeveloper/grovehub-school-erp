@@ -1,0 +1,1 @@
+export const DIALOG_TEMPLATE_BASE_CLASSES = "fixed z-50 grid gap-4 overflow-y-auto bg-popover text-popover-foreground ring-1 ring-foreground/10 outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out";

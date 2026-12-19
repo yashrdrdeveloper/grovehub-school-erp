@@ -9,6 +9,7 @@ import (
 	registrationproducer "grovehub/services/identity/internal/app/events/producers/registration"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	repo "grovehub/services/identity/internal/app/repository/account"
+	"grovehub/services/identity/internal/app/repository/accountmembership"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	"grovehub/services/identity/internal/app/repository/invitation"
 	tokenrepo "grovehub/services/identity/internal/app/repository/passwordtoken"
@@ -37,7 +38,8 @@ import (
 
 type Dependencies struct {
 	Accounts             repo.Reader
-	RegistrationAccounts repo.Creator
+	RegistrationAccounts repo.Repository
+	Memberships          accountmembership.Repository
 	RegistrationReceipts registrationreceipt.Repository
 	Setup                repo.SetupWriter
 	Metadata             repo.MetadataWriter
@@ -78,14 +80,15 @@ func New(input Dependencies) (account.Service, error) {
 		searchoperationimpl.New(searchimpl.New(input.Accounts, input.Mapper, input.Validator), input.Policy),
 	)
 	registration := registrationbootstrap.New(registrationbootstrap.Dependencies{
-		Accounts:   input.RegistrationAccounts,
-		Receipts:   input.RegistrationReceipts,
-		Foundation: input.Foundation,
-		Validator:  input.Validator,
-		Locker:     input.Locker,
-		Readiness:  input.Readiness,
-		Authorizer: input.Authorizer,
-		Events:     input.RegistrationEvents,
+		Accounts:    input.RegistrationAccounts,
+		Memberships: input.Memberships,
+		Receipts:    input.RegistrationReceipts,
+		Foundation:  input.Foundation,
+		Validator:   input.Validator,
+		Locker:      input.Locker,
+		Readiness:   input.Readiness,
+		Authorizer:  input.Authorizer,
+		Events:      input.RegistrationEvents,
 	})
 	return accountimpl.NewService(accountimpl.Operations{
 		Reader:      reads,

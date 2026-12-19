@@ -1,0 +1,1 @@
+export { DialogTemplate } from "./DialogTemplate";

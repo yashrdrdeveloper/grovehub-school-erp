@@ -3,6 +3,8 @@ info:
   title: GroveHub Foundation API
   version: 0.2.0
   description: Global person identities. Only explicitly scoped service workloads may access these operations.
+servers:
+  - url: /platform
 security:
   - workloadBearer: []
 paths:

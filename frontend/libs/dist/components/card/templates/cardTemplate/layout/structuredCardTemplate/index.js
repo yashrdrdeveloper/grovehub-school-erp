@@ -1,0 +1,1 @@
+export { StructuredCardTemplate } from "./StructuredCardTemplate";

@@ -14,6 +14,7 @@ import (
 	"grovehub/libs/platform/command"
 	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
+	accountmembershipimpl "grovehub/services/identity/internal/app/repository/accountmembership/impl"
 	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
 	credentialimpl "grovehub/services/identity/internal/app/repository/passwordcredential/impl"
 	receiptimpl "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt/impl"
@@ -25,7 +26,7 @@ import (
 
 type Runner func(context.Context, []string, io.Reader, io.Writer, io.Writer) error
 
-type FoundationClientFactory func(*gorm.DB) (foundationaccessor.Accessor, error)
+type FoundationClientFactory func(context.Context) (foundationaccessor.Accessor, func(), error)
 
 // @Strategy
 type strategy struct {
@@ -46,17 +47,15 @@ func New(database command.Database[*gorm.DB], factory FoundationClientFactory, s
 				UnitOfWork:        coredb.NewUnitOfWork(db),
 				Locks:             advisorylockimpl.New(db),
 				Accounts:          accountimpl.New(db),
+				Memberships:       accountmembershipimpl.New(db),
 				AccountCounter:    accountimpl.NewTenantCounter(db),
 				AssignmentCounter: accountroleimpl.NewTenantCounter(db),
 				Receipts:          receiptimpl.NewReader(db),
 				Credentials:       credentialimpl.New(db),
 			}
 			if factory != nil {
-				dependencies.Foundation = func() (foundationaccessor.Accessor, error) {
-					if db == nil || db.Config == nil || db.Statement == nil {
-						return factory(db)
-					}
-					return factory(db.WithContext(ctx))
+				dependencies.Foundation = func() (foundationaccessor.Accessor, func(), error) {
+					return factory(ctx)
 				}
 			}
 			return dependencies, closeDB, nil

@@ -1,1 +1,0 @@
-export { RdrSchoolMonogramSvg } from './RdrSchoolMonogramSvg';

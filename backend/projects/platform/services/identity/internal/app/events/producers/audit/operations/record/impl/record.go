@@ -3,7 +3,6 @@ package impl
 import (
 	"context"
 
-	"grovehub/libs/core/database"
 	coreevents "grovehub/libs/core/events"
 	"grovehub/libs/core/utils"
 	infrastructure "grovehub/services/identity/internal/app/accessor/infrastructure"
@@ -20,7 +19,7 @@ var _ record.Operation = (*operation)(nil)
 func New(store infrastructure.EventStore) record.Operation { return &operation{store: store} }
 
 func (operation *operation) Execute(ctx context.Context, activity coreevents.AuditActivity) error {
-	if operation == nil || utils.IsNull(operation.store) || ctx == nil || ctx.Err() != nil || !database.TransactionActive(ctx) ||
+	if operation == nil || utils.IsNull(operation.store) || ctx == nil || ctx.Err() != nil ||
 		!identityaudit.ValidateActivity(activity) || activity.OccurredAt.IsZero() {
 		return auditproducer.ErrUnavailable
 	}

@@ -54,13 +54,13 @@ All 13 remaining `@Proxy` methods are generated in the owning service's internal
 
 | Command | Result |
 |---|---|
-| `bash scripts/backend/generate-annotations.sh` | Passed; repeat generation produced deterministic output |
+| `bash scripts/backend/generation/annotations.sh` | Passed; repeat generation produced deterministic output |
 | Core Accessor generator fixture tests | Passed |
 | `make backend-build` | Passed |
 | `make backend-test` | Passed, including new Identity→Integration and Audit→Identity Accessor tests |
 | `make backend-lint` | Passed, including Platform, Identity and 43-entity repository ownership checks |
 | Core `GOWORK=off go vet ./...` | Passed |
-| `python3 scripts/testing/platform-operator-coverage.py` | Passed, 374/374 (100%) |
+| `python3 scripts/testing/coverage/platform_operator.py` | Passed, 374/374 (100%) |
 | `make school-backend-build` / `make school-backend-test` | Passed |
 | `make internal-backend-build` / `make internal-backend-test` | Passed |
 | `git diff --check` | Passed |

@@ -1,0 +1,7 @@
+.editor { min-height: 18rem; padding: 0.5rem 0; color: var(--foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; line-height: 1.7; tab-size: 2; }
+.editor :global(.cm-editor) { background: transparent; color: var(--foreground); }
+.editor :global(.cm-gutters) { border: 0; background: transparent; color: var(--muted-foreground); }
+.editor :global(.cm-activeLineGutter) { background: var(--muted); color: var(--foreground); }
+.editor :global(.cm-activeLine) { background: color-mix(in oklch, var(--muted) 48%, transparent); }
+.editor :global(.cm-scroller) { overflow: auto; scrollbar-width: none; }
+.editor :global(.cm-scroller::-webkit-scrollbar) { display: none; }

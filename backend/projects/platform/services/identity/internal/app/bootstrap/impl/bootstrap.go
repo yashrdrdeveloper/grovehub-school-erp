@@ -95,7 +95,7 @@ func Build(ctx context.Context, input bootstrap.Dependencies) (bootstrap.Runtime
 		client:         b.newClient(controllers.protectedAccount),
 		permissions:    permissionClient,
 		registrar:      permissionClient,
-		verifier:       securityimpl.New(repositories.accounts, repositories.sessionAccess, settings.AdminIDs),
+		verifier:       securityimpl.New(repositories.accounts, repositories.memberships, b.tenantState, repositories.sessionAccess, settings.AdminIDs),
 		policy:         services.policy,
 		workers:        []func(context.Context){newInvitationTask(services.worker, b.logger)},
 	}

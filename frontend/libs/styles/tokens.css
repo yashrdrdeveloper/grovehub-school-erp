@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  --gh-space-1: 0.25rem;
+  --gh-space-2: 0.5rem;
+  --gh-space-3: 0.75rem;
+  --gh-space-4: 1rem;
+  --gh-space-5: 1.25rem;
+  --gh-space-6: 1.5rem;
+  --gh-space-8: 2rem;
+  --gh-control-sm: 2.25rem;
+  --gh-control-md: 2.75rem;
+  --gh-control-lg: 3rem;
+  --gh-control-xl: 3.5rem;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --gh-control-md: 2.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --gh-control-sm: 1.75rem;
+    --gh-control-md: 2.25rem;
+    --gh-control-lg: 2.75rem;
+    --gh-control-xl: 3.25rem;
+  }
+}
+
+@media (min-width: 96rem) {
+  :root {
+    --gh-control-sm: 2rem;
+    --gh-control-md: 2.5rem;
+    --gh-control-lg: 3rem;
+    --gh-control-xl: 3.5rem;
+  }
+}
+
+@layer components {
+  .gh-control {
+    min-height: var(--gh-control-md);
+  }
+
+  .gh-control[data-size="sm"] {
+    min-height: var(--gh-control-sm);
+    height: var(--gh-control-sm);
+  }
+
+  .gh-control[data-size="md"] {
+    min-height: var(--gh-control-md);
+    height: var(--gh-control-md);
+  }
+
+  .gh-control[data-size="lg"] {
+    min-height: var(--gh-control-lg);
+    height: var(--gh-control-lg);
+  }
+
+  .gh-control[data-size="xl"] {
+    min-height: var(--gh-control-xl);
+    height: var(--gh-control-xl);
+  }
+}

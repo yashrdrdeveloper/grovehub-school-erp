@@ -9,6 +9,8 @@ import (
 	"gorm.io/gorm/clause"
 
 	coredatabase "grovehub/libs/core/database"
+	"grovehub/libs/core/utils"
+	platformsession "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/entity"
 	sessionrepo "grovehub/services/identity/internal/app/repository/session"
 	queries "grovehub/services/identity/internal/app/repository/session/constants/query"
@@ -25,10 +27,16 @@ func (repository *Repository) LockActive(ctx context.Context, accountID string, 
 		return entity.Session{}, coredatabase.ErrMissingDatabase
 	}
 	var session entity.Session
-	err := coredatabase.TransactionDB(ctx, repository.db).
+	query := coredatabase.TransactionDB(ctx, repository.db).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where(queries.LockActive, accountID, sessionID, now, now).
-		Take(&session).Error
+		Where(queries.LockActive, accountID, sessionID, now, now)
+	if actor, ok := platformsession.PrincipalFrom(ctx); ok {
+		if utils.IsNotEqual(actor.AccountID, accountID) {
+			return entity.Session{}, sessionrepo.ErrInvalidSession
+		}
+		query = query.Where("tenant_id = ?", actor.TenantID)
+	}
+	err := query.Take(&session).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return entity.Session{}, sessionrepo.ErrInvalidSession
 	}

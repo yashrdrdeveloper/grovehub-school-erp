@@ -3,16 +3,22 @@ package account
 import "time"
 
 type Account struct {
-	AccountID        string    `json:"accountId"`
-	PersonGID        string    `json:"personGid"`
-	Username         *string   `json:"username"`
-	PrimaryRoleID    *string   `json:"primaryRoleId"`
-	SecondaryRoleIDs []string  `json:"secondaryRoleIds"`
-	Email            string    `json:"email"`
-	Status           string    `json:"status"`
-	Version          int64     `json:"version"`
-	CreatedAt        time.Time `json:"createdAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
+	AccountID        string          `json:"accountId"`
+	PersonGID        string          `json:"personGid"`
+	Username         *string         `json:"username"`
+	PrimaryRoleID    *string         `json:"primaryRoleId"`
+	SecondaryRoleIDs []string        `json:"secondaryRoleIds"`
+	Email            string          `json:"email"`
+	Status           string          `json:"status"`
+	Version          int64           `json:"version"`
+	CreatedAt        time.Time       `json:"createdAt"`
+	UpdatedAt        time.Time       `json:"updatedAt"`
+	Projects         []ProjectAccess `json:"projects,omitempty"`
+}
+
+type ProjectAccess struct {
+	ProjectID string `json:"projectId"`
+	TenantID  string `json:"tenantId"`
 }
 
 type InvitationStatus struct {

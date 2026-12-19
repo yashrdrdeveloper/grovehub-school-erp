@@ -16,13 +16,16 @@ func (repository *Repository) Create(ctx context.Context, session entity.Session
 	}
 
 	return coredatabase.RunTransaction(ctx, repository.db, func(tx context.Context) error {
+		if session.TenantID == nil || *session.TenantID == "" {
+			return sessionrepo.ErrInvalidSession
+		}
 		db := coredatabase.TransactionDB(tx, repository.db)
 		// Serialize session creation with account status changes. A login that
 		// wins first is included in revocation; a later login sees inactive status.
 		var account struct {
 			Status domainconstants.AccountStatus
 		}
-		result := db.Raw(queries.LockAccountStatus, session.AccountID).Scan(&account)
+		result := db.Raw(queries.LockAccountStatus, session.AccountID, *session.TenantID).Scan(&account)
 		if result.Error != nil {
 			return result.Error
 		}

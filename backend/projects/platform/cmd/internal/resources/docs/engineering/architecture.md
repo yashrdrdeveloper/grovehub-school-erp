@@ -4,4 +4,4 @@
 
 Launcher owns the registry, database adapters and serve/migrate strategies; service bootstrap contributes commands and migrations. Unknown commands return 2 without opening a database; success returns 0, operational failure 1.
 
-Run `make backend-build` and `make unit-coverage package=cmd` from the repository root. Operator coverage is checked separately by `scripts/testing/platform-operator-coverage.py`.
+Run `make backend-build` and `make unit-coverage package=cmd` from the repository root. Operator coverage is checked separately by `scripts/testing/coverage/platform_operator.py`.

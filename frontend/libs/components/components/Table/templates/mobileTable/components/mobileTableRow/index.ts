@@ -1,1 +1,0 @@
-export { MobileTableRow } from './MobileTableRow';

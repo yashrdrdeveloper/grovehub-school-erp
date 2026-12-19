@@ -1,0 +1,1 @@
+export { useSearchInputValue } from "./useSearchInputValue";

@@ -43,5 +43,10 @@ func (c *controller) Resolve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set(constants.ContentType, constants.JSONContentType)
-	_ = json.NewEncoder(w).Encode(dto.ResolveResponse{TenantID: actor.TenantID})
+	_ = json.NewEncoder(w).Encode(dto.ResolveResponse{
+		ProjectID: execution.Target.ProjectID, AccountID: actor.AccountID,
+		PersonGID: actor.PersonGID, TenantID: actor.TenantID, SessionID: actor.SessionID,
+		SessionGeneration: actor.SessionGeneration, Admin: actor.Admin,
+		AuthenticatedAt: actor.AuthenticatedAt,
+	})
 }

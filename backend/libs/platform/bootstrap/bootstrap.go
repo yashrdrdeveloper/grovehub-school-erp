@@ -25,6 +25,7 @@ type (
 	Route                                   = contracts.Route
 	Routes                                  = contracts.Routes
 	Runtime                                 = contracts.Runtime
+	GRPCRegistrar                           = contracts.GRPCRegistrar
 	Bootstrap[D any, R Runtime]             = contracts.Bootstrap[D, R]
 	BootstrapRegistration[D any, R Runtime] = registrationimpl.BootstrapRegistration[D, R]
 	Entry                                   = contracts.Entry

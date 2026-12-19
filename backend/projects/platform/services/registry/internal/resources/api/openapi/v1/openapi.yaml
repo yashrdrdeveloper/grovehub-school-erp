@@ -5,6 +5,9 @@
     "version": "1.0.0",
     "description": "Project-independent technical ownership and workload administration. All routes require a signed, exact-target workload credential. No browser or delegated actor credentials."
   },
+  "servers": [
+    { "url": "/platform", "description": "Local Edge Gateway route to Platform" }
+  ],
   "security": [
     {
       "workloadBearer": []

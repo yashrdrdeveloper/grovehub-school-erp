@@ -45,8 +45,8 @@ func TestOperatorRegistrationSupportsOptionalPersonClient(t *testing.T) {
 		t.Fatal("nil migration was changed")
 	}
 
-	serviceWithClient := bootstrapimpl.NewOperatorRegistration(nil, func(*gorm.DB) (foundationperson.Client, error) {
-		return nil, nil
+	serviceWithClient := bootstrapimpl.NewOperatorRegistration(nil, func(context.Context) (foundationperson.Client, func(), error) {
+		return nil, nil, nil
 	})
 	if len(serviceWithClient.Commands(nil)) != 3 {
 		t.Fatal("operator commands were not registered with a Foundation client")
@@ -58,9 +58,9 @@ func TestOperatorRegistrationPropagatesFoundationClientFactoryError(t *testing.T
 	db := operatorDB(t)
 	factoryErr := errors.New("Foundation client unavailable")
 	called := false
-	registration := bootstrapimpl.NewOperatorRegistrationWithFactories(nil, func(*gorm.DB) (foundationperson.Client, error) {
+	registration := bootstrapimpl.NewOperatorRegistrationWithFactories(nil, func(context.Context) (foundationperson.Client, func(), error) {
 		called = true
-		return nil, factoryErr
+		return nil, nil, factoryErr
 	}, nil)
 	cmd := registration.Commands(operatorDatabase{db: db})[bootstrapconstants.BootstrapAdminCommand]
 	var diagnostics strings.Builder
@@ -75,9 +75,9 @@ func TestOperatorRegistrationBuildsFoundationAccessor(t *testing.T) {
 	t.Setenv(configconstants.DatabaseURL, "sqlite::memory:")
 	db := operatorDB(t)
 	called := false
-	registration := bootstrapimpl.NewOperatorRegistrationWithFactories(nil, func(*gorm.DB) (foundationperson.Client, error) {
+	registration := bootstrapimpl.NewOperatorRegistrationWithFactories(nil, func(context.Context) (foundationperson.Client, func(), error) {
 		called = true
-		return foundationClientStub{}, nil
+		return foundationClientStub{}, nil, nil
 	}, nil)
 	cmd := registration.Commands(operatorDatabase{db: db})[bootstrapconstants.BootstrapAdminCommand]
 	operatorInput(t)

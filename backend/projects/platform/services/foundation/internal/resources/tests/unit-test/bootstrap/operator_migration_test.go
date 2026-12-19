@@ -60,31 +60,31 @@ func TestOperatorPersonClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := bootstrap.NewOperatorPersonClient(nil, eventStore{}); err == nil {
+	if _, err := bootstrap.NewPersonClient(nil, eventStore{}); err == nil {
 		t.Fatal("missing database accepted")
 	}
-	if _, err := bootstrap.NewOperatorPersonClient(g, nil); err == nil {
+	if _, err := bootstrap.NewPersonClient(g, nil); err == nil {
 		t.Fatal("missing store accepted")
 	}
-	if _, err := bootstrap.NewOperatorPersonClient(&gorm.DB{Config: &gorm.Config{}}, eventStore{}); err == nil {
+	if _, err := bootstrap.NewPersonClient(&gorm.DB{Config: &gorm.Config{}}, eventStore{}); err == nil {
 		t.Fatal("missing statement accepted")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := bootstrap.NewOperatorPersonClient(g.WithContext(ctx), eventStore{}); err == nil {
+	if _, err := bootstrap.NewPersonClient(g.WithContext(ctx), eventStore{}); err == nil {
 		t.Fatal("canceled context accepted")
 	}
 	invalid := &gorm.DB{Statement: &gorm.Statement{}}
-	if _, err := bootstrap.NewOperatorPersonClient(invalid, eventStore{}); err == nil {
+	if _, err := bootstrap.NewPersonClient(invalid, eventStore{}); err == nil {
 		t.Fatal("missing context accepted")
 	}
 	mock.ExpectExec("SELECT .* FROM foundation.persons").WillReturnError(errors.New("schema unavailable"))
-	if _, err := bootstrap.NewOperatorPersonClient(g, eventStore{}); err == nil {
+	if _, err := bootstrap.NewPersonClient(g, eventStore{}); err == nil {
 		t.Fatal("missing schema accepted")
 	}
 	mock.ExpectExec("SELECT .* FROM foundation.persons").WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectExec("SELECT .* FROM foundation.person_contacts").WillReturnResult(sqlmock.NewResult(0, 0))
-	client, err := bootstrap.NewOperatorPersonClient(g, eventStore{})
+	client, err := bootstrap.NewPersonClient(g, eventStore{})
 	if err != nil || client == nil {
 		t.Fatalf("client=%v error=%v", client, err)
 	}

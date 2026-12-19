@@ -1,0 +1,23 @@
+.preview {
+  display: grid;
+  width: 100%;
+  min-height: 100%;
+  align-content: start;
+  justify-items: stretch;
+  padding: 1rem;
+  color: var(--foreground);
+}
+
+.liveComponent {
+  width: 100%;
+  min-width: 0;
+}
+
+.error {
+  width: min(100%, 48rem);
+  margin-top: 1rem;
+  color: var(--destructive);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}

@@ -19,7 +19,7 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
 	infrastructureaccessor "grovehub/services/identity/internal/app/accessor/infrastructure/impl"
-	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/protected/impl"
+	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/restricted/impl"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"
 	accountproducer "grovehub/services/identity/internal/app/events/producers/account/impl"

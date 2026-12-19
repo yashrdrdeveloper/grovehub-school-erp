@@ -1,0 +1,1 @@
+export { CustomCardTemplate } from "./CustomCardTemplate";

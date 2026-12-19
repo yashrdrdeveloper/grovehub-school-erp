@@ -18,6 +18,14 @@ func NullableString(value *string) string {
 	return strings.NullableString(value)
 }
 
+func GetEnvString(name string) string {
+	return strings.GetEnvString(name)
+}
+
+func GetEnvStringOrDefault(name, fallback string) string {
+	return strings.GetEnvStringOrDefault(name, fallback)
+}
+
 var (
 	ErrInvalidEmail  = contracts.ErrInvalidEmail
 	ErrInvalidPhone  = contracts.ErrInvalidPhone

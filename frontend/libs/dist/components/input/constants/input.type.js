@@ -1,0 +1,14 @@
+export const INPUT_TYPE = {
+    TEXT: "TEXT",
+    EMAIL: "EMAIL",
+    SECRET: "SECRET",
+    PHONE_NUMBER: "PHONE_NUMBER",
+    NUMBER: "NUMBER",
+    CURRENCY: "CURRENCY",
+    SEARCH: "SEARCH",
+    URL: "URL",
+    DATE: "DATE",
+    DATE_RANGE: "DATE_RANGE",
+    TIME: "TIME",
+    DATE_TIME: "DATE_TIME",
+};

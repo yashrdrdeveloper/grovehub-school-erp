@@ -1,1 +1,0 @@
-export { UserTimestamp } from './UserTimestamp';

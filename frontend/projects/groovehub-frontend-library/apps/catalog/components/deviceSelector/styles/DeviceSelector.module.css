@@ -1,0 +1,5 @@
+.trigger {
+  min-width: 8rem;
+  justify-content: space-between;
+  border-radius: 0.5rem;
+}

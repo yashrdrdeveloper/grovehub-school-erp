@@ -1,0 +1,31 @@
+services:
+  nats:
+    image: nats:2.15.4-alpine
+    restart: unless-stopped
+    command: ["--config", "/etc/nats/nats.conf"]
+    environment:
+      NATS_USERNAME: ${NATS_USERNAME:?set NATS_USERNAME in .env}
+      NATS_PASSWORD: ${NATS_PASSWORD:?set NATS_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${NATS_CLIENT_HOST_PORT:-14222}:4222"
+      - "127.0.0.1:${NATS_MONITOR_HOST_PORT:-18222}:8222"
+    volumes:
+      - ./config/nats.conf:/etc/nats/nats.conf:ro
+      - nats_data:/data
+    networks:
+      - infra
+
+  nats-exporter:
+    image: natsio/prometheus-nats-exporter:0.20.2
+    restart: unless-stopped
+    command: ["-varz", "-connz", "-jsz=all", "http://nats:8222"]
+    networks:
+      - infra
+
+volumes:
+  nats_data:
+
+networks:
+  infra:
+    external: true
+    name: ${LOCAL_NETWORK_NAME:-groovehub-infra-local}

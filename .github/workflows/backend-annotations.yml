@@ -324,7 +324,7 @@ jobs:
           test -s backend/projects/platform/services/integration/.generated/internal/app/events/producers/connection/operations/mailbox/zz_events.gen.go
 
       - name: Package independently deployable Platform executable
-        run: bash scripts/release/package-artifact.sh platform .runtime/bin/groovehub-platform "$RUNNER_TEMP/release" "$GITHUB_SHA"
+        run: bash scripts/release/artifacts/package.sh platform .runtime/bin/groovehub-platform "$RUNNER_TEMP/release" "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: platform-${{ github.sha }}
@@ -429,5 +429,5 @@ jobs:
 
       - name: Grant and verify schema ownership boundaries and transactional outbox access
         run: |
-          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U rbac_test -d groovehub_rbac_test < scripts/backend/grant-platform-runtime-roles.sql
-          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U rbac_test -d groovehub_rbac_test < scripts/backend/check-platform-runtime-roles.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U rbac_test -d groovehub_rbac_test < scripts/backend/rules/database/grant_runtime_roles.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U rbac_test -d groovehub_rbac_test < scripts/backend/rules/database/check_runtime_roles.sql

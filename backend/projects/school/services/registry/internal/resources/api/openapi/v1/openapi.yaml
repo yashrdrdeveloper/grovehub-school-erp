@@ -1,188 +1,109 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
-  title: School Registry
+  title: GrooveHub School Registry API
   version: 1.0.0
+  description: Restricted School project and tenant Registry operations.
+servers:
+  - url: /school
+security:
+  - schoolWorkload: []
 paths:
-  /school/restricted/registry/schools/{schoolId}:
-    post:
-      operationId: registerSchool
-      description: Prepare School business metadata for an exact Platform-issued tenant. Identical metadata replays return 204.
-      security: [{workloadBearer: []}]
-      parameters:
-        - {in: path, name: schoolId, required: true, schema: {type: string, format: uuid}}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SchoolRegistrationInput'
+  /restricted/registry/projects/{projectId}:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getProject
+      summary: Get a School project
       responses:
-        '204': {description: Registered or identical replay}
-        '400': {description: Invalid input}
-        '403': {description: Denied}
-        '409': {description: Conflicting metadata}
-        '503': {description: Registration unavailable}
-  /school/restricted/registry/schools/{schoolId}/status:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/WorkloadDenied' }
+  /restricted/registry/projects/{projectId}/status:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     patch:
-      operationId: changeSchoolStatus
-      summary: Change registry lifecycle status with an exact version precondition
-      security: [{workloadBearer: []}]
-      parameters:
-        - {in: path, name: schoolId, required: true, schema: {type: string, format: uuid}}
-        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
+      operationId: changeProjectStatus
+      summary: Change a project status
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/SchoolStatusInput'
+            schema: { $ref: '#/components/schemas/StatusChange' }
       responses:
-        '204': {description: Committed or identical replay}
-        '400': {description: Invalid input}
-        '403': {description: Denied}
-        '404': {description: Missing school}
-        '409': {description: Precondition or idempotency conflict}
-        '503': {description: Registry unavailable}
-  /school/restricted/registry/schools/{schoolId}/name:
-    patch:
-      operationId: renameSchool
-      description: Rename one active school with an execution UUID and expected previous name and version. Identical committed replays return 204.
-      security: [{workloadBearer: []}]
-      parameters:
-        - {in: path, name: schoolId, required: true, schema: {type: string, format: uuid}}
-        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, format: uuid}}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SchoolRenameInput'
-      responses:
-        '204': {description: Committed or identical replay}
-        '400': {description: Invalid input}
-        '403': {description: Denied or inactive school}
-        '404': {description: Missing school}
-        '409': {description: Precondition or idempotency conflict}
-        '503': {description: Registry unavailable}
-  /school/restricted/registry/lookup:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '403': { $ref: '#/components/responses/WorkloadDenied' }
+  /restricted/registry/projects/{projectId}/tenants:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
-      operationId: lookupSchools
-      description: Only explicitly permitted school UUIDs can be looked up. Missing rows are omitted.
-      security: [{workloadBearer: []}]
+      operationId: createTenant
+      summary: Create a tenant under a project
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/SchoolLookupInput'
+            schema: { $ref: '#/components/schemas/CreateTenant' }
       responses:
-        '200':
-          description: Authorized school records
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SchoolLookupResult'
-        '400': {description: Invalid request}
-        '403': {description: Workload or school denied}
-        '503': {description: Registry unavailable}
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '403': { $ref: '#/components/responses/WorkloadDenied' }
+  /restricted/registry/projects/{projectId}/tenants/{tenantId}:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getTenant
+      summary: Get a tenant under a project
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/WorkloadDenied' }
+  /restricted/registry/projects/{projectId}/tenants/{tenantId}/status:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: changeTenantStatus
+      summary: Change a tenant status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusChange' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '403': { $ref: '#/components/responses/WorkloadDenied' }
 components:
   securitySchemes:
-    workloadBearer:
+    schoolWorkload:
       type: http
       scheme: bearer
+      description: Signed School workload credential for Registry calls.
+  responses:
+    Success:
+      description: Successful response
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: true }
+    InvalidRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: true }
+    WorkloadDenied:
+      description: Missing, invalid, or insufficient workload credential
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: true }
   schemas:
-    SchoolRegistrationInput:
+    StatusChange:
       type: object
-      additionalProperties: false
-      required: [code, name]
+      required: [expectedVersion, status]
       properties:
-        code: {type: string, pattern: '^[a-z][a-z0-9_-]{1,63}    SchoolStatusInput:
+        expectedVersion: { type: integer, format: int64, minimum: 1 }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+    CreateTenant:
       type: object
-      additionalProperties: false
-      required: [expectedVersion, expectedStatus, status]
+      required: [externalReference]
       properties:
-        expectedVersion: {type: integer, format: int64, minimum: 1}
-        expectedStatus: {type: string}
-        status: {type: string}
-        correlationId: {type: string, format: uuid}
-    SchoolRenameInput:
-      type: object
-      additionalProperties: false
-      required: [expectedName, name, expectedVersion]
-      properties:
-        correlationId: {type: string, format: uuid}
-        expectedVersion: {type: integer, format: int64, minimum: 1}
-        expectedName: {type: string, minLength: 1, maxLength: 150}
-        name: {type: string, minLength: 1, maxLength: 150}
-    SchoolLookupInput:
-      type: object
-      required: [schoolIds]
-      properties:
-        schoolIds:
-          type: array
-          minItems: 1
-          maxItems: 100
-          items: {type: string, format: uuid}
-    SchoolRecord:
-      type: object
-      required: [id, code, name, status, version]
-      properties:
-        id: {type: string, format: uuid}
-        code: {type: string}
-        name: {type: string}
-        status: {type: string}
-        version: {type: integer, format: int64, minimum: 1}
-    SchoolLookupResult:
-      type: object
-      required: [records]
-      properties:
-        records:
-          type: array
-          items:
-            $ref: '#/components/schemas/SchoolRecord'
-}
-        name: {type: string, minLength: 1, maxLength: 150}
-    SchoolStatusInput:
-      type: object
-      additionalProperties: false
-      required: [expectedVersion, expectedStatus, status]
-      properties:
-        expectedVersion: {type: integer, format: int64, minimum: 1}
-        expectedStatus: {type: string}
-        status: {type: string}
-        correlationId: {type: string, format: uuid}
-    SchoolRenameInput:
-      type: object
-      additionalProperties: false
-      required: [expectedName, name, expectedVersion]
-      properties:
-        correlationId: {type: string, format: uuid}
-        expectedVersion: {type: integer, format: int64, minimum: 1}
-        expectedName: {type: string, minLength: 1, maxLength: 150}
-        name: {type: string, minLength: 1, maxLength: 150}
-    SchoolLookupInput:
-      type: object
-      required: [schoolIds]
-      properties:
-        schoolIds:
-          type: array
-          minItems: 1
-          maxItems: 100
-          items: {type: string, format: uuid}
-    SchoolRecord:
-      type: object
-      required: [id, code, name, status, version]
-      properties:
-        id: {type: string, format: uuid}
-        code: {type: string}
-        name: {type: string}
-        status: {type: string}
-        version: {type: integer, format: int64, minimum: 1}
-    SchoolLookupResult:
-      type: object
-      required: [records]
-      properties:
-        records:
-          type: array
-          items:
-            $ref: '#/components/schemas/SchoolRecord'
+        externalReference: { type: string, minLength: 1 }

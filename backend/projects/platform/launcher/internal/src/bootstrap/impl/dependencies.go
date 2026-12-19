@@ -9,5 +9,6 @@ func DefaultDependencies() bootstrap.Dependencies {
 	return bootstrap.Dependencies{
 		OpenServiceDatabase: NewServicePostgresDB,
 		NewServer:           serverimpl.New,
+		NewGRPCServer:       serverimpl.NewWithGRPC,
 	}
 }

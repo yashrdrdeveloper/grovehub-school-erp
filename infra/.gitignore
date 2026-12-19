@@ -1,0 +1,12 @@
+.env
+.env.*.local
+environments/local/edge-gateway.env
+observability/.env
+*.pem
+*.key
+secrets/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.backup
+

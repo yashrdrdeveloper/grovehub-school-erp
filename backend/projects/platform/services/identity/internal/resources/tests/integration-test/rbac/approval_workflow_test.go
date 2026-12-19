@@ -26,7 +26,7 @@ import (
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 	searchfield "grovehub/services/identity/internal/app/constants/search"
 
-	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/protected/impl"
+	approvalcontroller "grovehub/services/identity/internal/app/controller/approval/restricted/impl"
 	accountdto "grovehub/services/identity/internal/app/dto/accountrole"
 	dto "grovehub/services/identity/internal/app/dto/approval"
 	"grovehub/services/identity/internal/app/entity"

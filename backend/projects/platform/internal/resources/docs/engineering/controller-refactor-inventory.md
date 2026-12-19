@@ -2,7 +2,7 @@
 
 Phase 8.1 review baseline: `eec19e88d5f93c64fc56e0ebe234bd5e5d65741e`. Branch: `refactor-next`.
 
-Generated from annotation route descriptors after `scripts/backend/generate-annotations.sh`. The five HTTP services expose **94 ordinary generated routes**. Integration also registers one specialized Gmail Pub/Sub route, for **95 runtime route descriptors** total; Infrastructure has no HTTP controller implementation.
+Generated from annotation route descriptors after `scripts/backend/generation/annotations.sh`. The five HTTP services expose **94 ordinary generated routes**. Integration also registers one specialized Gmail Pub/Sub route, for **95 runtime route descriptors** total; Infrastructure has no HTTP controller implementation.
 
 The current structure has **24 controller contracts** (including one intentionally private contract) and **23 implementations**. Each implemented resource/access pair contains exactly one same-named contract and implementation file. Foundation, Identity, Integration, Audit and Registry match the requested per-resource structure; Infrastructure correctly has no HTTP controller.
 
@@ -139,7 +139,7 @@ Policy is copied from generated route descriptors. Handler source is resolved in
 
 | Check | Status | Evidence |
 |---|---|---|
-| Annotation generation | Passed | `bash scripts/backend/generate-annotations.sh` regenerated the overlay successfully. |
+| Annotation generation | Passed | `bash scripts/backend/generation/annotations.sh` regenerated the overlay successfully. |
 | Backend build | Passed | `make backend-build` completed successfully after controller and DTO changes. |
 | Full backend tests | Passed | `make backend-test` completed exit 0, including Core and Foundation bodyless binding, Identity exchange, Integration webhook/route, and tenant-state boundary tests. |
 | Backend lint and architecture | Passed | `make backend-lint` passed formatting, Platform architecture, Identity architecture, and 43-entity repository ownership checks. The controller checker additionally verifies pipeline reachability, missing implementations, exact private exception, and typed path binding. |
@@ -150,14 +150,14 @@ Policy is copied from generated route descriptors. Handler source is resolved in
 
 | Check | Status | Evidence |
 |---|---|---|
-| Annotation generation | Passed | `bash scripts/backend/generate-annotations.sh`; 94 routes generated and inventoried.
+| Annotation generation | Passed | `bash scripts/backend/generation/annotations.sh`; 94 routes generated and inventoried.
 | Backend build | Passed | `make backend-build` completed successfully with generated overlay.
 | Full backend tests | Passed | Final `make backend-test` completed exit 0 across Platform services, Core and Platform libraries.
 | Backend lint / architecture / ownership checks | Passed | `make backend-lint` completed exit 0, including Platform and Identity architecture checks and 43-entity repository ownership enforcement.
 | Focused controller regression checks | Passed | Core pipeline, Integration ownership, Identity mapper behavior, Audit and Registry controller/resource packages passed.
 | Route parity | Passed | Generated route inventory and route regression tests passed in the full backend test run.
-| Platform operator coverage parser fixtures | Passed | `python3 scripts/testing/test-platform-source-range.py`; single-line, nested-brace, subsequent-function, comment and missing-declaration cases passed.
-| Exact Platform operator coverage | Passed | `python3 scripts/testing/platform-operator-coverage.py`; **367/367 statements (100.00%)** after adding tests for previously uncovered operator paths.
+| Platform operator coverage parser fixtures | Passed | `python3 scripts/testing/source_range/test_platform.py`; single-line, nested-brace, subsequent-function, comment and missing-declaration cases passed.
+| Exact Platform operator coverage | Passed | `python3 scripts/testing/coverage/platform_operator.py`; **367/367 statements (100.00%)** after adding tests for previously uncovered operator paths.
 | Integration service-boundary ownership | Passed | Integration service boundary unit tests cover inactive and unavailable tenant state, stale/cross-project/cross-tenant actors, absent actor context, mismatched scopes, and the mail-only workload capability path.
 | Go vet | Passed | `GOWORK=off go vet -overlay=.generated/overlay.json ./...` from `backend/projects/platform`.
 | Platform library tests | Passed | `make platform-lib-test`.

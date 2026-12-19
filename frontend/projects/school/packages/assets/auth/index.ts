@@ -1,1 +1,0 @@
-export { AcademicPathwaysSvg } from './AcademicPathwaysSvg';

@@ -1,0 +1,44 @@
+.workbench {
+  width: 100%;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+}
+
+.previewPane {
+  min-width: 0;
+  min-height: 18rem;
+  gap: 0.5rem;
+  padding-left: 1.5rem;
+}
+
+.previewLabel {
+  min-height: 2.75rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.25rem 0.35rem 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.livePreview {
+  width: 100%;
+  min-height: 14rem;
+  margin: 0;
+  padding: 1.25rem 0;
+}
+
+.error {
+  margin-top: 0.75rem;
+  color: var(--destructive);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 58rem) {
+  .workbench { grid-template-columns: minmax(0, 1fr); }
+  .previewPane { min-height: 0; }
+  .previewPane { padding-left: 0; }
+  .livePreview { min-height: 12rem; padding: 1rem; }
+}
