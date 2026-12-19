@@ -61,6 +61,31 @@ func generatedRoutes(t GinkgoTInterface, backend, output string) string {
 }
 
 var _ = Describe("GenerateAll", func() {
+	It("discovers nested resource controller folders", func() {
+		t := GinkgoT()
+		backend, output := testBackend(t)
+		owner := filepath.Join(backend, "services", "foundation")
+		writeTestFile(t, filepath.Join(owner, "controller", "integration", "audit", "restricted", "audit.go"), `package restricted
+import "net/http"
+// @Routes /integration/audit
+// @Access RESTRICTED
+// @Exposure INTERNAL
+type IntegrationAuditController interface {
+	// @Capability audit.search
+	// @TargetScope TENANT
+	// @RequireActor true
+	// @RequireWorkload true
+	// @POST /search
+	Search(http.ResponseWriter, *http.Request)
+}
+`)
+		content := generatedRoutes(t, backend, output)
+		Expect(content).To(ContainSubstring("POST /foundation/restricted/integration/audit/search"))
+		Expect(content).To(ContainSubstring("grovehub/services/foundation/controller/integration/audit/restricted"))
+	})
+})
+
+var _ = Describe("GenerateAll", func() {
 	It("Route Access Tiers And Service Prefix", func() {
 		t := GinkgoT()
 		backend, output := testBackend(t)

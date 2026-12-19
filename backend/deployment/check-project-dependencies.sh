@@ -8,7 +8,7 @@ core="grovehub/libs/core"
 platform="grovehub/libs/platform"
 
 case "$module" in
-  "$root/backend/projects/school"|"$root/backend/projects/internal-tool"|grovehub|"$core"|"$platform") ;;
+  "$root/backend/projects/school"|"$root/backend/projects/internal-tool"|"$root/backend/projects/edge-gateway"|grovehub|"$core"|"$platform") ;;
   *) echo "Unexpected project/library module: $module" >&2; exit 1 ;;
 esac
 
@@ -17,10 +17,13 @@ allowed() {
   case "$dep" in
     ""|"$module") return 0 ;;
   esac
-  # Platform may consume Core, but Core is intentionally unable to consume
-  # Platform.
+  # Project modules may consume Core and Platform libraries. School may also
+  # consume the Platform module's published client contracts; its source-level
+  # architecture check rejects all other Platform module packages.
   case "$module:$dep" in
-    "$root/backend/projects/school:$core"|"$root/backend/projects/internal-tool:$core"|\
+    "$root/backend/projects/school:$core"|"$root/backend/projects/school:$platform"|"$root/backend/projects/school:grovehub"|\
+    "$root/backend/projects/internal-tool:$core"|"$root/backend/projects/internal-tool:$platform"|"$root/backend/projects/internal-tool:grovehub"|\
+    "$root/backend/projects/edge-gateway:$core"|\
     grovehub:"$core"|grovehub:"$platform"|"$platform:$core") return 0 ;;
   esac
   case "$dep" in
@@ -59,7 +62,7 @@ if [[ "$module" == grovehub ]]; then
   trap 'exit 143' TERM
   # A caller may invoke this immediately after a clean checkout.
   if [[ ! -s .generated/overlay.json ]]; then
-    echo "Generated annotation overlay is missing; run scripts/backend/generate-annotations.sh first" >&2
+    echo "Generated annotation overlay is missing; run scripts/backend/generation/annotations.sh first" >&2
     exit 1
   fi
 fi

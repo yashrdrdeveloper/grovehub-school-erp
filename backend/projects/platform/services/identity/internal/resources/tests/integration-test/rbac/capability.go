@@ -13,7 +13,7 @@ import (
 	authimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/authorization"
 	capabilityimpl "grovehub/services/identity/internal/app/bootstrap/impl/services/capability"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
-	controller "grovehub/services/identity/internal/app/controller/capability/protected/impl"
+	controller "grovehub/services/identity/internal/app/controller/capability/restricted/impl"
 	permissionimpl "grovehub/services/identity/internal/app/repository/permission/impl"
 	cutover "grovehub/services/identity/internal/app/services/approval/operations/cutover/impl"
 	"grovehub/services/identity/internal/app/services/authorization"

@@ -81,11 +81,11 @@ func Build(ctx context.Context, input bootstrap.Dependencies) (bootstrap.Runtime
 		return nil, err
 	}
 	webhookVerifier, decoder := newWebhookVerifier(adapters.push)
-	connectionsPublic, connectionsProtected, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, adapters.push, webhookVerifier, decoder)
+	connectionController, providersPublic, webhooksRestricted := b.newRoutes(connections, providerService, adapters.push, webhookVerifier, decoder)
 	client := b.newClient(connections, providerService)
 	mailClient := NewMailClient(b.db)
 	mailRoute := newMailController(mailClient)
-	return &runtime{connectionPublic: connectionsPublic, connectionProtected: connectionsProtected, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, mailClient: mailClient, routeVerifier: servicehelpers.NewRouteVerifier(adapters.push.Enabled(), webhookVerifier, b.registry.Authorization(), b.identity), workers: newWorkers(connections, b.logger, adapters.push.Enabled() && adapters.gmailAvailable)}, nil
+	return &runtime{connection: connectionController, providerPublic: providersPublic, webhookRestricted: webhooksRestricted, mailRestricted: mailRoute, client: client, mailClient: mailClient, routeVerifier: servicehelpers.NewRouteVerifier(adapters.push.Enabled(), webhookVerifier, b.registry.Authorization(), b.identity), workers: newWorkers(connections, b.logger, adapters.push.Enabled() && adapters.gmailAvailable)}, nil
 }
 
 // NewBootstrap returns the service's typed construction contract.

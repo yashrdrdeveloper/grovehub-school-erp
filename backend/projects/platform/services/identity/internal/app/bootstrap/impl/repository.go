@@ -4,6 +4,8 @@ import (
 	coredatabase "grovehub/libs/core/database"
 	accountrepo "grovehub/services/identity/internal/app/repository/account"
 	accountimpl "grovehub/services/identity/internal/app/repository/account/impl"
+	accountmembership "grovehub/services/identity/internal/app/repository/accountmembership"
+	accountmembershipimpl "grovehub/services/identity/internal/app/repository/accountmembership/impl"
 	accountrolerepo "grovehub/services/identity/internal/app/repository/accountrole"
 	accountroleimpl "grovehub/services/identity/internal/app/repository/accountrole/impl"
 	approvaldecisionrepo "grovehub/services/identity/internal/app/repository/approvaldecision"
@@ -68,6 +70,7 @@ type repositories struct {
 	approvalDecisions       approvaldecisionrepo.Repository
 	authority               authority.Locker
 	accounts                accountrepo.Repository
+	memberships             accountmembership.Repository
 	authorization           authorizationrepo.Repository
 	features                featurerepo.Repository
 	permissions             permissionrepo.Repository
@@ -126,6 +129,7 @@ func (b *composition) newRepository() repositories {
 		approvalDecisions:       approvaldecisionimpl.New(b.db),
 		authority:               locker,
 		accounts:                accountimpl.New(b.db),
+		memberships:             accountmembershipimpl.New(b.db),
 		authorization:           snapshots,
 		features:                featureimpl.New(b.db),
 		permissions:             permissionimpl.New(b.db),

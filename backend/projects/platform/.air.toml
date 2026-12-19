@@ -2,7 +2,7 @@ root = "."
 tmp_dir = ".runtime/air"
 
 [build]
-cmd = "bash scripts/backend/air-build.sh"
+cmd = "bash scripts/backend/build/air.sh"
 bin = ".runtime/bin/groovehub-dev"
 delay = 500
 include_dir = ["backend", "libs/core"]

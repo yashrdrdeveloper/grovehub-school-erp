@@ -42,7 +42,7 @@ Event schema version, aggregate version, delivery ID, occurrence identity and co
 | Identity | Payloads and snapshots were coupled to producer operation packages; audit producer combined record/project execution; Invitation contained a schema-only producer. | Fixed | DTO event files and `events/producers/audit/{operations/record,operations/project}`; Invitation delivery DTO. | Backend build/test; Identity RBAC package test. |
 | Integration | Mailbox payload/pipeline lived under operations and connection activity event execution lived in service helpers. | Fixed | `dto/connection/events.go`; mailbox and activity producer operations; composite producer interface. | Backend build/test; activity operation and connection service tests. |
 | Audit | Generic consumer contract used generic naming, consumer built workflow details, global validator construction and a parallel projection package were present. | Fixed | `events/consumers/activity/{activity.go,impl/activity.go,operations/process}`; `validators/events`; Activity mapper injection; deterministic identity helper under `operations/process/helpers`. | Audit consumer, mapper, validator and replay tests; disposable PostgreSQL integration. |
-| Platform enforcement | Event resource/operation implementation layout, DTO placement, event-root packages and vendor broker imports needed strict checks. | Fixed | `scripts/backend/check-platform-architecture.go:eventArchitectureViolations`, filesystem fixtures and AST source fixtures. | `bash scripts/backend/check-platform-architecture.sh` passed. |
+| Platform enforcement | Event resource/operation implementation layout, DTO placement, event-root packages and vendor broker imports needed strict checks. | Fixed | `scripts/backend/rules/platform/check-platform-architecture-events.go:eventArchitectureViolations`, filesystem fixtures and AST source fixtures. | `bash scripts/backend/rules/platform/check.sh` passed. |
 | Infrastructure | Generic event infrastructure needed durable-consumer and transactional outbox verification. | Fixed | `services/infrastructure/internal/app/adapters/messaging/nats/impl/messaging.go`; event store ownership binding and outbox service. | PostgreSQL outbox atomicity and ownership test; NATS 2.11.9 JetStream publish/consume suite. |
 | Registry | No event package existed. | Intentional | Registry service event directories are absent. | Architecture check passed; no current event use case found. |
 
@@ -92,6 +92,6 @@ Passed on this worktree:
 - Focused Foundation/Identity producer, Integration Activity/OAuth, Audit consumer/mapper/replay, Infrastructure NATS and outbox tests.
 - PostgreSQL 16 integration tests for Identity RBAC, Integration mail delivery, Audit activity/project activity/split storage and Infrastructure outbox ownership/atomicity.
 - NATS JetStream integration tests against isolated authenticated NATS server version 2.11.9.
-- `bash scripts/backend/check-platform-architecture.sh` and `git diff --check`.
+- `bash scripts/backend/rules/platform/check.sh` and `git diff --check`.
 
 Disposable PostgreSQL and NATS containers were started only for these checks and stopped afterward. Database-only integration tests are not implied by package compilation; the listed database suites were executed with explicit disposable DSNs.

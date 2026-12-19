@@ -28,8 +28,25 @@ func New(config contracts.Config) (*Gateway, error) {
 	}
 	protected, authorized := false, false
 	for _, route := range config.Routes {
-		protected = protected || route.Access == platformbootstrap.Protected
+		if route.Access == platformbootstrap.Protected {
+			protected = true
+			if config.Sessions == nil && route.ExternalSessionVerifier == nil {
+				return nil, fmt.Errorf("protected route requires a session verifier")
+			}
+		}
 		authorized = authorized || route.Policy.RequireAuthorization
+	}
+	if protected && utils.IsNull(config.Sessions) {
+		allRoutesVerifiedExternally := true
+		for _, route := range config.Routes {
+			if route.Access == platformbootstrap.Protected && route.ExternalSessionVerifier == nil {
+				allRoutesVerifiedExternally = false
+				break
+			}
+		}
+		if allRoutesVerifiedExternally {
+			protected = false
+		}
 	}
 	if protected && utils.IsNull(config.Sessions) {
 		return nil, fmt.Errorf("protected routes require a session verifier")

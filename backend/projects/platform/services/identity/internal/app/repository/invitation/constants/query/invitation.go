@@ -34,8 +34,8 @@ const (
 SELECT i.id::text AS delivery_id, i.account_id::text AS account_id,
        CASE WHEN i.purpose IN ('ACCOUNT_SETUP','PASSWORD_RESET') THEN i.purpose ELSE 'UNKNOWN' END AS purpose,
        i.sent_at, i.suppressed_at, i.suppression_reason, i.lease_until
-FROM identity.invitations i JOIN identity.accounts a ON a.account_id = i.account_id
-WHERE a.tenant_id = ? AND i.id > CAST(? AS uuid)
+FROM identity.invitations i JOIN identity.account_memberships m ON m.account_id = i.account_id AND m.tenant_id = i.tenant_id
+WHERE m.tenant_id = ? AND i.id > CAST(? AS uuid)
 ORDER BY i.id LIMIT ?`
 	AuditOwner = "SELECT tenant_id FROM identity.accounts WHERE account_id = ?"
 )

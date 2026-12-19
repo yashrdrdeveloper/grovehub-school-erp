@@ -42,7 +42,7 @@ Precedence: deployed contracts and applied migrations > canonical standards > ow
 | backend/go.mod | One Go module grovehub; core imports grovehub/libs/core/...; no standalone Core go.mod. |
 | backend/libs/core | 121 non-tests-directory Go files at baseline; mostly technical capabilities by package inventory, but not individually audited. |
 | core/gateway/gateway.go | Principal has AccountID, PersonGID, TenantID, SessionID, Admin and hardcoded school cookie names. Requires contract review/config injection before extraction. |
-| annotation generators + scripts/backend/generate-annotations.sh | Assume backend/services and backend/libs/core locations, including .generated overlay. Generalize target root, module path and library generation, then test both apps. |
+| annotation generators + scripts/backend/generation/annotations.sh | Assume backend/services and backend/libs/core locations, including .generated overlay. Generalize target root, module path and library generation, then test both apps. |
 | school gateway external operation | Protected uses cookie verification; restricted uses workload verification. No blanket workload access to protected routes; introduce explicit authorized bridge. |
 | school Identity | Existing six role codes and primary/secondary assignment; temporary authenticated-tenant-wide account access. Production release blocked until RBAC enforcement. |
 

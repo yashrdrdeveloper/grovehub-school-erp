@@ -1,0 +1,10 @@
+export declare const INPUT_SURFACE_CLASSES = "gh-control bg-background px-3 text-sm";
+export declare const INPUT_ADORNED_WRAPPER_CLASSES = "flex w-full items-center gap-2 rounded-md border border-input bg-background px-3";
+export declare const INPUT_ADORNMENT_CLASSES = "shrink-0 text-muted-foreground";
+export declare const INPUT_INVALID_CLASSES = "border-destructive";
+export declare const INPUT_DISABLED_CLASSES = "opacity-60";
+export declare const INPUT_CLEAR_ACTION_CLASSES = "rounded-sm p-1 text-muted-foreground hover:text-foreground";
+export declare const INPUT_CLEAR_ICON_CLASSES = "size-4";
+export declare const INPUT_PREFIX_PADDING_CLASSES = "pl-2";
+export declare const INPUT_SUFFIX_PADDING_CLASSES = "pr-2";
+export declare const INPUT_ADORNED_SURFACE_CLASSES = "border-0 bg-transparent shadow-none focus-visible:ring-0";

@@ -1,10 +1,12 @@
 package authorization
 
+import personconstants "grovehub/services/foundation/client/person/constants"
+
 const (
 	PersonCreate     = "foundation.persons.create"
-	PersonGet        = "foundation.persons.get"
+	PersonGet        = personconstants.PersonGet
 	PersonUpdate     = "foundation.persons.update"
 	PersonSearch     = "foundation.persons.search"
-	PersonResolve    = "foundation.persons.resolve"
+	PersonResolve    = personconstants.PersonResolve
 	PersonDeactivate = "foundation.persons.deactivate"
 )

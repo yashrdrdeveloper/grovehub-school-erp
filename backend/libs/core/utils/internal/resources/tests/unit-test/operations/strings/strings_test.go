@@ -4,6 +4,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"grovehub/libs/core/utils"
 	"grovehub/libs/core/utils/internal/src/operations/strings"
 )
 
@@ -31,5 +32,15 @@ var _ = Describe("NullableString", func() {
 		for _, value := range []string{"", "value", "  value  ", " ", "é"} {
 			Expect(strings.NullableString(&value)).To(Equal(value))
 		}
+	})
+})
+
+var _ = Describe("GetEnvStringOrDefault", func() {
+	It("returns the environment value or fallback when empty", func() {
+		key := "GROVEHUB_CORE_UTILS_TEST_ENV"
+		GinkgoT().Setenv(key, "  value  ")
+		Expect(utils.GetEnvString(key)).To(Equal("  value  "))
+		GinkgoT().Setenv(key, "")
+		Expect(utils.GetEnvStringOrDefault(key, "fallback")).To(Equal("fallback"))
 	})
 })

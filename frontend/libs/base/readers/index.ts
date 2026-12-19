@@ -1,1 +1,0 @@
-export { readProperty } from './readProperty';

@@ -1,6 +1,6 @@
 # Platform Gateway Refactoring Inventory
 
-Generated route registrations: **156 rows** (canonical routes and service-owned aliases), sourced from the current annotation-generated descriptors for Audit, Foundation, Identity, Integration and Registry. Infrastructure has no HTTP route descriptors; it exposes worker/event operations. Regenerate with `bash scripts/backend/generate-annotations.sh` before reviewing this table.
+Generated route registrations: **156 rows** (canonical routes and service-owned aliases), sourced from the current annotation-generated descriptors for Audit, Foundation, Identity, Integration and Registry. Infrastructure has no HTTP route descriptors; it exposes worker/event operations. Regenerate with `bash scripts/backend/generation/annotations.sh` before reviewing this table.
 
 ## Ownership and execution
 
@@ -20,7 +20,7 @@ The rate limiter is per Gateway instance, concurrency-safe and capped at 10,000 
 
 ## Ingress and deployment
 
-Platform defaults to the private loopback listener (`127.0.0.1:8080`); `GROOVEHUB_HTTP_ADDR` configures its bind. Container deployments may bind `0.0.0.0` inside a private Docker/Coolify network only when the Platform port is not publicly published. School's reverse proxy is the browser edge; trusted server callers use the private Platform network. Internal Tool ingress remains separate. Mux separation is an application boundary, not network isolation. The School Nginx example has one exact `POST /integrations/restricted/webhooks/gmail` location to Platform's private listener. It forwards the provider credential, clears browser cookies and identity-proof/target headers, and leaves verification to Integration. All other restricted Integration paths remain private. For containers, replace the loopback upstream with Platform's private service name. Coolify controls live network and port publication; repository configuration cannot establish actual deployment exposure. The School edge handles the browser OAuth callback and calls Platform through its signed restricted callback route; the generated Platform callback descriptor is not exposed on a public Platform listener.
+Platform defaults to the private loopback listener (`127.0.0.1:8001`); `GROOVEHUB_HTTP_ADDR` configures its bind. The Edge Gateway listens on `127.0.0.1:8000` and forwards `/platform/...` to Platform's private listener. Container deployments may bind Platform to `0.0.0.0` inside a private Docker/Coolify network only when the Platform port is not publicly published. Platform retains route-level public/protected policy enforcement. Internal Tool ingress remains separate. Mux separation is an application boundary, not network isolation. The edge router does not treat forwarded identity headers as proof; Platform verifies signed sessions and workload credentials at the owning route. Platform runtimes can optionally implement `GRPCRegistrar`; the Launcher opens its TLS gRPC listener only when methods are registered and certificate/key configuration is supplied. No Platform runtime currently registers a gRPC API, so no gRPC service name is configured at the edge yet. Coolify controls live network and port publication; repository configuration cannot establish actual deployment exposure.
 
 School and Internal Tool workload credentials do not grant route ownership by themselves. Registry workload routes require a capability, target scope and owning verifier. Provider-authenticated routes declare `@RequireProvider true` alongside `@RequireWorkload true`; they must not carry Registry capability/target/actor/authorization metadata and are verified by the owning provider adapter. Missing provider verifiers and disabled providers fail closed. Delegated aliases additionally authenticate the actor and invoke the owner's exact canonical route policy; alias validation requires matching service, method, capability, target scope/bindings and rate quota, and disallows alias-to-alias chaining. Repeated rate keys are allowed only for same-service/same-method aliases with equal limits and normalized route shape. `@Proxy` remains an in-process call path and must carry verified caller context; it does not implicitly pass through HTTP Gateway middleware.
 
@@ -215,7 +215,7 @@ Transport rejection statuses are 401 for missing/invalid session credentials, 40
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Annotation generation | Passed | `bash scripts/backend/generate-annotations.sh`; two successive generations produced the same overlay SHA-256: `480249c94efad7db5fd38252d1400a9f3c4de9deca15ff93bace6e6bd8deca60`. |
+| Annotation generation | Passed | `bash scripts/backend/generation/annotations.sh`; two successive generations produced the same overlay SHA-256: `480249c94efad7db5fd38252d1400a9f3c4de9deca15ff93bace6e6bd8deca60`. |
 | Backend build and full test suite | Passed | `make backend-build`; `make backend-test`, including Core, Launcher and all six Platform service test trees. |
 | Lint and architecture enforcement | Passed | `make backend-lint`; Platform service import boundaries, Identity consistency, and 43/43 entity ownership checks passed. |
 | Core and Platform security tests | Passed | Annotation route tests; Platform Gateway/bootstrap/authorization/session tests; delegation, alias, OAuth/webhook and Launcher middleware regression tests. |
@@ -227,6 +227,6 @@ Transport rejection statuses are 401 for missing/invalid session credentials, 40
 | PostgreSQL ownership and outbox | Passed | Disposable PostgreSQL 17 applied all six Platform migrations and passed runtime-role grant/ownership checks; the disposable Infrastructure rollback/commit outbox integration test passed. |
 | NATS JetStream | Passed | Disposable authenticated NATS 2.11.9 publish/consume retry, deduplication, durability, and cancellation integration test passed. |
 | Reverse-proxy ingress | Passed | `check-nginx-ingress.py` passed inside a disposable Python/Nginx container. The harness uses ephemeral upstream ports and verifies allow/deny paths plus Authorization/identity-proof header filtering. |
-| Documentation and diff | Passed | `python3 scripts/backend/check-documentation-layout.py`, generated route inventory count (95 canonical descriptors, 156 canonical-plus-alias rows), and `git diff --check`. |
+| Documentation and diff | Passed | `python3 scripts/backend/rules/documentation/check_layout.py`, generated route inventory count (95 canonical descriptors, 156 canonical-plus-alias rows), and `git diff --check`. |
 
 All disposable PostgreSQL, NATS and Nginx containers were removed after their checks. The host's pre-existing SSH tunnel on port 8081 was left untouched.

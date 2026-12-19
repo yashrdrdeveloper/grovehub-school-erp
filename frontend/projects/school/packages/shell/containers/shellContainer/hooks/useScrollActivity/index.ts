@@ -1,1 +1,0 @@
-export { useScrollActivity } from './useScrollActivity';

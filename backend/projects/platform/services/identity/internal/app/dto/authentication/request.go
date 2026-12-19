@@ -3,6 +3,8 @@ package authentication
 type Login struct {
 	Identifier string `json:"identifier"`
 	Password   string `json:"password"`
+	ProjectID  string `json:"-"`
+	TenantID   string `json:"-"`
 }
 
 type ForgotPassword struct {

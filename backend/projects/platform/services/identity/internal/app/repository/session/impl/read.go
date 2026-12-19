@@ -59,7 +59,7 @@ func (repository *Repository) List(ctx context.Context, accountID string) ([]ent
 			return nil, sessionrepo.ErrInvalidSession
 		}
 		if utils.IsNotEmpty(actor.TenantID) || actor.SessionGeneration > 0 {
-			query = query.Where(queries.SessionGeneration, actor.SessionGeneration)
+			query = query.Where(queries.SessionGeneration, actor.TenantID, actor.SessionGeneration)
 		}
 	}
 	err := query.Order(queries.ListOrder).

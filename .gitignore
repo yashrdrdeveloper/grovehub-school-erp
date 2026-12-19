@@ -30,3 +30,4 @@ frontend/projects/*/.env.local
 /go.work.sum
 backend/libs/platform/annotation/annotation.go
 backend/libs/platform/bootstrap/bootstrap.go
+frontend/libs/.storybook-static/

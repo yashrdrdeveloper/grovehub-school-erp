@@ -17,7 +17,7 @@ import (
 	rolebootstrap "grovehub/services/identity/internal/app/bootstrap/impl/services/role"
 	authconstants "grovehub/services/identity/internal/app/constants/authorization"
 
-	controller "grovehub/services/identity/internal/app/controller/role/protected/impl"
+	controller "grovehub/services/identity/internal/app/controller/role/restricted/impl"
 	dto "grovehub/services/identity/internal/app/dto/role"
 	producer "grovehub/services/identity/internal/app/events/producers/rolemetadata/impl"
 	rolemetadataoperation "grovehub/services/identity/internal/app/events/producers/rolemetadata/operations/changed/impl"

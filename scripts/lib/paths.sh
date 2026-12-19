@@ -12,6 +12,7 @@ REPO_ROOT="$(
 )"
 
 BACKEND_DIR="${REPO_ROOT}/backend/projects/platform"
+EDGE_GATEWAY_DIR="${REPO_ROOT}/backend/projects/edge-gateway"
 CORE_DIR="${REPO_ROOT}/backend/libs/core"
 PLATFORM_LIB_DIR="${REPO_ROOT}/backend/libs/platform"
 PLATFORM_LIB_MODULE="grovehub/libs/platform"

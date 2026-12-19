@@ -15,8 +15,8 @@ on:
       - 'backend/libs/platform/**'
       - 'backend/projects/platform/go.mod'
       - 'backend/projects/platform/go.sum'
-      - 'scripts/backend/generate-annotations.sh'
-      - 'scripts/backend/format.sh'
+      - 'scripts/backend/generation/annotations.sh'
+      - 'scripts/backend/format/go.sh'
       - '.github/workflows/identity-architecture.yml'
   workflow_dispatch:
 
@@ -117,7 +117,7 @@ jobs:
             fi
           fi
       - name: Generate annotated source
-        run: bash scripts/backend/generate-annotations.sh
+        run: bash scripts/backend/generation/annotations.sh
       - name: Compile Identity independently of the platform executable
         working-directory: backend/projects/platform
         run: |

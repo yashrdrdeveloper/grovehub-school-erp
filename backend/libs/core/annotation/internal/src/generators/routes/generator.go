@@ -87,5 +87,12 @@ func generateLauncher(backend, modulePath string) error {
 	if err != nil {
 		return err
 	}
-	return helpers.WriteLauncherRoutes(modulePath, groups, filepath.Join(owner, ".generated", "internal", "src", "routes", "zz_routes.gen.go"))
+	output := filepath.Join(owner, ".generated", "internal", "src", "routes", "zz_routes.gen.go")
+	if len(groups) == 0 {
+		if err := os.Remove(output); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	return helpers.WriteLauncherRoutes(modulePath, groups, output)
 }

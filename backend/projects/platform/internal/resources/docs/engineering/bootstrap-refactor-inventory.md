@@ -243,8 +243,8 @@ bootstrap/
 - make school-backend-build, make school-backend-test, make internal-backend-build and make internal-backend-test passed.
 - go vet with the generated overlay passed for all six bootstrap trees. Worker helper tests passed with go test -race for Audit, Identity, Infrastructure and Integration.
 - Platform architecture, Identity architecture, entity ownership (43 entities), documentation layout and module dependency checks for Platform, Core, Platform libraries, School and Internal Tool passed.
-- make unit-coverage package=cmd passed. python3 scripts/testing/platform-operator-coverage.py passed at 476/476 statements (100%). The removed unreachable database-access error branch reduced the previous total.
-- Disposable PostgreSQL 17 tests passed for Registry, Identity RBAC, Integration mail delivery and Audit. All migrations, runtime role grants and scripts/backend/check-platform-runtime-roles.sql passed. The disposable container was removed.
+- make unit-coverage package=cmd passed. python3 scripts/testing/coverage/platform_operator.py passed at 476/476 statements (100%). The removed unreachable database-access error branch reduced the previous total.
+- Disposable PostgreSQL 17 tests passed for Registry, Identity RBAC, Integration mail delivery and Audit. All migrations, runtime role grants and scripts/backend/rules/database/check_runtime_roles.sql passed. The disposable container was removed.
 - Authenticated NATS JetStream integration test passed on a disposable broker, including retry, deduplication, durability and cancellation. The container was removed.
 - git diff --check passed.
 

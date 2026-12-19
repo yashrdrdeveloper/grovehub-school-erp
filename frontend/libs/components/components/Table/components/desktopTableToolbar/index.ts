@@ -1,1 +1,0 @@
-export { DesktopTableToolbar } from './DesktopTableToolbar';

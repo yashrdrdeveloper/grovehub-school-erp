@@ -1,1 +1,0 @@
-export { SortContainer } from './SortContainer';

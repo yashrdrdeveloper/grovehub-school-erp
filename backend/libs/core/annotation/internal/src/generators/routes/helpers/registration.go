@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"path/filepath"
 	"strings"
 )
 
@@ -29,7 +30,19 @@ func groupImportAlias(group routeGroup) string {
 		pkg = "controller"
 	}
 	if group.resource != "" {
-		return group.resource + pkg
+		resource := strings.Builder{}
+		for index, part := range strings.Split(filepath.ToSlash(group.resource), "/") {
+			if part == "" {
+				continue
+			}
+			if index > 0 {
+				resource.WriteString(strings.ToUpper(part[:1]))
+				resource.WriteString(part[1:])
+			} else {
+				resource.WriteString(part)
+			}
+		}
+		return resource.String() + pkg
 	}
 	return pkg
 }

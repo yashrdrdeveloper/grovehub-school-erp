@@ -13,11 +13,13 @@ func TestAuditDelegatedAliasDisablesBrowserCSRFOnlyInternally(t *testing.T) {
 	registered := platformbootstrap.Routes{{
 		Service: "audit", Method: http.MethodPost, Pattern: "/audit/protected/search",
 		Access: platformbootstrap.Protected, Exposure: platformbootstrap.External,
-		Policy: platformbootstrap.RoutePolicy{Capability: "audit.search", TargetScope: "TENANT", RequireActor: true, RequireAuthorization: true, RequireCSRF: true},
+		Policy:    platformbootstrap.RoutePolicy{Capability: "audit.search", TargetScope: "TENANT", RequireActor: true, RequireAuthorization: true, RequireCSRF: true},
 		RateLimit: 7, RateLimitKey: "POST /audit/protected/search",
 		Handler: http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}),
 	}}
-	verify := func(ctx context.Context, _ *http.Request, _ platformbootstrap.RoutePolicy) (context.Context, error) { return ctx, nil }
+	verify := func(ctx context.Context, _ *http.Request, _ platformbootstrap.RoutePolicy) (context.Context, error) {
+		return ctx, nil
+	}
 	got := routes.WithAliases(registered, verify)
 	if len(got) != 2 {
 		t.Fatalf("route count=%d, want 2", len(got))

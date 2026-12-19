@@ -1,0 +1,11 @@
+import type { LayoutAlign, LayoutJustify, SpacingSize } from "../../types/layout.props";
+export declare const CONTAINER_FLEX_DIRECTION_CLASSES: Record<"row" | "column", string>;
+export declare const CONTAINER_FLEX_ALIGN_CLASSES: Record<LayoutAlign, string>;
+export declare const CONTAINER_FLEX_JUSTIFY_CLASSES: Record<LayoutJustify, string>;
+export declare const CONTAINER_GAP_CLASSES: Record<SpacingSize, string>;
+export declare const CONTAINER_GRID_COLUMN_CLASSES: Record<1 | 2 | 3 | 4, string>;
+export declare const CONTAINER_STACK_CLASSES = "flex flex-col";
+export declare const CONTAINER_FLEX_BASE_CLASSES = "flex";
+export declare const CONTAINER_GRID_BASE_CLASSES = "grid";
+export declare const CONTAINER_SECTION_CLASSES = "space-y-4";
+export declare const CONTAINER_FLEX_WRAP_CLASSES = "flex-wrap";

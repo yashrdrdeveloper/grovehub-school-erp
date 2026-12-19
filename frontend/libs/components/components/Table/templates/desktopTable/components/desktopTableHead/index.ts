@@ -1,1 +1,0 @@
-export { DesktopTableHead } from './DesktopTableHead';

@@ -13,7 +13,7 @@ EnvironmentFile=/etc/groovehub/school-backend.env
 StateDirectory=groovehub-school-backend
 StateDirectoryMode=0700
 WorkingDirectory=/var/lib/groovehub-school-backend
-ExecStart=/usr/bin/env GROOVEHUB_HTTP_ADDR=127.0.0.1:8081 /opt/groovehub/school-backend/current/payload/school-backend
+ExecStart=/usr/bin/env SCHOOL_HTTP_ADDR=127.0.0.1:8002 /opt/groovehub/school-backend/current/payload/school-backend
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=25

@@ -35,7 +35,7 @@ jobs:
         run: |
           if grep -R -nE 'frontend/projects/school|/projects/school|@Domain/|@Shell/|@Business/' frontend/projects/internal-tool/app frontend/projects/internal-tool/packages; then exit 1; fi
       - name: Package Internal Tool frontend
-        run: bash scripts/release/package-artifact.sh internal-tool-frontend frontend/projects/internal-tool/dist "$RUNNER_TEMP/release" "$GITHUB_SHA"
+        run: bash scripts/release/artifacts/package.sh internal-tool-frontend frontend/projects/internal-tool/dist "$RUNNER_TEMP/release" "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: internal-tool-frontend-${{ github.sha }}

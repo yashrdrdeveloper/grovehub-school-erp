@@ -3,6 +3,7 @@ package transport_test
 import (
 	"crypto/ed25519"
 	"errors"
+	coreedgegateway "grovehub/libs/core/edgegateway"
 	"grovehub/libs/core/gateway/internal/src/contracts"
 	"grovehub/libs/core/gateway/internal/src/operations/transport"
 	"io"
@@ -38,9 +39,15 @@ var _ = Describe("WorkloadTransport", func() {
 		request.Header.Set("Cookie", "secret")
 		request.Header.Set("Authorization", "browser")
 		request.Header.Set("Idempotency-Key", "command")
+		request.Header.Set(coreedgegateway.ProjectIDHeader, "school-project")
+		request.Header.Set(coreedgegateway.IdentityProofHeader, "verified-session-proof")
+		request.Header.Set(coreedgegateway.TenantIDHeader, "caller-selected-tenant")
 		value.Base = roundTripFunc(func(r *http.Request) (*http.Response, error) {
 			Expect(r.Header.Get("Cookie")).To(BeEmpty())
 			Expect(r.Header.Get("Idempotency-Key")).To(Equal("command"))
+			Expect(r.Header.Get(coreedgegateway.ProjectIDHeader)).To(Equal("school-project"))
+			Expect(r.Header.Get(coreedgegateway.IdentityProofHeader)).To(Equal("verified-session-proof"))
+			Expect(r.Header.Get(coreedgegateway.TenantIDHeader)).To(BeEmpty())
 			Expect(r.Header.Get("Authorization")).To(HavePrefix("Bearer ghw1."))
 			return &http.Response{StatusCode: 302, Header: http.Header{"Location": []string{"https://other.example"}}, Body: io.NopCloser(strings.NewReader("")), Request: r}, nil
 		})

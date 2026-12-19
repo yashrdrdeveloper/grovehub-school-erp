@@ -1,0 +1,28 @@
+#!/bin/sh
+
+LOCAL_CONFIG_FILE="$LOCAL_INFRA_ROOT/environments/local/.env"
+
+if [ -f "$LOCAL_CONFIG_FILE" ]; then
+	set -a
+	. "$LOCAL_CONFIG_FILE"
+	set +a
+fi
+
+: "${LOCAL_COMPOSE_PROJECT:=groovehub-infra-local}"
+: "${LOCAL_NETWORK_NAME:=groovehub-infra-local}"
+: "${POSTGRES_HOST_PORT:=54329}"
+: "${NATS_CLIENT_HOST_PORT:=14222}"
+: "${NATS_MONITOR_HOST_PORT:=18222}"
+: "${PROMETHEUS_HOST_PORT:=19090}"
+: "${GRAFANA_HOST_PORT:=13000}"
+
+POSTGRES_COMPOSE_FILE="$LOCAL_INFRA_ROOT/databases/postgresql/topology/single-node/compose.yaml"
+NATS_COMPOSE_FILE="$LOCAL_INFRA_ROOT/messaging/nats/compose.yaml"
+OBSERVABILITY_COMPOSE_FILE="$LOCAL_INFRA_ROOT/observability/compose.yaml"
+POSTGRES_ENV_FILE="$LOCAL_INFRA_ROOT/databases/postgresql/topology/single-node/.env"
+NATS_ENV_FILE="$LOCAL_INFRA_ROOT/messaging/nats/.env"
+OBSERVABILITY_ENV_FILE="$LOCAL_INFRA_ROOT/observability/.env"
+
+export LOCAL_INFRA_ROOT LOCAL_COMPOSE_PROJECT LOCAL_NETWORK_NAME
+export POSTGRES_HOST_PORT NATS_CLIENT_HOST_PORT NATS_MONITOR_HOST_PORT
+export PROMETHEUS_HOST_PORT GRAFANA_HOST_PORT

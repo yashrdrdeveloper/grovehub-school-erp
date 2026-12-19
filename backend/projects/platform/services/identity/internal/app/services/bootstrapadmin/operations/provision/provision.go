@@ -7,6 +7,7 @@ import (
 	coredb "grovehub/libs/core/database"
 	foundationaccessor "grovehub/services/identity/internal/app/accessor/foundation"
 	"grovehub/services/identity/internal/app/repository/account"
+	"grovehub/services/identity/internal/app/repository/accountmembership"
 	"grovehub/services/identity/internal/app/repository/accountrole"
 	credentialrepo "grovehub/services/identity/internal/app/repository/passwordcredential"
 	receiptrepo "grovehub/services/identity/internal/app/repository/tenantrbacprovisionreceipt"
@@ -17,12 +18,13 @@ import (
 type Dependencies struct {
 	UnitOfWork        coredb.UnitOfWork
 	Locks             advisorylock.Locker
-	Accounts          account.Creator
+	Accounts          account.Repository
+	Memberships       accountmembership.Repository
 	AccountCounter    account.TenantCounter
 	AssignmentCounter accountrole.TenantCounter
 	Receipts          receiptrepo.Reader
 	Credentials       credentialrepo.Repository
-	Foundation        func() (foundationaccessor.Accessor, error)
+	Foundation        func() (foundationaccessor.Accessor, func(), error)
 }
 
 type DependenciesFactory func(context.Context) (Dependencies, func(), error)

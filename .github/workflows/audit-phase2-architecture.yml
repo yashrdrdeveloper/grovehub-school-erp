@@ -11,8 +11,8 @@ on:
       - 'backend/libs/platform/**'
       - 'backend/projects/platform/go.mod'
       - 'backend/projects/platform/go.sum'
-      - 'scripts/backend/generate-annotations.sh'
-      - 'scripts/backend/format.sh'
+      - 'scripts/backend/generation/annotations.sh'
+      - 'scripts/backend/format/go.sh'
       - '.github/workflows/audit-phase2-architecture.yml'
   workflow_dispatch:
 
@@ -65,7 +65,7 @@ jobs:
             backend/projects/platform/go.sum
             backend/libs/core/go.sum
       - name: Generate annotated source
-        run: bash scripts/backend/generate-annotations.sh
+        run: bash scripts/backend/generation/annotations.sh
       - name: Compile Audit independently of the platform executable
         working-directory: backend/projects/platform
         run: go build -overlay=.generated/overlay.json ./services/audit/...

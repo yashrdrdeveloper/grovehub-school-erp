@@ -39,7 +39,10 @@ func (r *runtime) RegisterCapabilities(ctx context.Context, definitions []platfo
 }
 
 func (r *runtime) Routes() platformbootstrap.Routes {
-	return routes.PlatformRoutes(r.projects, r.tenants, r.workloads, r.capabilities)
+	return routes.WithWorkloadVerifier(
+		routes.PlatformRoutes(r.projects, r.tenants, r.workloads, r.capabilities),
+		r.authorization,
+	)
 }
 
 func (*runtime) Start(startup, workers context.Context) error {

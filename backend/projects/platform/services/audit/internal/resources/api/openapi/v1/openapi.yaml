@@ -3,6 +3,8 @@ info:
   title: GrooveHub Audit API
   version: 1.0.0
   description: Tenant-scoped audit search. The verified actor and existing Identity policies determine visibility.
+servers:
+  - url: /platform
 security:
   - workloadBearer: []
     identityProof: []

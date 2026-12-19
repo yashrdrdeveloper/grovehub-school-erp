@@ -1,1 +1,0 @@
-export { RecoveryArtwork } from './RecoveryArtwork';

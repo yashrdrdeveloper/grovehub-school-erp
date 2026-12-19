@@ -8,6 +8,7 @@ import "net/http"
 type CapabilityController interface {
 	// @Capability registry.capability.register
 	// @TargetScope PLATFORM
+	// @RequireWorkload true
 	// @POST /
 	Register(writer http.ResponseWriter, request *http.Request)
 }

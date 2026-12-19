@@ -1,0 +1,10 @@
+import { BREAKPOINT_TYPE } from "../../../../../../hooks/constants/breakpoint.type";
+import { AVATAR_TEMPLATE_DESKTOP_SIZE_CLASSES } from "../styles/avatarTemplate.desktop";
+import { AVATAR_TEMPLATE_MOBILE_SIZE_CLASSES } from "../styles/avatarTemplate.mobile";
+import { AVATAR_TEMPLATE_TABLET_SIZE_CLASSES } from "../styles/avatarTemplate.tablet";
+export const AVATAR_TEMPLATE_SIZE_CLASSES = {
+    [BREAKPOINT_TYPE.MOBILE]: AVATAR_TEMPLATE_MOBILE_SIZE_CLASSES,
+    [BREAKPOINT_TYPE.TABLET]: AVATAR_TEMPLATE_TABLET_SIZE_CLASSES,
+    [BREAKPOINT_TYPE.DESKTOP]: AVATAR_TEMPLATE_DESKTOP_SIZE_CLASSES,
+    [BREAKPOINT_TYPE.LARGE]: AVATAR_TEMPLATE_DESKTOP_SIZE_CLASSES,
+};

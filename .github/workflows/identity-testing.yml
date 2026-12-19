@@ -8,7 +8,7 @@ on:
       - 'backend/projects/platform/**'
       - 'backend/libs/core/**'
       - 'backend/libs/platform/**'
-      - 'scripts/backend/generate-annotations.sh'
+      - 'scripts/backend/generation/annotations.sh'
       - '.github/workflows/identity-testing.yml'
   workflow_dispatch:
 
@@ -32,7 +32,7 @@ jobs:
             backend/projects/platform/go.sum
             backend/libs/core/go.sum
       - name: Generate annotated production and test source
-        run: bash scripts/backend/generate-annotations.sh
+        run: bash scripts/backend/generation/annotations.sh
       - name: Compile maintained Identity test suites
         working-directory: backend/projects/platform
         shell: bash
@@ -43,7 +43,7 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/identity-test-compile.log"
       - name: Measure existing unit coverage
         if: ${{ !cancelled() }}
-        run: python3 scripts/testing/identity-unit-coverage.py
+        run: python3 scripts/testing/coverage/identity_unit.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

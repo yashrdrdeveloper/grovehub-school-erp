@@ -1,0 +1,4 @@
+import { BREADCRUMB_TEMPLATE_DESKTOP_LIST_CLASSES } from "../../styles/breadcrumbTemplate.desktop";
+export const BREADCRUMB_TEMPLATE_DESKTOP_CONFIG = {
+    listClassName: BREADCRUMB_TEMPLATE_DESKTOP_LIST_CLASSES,
+};

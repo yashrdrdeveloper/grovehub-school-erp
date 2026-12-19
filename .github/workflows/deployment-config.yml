@@ -3,7 +3,7 @@ on:
   push:
     paths:
       - 'backend/deployment/**'
-      - 'scripts/release/package-artifact.sh'
+      - 'scripts/release/artifacts/package.sh'
       - '.github/workflows/deployment-config.yml'
   workflow_dispatch:
 permissions:
@@ -22,7 +22,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dist/assets"
           printf '<html>test</html>' > "$RUNNER_TEMP/dist/index.html"
           printf 'test' > "$RUNNER_TEMP/dist/assets/test.js"
-          bash scripts/release/package-artifact.sh school-frontend "$RUNNER_TEMP/dist" "$RUNNER_TEMP/release" "$GITHUB_SHA"
+          bash scripts/release/artifacts/package.sh school-frontend "$RUNNER_TEMP/dist" "$RUNNER_TEMP/release" "$GITHUB_SHA"
           digest="$(sha256sum "$RUNNER_TEMP/release/school-frontend.tar.gz" | cut -d' ' -f1)"
           python3 backend/deployment/scripts/verify-release.py "$RUNNER_TEMP/release/school-frontend.tar.gz" "$RUNNER_TEMP/extracted" school-frontend "$GITHUB_SHA" "$digest"
           cmp "$RUNNER_TEMP/dist/index.html" "$RUNNER_TEMP/extracted/payload/index.html"

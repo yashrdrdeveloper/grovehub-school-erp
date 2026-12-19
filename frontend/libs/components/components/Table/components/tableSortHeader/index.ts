@@ -1,1 +1,0 @@
-export { TableSortHeader } from './TableSortHeader';

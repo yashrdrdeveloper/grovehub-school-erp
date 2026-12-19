@@ -22,8 +22,10 @@ import (
 	"grovehub/services/identity/internal/app/strategies/command/rbacprovision"
 )
 
-func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error, personClientFactory ...func(*gorm.DB) (foundationperson.Client, error)) platformbootstrap.Service[*gorm.DB] {
-	var personFactory func(*gorm.DB) (foundationperson.Client, error)
+type PersonClientFactory func(context.Context) (foundationperson.Client, func(), error)
+
+func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error, personClientFactory ...PersonClientFactory) platformbootstrap.Service[*gorm.DB] {
+	var personFactory PersonClientFactory
 	if len(personClientFactory) == 1 {
 		personFactory = personClientFactory[0]
 	}
@@ -32,17 +34,17 @@ func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error, pers
 
 func NewOperatorRegistrationWithFactories(
 	migrate func(context.Context, *gorm.DB) error,
-	personClientFactory func(*gorm.DB) (foundationperson.Client, error),
+	personClientFactory PersonClientFactory,
 	mailClientFactory func(context.Context) (integrationaccessor.MailClient, func(), error),
 ) platformbootstrap.Service[*gorm.DB] {
-	var accessorFactory func(*gorm.DB) (foundationaccessor.Accessor, error)
+	var accessorFactory func(context.Context) (foundationaccessor.Accessor, func(), error)
 	if personClientFactory != nil {
-		accessorFactory = func(db *gorm.DB) (foundationaccessor.Accessor, error) {
-			client, err := personClientFactory(db)
+		accessorFactory = func(ctx context.Context) (foundationaccessor.Accessor, func(), error) {
+			client, cleanup, err := personClientFactory(ctx)
 			if err != nil {
-				return nil, err
+				return nil, cleanup, err
 			}
-			return foundationaccessorimpl.New(client), nil
+			return foundationaccessorimpl.New(client), cleanup, nil
 		}
 	}
 	return platformbootstrap.Registration[*gorm.DB]{
@@ -66,12 +68,12 @@ func NewOperatorBootstrap() platformbootstrap.Service[*gorm.DB] {
 	return NewOperatorRegistration(runMigration)
 }
 
-func NewOperatorBootstrapWithFoundation(factory func(*gorm.DB) (foundationperson.Client, error)) platformbootstrap.Service[*gorm.DB] {
+func NewOperatorBootstrapWithFoundation(factory PersonClientFactory) platformbootstrap.Service[*gorm.DB] {
 	return NewOperatorRegistration(runMigration, factory)
 }
 
 func NewOperatorBootstrapWithClients(
-	foundationFactory func(*gorm.DB) (foundationperson.Client, error),
+	foundationFactory PersonClientFactory,
 	mailFactory func(context.Context) (integrationaccessor.MailClient, func(), error),
 ) platformbootstrap.Service[*gorm.DB] {
 	return NewOperatorRegistrationWithFactories(runMigration, foundationFactory, mailFactory)

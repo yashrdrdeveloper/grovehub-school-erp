@@ -417,7 +417,7 @@ A developer's globally installed pnpm must not change project behavior.
 
 # 12. Frontend Dependency Installation
 
-`scripts/frontend/setup.sh` owns frontend setup.
+`scripts/frontend/commands/setup.sh` owns frontend setup.
 
 Conceptual flow:
 
@@ -997,7 +997,7 @@ These attach to the process for interactive logs/HMR.
 `make frontend-start` calls:
 
 ```text
-scripts/frontend/start.sh
+scripts/frontend/runtime/start.sh
 ```
 
 Conceptual flow:
@@ -1023,7 +1023,7 @@ It should not require the developer to manually install Node or pnpm.
 `make frontend-stop` calls:
 
 ```text
-scripts/frontend/stop.sh
+scripts/frontend/runtime/stop.sh
 ```
 
 It:
@@ -1046,7 +1046,7 @@ It must not kill unrelated Node processes.
 `make backend-start` calls:
 
 ```text
-scripts/backend/start.sh
+scripts/backend/runtime/platform/start.sh
 ```
 
 Conceptual flow:
@@ -1284,10 +1284,10 @@ Example:
 .PHONY: frontend-start frontend-stop
 
 frontend-start:
-	@./scripts/frontend/start.sh
+	@./scripts/frontend/runtime/start.sh
 
 frontend-stop:
-	@./scripts/frontend/stop.sh
+	@./scripts/frontend/runtime/stop.sh
 ```
 
 Keep recipes thin.
@@ -1365,38 +1365,38 @@ doctor:
 
 .PHONY: frontend-setup frontend-start frontend-stop frontend-dev frontend-build
 frontend-setup:
-	@./scripts/frontend/setup.sh
+	@./scripts/frontend/commands/setup.sh
 
 frontend-start:
-	@./scripts/frontend/start.sh
+	@./scripts/frontend/runtime/start.sh
 
 frontend-stop:
-	@./scripts/frontend/stop.sh
+	@./scripts/frontend/runtime/stop.sh
 
 frontend-dev:
-	@./scripts/frontend/dev.sh
+	@./scripts/frontend/runtime/start.sh
 
 frontend-build:
-	@./scripts/frontend/build.sh
+	@./scripts/frontend/commands/build.sh
 
 .PHONY: backend-setup backend-start backend-stop backend-dev backend-build backend-migrate
 backend-setup:
-	@./scripts/backend/setup.sh
+	@./scripts/backend/setup/tools.sh
 
 backend-start:
-	@./scripts/backend/start.sh
+	@./scripts/backend/runtime/platform/start.sh
 
 backend-stop:
-	@./scripts/backend/stop.sh
+	@./scripts/backend/runtime/platform/stop.sh
 
 backend-dev:
-	@./scripts/backend/dev.sh
+	@./scripts/backend/runtime/platform/dev.sh
 
 backend-build:
-	@./scripts/backend/build.sh
+	@./scripts/backend/build/platform.sh
 
 backend-migrate:
-	@./scripts/backend/migrate.sh
+	@./scripts/database/migrations/migrate.sh
 
 .PHONY: infra-start infra-stop infra-status
 infra-start:
@@ -1412,8 +1412,8 @@ infra-status:
 dev-start: infra-start backend-start frontend-start
 
 dev-stop:
-	@./scripts/frontend/stop.sh
-	@./scripts/backend/stop.sh
+	@./scripts/frontend/runtime/stop.sh
+	@./scripts/backend/runtime/platform/stop.sh
 	@./scripts/docker/stop.sh
 
 .PHONY: test test-frontend test-backend test-regression

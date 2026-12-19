@@ -87,6 +87,7 @@ func (b *composition) newServices(repositories repositories, cfg config.Config) 
 	accounts, err := accountbootstrap.New(accountbootstrap.Dependencies{
 		Accounts:             reader,
 		RegistrationAccounts: repositories.accounts,
+		Memberships:          repositories.memberships,
 		RegistrationReceipts: repositories.registrationReceipts,
 		Setup:                repositories.setup,
 		Metadata:             repositories.metadata,
@@ -114,6 +115,8 @@ func (b *composition) newServices(repositories repositories, cfg config.Config) 
 	}
 	authentication, err := authbootstrap.New(authbootstrap.Dependencies{
 		Accounts:    repositories.accounts,
+		Memberships: repositories.memberships,
+		TenantState: b.tenantState,
 		Tokens:      repositories.tokens,
 		Sessions:    repositories.sessions,
 		Locker:      repositories.authority,

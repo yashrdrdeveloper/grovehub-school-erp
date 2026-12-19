@@ -31,28 +31,36 @@ make nats-status
     -> report NATS container/health/endpoints/persistent volume
 
 make dev-start
-    -> start NATS JetStream
-    -> run backend through Air in the background
-    -> start Swagger
-    -> hot reload enabled
+    -> prepare local environment values without repeating optional OAuth prompts
+    -> start PostgreSQL, NATS JetStream, exporters, Prometheus, and Grafana
+    -> initialize runtime roles, schemas, and service grants
+    -> run Platform through Air and start the Edge Gateway
+    -> register and activate School and Internal Tool project IDs
+    -> prompt for stable tenant external references, register and activate one tenant per project
+    -> create the first local Identity account and add project memberships for the same account
+    -> start School and Internal Tool
+    -> start the School frontend when that project exists in the checkout
+    -> check infrastructure and all application health endpoints
+    -> start Swagger only when DEV_SWAGGER=1
+    -> hot reload enabled for Platform
 
 make dev-start-with-logs
-    -> start NATS JetStream
-    -> run backend through Air in the background
-    -> start Swagger
+    -> start the complete dev-start stack
     -> start the local OpenTelemetry collector
     -> export GroveHub logs, traces, and metrics to Grafana Cloud
-    -> hot reload enabled
 
 make dev-stop
-    -> stop Swagger
-    -> stop the managed backend/Air process
-    -> stop/remove the NATS container while preserving JetStream data
+    -> stop any managed frontend, Swagger, School, and Internal Tool
+    -> stop the Edge Gateway and managed backend/Air process
+    -> stop PostgreSQL, NATS, exporters, Prometheus, and Grafana
+    -> preserve database and NATS data volumes
     -> stop the optional local OpenTelemetry collector
 
 make dev-status
-    -> report NATS, backend, and Swagger status
+    -> check local infrastructure, Platform, Edge, School, Internal Tool, and Swagger
 ```
+
+`make local-setup` and `make dev-start` register and activate the School and Internal Tool projects, then prompt for a stable external reference and register one active Registry tenant under each project. The returned tenant UUIDs and references are saved in the ignored repository `.env`. `make local-setup` then provisions local Identity access: one account can have active memberships in both projects and keeps the same password. To perform Registry onboarding separately against an already running local Platform, use `make project-onboard`.
 
 Do not route `dev-start` or `dev-start-with-logs` through a one-time backend binary.
 
@@ -60,7 +68,7 @@ Do not route `dev-start` or `dev-start-with-logs` through a one-time backend bin
 
 ### Optional service database migrations
 
-`make dev-start` executes `scripts/database/migrate.sh init all`. For each registered service, a missing `migrations/` directory or a directory containing no `*.sql` files is a legitimate **no-op**, logged as a skip. This also applies to `status` and `reset` for services with no migrations. Services with actual SQL migrations must still propagate Goose/database failures (never silently skip failed migrations). This allows Infrastructure to run without a schema directory while Foundation, Identity, and Integration migrate normally.
+`make dev-start` initializes runtime roles and executes `make db-schema-init` through the local setup coordinator. For each registered service, a missing `migrations/` directory or a directory containing no `*.sql` files is a legitimate **no-op**, logged as a skip. Services with actual SQL migrations must still propagate Goose/database failures.
 
 ## 2. Local NATS JetStream
 
@@ -80,9 +88,9 @@ store     = /data
 NATS is managed by:
 
 ```text
-scripts/infrastructure/nats/start.sh
-scripts/infrastructure/nats/stop.sh
-scripts/infrastructure/nats/status.sh
+scripts/infrastructure/nats/runtime/start.sh
+scripts/infrastructure/nats/runtime/stop.sh
+scripts/infrastructure/nats/runtime/status.sh
 ```
 
 The container is disposable. The named volume is not.
@@ -150,7 +158,7 @@ Canonical Air behavior is:
         ↓
 Air detects change
         ↓
-scripts/backend/air-build.sh
+scripts/backend/build/air.sh
         ↓
 go mod tidy
         ↓
@@ -324,7 +332,7 @@ When changing local developer startup:
 ## Backend Custom Formatting
 
 `make backend-format` runs the repository-owned Go formatter at
-`scripts/backend/groovefmt/main.go`. Supported scopes include
+`scripts/backend/format/groovefmt/main.go`. Supported scopes include
 `FORMAT_SCOPE=all`, `FORMAT_SCOPE=foundation`, and `FORMAT_SCOPE=integration`.
 
 The formatter first applies standard `gofmt` (imports, indentation, spacing, and
@@ -335,8 +343,8 @@ consecutive as in idiomatic Go. Signatures containing comments or raw string
 literals are not flattened, and generated files are not modified.
 
 The formatter checks that the resulting Go source still parses and is designed
-to be idempotent. Use `go test ./scripts/backend/groovefmt/...` from a module
-containing the tool, or `GO111MODULE=off go test scripts/backend/groovefmt/*.go`
+to be idempotent. Use `go test ./scripts/backend/format/groovefmt/...` from a module
+containing the tool, or `GO111MODULE=off go test scripts/backend/format/groovefmt/*.go`
 from the repository root to run its isolated standard-library-only tests.
 
 ## Frontend HTTPS preview (Cloudflare Quick Tunnel)

@@ -20,7 +20,7 @@ The words **MUST**, **MUST NOT**, and **SHOULD** express enforceable rules. Exis
 
 When documentation and code differ, first establish what is actually deployed, then **correct the owner-local documentation** and any generic rule only if the latter is wrong. A plan or annotation inventory is not proof that code generation, authorization, transactions, or other runtime behavior exists.
 
-Every maintained documentation file under `backend/`, including README files, MUST live under its owning component's `internal/resources/docs/`. Repository-wide standards outside `backend/` remain centrally owned. `python3 scripts/backend/check-documentation-layout.py` enforces the tracked-file location and Platform service root convention.
+Every maintained documentation file under `backend/`, including README files, MUST live under its owning component's `internal/resources/docs/`. Repository-wide standards outside `backend/` remain centrally owned. `python3 scripts/backend/rules/documentation/check_layout.py` enforces the tracked-file location and Platform service root convention.
 
 ## 2. Canonical module blueprint
 

@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	domainconstants "grovehub/services/identity/internal/app/constants/domain"
 	"time"
 
 	"gorm.io/gorm"
@@ -27,7 +26,15 @@ func (writer *SetupWriter) ActivateSetup(ctx context.Context, tenantID string, a
 	if utils.IsNull(ctx) || utils.IsNull(writer) || utils.IsNull(writer.db) || !coredatabase.TransactionActive(ctx) || utils.IsEmpty(tenantID) || utils.IsEmpty(accountID) || version < 1 || at.IsZero() {
 		return account.ErrConflict
 	}
-	result := coredatabase.TransactionDB(ctx, writer.db).Exec(queries.ChangeStatus, domainconstants.Active, at, tenantID, accountID, version, domainconstants.PendingSetup)
+	db := coredatabase.TransactionDB(ctx, writer.db)
+	result := db.Exec(queries.ActivateAccountSetup, at, accountID, version)
+	if result.Error != nil {
+		return result.Error
+	}
+	if utils.IsNotEqual(result.RowsAffected, 1) {
+		return account.ErrVersionConflict
+	}
+	result = db.Exec(queries.ActivateMembershipSetup, at, tenantID, accountID)
 	if result.Error != nil {
 		return result.Error
 	}

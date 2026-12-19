@@ -5,6 +5,8 @@ import (
 	"context"
 	"net/http"
 
+	"google.golang.org/grpc"
+
 	"grovehub/libs/platform/command"
 )
 
@@ -54,6 +56,10 @@ type Route struct {
 	RateLimit int
 	// RateLimitKey identifies a shared quota across canonical and alias routes.
 	RateLimitKey string
+	// ExternalSessionVerifier allows a service at a separate application boundary
+	// to verify the access proof with its authoritative Identity provider. It
+	// verifies authentication only and does not create a local session principal.
+	ExternalSessionVerifier func(context.Context, string) error
 	// WorkloadVerifier is supplied by the owning service when its route needs
 	// workload authentication. The shared gateway only invokes this generic port.
 	WorkloadVerifier func(context.Context, *http.Request, RoutePolicy) (context.Context, error)
@@ -75,6 +81,13 @@ type Runtime interface {
 	Start(startup context.Context, workers context.Context) error
 	Ready(context.Context) error
 	Close(context.Context) error
+}
+
+// GRPCRegistrar is optionally implemented by service runtimes that own gRPC
+// APIs. The owning service registers its generated service handlers directly
+// with the project Launcher-owned server.
+type GRPCRegistrar interface {
+	RegisterGRPC(grpc.ServiceRegistrar)
 }
 
 type Bootstrap[D any, R Runtime] interface {

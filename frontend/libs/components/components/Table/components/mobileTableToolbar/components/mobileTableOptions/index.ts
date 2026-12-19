@@ -1,1 +1,0 @@
-export { MobileTableOptions } from './MobileTableOptions';

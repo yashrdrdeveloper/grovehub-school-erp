@@ -51,7 +51,11 @@ func (service *provisioningStub) RunArgsWithDependencies(ctx context.Context, _ 
 	}
 	if dependencies.Foundation != nil {
 		service.foundation = true
-		_, err = dependencies.Foundation()
+		_, cleanup, err := dependencies.Foundation()
+		if cleanup != nil {
+			cleanup()
+		}
+		return err
 	}
 	return err
 }
@@ -91,9 +95,9 @@ func TestNewBuildsOperatorDependencies(t *testing.T) {
 	database := &databaseStub{db: &gorm.DB{}}
 	service := &provisioningStub{}
 	factoryCalled := false
-	cmd := bootstrapadmin.New(database, func(*gorm.DB) (foundationaccessor.Accessor, error) {
+	cmd := bootstrapadmin.New(database, func(context.Context) (foundationaccessor.Accessor, func(), error) {
 		factoryCalled = true
-		return nil, nil
+		return nil, nil, nil
 	}, service)
 	if code := cmd.Run(context.Background(), nil, io.Discard, io.Discard); code != 0 {
 		t.Fatalf("Run returned %d", code)

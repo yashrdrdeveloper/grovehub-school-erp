@@ -16,8 +16,7 @@ import (
 	providerdescriptor "grovehub/services/integration/internal/app/adapters/dto"
 	"grovehub/services/integration/internal/app/adapters/mail/gmail"
 	integrationconfig "grovehub/services/integration/internal/app/config"
-	protectedconnections "grovehub/services/integration/internal/app/controller/connection/protected/impl"
-	publicconnections "grovehub/services/integration/internal/app/controller/connection/public/impl"
+	protectedconnections "grovehub/services/integration/internal/app/controller/connection/restricted/impl"
 	mailcontroller "grovehub/services/integration/internal/app/controller/mail/restricted/impl"
 	providerscontroller "grovehub/services/integration/internal/app/controller/provider/restricted/impl"
 	restrictedwebhooks "grovehub/services/integration/internal/app/controller/webhook/restricted/impl"
@@ -184,7 +183,6 @@ var _ = Describe("Integration access-tier controllers", func() {
 
 	It("declares Platform endpoints with their access and exposure metadata", func() {
 		platformRoutes := routes.PlatformRoutes(
-			publicconnections.New(service),
 			protectedconnections.New(service),
 			providerscontroller.NewProviderController(service),
 			restrictedwebhooks.New(service, gmail.NewPushVerifier("", ""), gmail.DecodePush, false),
@@ -192,12 +190,12 @@ var _ = Describe("Integration access-tier controllers", func() {
 		)
 		Expect(len(platformRoutes)).To(Equal(15), "Integration route descriptors include the specialized Gmail push route")
 		want := map[string]string{
-			"GET /integrations/restricted/providers":                         "RESTRICTED/INTERNAL",
-			"GET /integrations/restricted/providers/{provider}":              "RESTRICTED/INTERNAL",
-			"GET /integrations/public/connections/oauth/{provider}/callback": "PUBLIC/EXTERNAL",
-			"POST /integrations/protected/connections":                       "PROTECTED/EXTERNAL",
-			"POST /integrations/restricted/webhooks/gmail":                   "RESTRICTED/INTERNAL",
-			"POST /integrations/restricted/mail/reconciliation/search":       "RESTRICTED/INTERNAL",
+			"GET /integrations/restricted/providers":                             "RESTRICTED/INTERNAL",
+			"GET /integrations/restricted/providers/{provider}":                  "RESTRICTED/INTERNAL",
+			"GET /integrations/restricted/connections/oauth/{provider}/callback": "RESTRICTED/INTERNAL",
+			"POST /integrations/restricted/connections":                          "RESTRICTED/INTERNAL",
+			"POST /integrations/restricted/webhooks/gmail":                       "RESTRICTED/INTERNAL",
+			"POST /integrations/restricted/mail/reconciliation/search":           "RESTRICTED/INTERNAL",
 		}
 		for _, route := range platformRoutes {
 			key := route.Method + " " + route.Pattern
@@ -226,11 +224,13 @@ var _ = Describe("Integration access-tier controllers", func() {
 				Expect(route.Policy.Capability).To(BeEmpty(), key)
 				Expect(route.Exposure).To(Equal(platformbootstrap.Internal), key)
 			}
-			if route.Access == platformbootstrap.Protected {
+			if strings.HasPrefix(route.Pattern, "/integrations/restricted/connections") && !strings.HasSuffix(route.Pattern, "/callback") {
+				Expect(route.Access).To(Equal(platformbootstrap.Restricted), key)
+				Expect(route.Exposure).To(Equal(platformbootstrap.Internal), key)
 				Expect(route.Policy.RequireActor).To(BeTrue(), key)
+				Expect(route.Policy.RequireWorkload).To(BeTrue(), key)
 				Expect(route.Policy.Capability).NotTo(BeEmpty(), key)
 				Expect(route.Policy.TargetScope).To(Equal("TENANT"), key)
-				Expect(route.Policy.RequireAuthorization).To(BeFalse(), key)
 			}
 		}
 		Expect(want).To(BeEmpty(), "missing owner route descriptors")

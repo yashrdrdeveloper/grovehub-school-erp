@@ -3,6 +3,8 @@ info:
   title: GrooveHub Integration API
   version: 0.6.0
   description: Generic capability-based Integration service with Gmail and Outlook OAuth, provider actions, connection tests and Gmail webhook watch. Communication owns message storage and synchronization. All HTTP routes are now tiered by the Launcher gateway.
+servers:
+  - url: /platform
 security:
   - workloadBearer: []
 paths:

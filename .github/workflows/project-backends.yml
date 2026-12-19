@@ -37,7 +37,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/project-bin"
           go build -mod=mod -trimpath -o "$RUNNER_TEMP/project-bin/${{ matrix.project }}" ./cmd/${{ matrix.project }}
       - name: Package independent backend
-        run: bash ../../../scripts/release/package-artifact.sh "${{ matrix.project }}-backend" "$RUNNER_TEMP/project-bin/${{ matrix.project }}" "$RUNNER_TEMP/release" "$GITHUB_SHA"
+        run: bash ../../../scripts/release/artifacts/package.sh "${{ matrix.project }}-backend" "$RUNNER_TEMP/project-bin/${{ matrix.project }}" "$RUNNER_TEMP/release" "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.project }}-backend-${{ github.sha }}

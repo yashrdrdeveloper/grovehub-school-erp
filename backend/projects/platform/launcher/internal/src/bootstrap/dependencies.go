@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sync/atomic"
 
+	"google.golang.org/grpc"
 	"gorm.io/gorm"
 
 	"grovehub/launcher/internal/src/server"
@@ -16,4 +17,5 @@ import (
 type Dependencies struct {
 	OpenServiceDatabase func(context.Context, string) (*gorm.DB, error)
 	NewServer           func(string, http.Handler, *slog.Logger, *atomic.Bool) server.Server
+	NewGRPCServer       func(string, string, http.Handler, *grpc.Server, *slog.Logger, *atomic.Bool) server.Server
 }

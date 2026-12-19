@@ -1,1 +1,0 @@
-export { TableScrollbar } from './TableScrollbar';

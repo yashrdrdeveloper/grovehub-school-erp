@@ -1,0 +1,5 @@
+:root {
+  --gh-breakpoint-tablet: 48rem;
+  --gh-breakpoint-desktop: 64rem;
+  --gh-breakpoint-large: 96rem;
+}

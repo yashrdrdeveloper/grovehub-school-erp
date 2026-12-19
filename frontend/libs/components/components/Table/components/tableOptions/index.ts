@@ -1,1 +1,0 @@
-export { TableOptions } from './TableOptions';

@@ -1,0 +1,1 @@
+export declare const DIALOG_TEMPLATE_MOBILE_CLASSES = "inset-x-0 top-auto bottom-0 w-screen max-w-none translate-x-0 translate-y-0 max-h-[90dvh] rounded-t-xl rounded-b-none px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm/relaxed";

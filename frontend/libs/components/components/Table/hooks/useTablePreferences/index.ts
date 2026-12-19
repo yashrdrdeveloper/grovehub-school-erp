@@ -1,1 +1,0 @@
-export { useTablePreferences } from './useTablePreferences';

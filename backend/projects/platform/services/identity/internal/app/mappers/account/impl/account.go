@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"grovehub/libs/core/utils"
+	accountdto "grovehub/services/identity/internal/app/dto/account"
 	accountmapper "grovehub/services/identity/internal/app/mappers/account"
 	"grovehub/services/identity/internal/app/mappers/account/helpers"
 )
@@ -24,3 +25,5 @@ func secondaryRoles(raw json.RawMessage) []string {
 func tenantID(value *string) string {
 	return utils.NullableString(value)
 }
+
+func emptyProjects() []accountdto.ProjectAccess { return []accountdto.ProjectAccess{} }

@@ -6,5 +6,5 @@ import (
 )
 
 func (module *runtime) Routes() platformbootstrap.Routes {
-	return routes.WithAliases(routes.PlatformRoutes(module.connectionPublic, module.connectionProtected, module.providerPublic, module.webhookRestricted, module.mailRestricted), module.routeVerifier.VerifyRouteWorkload)
+	return routes.WithAliases(routes.PlatformRoutes(module.connection, module.providerPublic, module.webhookRestricted, module.mailRestricted), module.routeVerifier.VerifyRouteWorkload)
 }

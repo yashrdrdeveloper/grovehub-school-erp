@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	activitycontroller "grovehub/services/audit/internal/app/controller/activity/protected/impl"
+	activitycontroller "grovehub/services/audit/internal/app/controller/activity/restricted/impl"
 	projectcontroller "grovehub/services/audit/internal/app/controller/projectactivity/restricted/impl"
 	receiptcontroller "grovehub/services/audit/internal/app/controller/receipt/restricted/impl"
 	"grovehub/services/audit/internal/app/routes"

@@ -152,6 +152,47 @@ func TestGatewayRequiresAuthenticationDependenciesAtConstruction(t *testing.T) {
 	}
 }
 
+func TestProtectedRouteCanDelegateSessionVerificationWithoutCreatingPrincipal(t *testing.T) {
+	verified := 0
+	route := platformbootstrap.Route{
+		Service: "school-identity", Method: http.MethodGet, Pattern: "/identity/protected/auth/me",
+		Access: platformbootstrap.Protected, Exposure: platformbootstrap.External,
+		ExternalSessionVerifier: func(_ context.Context, proof string) error {
+			if proof != "opaque-platform-proof" {
+				return errors.New("unexpected proof")
+			}
+			verified++
+			return nil
+		},
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, exists := session.PrincipalFrom(r.Context()); exists {
+				t.Error("external verifier fabricated a local session principal")
+			}
+			w.WriteHeader(http.StatusNoContent)
+		}),
+	}
+	gateway, err := platformgateway.New(platformgateway.Config{
+		Routes: platformbootstrap.Routes{route}, Origin: "https://school.example",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodGet, route.Pattern, nil)
+	request.AddCookie(&http.Cookie{Name: session.AccessCookie, Value: "opaque-platform-proof"})
+	request.Header.Set("Origin", "https://school.example")
+	response := httptest.NewRecorder()
+	gateway.ServeHTTP(response, request)
+	if response.Code != http.StatusNoContent || verified != 1 {
+		t.Fatalf("status/verifications=%d/%d", response.Code, verified)
+	}
+
+	missing := httptest.NewRecorder()
+	gateway.ServeHTTP(missing, httptest.NewRequest(http.MethodGet, route.Pattern, nil))
+	if missing.Code != http.StatusUnauthorized || verified != 1 {
+		t.Fatalf("missing-proof status/verifications=%d/%d", missing.Code, verified)
+	}
+}
+
 func TestIdentityProofFailureAlwaysRejectsWithoutExecutingHandler(t *testing.T) {
 	newRoute := func(adapter func(http.ResponseWriter, *http.Request, platformbootstrap.RoutePolicy, context.Context) bool) platformbootstrap.Route {
 		return platformbootstrap.Route{

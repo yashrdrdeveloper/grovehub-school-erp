@@ -17,6 +17,7 @@ type Mapper interface {
 	// @Mapping Version=account.Version
 	// @Mapping CreatedAt=account.CreatedAt
 	// @Mapping UpdatedAt=account.UpdatedAt
+	// @Mapping Projects=emptyProjects()
 	ToResponse(account entity.Account) accountdto.Account
 
 	// Account event projection excludes credentials and preserves the existing tenant representation.

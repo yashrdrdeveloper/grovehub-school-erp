@@ -5,6 +5,9 @@ cat <<'EOF'
 GroveHub developer commands
 
 Backend
+  make local-setup      Configure local env, register/activate project tenants, start all services, verify health
+  make local-setup-env  Generate local credentials and prepare ignored env files only
+  make project-onboard  Register/activate School and Internal Tool projects and one tenant for each
   make backend-format FORMAT_SCOPE=integration   Format Integration Go files with gofmt
   make backend-format                            Format all backend Go files
   make backend-setup    Install/pin local backend development tools
@@ -53,7 +56,7 @@ Testing
       Run only the selected backend sanity package tree.
 
 Swagger
-  make swagger-start    Start Swagger UI on http://localhost:8080
+  make swagger-start    Start Swagger UI on http://127.0.0.1:8081
   make swagger-stop     Stop the managed Swagger UI container
   make swagger-status   Show Swagger UI status
 
@@ -61,10 +64,10 @@ Development
   make frontend-start       Start Vite and print local and Cloudflare HTTPS URLs (if cloudflared is installed)
   make frontend-stop        Stop managed Vite and Cloudflare tunnel
   make frontend-status      Show managed frontend and tunnel URL
-  make dev-start            Start NATS, schemas, Air backend, Swagger, Vite and frontend Cloudflare tunnel
-  make dev-start-with-logs  Same as dev-start plus the local OTEL collector
-  make dev-stop             Stop frontend, Swagger UI, backend, NATS, and optional OTEL collector
-  make dev-status           Show NATS, backend, frontend, and Swagger UI status
+  make dev-start            Start and check PostgreSQL, NATS, observability, Platform, Edge, School and Internal Tool
+  make dev-start-with-logs  Same full stack plus the local OTEL collector
+  make dev-stop             Stop all managed apps and local infra; preserve database and NATS data
+  make dev-status           Check all local infrastructure and backend projects
 
 Container runtime used by dev-start
   macOS    Colima (installed/started automatically; Docker CLI/Compose via Homebrew)

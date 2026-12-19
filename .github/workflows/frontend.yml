@@ -109,7 +109,7 @@ jobs:
         if: success() || failure()
         run: pnpm lint
       - name: Package School frontend
-        run: bash ../../../scripts/release/package-artifact.sh school-frontend dist "$RUNNER_TEMP/release" "$GITHUB_SHA"
+        run: bash ../../../scripts/release/artifacts/package.sh school-frontend dist "$RUNNER_TEMP/release" "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: school-frontend-${{ github.sha }}

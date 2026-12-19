@@ -39,17 +39,17 @@ Updated on 2026-12-07 for the `refactor-next` worktree at `efb957e9b` plus the u
 - Identity permission, Registry, mail reconciliation and bootstrap tests/docs
 - Integration mail client, DTO, bootstrap, receipt reconciliation, tests/docs and `main.go`
 - School workload transport and allowlist for current Identity route tiers and browser Origin
-- `scripts/backend/check-platform-architecture.go`
-- `scripts/backend/grant-platform-runtime-roles.sql`
-- `scripts/backend/check-platform-runtime-roles.sql`
+- `scripts/backend/rules/platform/check-platform-architecture.go`
+- `scripts/backend/rules/database/grant_runtime_roles.sql`
+- `scripts/backend/rules/database/check_runtime_roles.sql`
 
 ## Verification results
 
 - `make backend-build` — passed with regenerated annotations and platform executable compilation.
 - `make backend-lint` — passed.
 - `make backend-test` — passed, including maintained Platform unit/integration packages and Gateway security tests.
-- `bash scripts/backend/check-platform-architecture.sh` — passed.
-- `bash scripts/backend/check-identity-architecture.sh` — passed.
+- `bash scripts/backend/rules/platform/check.sh` — passed.
+- `bash scripts/backend/rules/identity/check.sh` — passed.
 - `make school-backend-build`, `make school-backend-test`, `make internal-backend-build`, and `make internal-backend-test` — passed.
 - `TestCrossProjectSchoolLifecycle` — passed against fresh disposable Platform, School and Internal Tool PostgreSQL databases and separately built School/Internal Tool executables. It exercises login, Identity proof forwarding, Audit permission search, Integration actor delegation, cross-tenant denial, coordinated tenant disable, session-generation invalidation, receipt retry and replay.
 - Identity PostgreSQL RBAC integration suite — passed against a fresh disposable database.

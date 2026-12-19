@@ -8,10 +8,10 @@ on:
       - 'backend/projects/platform/launcher/**'
       - 'backend/libs/**'
       - 'scripts/backend/**'
-      - 'scripts/testing/platform-operator-coverage.py'
-      - 'scripts/testing/platform-source-range.go'
-      - 'scripts/testing/test-platform-source-range.py'
-      - 'scripts/testing/testdata/platform-source-range/**'
+      - 'scripts/testing/coverage/platform_operator.py'
+      - 'scripts/testing/source_range/platform.go'
+      - 'scripts/testing/source_range/test_platform.py'
+      - 'scripts/testing/source_range/fixtures/**'
       - 'scripts/identity/**'
       - '.github/workflows/platform-cmd.yml'
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
           test -f backend/projects/platform/cmd/main.go
           test "$(find backend/projects/platform/cmd -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)" = "$(printf 'internal\nmain.go')"
       - name: Enforce backend documentation location
-        run: python3 scripts/backend/check-documentation-layout.py
+        run: python3 scripts/backend/rules/documentation/check_layout.py
       - name: Check command source formatting
         run: |
           unformatted="$(git ls-files -z ':(glob)backend/projects/platform/cmd/**/*.go' | xargs -0 -r gofmt -l)"
@@ -50,7 +50,7 @@ jobs:
       - name: Generate annotated source and compile executable
         run: make backend-build
       - name: Test Platform operator coverage source ranges
-        run: python3 scripts/testing/test-platform-source-range.py
+        run: python3 scripts/testing/source_range/test_platform.py
       - name: Compile all platform service packages
         working-directory: backend/projects/platform
         run: go build -overlay=.generated/overlay.json ./services/...
@@ -60,7 +60,7 @@ jobs:
       - name: Require exact 100 percent entry point coverage
         run: make unit-coverage package=cmd
       - name: Require exact 100 percent relocated operator coverage
-        run: python3 scripts/testing/platform-operator-coverage.py
+        run: python3 scripts/testing/coverage/platform_operator.py
       - name: Verify CLI rejects unknown command without opening databases
         shell: bash
         run: |

@@ -1,6 +1,7 @@
 package transport
 
 import (
+	coreedgegateway "grovehub/libs/core/edgegateway"
 	"grovehub/libs/core/gateway/internal/src/constants"
 	"grovehub/libs/core/gateway/internal/src/contracts"
 	"grovehub/libs/core/gateway/internal/src/operations/credential"
@@ -52,7 +53,10 @@ func (t *WorkloadTransport) RoundTrip(req *http.Request) (*http.Response, error)
 	}
 	clone := req.Clone(req.Context())
 	clone.Header = make(http.Header)
-	for _, name := range []string{"Accept", "Content-Type", "Idempotency-Key", "Traceparent", "Tracestate", "X-Correlation-ID"} {
+	for _, name := range []string{
+		"Accept", "Content-Type", "Idempotency-Key", "X-Request-ID", "X-Correlation-ID", "Traceparent", "Tracestate",
+		coreedgegateway.ProjectIDHeader, coreedgegateway.IdentityProofHeader,
+	} {
 		for _, value := range req.Header.Values(name) {
 			clone.Header.Add(name, value)
 		}

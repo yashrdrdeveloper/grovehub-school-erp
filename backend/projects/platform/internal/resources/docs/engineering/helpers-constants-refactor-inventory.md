@@ -89,7 +89,7 @@ Passed on the current worktree:
 - `make backend-build` — annotation generation and Platform executable build.
 - `make backend-lint` — formatting lint, Platform architecture check, and Identity architecture check.
 - `make backend-test` — all Platform packages and maintained tests with the generated annotation overlay.
-- `bash scripts/backend/check-platform-architecture.sh` and `bash scripts/backend/check-identity-architecture.sh`.
+- `bash scripts/backend/rules/platform/check.sh` and `bash scripts/backend/rules/identity/check.sh`.
 - Core and Platform `backend/deployment/check-project-dependencies.sh` runs — module/package graph checks passed in both directions.
 - `make school-backend-build`, `make school-backend-test`, `make internal-backend-build`, and `make internal-backend-test`.
 - `git diff --check`.

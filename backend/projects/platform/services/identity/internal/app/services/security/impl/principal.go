@@ -7,6 +7,7 @@ import (
 	"grovehub/libs/core/utils"
 	platformsession "grovehub/libs/platform/session"
 	"grovehub/services/identity/internal/app/entity"
+	"grovehub/services/identity/internal/app/repository/accountmembership"
 	security "grovehub/services/identity/internal/app/services/security"
 )
 
@@ -17,17 +18,23 @@ func (verifier *Verifier) principalForSession(ctx context.Context, session entit
 	}
 
 	tenantID := ""
-	if utils.IsNotNull(account.TenantID) {
-		tenantID = *account.TenantID
+	if utils.IsNotNull(session.TenantID) {
+		tenantID = *session.TenantID
 	}
 
 	projectID := ""
 	if utils.IsNotEmpty(tenantID) {
-		state, err := platformsession.ResolveTenantState(ctx, tenantID)
+		membership, membershipErr := verifier.memberships.Find(ctx, tenantID, account.AccountID)
+		if membershipErr != nil || utils.IsNotEqual(membership.Status, string(domainconstants.Active)) {
+			return platformsession.Principal{}, security.ErrInactiveAccount
+		}
+		state, err := verifier.tenantState(ctx, tenantID)
 		if err != nil || !state.Active || utils.IsNotEqual(state.Generation, session.SessionGeneration) {
 			return platformsession.Principal{}, platformsession.ErrTenantDenied
 		}
 		projectID = state.ProjectID
+	} else {
+		return platformsession.Principal{}, accountmembership.ErrNotFound
 	}
 	authenticatedAt := session.CreatedAt
 	if utils.IsNotNull(session.ReauthenticatedAt) {

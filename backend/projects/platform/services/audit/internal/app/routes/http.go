@@ -2,7 +2,7 @@ package routes
 
 import (
 	platformbootstrap "grovehub/libs/platform/bootstrap"
-	protected "grovehub/services/audit/internal/app/controller/activity/protected"
+	protected "grovehub/services/audit/internal/app/controller/activity/restricted"
 	projectactivity "grovehub/services/audit/internal/app/controller/projectactivity/restricted"
 	receipt "grovehub/services/audit/internal/app/controller/receipt/restricted"
 )
@@ -18,7 +18,7 @@ type Controllers struct {
 // PlatformRoutes returns Audit's generated handler set with route access metadata.
 func PlatformRoutes(controllers Controllers) platformbootstrap.Routes {
 	var result platformbootstrap.Routes
-	result = append(result, describeProtectedActivityRoutes(controllers.Activity)...)
+	result = append(result, describeRestrictedActivityRoutes(controllers.Activity)...)
 	result = append(result, describeRestrictedProjectActivityRoutes(controllers.ProjectActivity)...)
 	result = append(result, describeRestrictedReceiptRoutes(controllers.Receipt)...)
 	return result

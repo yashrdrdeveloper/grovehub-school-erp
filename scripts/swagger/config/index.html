@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GroveHub API Explorer</title>
+    <link rel="stylesheet" href="/swagger-ui.css" />
+    <link rel="stylesheet" href="/groovehub-swagger.css?v=5" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-wrapper"><a class="brand" href="/">GroveHub API Explorer</a></div>
+    </header>
+    <main class="wrapper">
+      <section class="selection-panel" aria-label="API selection">
+        <div id="project-tabs" class="project-tabs" role="tablist" aria-label="Projects"></div>
+        <label class="service-label" for="service-select">Service</label>
+        <select id="service-select" aria-label="Service"></select>
+        <p id="service-title" class="service-title"></p>
+      </section>
+      <nav id="access-tabs" class="access-tabs" aria-label="Route access level"></nav>
+      <p id="empty-state" class="empty-state" hidden></p>
+      <section id="contract-guide" class="contract-guide" aria-label="API request and response reference" hidden>
+        <div class="contract-guide-heading">
+          <div>
+            <p class="eyebrow">API contract</p>
+            <h2>Request and response reference</h2>
+            <p>Field details are shown beside the operation that uses them.</p>
+          </div>
+        </div>
+        <div id="contract-operations" class="contract-operations"></div>
+      </section>
+      <div id="swagger-ui"></div>
+      <div id="load-error" class="load-error" hidden></div>
+    </main>
+    <script src="/swagger-ui-bundle.js"></script>
+    <script src="/swagger-ui-standalone-preset.js"></script>
+    <script src="/groovehub-swagger.js?v=5"></script>
+  </body>
+</html>

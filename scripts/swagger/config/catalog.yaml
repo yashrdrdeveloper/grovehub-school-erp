@@ -1,0 +1,40 @@
+projects:
+  - name: Platform
+    key: platform
+    root: backend/projects/platform/services
+    services:
+      - name: Identity
+        key: platform-identity
+        spec: identity/internal/resources/api/openapi/v1/openapi.yaml
+      - name: Foundation
+        key: platform-foundation
+        spec: foundation/internal/resources/api/openapi/v1/openapi.yaml
+      - name: Integration
+        key: platform-integration
+        spec: integration/internal/resources/api/openapi/v1/openapi.yaml
+      - name: Audit
+        key: platform-audit
+        spec: audit/internal/resources/api/openapi/v1/openapi.yaml
+      - name: Registry
+        key: platform-registry
+        spec: registry/internal/resources/api/openapi/v1/openapi.yaml
+  - name: Internal Tool
+    key: internal-tool
+    root: backend/projects/internal-tool/services
+    services:
+      - name: Integration · Identity
+        key: internal-tool-identity
+        spec: integration/internal/resources/api/openapi/v1/openapi.yaml
+  - name: School
+    key: school
+    root: backend/projects/school/services
+    services:
+      - name: Identity
+        key: school-identity
+        spec: identity/internal/resources/api/openapi/v1/openapi.yaml
+      - name: Integration
+        key: school-integration
+        spec: integration/internal/resources/api/openapi/v1/openapi.yaml
+      - name: Registry
+        key: school-registry
+        spec: registry/internal/resources/api/openapi/v1/openapi.yaml

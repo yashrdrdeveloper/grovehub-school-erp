@@ -1,0 +1,317 @@
+{
+  "name": "@groovehub/frontend-libs",
+  "version": "0.1.0",
+  "type": "module",
+  "private": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "peerDependencies": {
+    "react": ">=18 <20",
+    "react-dom": ">=18 <20"
+  },
+  "dependencies": {
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@radix-ui/react-avatar": "^1.3.5",
+    "@radix-ui/react-dialog": "^1.3.6",
+    "@radix-ui/react-dropdown-menu": "^2.3.1",
+    "@radix-ui/react-label": "^2.1.21",
+    "@radix-ui/react-separator": "^1.2.4",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@radix-ui/react-tooltip": "^1.5.1",
+    "@reduxjs/toolkit": "^2.17.0",
+    "@tanstack/react-query": "^5.108.9",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lodash": "^4.18.1",
+    "lucide-react": "^1.96.0",
+    "next-themes": "^0.4.6",
+    "react-redux": "^9.2.0",
+    "shadcn": "^4.24.1",
+    "tailwind-merge": "^3.4.0",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0"
+  },
+  "exports": {
+    "./styles.css": "./dist/styles.css",
+    "./ui/components/alert": {
+      "types": "./dist/ui/components/alert/index.d.ts",
+      "import": "./dist/ui/components/alert/index.js"
+    },
+    "./ui/components/avatar": {
+      "types": "./dist/ui/components/avatar/index.d.ts",
+      "import": "./dist/ui/components/avatar/index.js"
+    },
+    "./ui/components/breadcrumb": {
+      "types": "./dist/ui/components/breadcrumb/index.d.ts",
+      "import": "./dist/ui/components/breadcrumb/index.js"
+    },
+    "./ui/components/button": {
+      "types": "./dist/ui/components/button/index.d.ts",
+      "import": "./dist/ui/components/button/index.js"
+    },
+    "./ui/components/card": {
+      "types": "./dist/ui/components/card/index.d.ts",
+      "import": "./dist/ui/components/card/index.js"
+    },
+    "./ui/components/container": {
+      "types": "./dist/ui/components/container/index.d.ts",
+      "import": "./dist/ui/components/container/index.js"
+    },
+    "./ui/components/dialog": {
+      "types": "./dist/ui/components/dialog/index.d.ts",
+      "import": "./dist/ui/components/dialog/index.js"
+    },
+    "./ui/components/dropdown": {
+      "types": "./dist/ui/components/dropdown/index.d.ts",
+      "import": "./dist/ui/components/dropdown/index.js"
+    },
+    "./ui/components/form": {
+      "types": "./dist/ui/components/form/index.d.ts",
+      "import": "./dist/ui/components/form/index.js"
+    },
+    "./ui/components/formField": {
+      "types": "./dist/ui/components/formField/index.d.ts",
+      "import": "./dist/ui/components/formField/index.js"
+    },
+    "./ui/components/icon": {
+      "types": "./dist/ui/components/icon/index.d.ts",
+      "import": "./dist/ui/components/icon/index.js"
+    },
+    "./ui/components/iconButton": {
+      "types": "./dist/ui/components/iconButton/index.d.ts",
+      "import": "./dist/ui/components/iconButton/index.js"
+    },
+    "./ui/components/input": {
+      "types": "./dist/ui/components/input/index.d.ts",
+      "import": "./dist/ui/components/input/index.js"
+    },
+    "./ui/components/link": {
+      "types": "./dist/ui/components/link/index.d.ts",
+      "import": "./dist/ui/components/link/index.js"
+    },
+    "./ui/components/pageHeader": {
+      "types": "./dist/ui/components/pageHeader/index.d.ts",
+      "import": "./dist/ui/components/pageHeader/index.js"
+    },
+    "./ui/components/pageLayout": {
+      "types": "./dist/ui/components/pageLayout/index.d.ts",
+      "import": "./dist/ui/components/pageLayout/index.js"
+    },
+    "./ui/components/passwordInput": {
+      "types": "./dist/ui/components/passwordInput/index.d.ts",
+      "import": "./dist/ui/components/passwordInput/index.js"
+    },
+    "./ui/components/sidebar": {
+      "types": "./dist/ui/components/sidebar/index.d.ts",
+      "import": "./dist/ui/components/sidebar/index.js"
+    },
+    "./ui/components/skeleton": {
+      "types": "./dist/ui/components/skeleton/index.d.ts",
+      "import": "./dist/ui/components/skeleton/index.js"
+    },
+    "./ui/components/spinner": {
+      "types": "./dist/ui/components/spinner/index.d.ts",
+      "import": "./dist/ui/components/spinner/index.js"
+    },
+    "./ui/components/text": {
+      "types": "./dist/ui/components/text/index.d.ts",
+      "import": "./dist/ui/components/text/index.js"
+    },
+    "./ui/components/themeProvider": {
+      "types": "./dist/ui/components/themeProvider/index.d.ts",
+      "import": "./dist/ui/components/themeProvider/index.js"
+    },
+    "./ui/components/themeToggle": {
+      "types": "./dist/ui/components/themeToggle/index.d.ts",
+      "import": "./dist/ui/components/themeToggle/index.js"
+    },
+    "./ui/components/tooltip": {
+      "types": "./dist/ui/components/tooltip/index.d.ts",
+      "import": "./dist/ui/components/tooltip/index.js"
+    },
+    "./hooks/useBreakpoint": {
+      "types": "./dist/hooks/useBreakpoint/index.d.ts",
+      "import": "./dist/hooks/useBreakpoint/index.js"
+    },
+    "./hooks/useControllableState": {
+      "types": "./dist/hooks/useControllableState/index.d.ts",
+      "import": "./dist/hooks/useControllableState/index.js"
+    },
+    "./hooks/useDebounce": {
+      "types": "./dist/hooks/useDebounce/index.d.ts",
+      "import": "./dist/hooks/useDebounce/index.js"
+    },
+    "./hooks/useInputModality": {
+      "types": "./dist/hooks/useInputModality/index.d.ts",
+      "import": "./dist/hooks/useInputModality/index.js"
+    },
+    "./hooks/useLoading": {
+      "types": "./dist/hooks/useLoading/index.d.ts",
+      "import": "./dist/hooks/useLoading/index.js"
+    },
+    "./hooks/useLocalization": {
+      "types": "./dist/hooks/useLocalization/index.d.ts",
+      "import": "./dist/hooks/useLocalization/index.js"
+    },
+    "./hooks/useMediaQuery": {
+      "types": "./dist/hooks/useMediaQuery/index.d.ts",
+      "import": "./dist/hooks/useMediaQuery/index.js"
+    },
+    "./hooks/useMutation": {
+      "types": "./dist/hooks/useMutation/index.d.ts",
+      "import": "./dist/hooks/useMutation/index.js"
+    },
+    "./hooks/useQuery": {
+      "types": "./dist/hooks/useQuery/index.d.ts",
+      "import": "./dist/hooks/useQuery/index.js"
+    },
+    "./hooks/useVisibility": {
+      "types": "./dist/hooks/useVisibility/index.d.ts",
+      "import": "./dist/hooks/useVisibility/index.js"
+    },
+    "./http": {
+      "types": "dist/http/index.d.ts",
+      "import": "dist/http/index.js"
+    },
+    "./query": {
+      "types": "./dist/query/index.d.ts",
+      "import": "./dist/query/index.js"
+    },
+    "./query/providers": {
+      "types": "./dist/query/providers/queryProvider/index.d.ts",
+      "import": "./dist/query/providers/queryProvider/index.js"
+    },
+    "./store": {
+      "types": "dist/store/index.d.ts",
+      "import": "dist/store/index.js"
+    },
+    "./store/providers": {
+      "types": "dist/store/providers/storeProvider/index.d.ts",
+      "import": "dist/store/providers/storeProvider/index.js"
+    },
+    "./i18n": {
+      "types": "dist/i18n/index.d.ts",
+      "import": "dist/i18n/index.js"
+    },
+    "./i18n/providers": {
+      "types": "dist/i18n/providers/localizationProvider/index.d.ts",
+      "import": "dist/i18n/providers/localizationProvider/index.js"
+    },
+    "./utils/isAbortError": {
+      "types": "dist/utils/async/isAbortError.d.ts",
+      "import": "dist/utils/async/isAbortError.js"
+    },
+    "./utils/compactNullish": {
+      "types": "dist/utils/collections/compactNullish.d.ts",
+      "import": "dist/utils/collections/compactNullish.js"
+    },
+    "./utils/groupBy": {
+      "types": "dist/utils/collections/groupBy.d.ts",
+      "import": "dist/utils/collections/groupBy.js"
+    },
+    "./utils/sortBy": {
+      "types": "dist/utils/collections/sortBy.d.ts",
+      "import": "dist/utils/collections/sortBy.js"
+    },
+    "./utils/uniqueBy": {
+      "types": "dist/utils/collections/uniqueBy.d.ts",
+      "import": "dist/utils/collections/uniqueBy.js"
+    },
+    "./utils/identity": {
+      "types": "dist/utils/functions/identity.d.ts",
+      "import": "dist/utils/functions/identity.js"
+    },
+    "./utils/noop": {
+      "types": "dist/utils/functions/noop.d.ts",
+      "import": "dist/utils/functions/noop.js"
+    },
+    "./utils/getFormattedCurrency": {
+      "types": "dist/utils/localization/getFormattedCurrency.d.ts",
+      "import": "dist/utils/localization/getFormattedCurrency.js"
+    },
+    "./utils/getFormattedDate": {
+      "types": "dist/utils/localization/getFormattedDate.d.ts",
+      "import": "dist/utils/localization/getFormattedDate.js"
+    },
+    "./utils/getFormattedDateAndTime": {
+      "types": "dist/utils/localization/getFormattedDateAndTime.d.ts",
+      "import": "dist/utils/localization/getFormattedDateAndTime.js"
+    },
+    "./utils/getFormattedNumber": {
+      "types": "dist/utils/localization/getFormattedNumber.d.ts",
+      "import": "dist/utils/localization/getFormattedNumber.js"
+    },
+    "./utils/getFormattedRelativeTime": {
+      "types": "dist/utils/localization/getFormattedRelativeTime.d.ts",
+      "import": "dist/utils/localization/getFormattedRelativeTime.js"
+    },
+    "./utils/getFormattedTime": {
+      "types": "dist/utils/localization/getFormattedTime.d.ts",
+      "import": "dist/utils/localization/getFormattedTime.js"
+    },
+    "./utils/parseFiniteNumber": {
+      "types": "dist/utils/numbers/parseFiniteNumber.d.ts",
+      "import": "dist/utils/numbers/parseFiniteNumber.js"
+    },
+    "./utils/isDefined": {
+      "types": "dist/utils/predicates/isDefined.d.ts",
+      "import": "dist/utils/predicates/isDefined.js"
+    },
+    "./utils/isEmpty": {
+      "types": "dist/utils/predicates/isEmpty.d.ts",
+      "import": "dist/utils/predicates/isEmpty.js"
+    },
+    "./utils/isEqual": {
+      "types": "dist/utils/predicates/isEqual.d.ts",
+      "import": "dist/utils/predicates/isEqual.js"
+    },
+    "./utils/isNotEmpty": {
+      "types": "dist/utils/predicates/isNotEmpty.d.ts",
+      "import": "dist/utils/predicates/isNotEmpty.js"
+    },
+    "./utils/isNotEqual": {
+      "types": "dist/utils/predicates/isNotEqual.d.ts",
+      "import": "dist/utils/predicates/isNotEqual.js"
+    },
+    "./utils/isNullish": {
+      "types": "dist/utils/predicates/isNullish.d.ts",
+      "import": "dist/utils/predicates/isNullish.js"
+    },
+    "./utils/_property": {
+      "types": "dist/utils/readers/_property.d.ts",
+      "import": "dist/utils/readers/_property.js"
+    },
+    "./utils/normalizeWhitespace": {
+      "types": "dist/utils/strings/normalizeWhitespace.d.ts",
+      "import": "dist/utils/strings/normalizeWhitespace.js"
+    },
+    "./utils/truncateText": {
+      "types": "dist/utils/strings/truncateText.d.ts",
+      "import": "dist/utils/strings/truncateText.js"
+    },
+    "./ui/components/separator": {
+      "types": "./dist/ui/components/separator/index.d.ts",
+      "import": "./dist/ui/components/separator/index.js"
+    },
+    "./ui/components/label": {
+      "types": "./dist/ui/components/label/index.d.ts",
+      "import": "./dist/ui/components/label/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "build:watch": "node scripts/watch-build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "storybook": "storybook dev -p 6006 --host 127.0.0.1 --strictPort",
+    "storybook:build": "storybook build --output-dir .storybook-static"
+  },
+  "devDependencies": {
+    "@types/lodash": "^4.17.28"
+  }
+}

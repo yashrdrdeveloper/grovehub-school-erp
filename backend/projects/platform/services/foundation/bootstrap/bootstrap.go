@@ -14,6 +14,6 @@ type Bootstrap = platformbootstrap.Bootstrap[Dependencies, Runtime]
 
 var New = bootstrapimpl.NewBootstrap
 
-var NewOperatorPersonClient = bootstrapimpl.NewOperatorPersonClient
+var NewPersonClient = bootstrapimpl.NewPersonClient
 
 var Operator = bootstrapimpl.NewOperatorBootstrap

@@ -9,6 +9,20 @@ import (
 )
 
 var _ = Describe("Launcher annotations", func() {
+	It("does not emit a route package when no Launcher routes are annotated", func() {
+		t := GinkgoT()
+		backend, _ := testBackend(t)
+		controller := filepath.Join(backend, "launcher", "internal", "src", "controller", "health.go")
+		writeTestFile(t, controller, `package controller
+import "net/http"
+func Health(http.ResponseWriter,*http.Request) {}
+`)
+		output := filepath.Join(backend, "launcher", ".generated", "internal", "src", "routes", "zz_routes.gen.go")
+		Expect(routes.GenerateAll(backend)).To(Succeed())
+		_, err := os.Stat(output)
+		Expect(os.IsNotExist(err)).To(BeTrue())
+	})
+
 	It("generates only explicit edge probes without weakening service tiers", func() {
 		t := GinkgoT()
 		backend, _ := testBackend(t)

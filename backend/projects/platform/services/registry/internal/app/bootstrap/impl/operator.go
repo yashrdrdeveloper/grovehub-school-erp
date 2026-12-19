@@ -14,6 +14,8 @@ import (
 	"grovehub/services/registry/internal/app/bootstrap/constants"
 	"grovehub/services/registry/internal/app/strategies/command/bootstrapadmin"
 	bootstrapadminconstants "grovehub/services/registry/internal/app/strategies/command/bootstrapadmin/constants"
+	listtenants "grovehub/services/registry/internal/app/strategies/command/listtenants"
+	listtenantsconstants "grovehub/services/registry/internal/app/strategies/command/listtenants/constants"
 )
 
 func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error) platformbootstrap.Service[*gorm.DB] {
@@ -22,6 +24,7 @@ func NewOperatorRegistration(migrate func(context.Context, *gorm.DB) error) plat
 		RegisterCommands: func(db command.Database[*gorm.DB]) map[string]command.Command {
 			return map[string]command.Command{
 				bootstrapadminconstants.Name: bootstrapadmin.New(db),
+				listtenantsconstants.Name:    listtenants.New(db),
 			}
 		},
 		MigrationPlan: platformbootstrap.Migration[*gorm.DB]{

@@ -7,9 +7,9 @@ on:
       - 'frontend/libs/**'
       - 'frontend/projects/**'
       - 'backend/projects/**'
-      - 'scripts/release/pack-platform-contracts.sh'
-      - 'scripts/release/pack-frontend-libraries.mjs'
-      - 'scripts/release/prepare-frontend-consumer.mjs'
+      - 'scripts/release/platform/pack_contracts.sh'
+      - 'scripts/release/frontend/pack_libraries.mjs'
+      - 'scripts/release/frontend/prepare_consumer.mjs'
       - '.github/workflows/shared-library-candidates.yml'
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
           go mod verify
           go mod edit -require="$CORE_MODULE@v0.0.0"
       - name: Export provider-owned contract bundle
-        run: bash scripts/release/pack-platform-contracts.sh "$RUNNER_TEMP/platform-contracts" "$GITHUB_SHA"
+        run: bash scripts/release/platform/pack_contracts.sh "$RUNNER_TEMP/platform-contracts" "$GITHUB_SHA"
       - name: Build actual Go consumer projects using the packaged Core source
         run: |
           mkdir -p "$RUNNER_TEMP/contracts" "$RUNNER_TEMP/go-consumers" "$RUNNER_TEMP/core-candidate/locks"
@@ -101,7 +101,7 @@ jobs:
         with:
           node-version: '22'
       - name: Pack versioned shared frontend packages
-        run: node scripts/release/pack-frontend-libraries.mjs "$RUNNER_TEMP/frontend-packages" "$GITHUB_SHA"
+        run: node scripts/release/frontend/pack_libraries.mjs "$RUNNER_TEMP/frontend-packages" "$GITHUB_SHA"
       - name: Build both frontend applications from packed dependencies
         run: |
           mkdir "$RUNNER_TEMP/frontend-packages/locks"
@@ -109,7 +109,7 @@ jobs:
             consumer="$RUNNER_TEMP/frontend-$project"
             mkdir "$consumer"
             git archive HEAD "frontend/projects/$project" | tar -x -C "$consumer" --strip-components=3
-            node scripts/release/prepare-frontend-consumer.mjs "$consumer" "$RUNNER_TEMP/frontend-packages"
+            node scripts/release/frontend/prepare_consumer.mjs "$consumer" "$RUNNER_TEMP/frontend-packages"
             (
               cd "$consumer"
               pnpm install --lockfile-only --no-frozen-lockfile
